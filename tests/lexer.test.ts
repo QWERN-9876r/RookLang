@@ -188,6 +188,21 @@ describe('punctuators', () => {
     ]);
   });
 
+  it.each(['@', '?.', '>>>='])(
+    'keeps token and EOF offsets inside the source after %s',
+    (source) => {
+      const { tokens, diagnostics } = tokenize(source);
+
+      expect(diagnostics).toEqual([]);
+      expect(tokens[0]).toMatchObject({ kind: source, start: 0, end: source.length });
+      expect(tokens.at(-1)).toMatchObject({
+        kind: 'EOF',
+        start: source.length,
+        end: source.length,
+      });
+    },
+  );
+
   it('distinguishes optional chaining from a conditional with a fraction', () => {
     expect(texts('a?.b')).toEqual(['a', '?.', 'b', '⏎']);
     expect(texts('a?.5:1')).toEqual(['a', '?', '.5', ':', '1', '⏎']);
@@ -198,7 +213,13 @@ describe('punctuators', () => {
 
     expect(tokens[1]).toMatchObject({ kind: '==', text: '===' });
     expect(diagnostics).toEqual([
-      { message: '"===" is not needed: "==" is already strict', start: 2, end: 5 },
+      {
+        message: '"===" is not needed: "==" is already strict',
+        start: 2,
+        end: 5,
+        code: 'strict-comparison',
+        fix: { title: 'Replace "===" with "=="', edit: { start: 2, end: 5, text: '==' } },
+      },
     ]);
   });
 
@@ -214,6 +235,18 @@ describe('comments', () => {
 
   it('treats a multi-line block comment as a line break', () => {
     expect(texts('a /* one\ntwo */ b')).toEqual(['a', '⏎', 'b', '⏎']);
+  });
+
+  it('records comment ranges without treating literal and markup text as code comments', () => {
+    const source =
+      'const a = "// text"; /* saved */ const b = <p>/* text */{ /* inside */ a }</p>\n// end';
+    const { comments } = tokenize(source);
+
+    expect(comments.map(({ start, end }) => source.slice(start, end))).toEqual([
+      '/* saved */',
+      '/* inside */',
+      '// end',
+    ]);
   });
 
   it('reports an unterminated block comment', () => {

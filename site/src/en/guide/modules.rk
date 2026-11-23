@@ -13,6 +13,11 @@ export comp Modules() {
             in separate <code>.rk</code> modules; checked imports carry exported types between them.
         </p>
         <p>
+            The compiler uses TypeScript's declarations for the standard library and the DOM
+            by default. For example, <code>Math.imul(2, 3)</code> returns <code>number</code>
+            and takes two numbers.
+        </p>
+        <p>
             Types of npm packages, <code>.ts</code> files and Node modules (<code>node:fs</code>)
             come from TypeScript declarations: <code>readFileSync(path, "utf8")</code> is a
             {" "}<code>string</code>, and <code>request.url</code> of an

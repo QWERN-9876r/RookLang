@@ -1,5 +1,6 @@
 // timers.js
 
+// tick(ms) gets the time every ms until it is closed; cancel(task) stops a goroutine
 import { $$cancel, $$channels, $$goWorker } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -34,6 +35,7 @@ function countPrimes(limit) {
 
 const ticks = $$channels.tick(100);
 const done = $$channels.make(1, 0);
+// the only value: nothing more is sent
 const task = $$go("$$goroutine0", []);
 const timeout = $$channels.after(450);
 
@@ -53,6 +55,7 @@ while (waiting) {
         break;
       }
       case 2: {
+        // The goroutine stops at once, even in the middle of a loop
         $$cancel(task);
         console.log("too slow: cancelled");
         waiting = false;
@@ -71,6 +74,7 @@ try {
 
 // timers.worker.js
 
+// tick(ms) gets the time every ms until it is closed; cancel(task) stops a goroutine
 import { $$channels, $$serve } from "rooklang/runtime";
 
 function countPrimes(limit) {
@@ -93,7 +97,7 @@ function countPrimes(limit) {
 const done = $$channels.make(1, 0);
 async function $$goroutine0() {
   await $$channels.send(done, countPrimes(100_000_000));
-  $$channels.close(done);
+  $$channels.close(done); // the only value: nothing more is sent
 }
 
 const $$goroutines = { $$goroutine0 };

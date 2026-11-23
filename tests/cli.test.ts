@@ -146,6 +146,22 @@ export declare function dist(p: Point): number;
     expect(existsSync(join(dir, 'hello.js'))).toBe(false);
   });
 
+  it('uses TypeScript standard library types without a tsconfig', () => {
+    const dir = project({
+      'valid.rk': 'const result = Math.imul(3, 4)\nconsole.table([result])\n',
+      'invalid.rk': 'const result = Math.imul("three", 4)\n',
+    });
+    const valid = rook(dir, 'build', 'valid.rk', '--stdout');
+    const invalid = rook(dir, 'build', 'invalid.rk', '--stdout');
+
+    expect(valid.status).toBe(0);
+    expect(valid.stderr).toBe('');
+    expect(valid.stdout).toBe('const result = Math.imul(3, 4);\nconsole.table([result]);\n');
+    expect(invalid.status).toBe(1);
+    expect(invalid.stdout).toBe('');
+    expect(invalid.stderr).toContain('cannot use string as number');
+  });
+
   it('rejects files that are not .rk', () => {
     const dir = project({ 'notes.txt': 'hi' });
     const result = rook(dir, 'build', 'notes.txt');

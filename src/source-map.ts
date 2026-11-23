@@ -1,3 +1,4 @@
+import type { GeneratedJs } from './codegen/comments.ts';
 import { SourceFile } from './source.ts';
 
 // Source maps: where the code of each statement came from, so that stack traces and debuggers show
@@ -25,7 +26,7 @@ export function sourceMark(offset: number): string {
 
 /** The code without its marks, and the source map of them. */
 export function withoutMarks(
-  code: string,
+  { code, comments }: GeneratedJs,
   source: string,
   sourceName: string,
 ): { code: string; map: SourceMap } {
@@ -36,7 +37,14 @@ export function withoutMarks(
   let previous = { line: 0, column: 0 };
   let started = false;
 
-  for (const text of code.split('\n')) {
+  for (const [index, text] of code.split('\n').entries()) {
+    const added = comments?.get(index);
+
+    for (const line of added?.before ?? []) {
+      lines.push(line);
+      segments.push('');
+    }
+
     const places: { generated: number; line: number; column: number }[] = [];
     let removed = 0;
     const clean = text.replace(MARK, (mark, offset: string, index: number) => {
@@ -73,7 +81,11 @@ export function withoutMarks(
         })
         .join(','),
     );
-    lines.push(clean);
+    lines.push(added?.inline.length ? `${clean} ${added.inline.join(' ')}` : clean);
+    for (const line of added?.after ?? []) {
+      lines.push(line);
+      segments.push('');
+    }
   }
 
   return {

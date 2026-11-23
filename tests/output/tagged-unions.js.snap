@@ -1,7 +1,9 @@
 // tagged-unions.js
 
+// A tagged union: each kind of message has the field kind with a value of its own
 import { $$branches, $$element, $$list } from "rooklang/runtime";
 
+// A literal chooses its member by kind: { kind: "join", body: "hi" } is an error
 const samples = [{ kind: "join", author: "Ann" }, { kind: "text", author: "Ann", body: "Who has the mangoes?" }, { kind: "photo", author: "Bob", emoji: "🥭", caption: "Here, ripe ones" }, { kind: "photo", author: "Bob", emoji: "🍍" }];
 
 // <Chat>
@@ -24,6 +26,7 @@ let $$chat1;
   const [$$for6, $$updateFor6] = $$list(() => messages, (message) => {
     const $$block7 = document.createDocumentFragment();
     const [$$switch8, $$updateSwitch8] = $$branches(() => {
+      // In each case, message is the member with that kind
       switch (message.kind) {
         case "text":
           return 0;

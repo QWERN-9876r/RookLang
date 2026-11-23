@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { CodeActionKind, CompletionItemKind, DiagnosticSeverity } from 'vscode-languageserver/node';
-import { TextDocument } from 'vscode-languageserver-textdocument';
 import {
+  CodeActionKind,
+  CompletionItemKind,
+  DiagnosticSeverity,
+  DiagnosticTag,
+} from 'vscode-languageserver/node';
+import { TextDocument } from 'vscode-languageserver-textdocument';
+import { toDefinition, toHover } from '../editors/vscode/src/navigation.mts';
+import {
+  diagnosticActions,
   toCompletionItems,
   toDiagnostics,
-  toImportActions,
+  toQuickFixes,
 } from '../editors/vscode/src/convert.mts';
-import { compile, complete } from '../src/index.ts';
+import { compile, complete, navigate } from '../src/index.ts';
 
 // The language server of the VS Code extension: what it sends for the results of the compiler.
 
@@ -15,6 +22,35 @@ function document(text: string): TextDocument {
 }
 
 describe('language server', () => {
+  it('replaces the event name without duplicating the quotes', () => {
+    const text = 'window.removeEventListener("keyup", handler)';
+    const start = text.indexOf('keyup');
+    const doc = document(text);
+    const keydown = toCompletionItems(doc, complete(text, start + 2)).find(
+      (item) => item.label === 'keydown',
+    );
+
+    expect(keydown?.textEdit).toEqual({
+      range: { start: { line: 0, character: start }, end: { line: 0, character: start + 5 } },
+      newText: 'keydown',
+    });
+  });
+
+  it('uses VS Code coordinates and the Rook language ID for hover and definition', () => {
+    const text = 'const answer = 42\nconsole.log(answer)';
+    const doc = document(text);
+    const result = navigate(text, text.lastIndexOf('answer'));
+
+    expect(toHover(doc, result)).toEqual({
+      contents: { language: 'rook', value: 'answer number' },
+      range: { start: { line: 1, character: 12 }, end: { line: 1, character: 18 } },
+    });
+    expect(toDefinition(doc.uri, result?.definition)).toEqual({
+      uri: doc.uri,
+      range: { start: { line: 0, character: 6 }, end: { line: 0, character: 12 } },
+    });
+  });
+
   it('sends errors and warnings with their lines and columns', () => {
     const text = 'let a = 1\nlet b string = a\n';
     const [error] = toDiagnostics(document(text), compile(text));
@@ -52,6 +88,17 @@ describe('language server', () => {
     });
   });
 
+  it('replaces the entire identifier even when the cursor is in its middle', () => {
+    const text = 'let total = 1\nconsole.log(tofal)';
+    const doc = document(text);
+    const [item] = toCompletionItems(doc, complete(text, text.indexOf('tofal') + 2));
+
+    expect(item?.textEdit).toEqual({
+      range: { start: { line: 1, character: 12 }, end: { line: 1, character: 17 } },
+      newText: 'total',
+    });
+  });
+
   it('sends the import of a name of another module with its item', () => {
     const text = 'import { a } from "./a.rk"\nfo';
     const [item] = toCompletionItems(document(text), {
@@ -86,7 +133,7 @@ describe('language server', () => {
       title: 'Add import { format } from "./lib.rk"',
       edit: { start: 0, end: 0, text: 'import' },
     };
-    const [action] = toImportActions(document(text), diagnostic!, [fix]);
+    const [action] = toQuickFixes(document(text), diagnostic!, [fix]);
 
     expect(action).toEqual({
       title: fix.title,
@@ -104,6 +151,67 @@ describe('language server', () => {
         },
       },
     });
-    expect(toImportActions(document(text), diagnostic!, [fix, fix])[0]?.isPreferred).toBe(false);
+    expect(toQuickFixes(document(text), diagnostic!, [fix, fix])[0]?.isPreferred).toBe(false);
+  });
+
+  it('combines the import with a completion that starts at the same position', () => {
+    const [item] = toCompletionItems(document('fo'), {
+      start: 0,
+      end: 2,
+      items: [
+        {
+          name: 'format',
+          kind: 'function',
+          import: {
+            specifier: './lib.rk',
+            edit: { start: 0, end: 0, text: 'import { format } from "./lib.rk"\n\n' },
+          },
+        },
+      ],
+    });
+
+    expect(item?.additionalTextEdits).toBeUndefined();
+    expect(item?.textEdit).toMatchObject({
+      newText: 'import { format } from "./lib.rk"\n\nformat',
+    });
+  });
+
+  it('links to the opening tag and fixes the closing tag in the same document version', () => {
+    const text = 'const el = <p>hi</div>';
+    const doc = document(text);
+    const [diagnostic] = toDiagnostics(doc, compile(text, { markup: true }));
+
+    expect(diagnostic).toMatchObject({
+      code: 'mismatched-tag',
+      relatedInformation: [
+        {
+          message: 'opening tag',
+          location: {
+            uri: doc.uri,
+            range: { start: { line: 0, character: 11 }, end: { line: 0, character: 13 } },
+          },
+        },
+      ],
+    });
+
+    const [action] = diagnosticActions(doc, diagnostic!);
+    const fixed = TextDocument.applyEdits(doc, action?.edit?.changes?.[doc.uri] ?? []);
+
+    expect(fixed).toBe('const el = <p>hi</p>');
+    expect(compile(fixed, { markup: true }).diagnostics).toEqual([]);
+    expect(
+      diagnosticActions(TextDocument.create(doc.uri, 'rooklang', 2, text), diagnostic!),
+    ).toEqual([]);
+  });
+
+  it('marks code left out of the build as unnecessary', () => {
+    const text = 'func makeOne<T any>() T { return make(T) }';
+    const [warning] = toDiagnostics(document(text), compile(text));
+
+    expect(warning).toMatchObject({
+      code: 'unused-generic-function',
+      severity: DiagnosticSeverity.Warning,
+      tags: [DiagnosticTag.Unnecessary],
+    });
   });
 });

@@ -112,6 +112,8 @@ export function substitute(type: Type, bindings: Map<TypeParam, Type>, fallback?
         result.overloads = type.overloads.map((overload) => sub(overload) as FunctionType);
       }
 
+      if (type.eventTypes) result.eventTypes = type.eventTypes;
+
       return result;
     }
 

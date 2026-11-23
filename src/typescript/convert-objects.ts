@@ -15,11 +15,12 @@ import {
   type TypeParam,
 } from '../checker/types.ts';
 import type * as TS from 'typescript';
-import { ConverterBase, propertyNames } from './convert-base.ts';
+import { propertyNames } from './convert-base.ts';
+import { ListenerConverter } from './convert-listeners.ts';
 
 // Object types: arrays and tuples, interfaces and their generic templates, classes, functions with their overloads.
 
-export abstract class ObjectConverter extends ConverterBase {
+export abstract class ObjectConverter extends ListenerConverter {
   protected override objectType(type: TS.ObjectType): Type {
     const { checker } = this;
     const { ObjectFlags, SymbolFlags, SignatureKind } = this.ts;
@@ -86,7 +87,7 @@ export abstract class ObjectConverter extends ConverterBase {
   }
 
   /**
-   * `Array<T>` as an interface, for the members of arrays that the built-in types do not list.
+   * `Array<T>` as an interface, for the members of Rook arrays.
    * Elsewhere it is converted to `T[]`.
    */
   arrayTemplate(symbol: TS.Symbol): ObjectType {
@@ -289,12 +290,17 @@ export abstract class ObjectConverter extends ConverterBase {
     }
 
     const result = this.convert(checker.getReturnTypeOfSignature(signature));
+    const eventTypes = this.eventTypes(signature);
 
-    return func(params, result.kind === 'void' ? [] : [result], {
+    const converted = func(params, result.kind === 'void' ? [] : [result], {
       required,
       ...(rest ? { rest } : {}),
       typeParams: (signature.getTypeParameters() ?? []).map((param) => this.typeParam(param)),
     });
+
+    if (eventTypes) converted.eventTypes = eventTypes;
+
+    return converted;
   }
 
   protected classInfo(symbol: TS.Symbol): ClassInfo {

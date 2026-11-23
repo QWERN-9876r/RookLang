@@ -1,5 +1,6 @@
 // functions.js
 
+// Several parameters of the same type and several results
 function divmod(a, b) {
   return [Math.floor(a / b), a % b];
 }
@@ -7,16 +8,19 @@ function divmod(a, b) {
 const [q, r] = divmod(17, 5);
 console.log(`17 = 5 × ${q} + ${r}`);
 
+// A function literal and an arrow function
 const square = (x) => {
   return x * x;
 };
 const doubled = [1, 2, 3].map((x) => x * 2);
 
+// A function in the initializer of a variable runs later, so it can use the variable
 const factorial = (n) => {
   return n <= 1 ? 1 : n * factorial(n - 1);
 };
 console.log(square(4), doubled, factorial(5));
 
+// Default values at the end, and the rest of the arguments in an array
 function greet(name = "guest", times = 1) {
   return `Hi, ${name}! `.repeat(times);
 }
@@ -26,6 +30,7 @@ function total(label, ...prices) {
 }
 console.log(greet(), greet("Ann", 2), total("cart", 120, 90));
 
+// A tag gets the strings of a template and its values
 function money(parts, ...values) {
   return parts.map((part, i) => i < values.length ? `${part}${values[i].toFixed(2)} ₽` : part).join("");
 }

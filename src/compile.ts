@@ -11,6 +11,7 @@ import type { TypeValues } from './checker/type-values.ts';
 import type { ImportedDecorator } from './codegen/options.ts';
 import type { ImportedComponent } from './codegen/imported.ts';
 import { generateJs } from './codegen/js.ts';
+import { workerComments } from './codegen/comments.ts';
 import type { RuntimeMode } from './codegen/runtime.ts';
 import { printDeclarations } from './declarations.ts';
 import type { Diagnostic } from './diagnostics.ts';
@@ -40,7 +41,7 @@ export interface CoreCompileOptions {
   importModule?: ((specifier: string) => ImportResult) | undefined;
   /** The exports of other imports, from TypeScript declarations; without it, they are untyped. */
   importDeclarations?: ((specifier: string) => ImportResult) | undefined;
-  /** Types of the standard library and the DOM beyond the built-in ones. */
+  /** Types of the standard library and the DOM. */
   library?: Library | undefined;
   /** Also write a TypeScript declaration file; needs type checking. */
   declarations?: boolean;
@@ -95,7 +96,7 @@ export interface CompileResult {
 }
 
 export function compileModule(source: string, options: CoreCompileOptions = {}): CompileResult {
-  const { program, diagnostics } = parse(source, { markup: options.markup ?? true });
+  const { program, comments, diagnostics } = parse(source, { markup: options.markup ?? true });
 
   if (diagnostics.length > 0) return { code: '', diagnostics, warnings: [], dependencies: [] };
 
@@ -147,30 +148,36 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
   };
   const sourceName = options.sourceName ?? 'main.rk';
   const main = withoutMarks(
-    generateJs(program, {
-      ...jsOptions,
-      goroutines: {
-        workerUrl: options.workerUrl ?? workerUrl('main.rk', rewriteImports),
-        nodeLoader: options.nodeLoader,
+    generateJs(
+      program,
+      {
+        ...jsOptions,
+        goroutines: {
+          workerUrl: options.workerUrl ?? workerUrl('main.rk', rewriteImports),
+          nodeLoader: options.nodeLoader,
+        },
       },
-    }),
+      comments,
+    ),
     source,
     sourceName,
   );
   const targets = [
     ...new Set(goroutines(program).flatMap((node) => goTarget(program, node) ?? [])),
   ];
-  const worker =
-    targets.length > 0
-      ? withoutMarks(
-          generateJs(workerProgram(program, targets, dataClasses), {
-            ...jsOptions,
-            goroutines: { targets },
-          }),
-          source,
-          sourceName,
-        )
-      : undefined;
+  const workerAst = targets.length > 0 ? workerProgram(program, targets, dataClasses) : undefined;
+  const worker = workerAst
+    ? withoutMarks(
+        generateJs(
+          workerAst,
+          { ...jsOptions, goroutines: { targets } },
+          workerComments(comments, program, workerAst, source),
+          program.body[0]?.start ?? program.end,
+        ),
+        source,
+        sourceName,
+      )
+    : undefined;
 
   return {
     code: main.code,

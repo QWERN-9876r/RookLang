@@ -16,6 +16,8 @@ import {
   type Completion,
   type CompletionContext,
   type CompletionResult,
+  type ComponentInfo,
+  type DecoratorInfo,
   type Scope,
 } from './context.ts';
 import {
@@ -53,7 +55,7 @@ export abstract class CompletionChecker extends ClosingChecker {
   }
 
   /** The first check of the cursor counts: a component's body, for one, is checked for each use. */
-  private complete(context: CompletionContext, items: () => Completion[]): void {
+  protected complete(context: CompletionContext, items: () => Completion[]): void {
     this.completion ??= { context, items: items() };
   }
 
@@ -94,6 +96,64 @@ export abstract class CompletionChecker extends ClosingChecker {
   ): Type {
     if (!this.atCursor(name)) return super.resolveTypeName(name, typeArgs);
     this.complete('type', () => this.typeNames());
+
+    return UNKNOWN;
+  }
+
+  protected override checkDecoratorUses(info: ComponentInfo): void {
+    const { decorators, needs = [] } = info.node;
+    const names = [...decorators.map((use) => use.name), ...needs];
+
+    if (names.some((name) => this.atCursor(name))) {
+      const first = decorators[0]?.name;
+      const htmlTag = Boolean(first && this.atCursor(first) && !info.node.htmlTag && !this.server);
+
+      this.completeDecorators(names, htmlTag);
+    }
+
+    super.checkDecoratorUses(info);
+  }
+
+  protected override resolveDecoratorParams(info: DecoratorInfo): void {
+    const { name, includes, needs } = info.node;
+    const used = [...includes.map((use) => use.name), ...needs];
+
+    if (used.some((each) => this.atCursor(each))) this.completeDecorators([name, ...used]);
+    super.resolveDecoratorParams(info);
+  }
+
+  private completeDecorators(used: readonly ast.Identifier[], htmlTag = false): void {
+    const names = new Set(used.map(({ name }) => name));
+
+    this.complete('decorator', () => [
+      ...[...this.decorators.keys()]
+        .filter((name) => !names.has(name))
+        .map((name): Completion => ({
+          name,
+          kind: 'function',
+        })),
+      ...(htmlTag ? [{ name: 'html-tag', kind: 'keyword' } as const] : []),
+    ]);
+  }
+
+  protected override checkDecoratorMember(node: ast.DecoratorMember): Type {
+    if (!this.atCursor(node.member)) return super.checkDecoratorMember(node);
+
+    const name = node.decorator.name;
+    const needed = this.decorator
+      ? [...this.decorator.node.needs, ...this.decorator.node.includes.map((use) => use.name)]
+      : (this.component?.node.needs ?? []);
+    const info = needed.some((each) => each.name === name)
+      ? this.decorators.get(name)
+      : this.component?.decorators.find((each) => each.node.name.name === name);
+
+    this.complete('member', () =>
+      [...(info?.members ?? [])].map(([name, member]) => ({
+        name,
+        kind: member.kind === 'func' ? 'method' : 'property',
+        detail: typeToString(member.type),
+      })),
+    );
 
     return UNKNOWN;
   }

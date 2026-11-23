@@ -1,4 +1,5 @@
 import { dirname, relative, resolve, sep } from 'node:path';
+import { resolveRookModule } from './aliases.ts';
 import type * as ast from './ast.ts';
 import type { Completion, TextEdit } from './checker/checker.ts';
 import type { CompletionList } from './completion.ts';
@@ -21,6 +22,7 @@ const SPACES: Partial<Record<NonNullable<CompletionList['context']>, ExportSpace
   value: 'value',
   type: 'type',
   tag: 'tag',
+  decorator: 'decorator',
 };
 
 /** The names of other modules that fit where the cursor is and that are not in scope there. */
@@ -33,22 +35,21 @@ export function importCompletions(
 
   if (!space) return [];
 
-  const known = new Set(list.items.map((item) => item.name));
+  const scope = importsOf(source, filename);
+  const known = new Set([...list.items.map((item) => item.name), ...scope.names]);
   const candidates = projectExports(filename).filter(
     (each) => each.spaces.includes(space) && !known.has(each.name),
   );
 
   if (candidates.length === 0) return [];
 
-  const imports = importsOf(source, filename);
-
   return candidates.map((each) => {
-    const specifier = specifierOf(filename, each.path);
+    const specifier = specifierOf(filename, each.path, scope);
 
     return {
       name: each.name,
       kind: each.kind,
-      import: { specifier, edit: importEdit(source, imports, each.name, specifier, each.path) },
+      import: { specifier, edit: importEdit(source, scope, each.name, specifier, each.path) },
     };
   });
 }
@@ -67,16 +68,18 @@ export function importFixes(source: string, filename: string, message: string): 
 
     if (name === undefined) continue;
 
-    const imports = importsOf(source, filename);
+    const scope = importsOf(source, filename);
+
+    if (scope.names.includes(name)) return [];
 
     return projectExports(filename)
       .filter((each) => each.name === name && each.spaces.includes(space))
       .map((each) => {
-        const specifier = specifierOf(filename, each.path);
+        const specifier = specifierOf(filename, each.path, scope);
 
         return {
-          title: `Add import { ${name} } from "${specifier}"`,
-          edit: importEdit(source, imports, name, specifier, each.path),
+          title: `Add import { ${name} } from ${JSON.stringify(specifier)}`,
+          edit: importEdit(source, scope, name, specifier, each.path),
         };
       });
   }
@@ -84,19 +87,56 @@ export function importFixes(source: string, filename: string, message: string): 
   return [];
 }
 
-/** The imports of the module, with the absolute paths of the modules they import. */
-function importsOf(source: string, filename: string): [ast.ImportDeclaration, string][] {
-  const { program } = parse(source, { markup: markupFor(filename) });
+interface Imports {
+  nodes: [ast.ImportDeclaration, string | null][];
+  names: string[];
+  headerEnd: number;
+  statements: ast.Statement[];
+}
 
-  return program.body.flatMap((statement) =>
-    statement.kind === 'ImportDeclaration'
-      ? [[statement, resolve(dirname(filename), statement.source.value)]]
-      : [],
+/** The imports of the module, including the destinations of aliases. */
+function importsOf(source: string, filename: string): Imports {
+  const { program, comments } = parse(source, { markup: markupFor(filename) });
+  const nodes = program.body.flatMap((statement): Imports['nodes'] => {
+    if (statement.kind !== 'ImportDeclaration') return [];
+
+    const { value } = statement.source;
+
+    return [[statement, value.endsWith('.rk') ? resolveRookModule(filename, value) : null]];
+  });
+  const names = nodes.flatMap(([node]) =>
+    [
+      node.defaultImport,
+      node.namespaceImport,
+      ...node.namedImports.map(({ local }) => local),
+    ].flatMap((name) => (name ? [name.name] : [])),
   );
+  const bom = source.startsWith('\uFEFF') ? 1 : 0;
+  let headerEnd = bom;
+
+  for (const comment of comments) {
+    if (
+      source.slice(headerEnd, comment.start).trim() !== '' ||
+      source.startsWith('/**', comment.start)
+    )
+      break;
+
+    const eol = source.indexOf('\n', comment.end);
+    const lineEnd = eol === -1 ? source.length : eol;
+
+    if (source.slice(comment.end, lineEnd).trim() !== '') break;
+    headerEnd = eol === -1 ? lineEnd : eol + 1;
+  }
+
+  return { nodes, names, headerEnd, statements: program.body };
 }
 
 /** The path of a module as an import of the file `filename` writes it: "./card.rk". */
-function specifierOf(filename: string, path: string): string {
+function specifierOf(filename: string, path: string, imports: Imports): string {
+  const existing = imports.nodes.find(([, destination]) => destination === path)?.[0].source.value;
+
+  if (existing) return existing;
+
   const specifier = relative(dirname(resolve(filename)), path)
     .split(sep)
     .join('/');
@@ -106,24 +146,37 @@ function specifierOf(filename: string, path: string): string {
 
 function importEdit(
   source: string,
-  imports: readonly [ast.ImportDeclaration, string][],
+  { nodes, headerEnd, statements }: Imports,
   name: string,
   specifier: string,
   path: string,
 ): TextEdit {
-  const same = imports.find(([node, from]) => from === path && node.namedImports.length > 0);
+  const same = nodes.find(([node, from]) => from === path && node.namedImports.length > 0);
   const last = same?.[0].namedImports.at(-1);
 
   if (last) return { start: last.end, end: last.end, text: `, ${name}` };
 
-  const line = `import { ${name} } from "${specifier}"`;
-  const after = imports.at(-1)?.[0];
+  const line = `import { ${name} } from ${JSON.stringify(specifier)}`;
+  const eol = /\r?\n/.exec(source)?.[0] ?? '\n';
+  const after = nodes.at(-1)?.[0];
 
-  if (!after) return { start: 0, end: 0, text: `${line}\n\n` };
+  if (!after) {
+    const prefix = headerEnd > 0 && !/[\n\uFEFF]/.test(source[headerEnd - 1]!) ? eol : '';
+    const gap = source.startsWith(eol, headerEnd) ? '' : eol;
+
+    return { start: headerEnd, end: headerEnd, text: prefix + line + eol + gap };
+  }
 
   const end = source.indexOf('\n', after.end);
+  const next = statements[statements.indexOf(after) + 1];
+
+  if (next && (end === -1 || next.start < end)) {
+    const whitespace = /[\t ]*$/.exec(source.slice(after.end, next.start))![0].length;
+
+    return { start: next.start - whitespace, end: next.start, text: eol + line + eol };
+  }
 
   return end === -1
-    ? { start: source.length, end: source.length, text: `\n${line}` }
-    : { start: end + 1, end: end + 1, text: `${line}\n` };
+    ? { start: source.length, end: source.length, text: eol + line }
+    : { start: end + 1, end: end + 1, text: line + eol };
 }

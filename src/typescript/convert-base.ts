@@ -32,8 +32,8 @@ import type * as TS from 'typescript';
  */
 export type SharedTypes = Map<string, Type | ClassInfo>;
 
-// The converter is a chain of layers: base (this one: primitives, unions, type parameters) → objects
-// (interfaces, classes, signatures) → TypeConverter (convert.ts: the exports of modules).
+// The converter is a chain of layers: base (primitives, unions, type parameters) → listeners
+// (event map overloads) → objects (interfaces, classes, signatures) → TypeConverter (module exports).
 
 export abstract class ConverterBase {
   // Implemented by later layers: the checking of statements, expressions and markup calls each other.

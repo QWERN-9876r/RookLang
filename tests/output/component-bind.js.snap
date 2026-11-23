@@ -1,5 +1,7 @@
 // component-bind.js
 
+// A bound property is one the component changes itself: bind:open
+// writes its changes into the parent's variable, as bind:value does
 import { $$element, $$list } from "rooklang/runtime";
 
 // <Page>
@@ -11,6 +13,7 @@ let $$page1;
   const $$button5 = $$element("button");
   $$button5.addEventListener("click", () => {
     menu = !menu;
+    /* Without bind: the property is the panel's own state */
     $$updateMenu2();
   });
   const $$text6 = document.createTextNode(menu ? "Hide" : "Show");
@@ -85,6 +88,7 @@ let $$page1;
     let $$setTodo26;
     {
       let todo = $$0;
+      // The item of a for is bound too: what the component changes updates the list
       const $$label29 = $$element("label");
       const $$input30 = $$element("input", { type: "checkbox" });
       $$input30.checked = todo.done;

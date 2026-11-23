@@ -1,5 +1,7 @@
 // counter.js
 
+// state is a variable that the markup depends on. After count++ the compiler
+// updates the button's text by itself: no virtual DOM and no library
 import { $$element } from "rooklang/runtime";
 
 // <Counter>

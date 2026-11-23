@@ -98,6 +98,31 @@ console.log(total, check(-1), readFileSync)
   it('leaves no marks in the code', () => {
     expect(code).not.toMatch(/[-]/);
   });
+
+  it('keeps statement mappings after inserted comments', () => {
+    const source = '// Header\nfunc read() number {\n    // Explain the result\n    return 1\n}';
+    const result = compile(source);
+
+    expect(result.code).toContain('  // Explain the result\n  return 1;');
+    expect(origin(result.code, result.map!, 'function read')).toBe('2:1');
+    expect(origin(result.code, result.map!, 'return 1;')).toBe('4:5');
+  });
+
+  it('keeps worker statement mappings after inserted comments', () => {
+    const source = `// Module header
+func work(n number) number {
+    // Explain the result
+    return n * 2
+}
+const result = await go work(3)`;
+    const { worker, workerMap, diagnostics } = compile(source, { filename: 'worker-test.rk' });
+
+    expect(diagnostics).toEqual([]);
+    expect(worker).toContain('  // Explain the result\n  return n * 2;');
+    expect(workerMap?.sources).toEqual(['worker-test.rk']);
+    expect(origin(worker!, workerMap!, 'function work')).toBe('2:1');
+    expect(origin(worker!, workerMap!, 'return n * 2;')).toBe('4:5');
+  });
 });
 
 describe('rook build', () => {

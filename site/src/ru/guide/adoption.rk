@@ -9,7 +9,8 @@ import { rook } from "rooklang/vite"
 
 export default defineConfig({ plugins: [rook()] })`
 
-const MATH = `export func divide(a, b number) (number, error) {
+const MATH = `// Вернуть ошибку, если делитель равен нулю
+export func divide(a, b number) (number, error) {
     if b == 0 {
         return 0, error("деление на ноль")
     }
@@ -105,7 +106,7 @@ export comp Adoption() {
                 зависимостью, или его папка <code>src/runtime</code> копируется в проект, а алиас
                 бандлера направляет <code>rooklang/runtime</code> на копию.
             </li>
-            <li>Комментариев исходника в выводе пока нет.</li>
+            <li>JavaScript сохраняет комментарии исходника рядом с соответствующим кодом.</li>
         </ul>
         <p>
             Чего не хватает для продакшн-проекта и когда это появится — в

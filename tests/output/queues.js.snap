@@ -1,11 +1,14 @@
 // queues.js
 
+// a queue takes values out at both ends without moving the others,
+// so shift() costs as much for 100 000 values as for ten
 import { $$deque } from "rooklang/runtime";
 
 const grid = ["S.#.....", ".##.###.", "....#...", ".##...#E"];
 const width = grid[0].length;
 const cells = grid.join("");
 
+// breadth-first search: the queue holds the cells to visit, nearest first
 function shortest() {
   let seen = cells.split("").map(() => false);
   const todo = new $$deque([{ at: cells.indexOf("S"), steps: 0 }]);
@@ -31,6 +34,7 @@ function shortest() {
 }
 console.log("shortest path:", shortest());
 
+// both ends: the newest page goes in at the start, the oldest leaves at the end
 const recent = new $$deque();
 for (const page of ["home", "docs", "guide", "playground"]) {
   recent.unshift(page);

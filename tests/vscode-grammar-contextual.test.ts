@@ -40,6 +40,22 @@ describe('VS Code grammar: contextual keywords', () => {
     expect(scopeOf('close() Promise<void>', 'void')).toBe('support.type.primitive');
   });
 
+  it('colours export on each type alias and on the component that follows them', () => {
+    const source = `export type ButtonKind "primary" | "secondary" | "ghost"
+
+export type ButtonSize "sm" | "md" | "lg"
+
+export comp Button() { return <button /> }`;
+
+    expect(scopesOf(source, 'export')).toEqual(Array(3).fill('keyword.control.import'));
+    expect(scopesOf(source, 'type')).toEqual(['storage.type', 'storage.type']);
+    expect(scopeOf(source, 'ButtonSize')).toBe('entity.name.type');
+    expect(scopesOf('export type A string;  export type B number', 'export')).toEqual([
+      'keyword.control.import',
+      'keyword.control.import',
+    ]);
+  });
+
   it('colours a call with type arguments, and keeps a comparison', () => {
     expect(scopeOf('const n = create<number>()', 'create')).toBe('entity.name.function');
     expect(scopeOf('const b = boxed<Box<string[]>>(text)', 'boxed')).toBe('entity.name.function');

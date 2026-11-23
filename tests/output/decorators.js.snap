@@ -1,7 +1,10 @@
 // decorators.js
 
+// A decorator adds logic to components: state, functions and mount. Its code is
+// inlined into every component it is applied to, so each one ticks on its own
 import { $$element, $$mount } from "rooklang/runtime";
 
+// The same logic in another component; the argument makes it tick faster
 const FRAMES = ["◐", "◓", "◑", "◒"];
 
 // <Stopwatch>
@@ -28,6 +31,7 @@ let $$stopwatch1, $$mountNode2;
     $$cleanups5.push(() => clearInterval(timer));
   }, $$cleanups5);
 
+  // The component reads public state as @name.member and calls public functions as @name.f()
   const $$p6 = $$element("p", { className: "card" });
   const $$text7 = document.createTextNode($$ticker$ticks);
   const $$button8 = $$element("button");

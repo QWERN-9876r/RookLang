@@ -1,5 +1,6 @@
 // errors.js
 
+// An error is the second result, as in Go
 import { $$wrap } from "rooklang/runtime";
 
 function parseAge(text) {
@@ -20,11 +21,12 @@ class Person {
   }
 }
 
+// A class has no zero value: null goes together with an error
 function parsePerson(line) {
   const parts = line.split(" ");
   const [age, err] = parseAge(parts[1]);
   if (err != null) {
-    return [null, $$wrap(`"${line}"`, err)];
+    return [null, $$wrap(`"${line}"`, err)]; // wraps it: its message ends with that of err
   }
   return [new Person(parts[0], age), null];
 }
@@ -35,7 +37,7 @@ for (const line of ["Ann 42", "Bob forty-two"]) {
     console.log("error:", err.message);
     continue;
   }
-  console.log(person.name, "is", person.age);
+  console.log(person.name, "is", person.age); // err is null, so person is not
 }
 
 // errors.d.ts

@@ -1,5 +1,7 @@
 // derived.js
 
+// derived is a value computed from state: it is computed again when the state changes,
+// before the markup that reads it is updated
 import { $$element } from "rooklang/runtime";
 
 // <Basket>
@@ -7,6 +9,7 @@ let $$basket1;
 {
   let prices = [3, 2];
   let total = prices.reduce((sum, price) => sum + price, 0);
+  // A block computes it in several steps and returns the value
   const $$computeNote3 = () => {
     const room = 10 - total;
     if (room <= 0) {
@@ -16,6 +19,7 @@ let $$basket1;
   };
   let note = $$computeNote3();
 
+  // effect runs once the markup is created, and again when what it reads changes
   const $$effect4 = () => {
     console.log("total:", total);
   };

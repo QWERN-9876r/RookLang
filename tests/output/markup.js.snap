@@ -1,11 +1,13 @@
 // markup.js
 
+// Markup is an expression that creates a real DOM element
 import { $$element } from "rooklang/runtime";
 
 const name = "Rook";
 const link = $$element("a", { href: "#markup" });
 link.append("Hello, ", name, "!");
 
+// on* holds code that runs on the event, not when the element is created
 let clicks = 0;
 const counter = $$element("b");
 counter.append("0");

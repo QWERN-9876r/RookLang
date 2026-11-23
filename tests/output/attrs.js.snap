@@ -1,5 +1,7 @@
 // attrs.js
 
+// ...attrs takes the attributes that are not properties, and {...attrs} puts them on the button:
+// type, disabled and onClick are checked as attributes of <button>
 import { $$element } from "rooklang/runtime";
 
 // <Form>

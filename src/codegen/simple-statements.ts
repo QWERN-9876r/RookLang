@@ -88,7 +88,7 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
    */
   private sourceMark: number | null = null;
 
-  protected override statement(node: ast.Statement): void {
+  protected override writeStatement(node: ast.Statement): void {
     // A statement may write the statements inside it first, as a function writes its body before
     // its first line: then the mark waits for that line.
     const outer = this.sourceMark;

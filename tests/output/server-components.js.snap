@@ -1,5 +1,7 @@
 // server-components.js
 
+// The server renders the same task model as HTML or JSON; the package
+// has "rook": { "markup": "html" } in its package.json.
 import { reply, serve } from "rooklang/server";
 import { $$attr, $$html } from "rooklang/runtime";
 

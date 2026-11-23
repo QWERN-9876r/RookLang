@@ -1,5 +1,5 @@
 import type * as ast from '../ast.ts';
-import type { Diagnostic } from '../diagnostics.ts';
+import type { Diagnostic, DiagnosticDetails } from '../diagnostics.ts';
 import type { StringToken, Token, TokenKind } from '../lexer/token.ts';
 import { STATEMENT_KEYWORDS, BRACKETS, type Context, ParseError, describe } from './syntax.ts';
 
@@ -272,9 +272,9 @@ export abstract class ParserBase {
   }
 
   /** Reports an error unless one was already reported at the same position. */
-  protected error(message: string, start: number, end: number): void {
+  protected error(message: string, start: number, end: number, details?: DiagnosticDetails): void {
     if (this.diagnostics.some((d) => d.start === start)) return;
-    this.diagnostics.push({ message, start, end });
+    this.diagnostics.push({ message, start, end, ...details });
   }
 
   /** Reports an error at the current token and abandons the current statement. */
@@ -284,8 +284,13 @@ export abstract class ParserBase {
     return this.failAt(message, token.start, token.end);
   }
 
-  protected failAt(message: string, start: number, end: number): never {
-    this.error(message, start, end);
+  protected failAt(
+    message: string,
+    start: number,
+    end: number,
+    details?: DiagnosticDetails,
+  ): never {
+    this.error(message, start, end, details);
     throw new ParseError(message);
   }
 

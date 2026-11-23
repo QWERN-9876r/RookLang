@@ -6,14 +6,15 @@ import * as bundled from '../../../src/index.ts';
 // Which compiler checks a file: the one installed next to it, `node_modules/rooklang` of the nearest
 // folder up from the file, as Node would find it, so the editor gives the errors of the version
 // that `rook build` runs; else the copy that the extension carries. Loading the installed one runs
-// code of the project, so it is used only in a trusted workspace. A version without `complete` or
-// `importFixes` gets them from the copy of the extension.
+// code of the project, so it is used only in a trusted workspace. Editor APIs absent in the
+// installed version come from the copy of the extension.
 
 /** What the language server calls. */
 export interface Compiler {
   compile: typeof bundled.compile;
   complete: typeof bundled.complete;
   importFixes: typeof bundled.importFixes;
+  navigate: typeof bundled.navigate;
   /** The installed package, or null for the copy of the extension. */
   installed: { version: string; path: string } | null;
 }
@@ -22,6 +23,7 @@ export const BUNDLED: Compiler = {
   compile: bundled.compile,
   complete: bundled.complete,
   importFixes: bundled.importFixes,
+  navigate: bundled.navigate,
   installed: null,
 };
 
@@ -129,6 +131,7 @@ async function load(
       complete: typeof module.complete === 'function' ? module.complete : bundled.complete,
       importFixes:
         typeof module.importFixes === 'function' ? module.importFixes : bundled.importFixes,
+      navigate: typeof module.navigate === 'function' ? module.navigate : bundled.navigate,
       installed,
     };
   } catch (error) {

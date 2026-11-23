@@ -9,6 +9,7 @@ import {
 import { completeModule, type CompletionList } from './completion.ts';
 import { markupFor } from './config.ts';
 import { loadModuleExports } from './modules.ts';
+import { navigateModule, type NavigationResult } from './navigation.ts';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { importDeclarations, libraryFor } from './typescript/importer.ts';
@@ -17,6 +18,7 @@ export { importFixes, type ImportFix } from './auto-import.ts';
 export type { CompileResult } from './compile.ts';
 export type { Completion, CompletionList, TextEdit } from './completion.ts';
 export type { Diagnostic } from './diagnostics.ts';
+export type { EditorLocation, NavigationResult } from './navigation.ts';
 export { formatDiagnostic } from './diagnostics.ts';
 export { SourceFile } from './source.ts';
 
@@ -80,6 +82,24 @@ export function complete(
   if (filename === undefined) return list;
 
   return { ...list, items: [...list.items, ...importCompletions(source, filename, list)] };
+}
+
+/** The type and definition of the symbol at an editor offset. */
+export function navigate(
+  source: string,
+  offset: number,
+  options: { filename?: string; markup?: Markup } = {},
+): NavigationResult | null {
+  return navigateModule(
+    source,
+    offset,
+    {
+      ...filesOf(options.filename, true, options.markup),
+      markup: options.markup ?? markupFor(options.filename),
+    },
+    options.filename,
+    options.markup,
+  );
 }
 
 /** Reading what a module imports: other modules, declarations, CSS modules and the library. */

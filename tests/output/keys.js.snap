@@ -1,7 +1,11 @@
 // keys.js
 
+// A list loaded from a server comes as new objects every time. Without
+// a key, its blocks are found by the item itself, so they are all made
+// again and lose their state; with key fruit.id they stay
 import { $$element, $$list } from "rooklang/runtime";
 
+// A pretend server: the same fruits with fresh stock, as new objects
 function load() {
   return ["Guava", "Lychee", "Mango"].map((name, i) => ({ id: i + 1, name, stock: Math.round(Math.random() * 9) }));
 }
@@ -29,6 +33,7 @@ let $$shop1;
     {
       let name = fruit.name;
       let stock = fruit.stock;
+      // Whether it is starred is state of its own, which a new block loses
       let starred = false;
       const $$li15 = $$element("li");
       const $$button16 = $$element("button");

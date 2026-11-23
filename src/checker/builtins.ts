@@ -297,27 +297,8 @@ const timer = func([func([], []), NUMBER], [ANY], { required: 1, rest: ANY });
 /** The type parameter of `transfer`: it gives back what it takes. */
 const MOVED: TypeParam = { kind: 'param', name: 'T' };
 
-export const GLOBAL_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
-  ['console', console],
-  ['Math', math],
-  ['JSON', json],
-  ['Number', numberObject],
-  ['BigInt', BIGINT_OBJECT],
-  ['String', stringObject],
-  ['Boolean', booleanObject],
-  ['parseInt', func([STRING, NUMBER], [NUMBER], { required: 1 })],
-  ['parseFloat', func([STRING], [NUMBER])],
-  ['isNaN', func([NUMBER], [BOOL])],
-  ['isFinite', func([NUMBER], [BOOL])],
-  ...['encodeURIComponent', 'decodeURIComponent', 'encodeURI', 'decodeURI'].map(
-    (name): [string, Type] => [name, func([STRING], [STRING])],
-  ),
-  ['setTimeout', timer],
-  ['setInterval', timer],
-  ['clearTimeout', func([ANY], [])],
-  ['clearInterval', func([ANY], [])],
-  ['NaN', NUMBER],
-  ['Infinity', NUMBER],
+/** Rook's predeclared values, including the Error constructor of Rook's error type. */
+export const ROOK_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['Error', ERROR_CLASS.value],
   // `error("message")` creates an Error, so the result is never null; `error("load user", err)`
   // wraps an error that is not null.
@@ -341,6 +322,30 @@ export const GLOBAL_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['cancel', func([ANY], [])],
   ['Channel', CHANNEL_OBJECT],
   ['Topic', TOPIC_OBJECT],
+]);
+
+export const GLOBAL_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
+  ...ROOK_VALUES,
+  ['console', console],
+  ['Math', math],
+  ['JSON', json],
+  ['Number', numberObject],
+  ['BigInt', BIGINT_OBJECT],
+  ['String', stringObject],
+  ['Boolean', booleanObject],
+  ['parseInt', func([STRING, NUMBER], [NUMBER], { required: 1 })],
+  ['parseFloat', func([STRING], [NUMBER])],
+  ['isNaN', func([NUMBER], [BOOL])],
+  ['isFinite', func([NUMBER], [BOOL])],
+  ...['encodeURIComponent', 'decodeURIComponent', 'encodeURI', 'decodeURI'].map(
+    (name): [string, Type] => [name, func([STRING], [STRING])],
+  ),
+  ['setTimeout', timer],
+  ['setInterval', timer],
+  ['clearTimeout', func([ANY], [])],
+  ['clearInterval', func([ANY], [])],
+  ['NaN', NUMBER],
+  ['Infinity', NUMBER],
   ...[...UNTYPED_GLOBALS, ...UNTYPED_CLASSES, ...BUFFERS].map((name): [string, Type] => [
     name,
     ANY,

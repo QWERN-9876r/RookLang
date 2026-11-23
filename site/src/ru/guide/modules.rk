@@ -14,6 +14,11 @@ export comp Modules() {
             типы.
         </p>
         <p>
+            Компилятор по умолчанию берёт типы стандартной библиотеки и DOM из объявлений
+            TypeScript. Например, <code>Math.imul(2, 3)</code> принимает два числа и возвращает
+            {" "}<code>number</code>.
+        </p>
+        <p>
             Типы npm-пакетов, <code>.ts</code>-файлов и модулей Node (<code>node:fs</code>) берутся
             из объявлений TypeScript: <code>readFileSync(path, "utf8")</code> — это
             {" "}<code>string</code>, а <code>request.url</code> у <code>IncomingMessage</code> —

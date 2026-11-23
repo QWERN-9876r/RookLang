@@ -17,7 +17,7 @@ export abstract class ServerComponentEmitter extends HtmlMarkupEmitter {
   /** Lines that go before statements of the component being written: what it takes and gives. */
   private before = new Map<ast.Statement, string[]>();
 
-  protected override statement(node: ast.Statement): void {
+  protected override writeStatement(node: ast.Statement): void {
     const lines = this.before.get(node);
 
     if (lines) {
@@ -25,7 +25,7 @@ export abstract class ServerComponentEmitter extends HtmlMarkupEmitter {
       for (const line of lines) this.line(line);
     }
 
-    super.statement(node);
+    super.writeStatement(node);
   }
 
   protected override componentFunction(component: ast.ComponentDeclaration): void {

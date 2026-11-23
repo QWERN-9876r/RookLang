@@ -325,4 +325,13 @@ describe('documentation site', () => {
     expect(source.slice(list.start, list.end)).toBe('pu');
     expect(list.items).toContainEqual(expect.objectContaining({ name: 'push', kind: 'method' }));
   });
+
+  it('gives the playground the full range when completing inside a name', () => {
+    const source = 'const total = 1\nconsole.log(tofal)';
+    const start = source.indexOf('tofal');
+    const list = complete(source, start + 2);
+
+    expect(list).toMatchObject({ start, end: start + 2, replaceEnd: start + 5 });
+    expect(list.items).toContainEqual(expect.objectContaining({ name: 'total', kind: 'constant' }));
+  });
 });

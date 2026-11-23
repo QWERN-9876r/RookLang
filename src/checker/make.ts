@@ -192,7 +192,14 @@ export abstract class MakeChecker extends TopicChecker {
       make: (type, param): Made => makeValue(type, { ...context, param }),
       notDecoded: (type) => notDecoded(type),
       error: (message, node) => this.error(message, node),
-      warning: (message, node) => this.warnings.push({ message, start: node.start, end: node.end }),
+      warning: (message, node) =>
+        this.warnings.push({
+          message,
+          start: node.start,
+          end: node.end,
+          code: 'unused-generic-function',
+          tags: ['unnecessary'],
+        }),
     });
 
     // Other modules pass the values to the exported functions that take them.

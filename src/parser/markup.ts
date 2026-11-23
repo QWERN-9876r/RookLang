@@ -62,13 +62,24 @@ export abstract class MarkupParser extends LiteralParser {
 
     // The closing tag must match the opening one.
     const closeStart = this.expect('JsxCloseTagOpen').start;
-    const closing = this.check('JsxName') ? this.next().text : null;
+    const closing = this.check('JsxName') ? this.next() : null;
 
-    if (closing !== (tag?.name ?? null)) {
+    if ((closing?.text ?? null) !== (tag?.name ?? null)) {
+      const openingName = tag?.name ?? '';
+      const closeNameAt = closing?.start ?? this.peek().start;
+
       this.failAt(
-        `expected </${tag?.name ?? ''}> to close <${tag?.name ?? ''}>`,
+        `expected </${openingName}> to close <${openingName}>`,
         closeStart,
         this.span(closeStart).end,
+        {
+          code: 'mismatched-tag',
+          related: [{ message: 'opening tag', start, end: tag?.end ?? start + 2 }],
+          fix: {
+            title: `Use </${openingName}> as the closing tag`,
+            edit: { start: closeNameAt, end: closing?.end ?? closeNameAt, text: openingName },
+          },
+        },
       );
     }
 

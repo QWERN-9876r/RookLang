@@ -9,7 +9,8 @@ import { rook } from "rooklang/vite"
 
 export default defineConfig({ plugins: [rook()] })`
 
-const MATH = `export func divide(a, b number) (number, error) {
+const MATH = `// Return an error for a zero divisor
+export func divide(a, b number) (number, error) {
     if b == 0 {
         return 0, error("division by zero")
     }
@@ -106,7 +107,7 @@ export comp Adoption() {
                 a dependency, or its folder <code>src/runtime</code> is copied into the project and
                 an alias of the bundler points <code>rooklang/runtime</code> to the copy.
             </li>
-            <li>The comments of the source are not in the output yet.</li>
+            <li>The generated JavaScript keeps code comments alongside the generated statements.</li>
         </ul>
         <p>
             What is missing for a production project, and when it comes, is on the

@@ -1,5 +1,7 @@
 // go-func.js
 
+// go func(...) { ... }(...) runs a function literal as a goroutine;
+// the local names it uses are copied to it, like its arguments
 import { $$channels, $$goWorker, $$transfer } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -26,7 +28,7 @@ async function sumInParts(numbers, parts) {
   for (let i = 0; i < parts; i++) {
     total += await $$channels.receive(sums, false, 0);
   }
-  $$channels.close(sums);
+  $$channels.close(sums); // every part has sent its sum
   return total;
 }
 
@@ -36,6 +38,7 @@ for (let i = 1; i <= 100_000; i++) {
 }
 console.log("sum:", await sumInParts(numbers, 4));
 
+// transfer() moves a buffer to the goroutine instead of copying it
 function average(values) {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
@@ -47,8 +50,11 @@ console.log("average:", await pending);
 
 // go-func.worker.js
 
+// go func(...) { ... }(...) runs a function literal as a goroutine;
+// the local names it uses are copied to it, like its arguments
 import { $$channels, $$serve } from "rooklang/runtime";
 
+// transfer() moves a buffer to the goroutine instead of copying it
 function average(values) {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }

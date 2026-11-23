@@ -232,19 +232,19 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
       }
 
       case 'number':
-        member = numberMember(name) ?? this.primitiveMember('number', name);
+        member = this.primitiveMember('number', name) ?? numberMember(name);
         break;
 
       case 'bigint':
-        member = bigintMember(name) ?? this.primitiveMember('bigint', name);
+        member = this.primitiveMember('bigint', name) ?? bigintMember(name);
         break;
 
       case 'string':
-        member = stringMember(name) ?? this.primitiveMember('string', name);
+        member = this.primitiveMember('string', name) ?? stringMember(name);
         break;
 
       case 'bool':
-        member = boolMember(name) ?? this.primitiveMember('bool', name);
+        member = this.primitiveMember('bool', name) ?? boolMember(name);
         break;
 
       case 'array':
@@ -308,16 +308,16 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
         return type.constraint ? this.memberOf(type.constraint, name) : undefined;
 
       case 'number':
-        return numberMember(name) ?? this.primitiveMember('number', name);
+        return this.primitiveMember('number', name) ?? numberMember(name);
 
       case 'bigint':
-        return bigintMember(name) ?? this.primitiveMember('bigint', name);
+        return this.primitiveMember('bigint', name) ?? bigintMember(name);
 
       case 'string':
-        return stringMember(name) ?? this.primitiveMember('string', name);
+        return this.primitiveMember('string', name) ?? stringMember(name);
 
       case 'bool':
-        return boolMember(name) ?? this.primitiveMember('bool', name);
+        return this.primitiveMember('bool', name) ?? boolMember(name);
 
       case 'array':
         return this.arrayMemberOf(type.element, name);

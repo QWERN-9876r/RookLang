@@ -1,10 +1,12 @@
 import type * as ast from '../ast.ts';
 import type { Diagnostic } from '../diagnostics.ts';
 import { tokenize } from '../lexer/lexer.ts';
+import type { SourceComment } from '../lexer/token.ts';
 import { MarkupParser } from './markup.ts';
 
 export interface ParseResult {
   program: ast.Program;
+  comments: SourceComment[];
   /** Lexer and parser errors, sorted by position. */
   diagnostics: Diagnostic[];
 }
@@ -25,12 +27,13 @@ class Parser extends MarkupParser {
  * those of the server, whose components may wait (docs/server.md).
  */
 export function parse(text: string, options: { markup?: boolean | 'html' } = {}): ParseResult {
-  const { tokens, diagnostics } = tokenize(text);
+  const { tokens, comments, diagnostics } = tokenize(text);
   const parser = new Parser(tokens, options.markup ?? true);
   const program = parser.parseProgram();
 
   return {
     program,
+    comments,
     diagnostics: [...diagnostics, ...parser.diagnostics].sort((a, b) => a.start - b.start),
   };
 }

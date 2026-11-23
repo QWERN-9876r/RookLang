@@ -1,5 +1,6 @@
 // defer.js
 
+// defer runs a call when the function exits, even after return or an exception
 function report(title) {
   console.log("start:", title);
   try {
@@ -11,6 +12,7 @@ function report(title) {
 
 report("report");
 
+// try / catch catches exceptions from JS code
 function parseJson(text) {
   try {
     return [JSON.parse(text), null];

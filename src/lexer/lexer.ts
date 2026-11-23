@@ -1,11 +1,12 @@
 import type { Diagnostic } from '../diagnostics.ts';
 import { StyleLexer } from './style.ts';
 import { IDENTIFIER, isDigit, isMarkup } from './tables.ts';
-import { isKeyword, isPunctuator, type Token } from './token.ts';
+import { isKeyword, isPunctuator, type SourceComment, type Token } from './token.ts';
 
 export interface LexResult {
   /** Always ends with an EOF token. */
   tokens: Token[];
+  comments: SourceComment[];
   diagnostics: Diagnostic[];
 }
 
@@ -61,7 +62,7 @@ class Lexer extends StyleLexer {
     this.tokens.push({ kind: 'EOF', text: '', start: this.pos, end: this.pos });
     this.diagnostics.sort((a, b) => a.start - b.start);
 
-    return { tokens: this.tokens, diagnostics: this.diagnostics };
+    return { tokens: this.tokens, comments: this.comments, diagnostics: this.diagnostics };
   }
 
   protected scanToken(): void {
@@ -124,14 +125,20 @@ class Lexer extends StyleLexer {
     if (three === '===' || three === '!==') {
       const kind = three === '===' ? '==' : '!=';
 
-      this.error(`"${three}" is not needed: "${kind}" is already strict`, start, start + 3);
+      this.error(`"${three}" is not needed: "${kind}" is already strict`, start, start + 3, {
+        code: 'strict-comparison',
+        fix: {
+          title: `Replace "${three}" with "${kind}"`,
+          edit: { start, end: start + 3, text: kind },
+        },
+      });
       this.pos = start + 3;
       this.tokens.push({ kind, text: three, start, end: this.pos });
 
       return true;
     }
 
-    for (let length = 4; length > 0; length--) {
+    for (let length = Math.min(4, t.length - start); length > 0; length--) {
       const candidate = t.slice(start, start + length);
 
       // `a ?.5 : b` is a conditional expression, not optional chaining (same rule as in JS).

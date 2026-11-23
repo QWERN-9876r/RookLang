@@ -27,6 +27,8 @@ export interface CompletionList {
   /** Offsets of what the chosen item replaces: the part of the name before the cursor. */
   start: number;
   end: number;
+  /** End of the whole name, if the cursor is in the middle of it. */
+  replaceEnd?: number;
   /** What the cursor is in; none where nothing is suggested or the check did not reach it. */
   context?: CompletionContext;
   items: Completion[];
@@ -56,17 +58,39 @@ export function completeModule(
   offset: number,
   options: CoreCompileOptions = {},
 ): CompletionList {
-  const { tokens } = tokenize(source);
+  const { tokens, comments, diagnostics } = tokenize(source);
   const empty = { start: offset, end: offset, items: [] };
   const token = tokens.find((each) => each.start < offset && offset <= each.end);
 
+  if (token?.kind === 'String') {
+    const closed = !diagnostics.some(
+      (diagnostic) =>
+        diagnostic.start === token.start && diagnostic.message === 'unterminated string literal',
+    );
+
+    if (!closed || offset < token.end)
+      return options.library ? completeString(source, offset, token, closed, options) : empty;
+  }
+
   if (token && STRINGS.has(token.kind) && offset < token.end) return empty;
-  if (token?.kind === 'Number' || (!token && inComment(source, tokens, offset))) return empty;
+  if (
+    token?.kind === 'Number' ||
+    token?.kind === 'BigInt' ||
+    comments.some(
+      ({ start, end }) =>
+        start < offset &&
+        (offset < end ||
+          (offset === end &&
+            !(source.startsWith('/*', start) && source.startsWith('*/', end - 2)))),
+    )
+  )
+    return empty;
 
   // The name being typed, `ti|tle`, is replaced as a whole.
   const word = token && /^[\p{ID_Start}$_]/u.test(token.text) ? token : null;
   const start = word?.start ?? offset;
   const end = word?.end ?? offset;
+  const range = { start, end: offset, ...(end > offset && { replaceEnd: end }) };
   const before = source.slice(0, start) + CURSOR;
   const after = source.slice(end);
   const nextLines = after.replace(/^.*/, '');
@@ -89,14 +113,20 @@ export function completeModule(
     attempts.splice(1, 0, `${before} />${after}`);
   }
 
+  if (
+    options.markup !== false &&
+    tokens.some((token) => token.kind === '@' && token.end === start)
+  ) {
+    attempts.push(`${before} comp RookCompletion() { return <div /> }${nextLines}`);
+  }
+
   for (const text of attempts) {
     const { program } = parse(text, { markup: options.markup ?? true });
     const result = completeIn(program, options);
 
     if (result) {
       return {
-        start,
-        end: offset,
+        ...range,
         context: result.context,
         items: withKeywords(result, statementKeywords(program)),
       };
@@ -106,7 +136,43 @@ export function completeModule(
     if (pathTo(program, CURSOR).length > 0) return empty;
   }
 
-  return { start, end: offset, items: VALUE_KEYWORDS.map(keyword) };
+  return { ...range, items: VALUE_KEYWORDS.map(keyword) };
+}
+
+/** Keeps the quotes and replaces just a literal's content, including an unfinished literal. */
+function completeString(
+  source: string,
+  offset: number,
+  token: Token,
+  closed: boolean,
+  options: CoreCompileOptions,
+): CompletionList {
+  const quote = token.text[0]!;
+  const prefix = source.slice(0, token.start);
+  const before = prefix + quote + CURSOR + quote;
+  const suffix = /^[\w-]*/.exec(source.slice(offset, token.end))![0];
+  const end = closed ? token.end - 1 : offset + suffix.length;
+  const after = source.slice(end + (closed ? 1 : 0));
+  const withClosers = before + unclosed(prefix) + after.replace(/^.*/, '');
+
+  for (const text of [before + after, withClosers]) {
+    const { program } = parse(text, { markup: options.markup ?? true });
+    const result = completeIn(program, options);
+
+    if (result?.context !== 'literal') continue;
+
+    return {
+      start: token.start + 1,
+      end: offset,
+      replaceEnd: end,
+      context: result.context,
+      items: closed
+        ? result.items
+        : result.items.map((item) => ({ ...item, insertText: item.name + quote })),
+    };
+  }
+
+  return { start: offset, end: offset, items: [] };
 }
 
 function completeIn(program: ast.Program, options: CoreCompileOptions): CompletionResult | null {
@@ -129,15 +195,6 @@ function withKeywords({ context, items }: CompletionResult, statement: string[])
 
 function keyword(name: string): Completion {
   return { name, kind: 'keyword' };
-}
-
-/** Whether the offset is in a comment: comments are the only text between tokens. */
-function inComment(source: string, tokens: readonly Token[], offset: number): boolean {
-  const previous = tokens.findLast((each) => each.end <= offset && each.text !== '');
-  const gap = source.slice(previous?.end ?? 0, offset);
-  const block = gap.lastIndexOf('/*');
-
-  return gap.slice(gap.lastIndexOf('\n') + 1).includes('//') || block > gap.lastIndexOf('*/');
 }
 
 /**

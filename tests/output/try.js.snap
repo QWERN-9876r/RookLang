@@ -1,5 +1,6 @@
 // try.js
 
+// try turns what JS code throws into an error, the second value, as Rook returns errors
 import { $$catch, $$catchAsync } from "rooklang/runtime";
 
 for (const text of ["8080", "{", "[80, 443]"]) {
@@ -15,6 +16,7 @@ async function connect(host) {
   throw new Error(`${host} does not answer`);
 }
 
+// With await, a rejected Promise becomes the error too
 const [socket, err] = await $$catchAsync(async () => await connect("db.local"));
 console.log(socket, err?.message);
 

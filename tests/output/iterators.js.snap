@@ -1,9 +1,11 @@
 // iterators.js
 
+// An iterator is a function with a yield parameter, as in Go 1.23; for goes over it
 function fibonacci() {
   return function* () {
     let a = 0, b = 1;
     while (true) {
+      // false: the loop over it has stopped, so the iterator ends too
       yield a;
       [a, b] = [b, a + b];
     }
@@ -17,6 +19,7 @@ for (const n of fibonacci()()) {
   console.log(n);
 }
 
+// A yield of two values gives a key and a value
 function numbered(words) {
   return function* () {
     for (let i = 0, $$items = words; i < $$items.length; i++) {
@@ -30,6 +33,7 @@ for (const [place, fruit] of numbered(["guava", "papaya", "lychee"])()) {
   console.log(place, fruit);
 }
 
+// It compiles to a JS generator: called, it gives a lazy JS iterator
 const evens = fibonacci()().filter((n) => n % 2 === 0).take(5).toArray();
 console.log("even:", evens.join(", "));
 

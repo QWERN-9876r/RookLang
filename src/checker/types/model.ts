@@ -65,6 +65,8 @@ export interface FunctionType {
   typeParams: TypeParam[];
   /** The other signatures of an overloaded function from a `.d.ts`; a call uses the first that fits. */
   overloads?: FunctionType[];
+  /** Event name in argument 1 selects the type received by the listener in argument 2. */
+  eventTypes?: ReadonlyMap<string, Type>;
   /**
    * `func(yield func(T) bool)`, a function with a `yield` parameter: an iterator, as in Go 1.23. It
    * compiles to a JS generator, and `for v in f` goes over what it yields.

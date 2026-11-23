@@ -1,5 +1,7 @@
 // shared-state.js
 
+// State at the top level of a module is shared by its components:
+// a change anywhere in the module updates every component that reads it
 import { $$changed, $$element, $$watch } from "rooklang/runtime";
 
 let cart = [];

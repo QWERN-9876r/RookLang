@@ -1,5 +1,7 @@
 // topics.js
 
+// topic<T>(name) passes values between the tabs of a site. Open this page in two tabs and run
+// the example in both: what one tab adds, the other shows
 import { $$channels, $$element, $$mount, $$topics } from "rooklang/runtime";
 
 // <Cart>
@@ -18,11 +20,13 @@ let $$cart1, $$mountNode2;
     }
   }
 
+  // A tab does not hear what it sends, so it applies its own change
   function change(e) {
     apply(e);
     $$topics.publish(cart, e);
   }
 
+  // What the other tabs send, from the first receive on
   async function follow() {
     for await (const e of $$channels.range($$topics.listen(cart))) {
       apply(e);

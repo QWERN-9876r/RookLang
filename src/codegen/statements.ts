@@ -223,7 +223,7 @@ export abstract class StatementEmitter extends ParallelLoopEmitter {
           previous?.kind === 'FieldDeclaration' && member.kind === 'FieldDeclaration';
 
         if (previous && (!bothFields || this.blankLineBetween(previous, member))) this.blankLine();
-        this.classMember(member);
+        this.commentAnchor(member, () => this.classMember(member));
         previous = member;
       }
     });

@@ -1,5 +1,8 @@
 // html-tag.js
 
+// @html-tag turns a component into a web component: <fruit-badge> works in any HTML,
+// even without Rook. Its markup is in a shadow root: the styles of the page do
+// not get in, except inherited ones like color and CSS variables like --accent-soft
 import { $$element, $$owned } from "rooklang/runtime";
 
 const STYLE = `
@@ -28,6 +31,8 @@ function $$FruitBadge(name, count = 1, ripe) {
   }];
 }
 
+// From JS it is an element like any other. Attributes are text: count="3" becomes the
+// number 3, and ripe is true because the attribute is there
 const badge = document.createElement("fruit-badge");
 badge.setAttribute("name", "Guava");
 badge.setAttribute("count", "3");
@@ -37,6 +42,7 @@ document.body.append(badge);
 // <Basket>
 let $$basket10;
 {
+  // Markup sets the properties as they are, and the element follows the state
   let kiwis = 1;
   const $$p12 = $$element("p");
   const $$element13 = $$element("fruit-badge");

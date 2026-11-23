@@ -1,6 +1,22 @@
 import type { SourceFile } from './source.ts';
 
-export interface Diagnostic {
+/** A change of the text of a module: what is between the offsets becomes `text`. */
+export interface TextEdit {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface DiagnosticDetails {
+  code?: string;
+  tags?: ('unnecessary' | 'deprecated')[];
+  /** Other locations in the same source file that explain the problem. */
+  related?: { message: string; start: number; end: number }[];
+  /** A compiler-provided edit that the editor can offer as a quick fix. */
+  fix?: { title: string; edit: TextEdit };
+}
+
+export interface Diagnostic extends DiagnosticDetails {
   message: string;
   /** Offsets into the source text. */
   start: number;

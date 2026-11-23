@@ -37,7 +37,7 @@ interface FunctionContext {
  * The base of the JS generator: the output buffer, scopes of declared names and the state of the
  * current function. The generator is split into layers, each adding to the previous one:
  *
- *     Emitter → ExpressionEmitter → CallEmitter → TypeValueEmitter → DecodeEmitter → TryEmitter
+ *     Emitter → CommentEmitter → ExpressionEmitter → CallEmitter → TypeValueEmitter → DecodeEmitter → TryEmitter
  *       → SimpleStatementEmitter → ControlStatementEmitter → RangeLoopEmitter
  *       → ParallelLoopEmitter
  *       → StatementEmitter → UpdateEmitter → AttributeEmitter → CreationEmitter → ElementEmitter

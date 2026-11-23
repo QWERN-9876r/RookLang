@@ -1,5 +1,6 @@
 // bind.js
 
+// bind: binds an input to state both ways
 import { $$element } from "rooklang/runtime";
 
 // <Greeting>

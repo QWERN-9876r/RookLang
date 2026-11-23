@@ -1,18 +1,24 @@
 // select.js
 
+// select waits for the first of several operations on channels;
+// after(ms) is a channel that gets the time once, after ms
+// out chan<- string only sends: search cannot receive from it
 import { $$channels } from "rooklang/runtime";
 
 async function search(query, ms, out) {
-  await $$channels.receive($$channels.after(ms), false, 0);
+  await $$channels.receive($$channels.after(ms), false, 0); // as if over the network
   await $$channels.send(out, `results for "${query}" in ${ms} ms`);
-  $$channels.close(out);
+  $$channels.close(out); // one answer, and nothing more
 }
 
+// Waiting needs no other thread: an async call without await runs in this thread.
+// Room for one answer: a search that nobody waits for can still finish
 const fast = $$channels.make(1, "");
 const slow = $$channels.make(1, "");
 search("guava", 100, fast);
 search("papaya", 2000, slow);
 
+// The first answer wins
 {
   const [$$case, $$received, $$ok] = await $$channels.select([{ channel: fast, zero: "" }, { channel: slow, zero: "" }], false);
   switch ($$case) {
@@ -29,6 +35,7 @@ search("papaya", 2000, slow);
   }
 }
 
+// A timeout stops waiting
 {
   const [$$case, $$received, $$ok] = await $$channels.select([{ channel: slow, zero: "" }, { channel: $$channels.after(500), zero: 0 }], false);
   switch ($$case) {
@@ -44,6 +51,7 @@ search("papaya", 2000, slow);
   }
 }
 
+// default runs when nothing is ready at once
 {
   const [$$case, $$received, $$ok] = await $$channels.select([{ channel: slow, zero: "" }], true);
   switch ($$case) {
@@ -59,6 +67,7 @@ search("papaya", 2000, slow);
   }
 }
 
+// A null channel turns its case off: each search is waited for once
 let lime = $$channels.make(1, "");
 let kiwi = $$channels.make(1, "");
 search("lime", 80, lime);

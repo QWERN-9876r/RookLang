@@ -1,5 +1,9 @@
 // uploads.js
 
+// Ten files, three at a time. The limit is not a counter: it is three
+// uploaders that take files from one queue, each the next one only
+// when it is done with its own. A try that takes longer than 2 s is
+// aborted, and a file is tried up to three times
 import { $$channels, $$element, $$list, $$mount, $$style } from "rooklang/runtime";
 
 const $$styles = [];
@@ -97,11 +101,14 @@ button:disabled.rook-uploads-1bdxs0j {
   color: #ff7a7a;
 }`);
 
+// KB
 const FILES = [{ name: "beach.jpg", size: 1200 }, { name: "notes.pdf", size: 300 }, { name: "cat.png", size: 800 }, { name: "song.mp3", size: 1500 }, { name: "plan.docx", size: 400 }, { name: "forest.jpg", size: 1100 }, { name: "budget.xlsx", size: 250 }, { name: "talk.mp4", size: 1400 }, { name: "logo.svg", size: 150 }, { name: "city.jpg", size: 900 }];
 
 const TRIES = 3;
 const TIMEOUT = 2000;
 
+// A pretend server that takes 1 ms per KB: one try in four fails, and
+// one in six hangs. In a real app it is fetch(url, { body, signal })
 async function upload(file, signal) {
   const fate = Math.random();
   {
@@ -121,6 +128,7 @@ async function upload(file, signal) {
   return null;
 }
 
+// the uploader that took it, 0 before
 function queued(file) {
   return { file, status: "queued", note: "", by: 0 };
 }
@@ -138,6 +146,7 @@ let $$uploads1, $$mountNode2;
     $$updateRows3();
   }
 
+  // The file that an uploader is busy with now, if any
   function busy(by) {
     for (const row of rows) {
       if (row.by === by && (row.status === "uploading" || row.status === "retrying")) {
@@ -147,10 +156,12 @@ let $$uploads1, $$mountNode2;
     return null;
   }
 
+  // Tries a file until it goes, at most TRIES times
   async function deliver(i, by) {
     for (let attempt = 1; attempt <= TRIES; attempt++) {
       set(i, by, "uploading", attempt === 1 ? "" : `try ${attempt}`);
       const start = performance.now();
+      // The signal aborts when after() gives its value
       const err = await upload(FILES[i], $$channels.abortSignal($$channels.after(TIMEOUT)));
       if (err == null) {
         const ms = `${Math.round(performance.now() - start)} ms`;
@@ -160,11 +171,13 @@ let $$uploads1, $$mountNode2;
       const last = attempt === TRIES;
       set(i, by, last ? "failed" : "retrying", err.message);
       if (!last) {
-        await $$channels.receive($$channels.after(300 * attempt), false, 0);
+        await $$channels.receive($$channels.after(300 * attempt), false, 0); // longer after each failure
       }
     }
   }
 
+  // An uploader takes a file from the queue and does not take the
+  // next one until this one is sent or has failed
   async function uploader(by, queue) {
     for await (const i of $$channels.range(queue)) {
       await deliver(i, by);
@@ -180,7 +193,8 @@ let $$uploads1, $$mountNode2;
     for (let i = 0; i < FILES.length; i++) {
       await $$channels.send(queue, i);
     }
-    $$channels.close(queue);
+    $$channels.close(queue); // the uploaders stop when it is empty
+    // Three uploaders, so three files at a time: that is all the limit
     await Promise.all([uploader(1, queue), uploader(2, queue), uploader(3, queue)]);
     running = false;
     $$updateRunning4();

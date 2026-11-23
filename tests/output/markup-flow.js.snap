@@ -4,6 +4,7 @@ import { $$element } from "rooklang/runtime";
 
 const fruits = ["guava", "papaya", "lychee", "passion fruit"];
 
+// if, for and switch inside {...}: the elements in their blocks become the content
 const $$ul1 = $$element("ul");
 for (let i = 0; i < fruits.length; i++) {
   const fruit = fruits[i];

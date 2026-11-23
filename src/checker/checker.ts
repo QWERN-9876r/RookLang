@@ -1,5 +1,5 @@
 import type * as ast from '../ast.ts';
-import { CompletionChecker } from './completion.ts';
+import { NavigationChecker } from './navigation.ts';
 import type { CheckOptions, CheckResult } from './context.ts';
 
 export type {
@@ -16,7 +16,7 @@ export type {
 
 // The type checker of a module; its layers are listed in base.ts.
 
-class Checker extends CompletionChecker {
+class Checker extends NavigationChecker {
   run(): CheckResult {
     this.checkStatementList(this.program.body, true);
     this.checkEndlessRecursion();
@@ -28,14 +28,18 @@ class Checker extends CompletionChecker {
     this.diagnostics.sort((a, b) => a.start - b.start);
     this.warnings.sort((a, b) => a.start - b.start);
 
+    const declarations = this.collectDeclarations();
+    const symbol = this.symbolAt();
+
     return {
       diagnostics: this.diagnostics,
       warnings: this.warnings,
-      ...this.collectDeclarations(),
+      ...declarations,
       types: this.checkedTypes,
       typeValues: this.typeValues,
       dataClasses: this.dataClasses(),
       ...(this.completion ? { completion: this.completion } : {}),
+      ...(symbol ? { symbol } : {}),
     };
   }
 

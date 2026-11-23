@@ -1,6 +1,6 @@
-import type { Diagnostic } from '../diagnostics.ts';
+import type { Diagnostic, DiagnosticDetails } from '../diagnostics.ts';
 import { ENDS_STATEMENT, ENDS_VALUE, isDigit, type Mode } from './tables.ts';
-import type { StringKind, Token, TokenKind } from './token.ts';
+import type { SourceComment, StringKind, Token, TokenKind } from './token.ts';
 
 // The lexer is a chain of layers: base → literals → markup → style → Lexer (lexer.ts). This layer
 // keeps the position and the modes (code, markup tags, markup content, CSS), skips spaces and
@@ -12,6 +12,8 @@ export abstract class LexerBase {
   protected pos = 0;
 
   protected readonly tokens: Token[] = [];
+
+  protected readonly comments: SourceComment[] = [];
 
   protected readonly diagnostics: Diagnostic[] = [];
 
@@ -36,19 +38,23 @@ export abstract class LexerBase {
         this.pos++;
       } else if (t.startsWith('//', this.pos)) {
         const end = t.indexOf('\n', this.pos);
+        const start = this.pos;
 
         this.pos = end === -1 ? t.length : end;
+        this.comments.push({ start, end: this.pos });
       } else if (t.startsWith('/*', this.pos)) {
         const end = t.indexOf('*/', this.pos + 2);
 
         if (end === -1) {
           this.error('unterminated block comment', this.pos, this.pos + 2);
+          this.comments.push({ start: this.pos, end: t.length });
           this.pos = t.length;
         } else {
           // A comment spanning several lines counts as a line break.
           const newline = t.indexOf('\n', this.pos);
 
           if (newline !== -1 && newline < end) sawNewline = true;
+          this.comments.push({ start: this.pos, end: end + 2 });
           this.pos = end + 2;
         }
       } else {
@@ -123,7 +129,7 @@ export abstract class LexerBase {
     this.pos = end;
   }
 
-  protected error(message: string, start: number, end: number): void {
-    this.diagnostics.push({ message, start, end });
+  protected error(message: string, start: number, end: number, details?: DiagnosticDetails): void {
+    this.diagnostics.push({ message, start, end, ...details });
   }
 }

@@ -1,5 +1,7 @@
 import type * as ast from '../ast.ts';
+import type { SourceComment } from '../lexer/token.ts';
 import { declarationsOf } from './analysis.ts';
+import { CommentAnchors, type GeneratedJs } from './comments.ts';
 import type { JsOptions } from './options.ts';
 import { ServerComponentEmitter } from './server-components.ts';
 import { moduleGo, runtimeCode, runtimeNames } from './runtime.ts';
@@ -16,7 +18,12 @@ export const INLINE_LIMIT = 100;
  * that saves the most goes first: that changes the sizes of the components inside it. A component
  * of another module is a candidate too; its function is in that module, and counts as one copy.
  */
-export function generateJs(program: ast.Program, options: JsOptions): string {
+export function generateJs(
+  program: ast.Program,
+  options: JsOptions,
+  comments: readonly SourceComment[],
+  firstStatement = program.body[0]?.start ?? program.end,
+): GeneratedJs {
   const functions = new Set<string>();
   const generate = (names: ReadonlySet<string>) => {
     const generator = new JsGenerator(program, { ...options, functions: names });
@@ -42,7 +49,18 @@ export function generateJs(program: ast.Program, options: JsOptions): string {
       if (saved > INLINE_LIMIT && (!best || saved > best.saved)) best = { ...trial, name, saved };
     }
 
-    if (!best) return current.code;
+    if (!best) {
+      if (comments.length === 0) return { code: current.code };
+
+      const anchors = new CommentAnchors(options.source);
+      const commented = new JsGenerator(program, {
+        ...options,
+        functions,
+        commentAnchors: anchors,
+      });
+
+      return anchors.resolve(commented.generate(), comments, firstStatement);
+    }
 
     functions.add(best.name);
     current = best;

@@ -66,9 +66,32 @@ func sum(count number) number {
   });
 
   it('replaces the part of the name before the cursor', () => {
-    const { start, end } = completeAt('let total = 1\nlet x = to‸tal');
+    const { start, end, replaceEnd } = completeAt('let total = 1\nlet x = to‸tal');
 
-    expect([start, end]).toEqual([22, 24]);
+    expect([start, end, replaceEnd]).toEqual([22, 24, 27]);
+  });
+});
+
+describe('decorators', () => {
+  it('lists decorators after @, in needs and in includes', () => {
+    const prelude = 'dec tracked() {}\ndec visible() {}\n';
+
+    expect(names(prelude + '@‸')).toEqual(['tracked', 'visible', 'html-tag']);
+    expect(names(prelude + '@tracked\n@v‸\ncomp Card() { return <div /> }')).toEqual(['visible']);
+    expect(names(prelude + 'dec other() needs tr‸')).toEqual(['tracked', 'visible']);
+    expect(names(prelude + 'dec other() needs visible includes tr‸ {}')).toEqual(['tracked']);
+  });
+
+  it('lists public members of an applied decorator with their types', () => {
+    expect(
+      described(`dec tracked() {
+    const secret = 0
+    public const count = 1
+    public func active() bool { return true }
+}
+@tracked
+comp Card() { return <div>{@tracked.‸}</div> }`),
+    ).toEqual(['count property number', 'active method func() bool']);
   });
 });
 
@@ -170,6 +193,8 @@ describe('types, markup and the places with nothing to complete', () => {
     expect(names('let s = "ab‸c"')).toEqual([]);
     expect(names('let n = 1 // a com‸ment')).toEqual([]);
     expect(names('/* a\n com‸ment */')).toEqual([]);
+    expect(names('/* a // b ‸')).toEqual([]);
+    expect(names('let n = 1 // */‸')).toEqual([]);
     expect(names('let n = 12‸')).toEqual([]);
     expect(names('let na‸')).toEqual([]);
     expect(names('func f(na‸) {}')).toEqual([]);
@@ -212,6 +237,47 @@ describe('types, markup and the places with nothing to complete', () => {
 });
 
 describe('with the library', () => {
+  it('suggests the event names and their types from the listener overload', () => {
+    for (const method of ['addEventListener', 'removeEventListener']) {
+      const text = `const target = window\ntarget.${method}("ke", handler)`;
+      const start = text.indexOf('"ke') + 1;
+      const result = complete(text, start + 2);
+
+      expect(result.context).toBe('literal');
+      expect([result.start, result.replaceEnd]).toEqual([start, start + 2]);
+      expect(result.items).toContainEqual({
+        name: 'keydown',
+        kind: 'literal',
+        detail: 'KeyboardEvent',
+      });
+      expect(result.items).toContainEqual({
+        name: 'click',
+        kind: 'literal',
+        detail: 'PointerEvent',
+      });
+    }
+  });
+
+  it('adds missing quotes while leaving the rest of the call intact', () => {
+    const unfinished = "window.addEventListener('ke, handler)";
+    const offset = unfinished.indexOf('ke') + 2;
+    const result = complete(unfinished, offset);
+    const key = result.items.find((item) => item.name === 'keydown');
+
+    expect(result.replaceEnd).toBe(offset);
+    expect(key?.insertText).toBe("keydown'");
+    expect(
+      complete('window.addEventListener()', 24).items.find((item) => item.name === 'keydown')
+        ?.insertText,
+    ).toBe('"keydown"');
+  });
+
+  it('does not suggest window events in an unrelated string', () => {
+    const text = 'console.log("some text")';
+
+    expect(complete(text, text.indexOf('text')).items).toEqual([]);
+  });
+
   it('lists the globals, the members and the tags of the DOM', () => {
     const at = (text: string) =>
       complete(text.replace('‸', ''), text.indexOf('‸'), {

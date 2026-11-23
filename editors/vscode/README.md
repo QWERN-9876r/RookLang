@@ -14,17 +14,30 @@ the errors and warnings that `rook build` would print, and it completes:
   and keywords;
 - members after `.` and `?.`, with their types: of classes (private ones only inside the class),
   interfaces, objects, strings, arrays and the DOM;
+- DOM event names in calls such as `window.addEventListener("…")` and
+  `window.removeEventListener("…")`, with the event type for each name;
 - types where a type is written: `let user Us|`;
 - tags and components in markup, `<Ca|`, and the properties of a component or the attributes and
   events of an element, `<input on|`;
+- decorators after `@`, `needs` and `includes`, and public members after `@decorator.`;
 - names that other `.rk` files of the package export: functions, classes, constants, types and
-  components. The path of the file is shown next to the name, and choosing it adds the import:
+  components and decorators. The path of the file is shown next to the name, and choosing it adds the import:
   into `import { ... }` of that file if the module has one, else on a new line after the last
   import.
 
 A name that is not defined (`"formatDate" is not defined`, `unknown type "User"`, `unknown component
 <Card>`, `unknown decorator @visible`) gets a quick fix (`Cmd+.`) that imports it from each file of
 the package that exports it.
+
+For a mismatched closing tag, Problems links to the opening tag and the quick fix corrects the
+closing tag. Quick fixes also replace `===` and `!==` with Rook's strict `==` and `!=`.
+
+## Types and definitions
+
+Hover over a name to see its type at that point, including narrowing after a check. Use Go to
+Definition (`F12`) for local names, types, class members, components and decorators. For imported
+names, VS Code follows relative and aliased `.rk` imports and re-exports to the declaration in
+the saved source file.
 
 The types of the standard library and the DOM come from TypeScript's lib files, which the extension
 carries. The package of a file is the directory of its nearest `package.json`, without `node_modules`,

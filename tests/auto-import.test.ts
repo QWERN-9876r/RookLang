@@ -99,6 +99,33 @@ describe('completion with imports', () => {
     ]);
   });
 
+  it('keeps auto-imports inside the current package, including when packages are nested', () => {
+    const nested = project();
+
+    mkdirSync(join(nested, 'packages', 'child'), { recursive: true });
+    writeFileSync(join(nested, 'packages', 'child', 'package.json'), '{}');
+    writeFileSync(join(nested, 'packages', 'child', 'lib.rk'), 'export func child() {}');
+
+    expect(imported(nested, 'ch‸')).not.toContain('child ./packages/child/lib.rk');
+    expect(imported(nested, 'ch‸', 'packages/child/app.rk')).toEqual(['child ./lib.rk']);
+    expect(imported(nested, 'fo‸', 'packages/child/app.rk')).not.toContain(
+      'formatDate ../../lib.rk',
+    );
+  });
+
+  it('lists a name only once when multiple re-exports expose the same declaration', () => {
+    const dir = project({
+      'tsconfig.json': '{"compilerOptions":{"paths":{"@/*":["./*"]}}}',
+      'index.rk': 'export * from "@/lib.rk"\nexport { formatDate } from "@/lib.rk"\n',
+    });
+    const items = imported(dir, 'form‸');
+
+    expect(items.filter((item) => item === 'formatDate ./index.rk')).toEqual([
+      'formatDate ./index.rk',
+    ]);
+    expect(items).toContain('formatDate ./lib.rk');
+  });
+
   it('offers the names that a module passes on with export ... from', () => {
     const barrel = project({
       // A module that passes on its own names makes no cycle.
@@ -134,12 +161,52 @@ describe('completion with imports', () => {
     expect(choose(dir, text, 'User')).toBe('import { LIMIT, User } from "./lib.rk"\n\nlet a Us\n');
   });
 
+  it('completes and imports a decorator when @ has just been typed', () => {
+    expect(imported(dir, '@‸')).toEqual(['tracked ./lib.rk']);
+    expect(choose(dir, '@tr‸\ncomp App() { return <div /> }', 'tracked')).toBe(
+      'import { tracked } from "./lib.rk"\n\n@tr\ncomp App() { return <div /> }',
+    );
+    expect(imported(dir, 'dec wrapper() includes tr‸ {}')).toEqual(['tracked ./lib.rk']);
+  });
+
+  it('keeps a file header, CRLF and an existing import alias', () => {
+    const alias = project({ 'tsconfig.json': '{"compilerOptions":{"paths":{"@/*":["./*"]}}}' });
+
+    expect(choose(alias, 'import { LIMIT } from "@/lib.rk"\nlet a Us‸', 'User')).toBe(
+      'import { LIMIT, User } from "@/lib.rk"\nlet a Us',
+    );
+    expect(choose(dir, '\uFEFF// file header\r\n\r\nlet a Us‸\r\n', 'User')).toBe(
+      '\uFEFF// file header\r\nimport { User } from "./lib.rk"\r\n\r\nlet a Us\r\n',
+    );
+  });
+
+  it('places the import before code that shares the line with the existing import', () => {
+    const source = 'import "./setup.rk"; let a Us‸';
+
+    expect(choose(dir, source, 'User')).toBe(
+      'import "./setup.rk";\nimport { User } from "./lib.rk"\nlet a Us',
+    );
+  });
+
   it('sees changes of the modules on disk', () => {
     const changing = project({ 'extra.rk': 'export func first() {}\n' });
 
     expect(imported(changing, 'func main() {\n    ‸\n}\n')).toContain('first ./extra.rk');
     writeFileSync(join(changing, 'extra.rk'), 'export func second() {}\n// changed\n');
     expect(imported(changing, 'func main() {\n    ‸\n}\n')).toContain('second ./extra.rk');
+  });
+
+  it('refreshes names passed through another module when only the original changes', () => {
+    const changing = project({
+      'extra.rk': 'export func first() {}\n',
+      'index.rk': 'export * from "./extra.rk"\n',
+    });
+    const text = 'func main() {\n    ‸\n}\n';
+
+    expect(imported(changing, text)).toContain('first ./index.rk');
+    writeFileSync(join(changing, 'extra.rk'), 'export func second() {}\n');
+    expect(imported(changing, text)).toContain('second ./index.rk');
+    expect(imported(changing, text)).not.toContain('first ./index.rk');
   });
 });
 

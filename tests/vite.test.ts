@@ -137,12 +137,8 @@ describe('documentation site', { timeout: 30_000 }, () => {
     // site/seo.ts: the tags of each page, the files of site/public, the sitemap and robots.txt.
     const docs = readFileSync(join(outDir, 'ru/docs/index.html'), 'utf8');
 
-    expect(docs).toContain(
-      '<link rel="canonical" href="https://qwern-9876r.github.io/RookLang/ru/docs/">',
-    );
-    expect(docs).toContain(
-      '<meta property="og:image" content="https://qwern-9876r.github.io/RookLang/og-ru.png">',
-    );
+    expect(docs).toContain('<link rel="canonical" href="https://rooklang.tech/ru/docs/">');
+    expect(docs).toContain('<meta property="og:image" content="https://rooklang.tech/og-ru.png">');
     expect(docs).toContain('<link rel="apple-touch-icon" href="../../apple-touch-icon.png">');
     // After <meta charset>, which must come first.
     expect(docs.indexOf('charset')).toBeLessThan(docs.indexOf('og:title'));
@@ -151,7 +147,7 @@ describe('documentation site', { timeout: 30_000 }, () => {
       expect.arrayContaining(['og-en.png', 'og-ru.png', 'apple-touch-icon.png']),
     );
     expect(readFileSync(join(outDir, 'sitemap.xml'), 'utf8')).toContain(
-      '<loc>https://qwern-9876r.github.io/RookLang/ru/playground/</loc>',
+      '<loc>https://rooklang.tech/ru/playground/</loc>',
     );
     expect(readFileSync(join(outDir, 'robots.txt'), 'utf8')).toContain('sitemap.xml');
   });

@@ -1,12 +1,16 @@
 // decorator-includes.js
 
+// A decorator can include others: they are applied with it, and the component
+// reads all their public members through it
 import { $$branches, $$element } from "rooklang/runtime";
 
 // <Fruit>
 let $$fruit1;
 {
   const name = "Mango";
+  // The arguments of the included decorators see the parameters of card
   let $$card$title = name;
+  // A public ref gives the component an element of the wrapper
   let $$framed$title = $$card$title;
   const $$framed$box = $$element("section", { className: "card" });
 

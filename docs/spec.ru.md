@@ -33,6 +33,10 @@ Rook — язык с семантикой JavaScript, синтаксисом в 
 
 `// до конца строки` и `/* блок */`.
 
+Компилятор переносит комментарии в JavaScript рядом с соответствующими операторами. Комментарии
+внутри выражений или у объявлений, которые стираются, могут переместиться на соседнюю строку.
+Заголовок файла и комментарии скопированных объявлений попадают и в модуль воркера.
+
 ### Точки с запятой
 
 Их пишут только чтобы разделить несколько операторов в одной строке. В остальных случаях лексер
@@ -2244,9 +2248,8 @@ await $$channels.send(jobs, 1);
 
 Типы импортов, которые не являются `.rk`-модулями, берутся из объявлений TypeScript: пакеты с
 `types` в `package.json` или с `@types/*`, `.ts`-файлы и модули Node (`node:fs`, `node:http` —
-из `@types/node`). Их читает компилятор TypeScript (пакет `typescript`); он загружается, только
-если такой импорт есть. Модуль без объявлений, например JS-файл без `.d.ts`, остаётся `any`, без
-ошибки.
+из `@types/node`). Пакет `typescript` читает их при проверке типов вместе со стандартной
+библиотекой. Модуль без объявлений, например JS-файл без `.d.ts`, остаётся `any`.
 
 ```go
 import { readFileSync } from "node:fs"
@@ -3026,8 +3029,8 @@ hello.rk:9:11: error: cannot add string and number: use a template string, e.g. 
 
 ### Встроенные типы JS
 
-Типы стандартной библиотеки JS и DOM берутся из lib-файлов TypeScript (`lib.es2024`, `lib.dom`)
-и глобальных `@types` (например, `process` и `Buffer` из `@types/node`):
+По умолчанию компилятор использует lib-файлы TypeScript (ES2025 и DOM) и доступные проекту
+глобальные пакеты `@types`. Например, `@types/node` описывает `process` и `Buffer`:
 
 - `document`, `window`, `fetch`, `Promise`, `Map`, `Set`, `Date`, `URL`, `Object`… типизированы:
   `document.getElementById("app")` — это `?HTMLElement`, `new Map()` при
@@ -3035,16 +3038,19 @@ hello.rk:9:11: error: cannot add string and number: use a template string, e.g. 
 - `<input>` создаёт `HTMLInputElement` со всеми членами из `HTMLElementTagNameMap`;
 - `event` в `onClick` — `PointerEvent`, в `onKeyDown` — `KeyboardEvent` (из `HTMLElementEventMap`),
   а `event.currentTarget` — сам элемент. `event.target` — `?EventTarget`, как в TypeScript;
+- в `window.addEventListener("keydown", event => ...)` и соответствующем `removeEventListener`
+  тип `KeyboardEvent` берётся из `WindowEventMap`. Пользовательские имена событий используют
+  перегрузку, которая принимает произвольные строки;
 - `x instanceof HTMLInputElement` сужает тип, хотя в lib.dom это не класс, а конструктор;
 - у строк, чисел и массивов есть все методы из `String`, `Number` и `Array<T>`.
 
-Часть типов написана вручную и важнее lib: `console`, `Math`, `JSON`, `Number`, `String`,
-`Boolean`, `parseInt`, `parseFloat`, `setTimeout`/`setInterval`, `Error`, `error` и основные
-методы строк, чисел и массивов (`find`, `pop` и `at` возвращают `?T`). Так программа проверяется
-одинаково в Node и в браузере.
+Из TypeScript берутся сигнатуры и перегрузки `console`, `Math`, `JSON`, таймеров и методов
+строк, чисел и массивов. Результаты, которые в TypeScript могут быть `undefined`, например у
+`find`, `pop` и `at`, в Rook имеют nullable-тип. Для предопределённых функций Rook и класса
+`Error`, на котором основан тип `error`, используются определения Rook.
 
-В браузере (песочница на сайте) компилятора TypeScript нет: там работают только типы, написанные
-вручную, а остальные глобальные объекты (`document`, `fetch`, `Map`…) имеют тип `any`.
+Браузерный компилятор песочницы использует небольшой набор ручных определений стандартной
+библиотеки и DOM. Глобальные имена вроде `document`, `fetch` и `Map` там имеют тип `any`.
 
 Типы из импортированных `.rk`-модулей проверяются: компилятор читает эти модули сам. Типы
 остальных импортов берутся из объявлений TypeScript (раздел 10).

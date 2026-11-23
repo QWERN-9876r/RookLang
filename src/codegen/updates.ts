@@ -30,7 +30,7 @@ export abstract class UpdateEmitter extends StatementEmitter {
    * After a statement that changes state of the module, the updates of the components that read
    * it; code that renders markup changes none, as with the state of a component.
    */
-  protected override statement(node: ast.Statement): void {
+  protected override writeStatement(node: ast.Statement): void {
     const shared =
       this.rendering > 0 ? [] : sharedWrites(node, this.shared, (each) => this.typeOf(each));
 
@@ -81,7 +81,7 @@ export abstract class UpdateEmitter extends StatementEmitter {
     const { reactive } = this;
 
     if (reactive && this.fn === reactive.setup && reactive.declaresRenderFunction(node)) {
-      this.withRendering(this.rendering + 1, () => super.statement(node));
+      this.withRendering(this.rendering + 1, () => super.writeStatement(node));
 
       return;
     }
@@ -90,7 +90,7 @@ export abstract class UpdateEmitter extends StatementEmitter {
     if (reactive && this.fn === reactive.setup && this.rendering === 0) {
       const changed = reactive.writtenBy(node, (expression) => this.typeOf(expression));
 
-      super.statement(node);
+      super.writeStatement(node);
       for (const source of changed) {
         for (const computation of source.computations) this.line(computation);
         // The parent of a bound property gets the value the body gave it.
@@ -103,7 +103,7 @@ export abstract class UpdateEmitter extends StatementEmitter {
     const written = this.changedBy(node);
 
     if (written.length === 0) {
-      super.statement(node);
+      super.writeStatement(node);
 
       return;
     }
@@ -133,13 +133,13 @@ export abstract class UpdateEmitter extends StatementEmitter {
       case 'SwitchStatement':
         // The change is in a condition: update at the start of every branch, before anything in
         // it can leave the function, and after the statement.
-        super.statement(withFirst(node, (position) => this.markers(written, position)));
+        super.writeStatement(withFirst(node, (position) => this.markers(written, position)));
         this.updates(written);
 
         return;
 
       default:
-        super.statement(node);
+        super.writeStatement(node);
         this.updates(written);
     }
   }

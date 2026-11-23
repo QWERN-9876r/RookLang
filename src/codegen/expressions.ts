@@ -2,20 +2,17 @@ import type * as ast from '../ast.ts';
 import { decoratedName } from '../decorators.ts';
 import { isIterator, usesThis } from '../iterators.ts';
 import { containsElement, startsWithObjectLiteral } from './analysis.ts';
-import { Emitter } from './emitter.ts';
+import { CommentEmitter } from './comment-emitter.ts';
 import { PREDECLARED } from './runtime.ts';
 import { ARROW, BINARY, CONDITIONAL, POSTFIX, PRIMARY, UNARY } from './syntax.ts';
 
 /** Expressions, with the parentheses that JS operator precedence requires. */
-export abstract class ExpressionEmitter extends Emitter {
+export abstract class ExpressionEmitter extends CommentEmitter {
   /** Parameters and body of a function; implemented by FunctionEmitter. */
   protected abstract func(params: ast.Parameter[], body: ast.BlockStatement): [string, string];
 
   /** Code that creates an element, as an expression; implemented by ElementEmitter. */
   protected abstract element(node: ast.ElementExpression): string;
-
-  /** Writes a statement; implemented by StatementEmitter. */
-  protected abstract statement(node: ast.Statement): void;
 
   /** Whether an arrow function's expression body changes component state; see ElementEmitter. */
   protected abstract changesState(body: ast.Expression): boolean;

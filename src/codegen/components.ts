@@ -21,7 +21,7 @@ import { StyleEmitter } from './styles.ts';
 
 export abstract class ComponentEmitter extends StyleEmitter {
   /** An early `return` in a component: its markup, then the exit from the body. */
-  protected override statement(node: ast.Statement): void {
+  protected override writeStatement(node: ast.Statement): void {
     const early = this.earlyReturns;
 
     if (early && node.kind === 'ReturnStatement' && this.fn === early.fn) {
@@ -49,7 +49,7 @@ export abstract class ComponentEmitter extends StyleEmitter {
     // The CSS goes to the start of the module, its values to the element the component creates.
     if (node.kind === 'StyleStatement') return;
 
-    super.statement(node);
+    super.writeStatement(node);
     if (isDecoratorArgument(node)) this.decoratorArgument(node);
   }
 
@@ -70,7 +70,7 @@ export abstract class ComponentEmitter extends StyleEmitter {
 
     const sources = reactive && value ? reactive.dependencies(value) : new Set<Source>();
 
-    super.statement(sources.size > 0 ? node : { ...node, keyword: 'const' });
+    super.writeStatement(sources.size > 0 ? node : { ...node, keyword: 'const' });
     if (!reactive || !name || !value || sources.size === 0) return;
 
     const expression = this.withHoisting(false, () => this.expression(value, ARROW));
@@ -372,10 +372,12 @@ export abstract class ComponentEmitter extends StyleEmitter {
 
         const value = last.values[0];
 
-        this.withHoisting(true, () => {
-          if (early) this.lastReturn(value, ending, early);
-          else this.markup(value, result, reactive, ending);
-        });
+        this.commentAnchor(last, () =>
+          this.withHoisting(true, () => {
+            if (early) this.lastReturn(value, ending, early);
+            else this.markup(value, result, reactive, ending);
+          }),
+        );
       });
     } finally {
       this.earlyReturns = saved;

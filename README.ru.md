@@ -56,7 +56,7 @@ close(results)
 - **Внутри — JavaScript.** Те же значения, классы и модули, любые JS-библиотеки; разметка создаёт
   настоящие DOM-элементы, а компоненты исчезают при компиляции.
 
-Руководство с примерами и песочницей: <https://qwern-9876r.github.io/RookLang/ru/>.
+Руководство с примерами и песочницей: <https://rooklang.tech/ru/>.
 Спецификация: [docs/spec.ru.md](docs/spec.ru.md), концепция компонентов:
 [docs/components.ru.md](docs/components.ru.md), пример: [examples/hello.rk](examples/hello.rk).
 Где Rook сейчас и путь к 1.0: [docs/roadmap.ru.md](docs/roadmap.ru.md); что изменилось в каждой
@@ -76,6 +76,8 @@ npx rook run --watch app.rk          # и запускать снова, ког�
 
 Скомпилированный код импортирует то, что нужно каналам, горутинам и разметке, из
 `rooklang/runtime`, поэтому пакет — зависимость проекта, а не только его сборки.
+
+Компилятор по умолчанию использует объявления TypeScript для стандартной библиотеки и DOM.
 
 Из кода компилятор подключается как `import { compile } from 'rooklang'`. Ещё в пакете есть
 плагин для [Vite](#vite) — `rooklang/vite`, — плагин для [Bun](#bun) — `rooklang/bun` — и

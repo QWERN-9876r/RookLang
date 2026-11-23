@@ -111,6 +111,7 @@ export function typeToString(type: Type): string {
         if (type.members.size > MAX_OBJECT_MEMBERS) members.push('...');
         if (type.numberIndex) members.unshift(`[number]: ${typeToString(type.numberIndex)}`);
         if (type.index) members.unshift(`[string]: ${typeToString(type.index)}`);
+        if (members.length === 0 && type.call && !type.construct) return typeToString(type.call);
 
         const text = members.length === 0 ? '{}' : `{ ${members.join('; ')} }`;
 
@@ -157,7 +158,7 @@ function grouped(type: Type): string {
   return type.kind === 'union' && type.name === undefined ? `(${text})` : text;
 }
 
-function resultsToString(results: Type[]): string {
+export function resultsToString(results: readonly Type[]): string {
   if (results.length === 0) return '';
   if (results.length === 1) return ` ${typeToString(results[0]!)}`;
 

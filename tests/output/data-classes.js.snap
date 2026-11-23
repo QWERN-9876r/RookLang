@@ -1,5 +1,7 @@
 // data-classes.js
 
+// A copy that goes to another thread has the data of a value but not its class; a data class
+// goes with its class, so the goroutine can call its methods
 import { $$dataClass, $$goWorker } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -44,6 +46,8 @@ console.log(best instanceof Order, best.total());
 
 // data-classes.worker.js
 
+// A copy that goes to another thread has the data of a value but not its class; a data class
+// goes with its class, so the goroutine can call its methods
 import { $$dataClass, $$serve } from "rooklang/runtime";
 
 class Order {

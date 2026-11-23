@@ -8,6 +8,7 @@ function parse(text) {
   return [n, null];
 }
 
+// The variables of the initializer are seen in every branch, and not after the if
 for (const text of ["12", "guava"]) {
   {
     const [n, err] = parse(text);
@@ -19,6 +20,7 @@ for (const text of ["12", "guava"]) {
   }
 }
 
+// A label lets break and continue leave the loop around the one they are in
 const grid = [[1, 2, 3], [4, -1, 6], [7, 8, 9]];
 outer: for (const row of grid) {
   for (const v of row) {

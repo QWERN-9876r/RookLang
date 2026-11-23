@@ -1,5 +1,6 @@
 // cancel.js
 
+// An AbortSignal as a channel: done() gets the reason when it aborts, and is closed
 import { $$channels } from "rooklang/runtime";
 
 const controller = new AbortController();
@@ -20,6 +21,7 @@ setTimeout(() => controller.abort("the user left"), 100);
   }
 }
 
+// And a channel as an AbortSignal, for fetch(url, { signal }): it aborts when stop is closed
 const stop = $$channels.make(0, false);
 const aborting = $$channels.abortSignal(stop);
 aborting.addEventListener("abort", () => console.log("aborted:", aborting.aborted));

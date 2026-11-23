@@ -1,5 +1,7 @@
 // ref.js
 
+// ref names an element inside the markup: it exists from the start of the body, with the
+// attributes written as strings, and the markup fills it in
 import { $$element, $$list, $$mount } from "rooklang/runtime";
 
 // <Chat>
@@ -10,12 +12,14 @@ let $$chat1, $$mountNode2;
   const log = $$element("ul", { className: "log" });
   const input = $$element("input", { placeholder: "Message" });
 
+  // Runs again after every new message: scrolls the list to the end
   const $$effect5 = () => {
     if (messages.length > 0) {
       log.scrollTop = log.scrollHeight;
     }
   };
 
+  // The markup is on the page: the cursor goes into the input
   $$mount(() => $$mountNode2, () => {
     input.focus();
   });

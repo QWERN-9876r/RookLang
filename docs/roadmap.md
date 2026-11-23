@@ -5,7 +5,7 @@
 Rook is at 0.x: the language works, the site is written in it, but the specification is a draft
 and may still change. The goal is **1.0: a language to use in production**, with a stable core and
 the tools a team expects. This file says where Rook stands, what is missing and in what order it
-will come. The same plan is on the site: <https://qwern-9876r.github.io/RookLang/roadmap/>.
+will come. The same plan is on the site: <https://rooklang.tech/roadmap/>.
 
 ## Where Rook is going
 
@@ -35,8 +35,7 @@ decides it. Other ideas go to "Not in v0" of the [specification](spec.md) and wa
 
 - **Stability.** The specification marks its experimental sections, but the compiler does not warn
   of deprecated forms yet.
-- **The editor.** The VS Code extension shows errors as you type, completes and has quick fixes,
-  but has no hover, go to definition, references, rename or outline.
+- **The editor.** Find references, rename, signature help and document symbols are still planned.
 - **The command line.** `rook build` and `rook run`; no formatter, no `check` for CI, no template
   of a project.
 - **Debugging goroutines.** A deadlock is not reported, a goroutine left waiting is not shown, and
@@ -44,8 +43,6 @@ decides it. Other ideas go to "Not in v0" of the [specification](spec.md) and wa
 - **Numbers.** There are no benchmarks of channels and goroutines against plain JS, and none in CI.
 - **TypeScript under Vite.** The Vite plugin does not write `.d.ts`, so a `.ts` file that imports a
   `.rk` module there sees `any`.
-- **Comments in the output.** The generated JS keeps the names and the structure of the source, but
-  not its comments.
 
 ### Not locked in
 
@@ -74,6 +71,7 @@ how (the section "Rook in an existing project").
 - Snapshots of the generated code for the examples of the site and of `examples/`, so that every
   change of the output shows in the diff. _(done: `tests/output/`)_
 - Comments of the source in the generated code, so that the JS a project keeps is documented.
+  _(done)_
 - The open questions of [components.md](components.md) decided: the threshold of inlining stays a
   constant, and the names of `@keyframes` stay global. _(done)_ The rest is "The language for 1.0".
 
@@ -107,8 +105,8 @@ the open ones are listed in "Not decided yet" of [components.md](components.md).
 
 ### Phase 2 — tools
 
-- The language server: hover with the type, go to definition, find references, rename, signature
-  help, document symbols.
+- The language server: hover with the type and go to definition in Rook sources. _(done)_
+- The language server: find references, rename, signature help and document symbols.
 - `rook fmt`: one style, no options, as `gofmt`; and formatting in the editor.
 - `rook check`: type checking only, for CI and pre-commit hooks.
 - `rook init`: a new project with Vite, Vitest and the settings of VS Code.

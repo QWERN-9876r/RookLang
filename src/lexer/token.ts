@@ -161,6 +161,12 @@ export interface SimpleToken extends TokenBase {
 
 export type Token = NumberToken | StringToken | SimpleToken;
 
+/** A code comment, kept outside the token stream and sliced from the source when emitted. */
+export interface SourceComment {
+  start: number;
+  end: number;
+}
+
 const KEYWORD_SET: ReadonlySet<string> = new Set(KEYWORDS);
 const PUNCTUATOR_SET: ReadonlySet<string> = new Set(PUNCTUATORS);
 

@@ -33,6 +33,10 @@ channels and `select` connect goroutines, as in Go (section 5). It compiles to r
 
 `// to the end of the line` and `/* block */`.
 
+The compiler copies code comments to JavaScript near the statements they describe. Comments
+inside expressions or attached to erased declarations may move to a nearby generated line.
+File headers also appear in worker modules, along with comments on the declarations they copy.
+
 ### Semicolons
 
 They are written only to separate several statements on one line. Otherwise the lexer inserts them
@@ -2247,9 +2251,8 @@ with a small letter (`$$channels`, `$$deque`), and the functions of components w
 
 The types of imports that are not `.rk` modules come from TypeScript declarations: packages with
 `types` in `package.json` or with `@types/*`, `.ts` files and Node modules (`node:fs`, `node:http`
-from `@types/node`). The TypeScript compiler (the `typescript` package) reads them; it is loaded
-only when there is such an import. A module without declarations, such as a JS file without a
-`.d.ts`, stays `any`, without an error.
+from `@types/node`). The `typescript` package reads them during type checking, along with the
+standard library. A module without declarations, such as a JS file without a `.d.ts`, stays `any`.
 
 ```go
 import { readFileSync } from "node:fs"
@@ -3027,8 +3030,8 @@ narrowing almost everywhere.
 
 ### Built-in JS types
 
-The types of the JS standard library and the DOM come from TypeScript's lib files (`lib.es2024`,
-`lib.dom`) and global `@types` (for example, `process` and `Buffer` from `@types/node`):
+By default, the compiler uses TypeScript's lib files (ES2025 and DOM) and the global `@types`
+packages available to the project. For example, `@types/node` provides `process` and `Buffer`:
 
 - `document`, `window`, `fetch`, `Promise`, `Map`, `Set`, `Date`, `URL`, `Object`… are typed:
   `document.getElementById("app")` is a `?HTMLElement`, `new Map()` with
@@ -3037,17 +3040,20 @@ The types of the JS standard library and the DOM come from TypeScript's lib file
 - `event` in `onClick` is a `PointerEvent`, in `onKeyDown` a `KeyboardEvent` (from
   `HTMLElementEventMap`), and `event.currentTarget` is the element itself. `event.target` is a
   `?EventTarget`, as in TypeScript;
+- `window.addEventListener("keydown", event => ...)` and the corresponding
+  `removeEventListener` infer `KeyboardEvent` from `WindowEventMap`. Custom event names use
+  the overload for arbitrary strings;
 - `x instanceof HTMLInputElement` narrows the type, although in lib.dom it is a constructor, not a
   class;
 - strings, numbers and arrays have all the methods of `String`, `Number` and `Array<T>`.
 
-Some types are written by hand and take precedence over lib: `console`, `Math`, `JSON`, `Number`,
-`String`, `Boolean`, `parseInt`, `parseFloat`, `setTimeout`/`setInterval`, `Error`, `error` and the
-main methods of strings, numbers and arrays (`find`, `pop` and `at` return `?T`). So a program is
-checked the same way in Node and in the browser.
+TypeScript supplies the signatures and overloads for `console`, `Math`, `JSON`, timers and
+the methods of strings, numbers and arrays. Results that can be `undefined` in TypeScript, such as
+`find`, `pop` and `at`, are nullable in Rook. Rook provides its own declarations for the
+predeclared functions and the `Error` class of its `error` type.
 
-In the browser (the playground on the site) there is no TypeScript compiler: only the hand-written
-types work there, and the other globals (`document`, `fetch`, `Map`…) are `any`.
+The browser compiler used by the playground uses a small set of hand-written definitions for the
+standard library and DOM. Globals such as `document`, `fetch` and `Map` have type `any` there.
 
 The types from imported `.rk` modules are checked: the compiler reads those modules itself. The
 types of other imports come from TypeScript declarations (section 10).

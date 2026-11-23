@@ -1,5 +1,8 @@
 // orders.js
 
+// JSON from outside, an answer of an API or a file, has no types:
+// decode checks it against a type when the program runs, and either
+// gives the order or says exactly where the JSON does not fit
 import { $$branches, $$decodeJson, $$element, $$list, $$style, $$type } from "rooklang/runtime";
 
 const $$styles = [];
@@ -96,6 +99,9 @@ $$style($$styles, "rook-receipt-1nonkdw", `.receipt.rook-receipt-1nonkdw {
   font-weight: 600;
 }`);
 
+// A tagged union: kind tells which of the two a delivery is
+// may be missing
+// The delivery of the valid order; a pickup replaces it in the samples
 const COURIER = `"courier", "address": "12 Elm st.", "floor": 3`;
 
 const VALID = `{
@@ -109,14 +115,16 @@ const VALID = `{
   "delivery": { "kind": ${COURIER} }
 }`;
 
+// What an API might send instead, to try
 const SAMPLES = [{ title: "Valid", json: VALID }, { title: "Price as text", json: VALID.replace(`"price": 7.5`, `"price": "7.50"`) }, { title: "Unknown status", json: VALID.replace(`"paid"`, `"lost"`) }, { title: "Pickup", json: VALID.replace(COURIER, `"pickup", "shop": "Main st."`) }, { title: "Unknown delivery", json: VALID.replace(`"courier"`, `"drone"`) }, { title: "No email", json: VALID.replace(`, "email": "ann@example.com"`, "") }, { title: "Cut off", json: VALID.slice(0, 140) }];
 
+// decode gives (Order, error); the page shows one or the other
 function check(json) {
   const [order, err] = $$decodeJson(json, $$typeOrder);
   if (err != null) {
     return { order: null, problem: err.message };
   }
-  return { order, problem: "" };
+  return { order, problem: "" }; // err is null, so order is an Order
 }
 
 // <Orders>
@@ -151,8 +159,10 @@ let $$orders1;
     let $$setOrder10;
     {
       let order = $$0;
+      // Gets an Order, never JSON: its fields are there and have their types
       let total = order.items.reduce((sum, item) => sum + item.qty * item.price, 0);
 
+      // Below, order.delivery narrows by its kind, like a variable
       const $$div12 = $$element("div", { className: "receipt rook-receipt-1nonkdw" });
       const $$div13 = $$element("div", { className: "head rook-receipt-1nonkdw" });
       const $$b14 = $$element("b", { className: "rook-receipt-1nonkdw" });

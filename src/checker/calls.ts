@@ -1,5 +1,6 @@
 import type * as ast from '../ast.ts';
 import { CallbackCallChecker } from './callback-calls.ts';
+import { listenerOverloads } from './event-listeners.ts';
 import { isUntyped, signaturesOf, callSignature } from './helpers.ts';
 import {
   ANY,
@@ -51,7 +52,7 @@ export abstract class CallChecker extends CallbackCallChecker {
     }
 
     const { results } = this.checkOverloads(
-      signaturesOf(signature),
+      listenerOverloads(signature, node.arguments, (name) => this.checkIdentifier(name)),
       node.arguments,
       node,
       expected,
@@ -187,11 +188,14 @@ export abstract class CallChecker extends CallbackCallChecker {
       this.diagnostics.length = errors;
     }
 
-    // The same signature may be declared twice, as `fetch` by lib.dom and @types/node.
-    const listed = [...new Set(signatures.map(typeToString))];
-
-    this.error(`no overload fits these arguments: ${listed.join('; ')}`, node);
+    // A broken argument already explains the failed call (for example, a missing property
+    // passed to an overloaded console method).
     this.checkArgumentsLoosely(args);
+    if (this.diagnostics.length === errors) {
+      const listed = [...new Set(signatures.map(typeToString))];
+
+      this.error(`no overload fits these arguments: ${listed.join('; ')}`, node);
+    }
 
     const results = signatures[0]!.results.map((result) => substitute(result, new Map(), UNKNOWN));
 

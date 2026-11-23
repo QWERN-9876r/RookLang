@@ -79,6 +79,7 @@ comp DocsPage(sections Section[], stages SectionStage[]) {
         update()
         const stop = sectionLinks(ids, update)
         window.addEventListener("keydown", onKey)
+
         defer {
             stop()
             window.removeEventListener("keydown", onKey)

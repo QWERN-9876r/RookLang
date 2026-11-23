@@ -1,10 +1,12 @@
 import type * as ast from '../ast.ts';
 import type { Wrapper } from '../decorators.ts';
 import type { Diagnostic } from '../diagnostics.ts';
+import type { TextEdit } from '../diagnostics.ts';
 import type { InlinePackage } from '../inline-packages.ts';
+import type { SymbolAt } from './navigation.ts';
 import type { Root } from '../refs.ts';
 import type { TypeValues } from './type-values.ts';
-import { GLOBAL_TYPES, GLOBAL_VALUES, LIBRARY_TYPES } from './builtins.ts';
+import { GLOBAL_TYPES, GLOBAL_VALUES, LIBRARY_TYPES, ROOK_VALUES } from './builtins.ts';
 import { type ClassInfo, type Type, type TypeParam } from './types.ts';
 
 // What the layers of the checker share: the options and results of `check`, scopes and bindings,
@@ -26,17 +28,16 @@ export type ImportResult = { exports: ModuleExports } | { error: string } | unde
 
 /**
  * Types of the JS standard library and the DOM from TypeScript's lib files and global `@types`.
- * They extend the built-in types of builtins.ts and dom.ts, which are used without them (in the
- * browser).
+ * Used by default in Node. The browser compiler uses the definitions in builtins.ts and dom.ts.
  */
 export interface Library {
   /** A global value, e.g. `document`. */
   value(name: string): Type | undefined;
   /** A global type, e.g. `HTMLElement`. */
   type(name: string): Type | undefined;
-  /** `String`, `Number`, `BigInt` or `Boolean`: members that the built-in types do not list. */
+  /** The TypeScript interface of a primitive: `String`, `Number`, `BigInt` or `Boolean`. */
   primitive(kind: 'string' | 'number' | 'bigint' | 'bool'): Type | undefined;
-  /** `Array<element>`: members that the built-in array type does not list. */
+  /** The TypeScript interface `Array<element>`. */
   array(element: Type): Type | undefined;
   /** What `<tag>` creates: `HTMLElementTagNameMap[tag]`, or `SVGElementTagNameMap[tag]` in SVG. */
   element(tag: string, svg?: boolean): Type | undefined;
@@ -54,7 +55,7 @@ export interface CheckOptions {
    * TypeScript declarations. Without it, or for a module without types, the import is untyped.
    */
   importDeclarations?: (specifier: string) => ImportResult;
-  /** Types of the standard library and the DOM beyond the built-in ones. */
+  /** Types of the standard library and the DOM. */
   library?: Library;
   /** Markup of the server, `"markup": "html"`: strings of HTML and components that wait. */
   server?: boolean;
@@ -63,6 +64,8 @@ export interface CheckOptions {
    * can be written there (see completion.ts).
    */
   completion?: string;
+  /** Offset for an editor's hover and definition request. */
+  navigationAt?: number;
 }
 
 export interface CheckResult {
@@ -80,10 +83,12 @@ export interface CheckResult {
   dataClasses: Set<string>;
   /** With the `completion` option: what can be written at the cursor, if the check reached it. */
   completion?: CompletionResult;
+  symbol?: SymbolAt;
 }
 
-/** Where the cursor is: a value, a member after a dot, a type, a tag or an attribute of markup. */
-export type CompletionContext = 'value' | 'member' | 'type' | 'tag' | 'attribute';
+/** Where the cursor is in the source. */
+export type CompletionContext =
+  'value' | 'member' | 'type' | 'tag' | 'attribute' | 'decorator' | 'literal';
 
 export interface CompletionResult {
   context: CompletionContext;
@@ -103,19 +108,17 @@ export interface Completion {
     | 'method'
     | 'keyword'
     | 'tag'
-    | 'attribute';
+    | 'attribute'
+    | 'literal';
   /** The type, as Rook writes it. */
   detail?: string;
+  /** If the completion inserts text other than its label (for example, a quoted string). */
+  insertText?: string;
   /** A name exported by another module of the package: choosing it imports it (auto-import.ts). */
   import?: { specifier: string; edit: TextEdit };
 }
 
-/** A change of the text of a module: what is between the offsets becomes `text`. */
-export interface TextEdit {
-  start: number;
-  end: number;
-  text: string;
-}
+export type { TextEdit } from '../diagnostics.ts';
 
 export type BindingKind =
   | 'let'
@@ -328,12 +331,11 @@ export const NARROWABLE: ReadonlySet<BindingKind> = new Set([
   'loop',
 ]);
 
-/** Built-in globals. With a library, the untyped ones and the DOM types come from it instead. */
+/** With a library, JS globals are looked up there when used. */
 export function globalScope(library: Library | undefined): Scope {
   const scope = new Scope(null);
 
-  for (const [name, type] of GLOBAL_VALUES) {
-    if (library && type.kind === 'any') continue;
+  for (const [name, type] of library ? ROOK_VALUES : GLOBAL_VALUES) {
     scope.values.set(name, { name, kind: 'builtin', type });
   }
 

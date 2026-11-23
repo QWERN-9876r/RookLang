@@ -1,16 +1,19 @@
 // generics.js
 
+// The type parameter T: the function works with an array of any values and knows the result type
 function last(xs) {
   return xs.length > 0 ? xs[xs.length - 1] : null;
 }
 
-const fruit = last(["guava", "lychee"]);
-const count = last([1, 2, 3]);
+const fruit = last(["guava", "lychee"]); // ?string
+const count = last([1, 2, 3]); // ?number
 
+// A constraint: T fits Named, so x has a name
 function names(items) {
   return items.map((x) => x.name).join(", ");
 }
 
+// A generic class; the type argument comes from the variable's declaration
 class Stack {
   items = [];
 
@@ -26,6 +29,7 @@ class Stack {
 let stack = new Stack();
 stack.push("papaya");
 console.log(fruit, count, names([{ name: "Ann", age: 30 }]), stack.pop());
+// stack.push(1) is a compile error: a string is needed
 
 // generics.d.ts
 

@@ -1,13 +1,16 @@
 // make.js
 
-const blank = { title: "", seconds: 0, tags: [] };
-const songs = [];
-const pause = 0;
+// make(T) is the value of a type, computed when the program compiles: no type is left in the JS
+// may be missing, so it is left out
+const blank = { title: "", seconds: 0, tags: [] }; // { title: "", seconds: 0, tags: [] }
+const songs = []; // []
+const pause = 0; // 0
 
+// In a generic function T comes from each call: the type in <> or from the arguments
 function fill($$Tmake, n) {
   const out = [];
   for (let i = 0, $$end = n; i < $$end; i++) {
-    out.push($$Tmake());
+    out.push($$Tmake()); // a new value each time
   }
   return out;
 }
@@ -17,6 +20,7 @@ const zeros = fill(() => 0, 3);
 drafts[0].title = "Intro";
 console.log(blank, songs, pause);
 console.log(drafts, zeros);
+// Called with two types, fill takes a function that makes the value: fill(() => 0, 3)
 
 // make.d.ts
 

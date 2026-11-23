@@ -1,5 +1,7 @@
 // go-for.js
 
+// go for splits an array among the processors: each part runs as a
+// goroutine, and the loop waits for all of them
 import { $$goFor, $$goWorker } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -24,6 +26,7 @@ const contrast = 1.5;
 await $$goFor($$go, "$$goroutine0", pixels);
 console.log("contrast:", pixels[100], pixels[200]);
 
+// the body writes only its own element; neighbours come from another array
 async function smooth(values) {
   const out = values.map((_) => 0);
   await $$goFor($$go, "$$goroutine1", out, values);
@@ -34,6 +37,8 @@ console.log("smooth:", await smooth([3, 6, 9, 12, 15]));
 
 // go-for.worker.js
 
+// go for splits an array among the processors: each part runs as a
+// goroutine, and the loop waits for all of them
 import { $$serve, $$transfer } from "rooklang/runtime";
 
 const contrast = 1.5;

@@ -103,8 +103,8 @@ export comp RoadmapText() {
                 compiler does not warn of deprecated forms yet.
             </li>
             <li>
-                <b>The editor.</b> The VS Code extension shows errors as you type, completes and has
-                quick fixes, but has no hover, go to definition, references, rename or outline.
+                <b>The editor.</b> Find references, rename, signature help and document symbols are
+                still planned.
             </li>
             <li>
                 <b>The command line.</b> <code>rook build</code> and <code>rook run</code>; no
@@ -122,10 +122,6 @@ export comp RoadmapText() {
                 <b>TypeScript under Vite.</b> The Vite plugin does not write <code>.d.ts</code>, so a
                 {" "}<code>.ts</code> file that imports a <code>.rk</code> module there sees
                 {" "}<code>any</code>.
-            </li>
-            <li>
-                <b>Comments in the output.</b> The generated JS keeps the names and the structure of
-                the source, but not its comments.
             </li>
         </ul>
 
@@ -168,7 +164,7 @@ export comp RoadmapText() {
                 Snapshots of the generated code of the examples, so that every change of the output
                 shows in the diff. <i>Done.</i>
             </li>
-            <li>Comments of the source in the generated code.</li>
+            <li>Comments of the source in the generated code. <i>Done.</i></li>
             <li>
                 The open questions of the design of components decided: the threshold of inlining
                 stays a constant, and the names of <code>@keyframes</code> stay global.
@@ -219,8 +215,11 @@ export comp RoadmapText() {
         <h3>Phase 2: tools</h3>
         <ul>
             <li>
-                The language server: hover with the type, go to definition, find references, rename,
-                signature help, document symbols.
+                The language server: hover with the type and go to definition in Rook sources.
+                {" "}<i>Done.</i>
+            </li>
+            <li>
+                The language server: find references, rename, signature help and document symbols.
             </li>
             <li><code>rook fmt</code>: one style, no options, as <code>gofmt</code>; and formatting in the editor.</li>
             <li><code>rook check</code>: type checking only, for CI and pre-commit hooks.</li>

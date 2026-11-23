@@ -1,5 +1,7 @@
 // server-routes.js
 
+// route() ties a path to a page: :id of the path is the property id,
+// and the compiler checks one against the other
 import { reply, route, serve } from "rooklang/server";
 import { $$catchAsync, $$html, $$provide } from "rooklang/runtime";
 
@@ -8,6 +10,7 @@ async function $$Home($$props, $$ctx) {
 }
 
 async function $$Order({ id }, $$ctx) {
+  // A wrapper that takes Content gets the body to run: an error boundary
   const $$fallback$message = "This order cannot be shown";
 
   $$ctx = $$provide($$ctx, { fallback: {} });
@@ -26,6 +29,8 @@ async function $$Order({ id }, $$ctx) {
   return $$fallback$value;
 }
 
+// route("/orders/:number", Order) would be an error:
+// Order has no property "number" for ":number"
 const ROUTES = [route("/", $$Home), route("/orders/:id", $$Order)];
 
 async function $$App({ request }, $$ctx) {

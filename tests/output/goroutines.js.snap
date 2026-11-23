@@ -1,5 +1,6 @@
 // goroutines.js
 
+// go runs a function as a goroutine, in another thread; it gets copies of the arguments
 import { $$goWorker } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -28,6 +29,7 @@ function isPrime(n) {
   return true;
 }
 
+// What countPrimes uses, isPrime, goes to the other thread with it
 function countPrimes(from, to) {
   let count = 0;
   for (let n = from; n < to; n++) {
@@ -43,12 +45,14 @@ const PART = 1_000_000;
 let started = Date.now();
 console.log("one thread:", countPrimes(0, 10 * PART), `${Date.now() - started} ms`);
 
+// go gives a Promise of the result: the ten parts are counted at once
 started = Date.now();
 const parts = await Promise.all(Array(10).fill(0).map((_, i) => $$go("countPrimes", [i * PART, (i + 1) * PART])));
 console.log("ten goroutines:", parts.reduce((a, b) => a + b, 0), `${Date.now() - started} ms`);
 
 // goroutines.worker.js
 
+// go runs a function as a goroutine, in another thread; it gets copies of the arguments
 import { $$serve } from "rooklang/runtime";
 
 function isPrime(n) {
@@ -64,6 +68,7 @@ function isPrime(n) {
   return true;
 }
 
+// What countPrimes uses, isPrime, goes to the other thread with it
 function countPrimes(from, to) {
   let count = 0;
   for (let n = from; n < to; n++) {

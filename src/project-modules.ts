@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { resolveRookModule } from './aliases.ts';
 import type * as ast from './ast.ts';
 import type { Completion } from './checker/checker.ts';
 import { markupFor } from './config.ts';
@@ -26,7 +27,7 @@ const SKIPPED = new Set(['node_modules', 'dist', 'build', 'out', 'coverage']);
 /** A bound on the files read, for a file opened in a directory as big as the home directory. */
 const MAX_FILES = 5000;
 
-const parsed = new Map<string, { version: string; names: ExportedName[] }>();
+const parsed = new Map<string, { version: string; body: ast.Statement[] }>();
 /** The modules being read, for `export ... from` that go round in a cycle. */
 const reading = new Set<string>();
 
@@ -60,6 +61,8 @@ function exists(path: string): boolean {
 function rookFiles(root: string): string[] {
   const files: string[] = [];
   const visit = (dir: string): void => {
+    if (dir !== root && exists(join(dir, 'package.json'))) return;
+
     let entries;
 
     try {
@@ -85,6 +88,28 @@ function rookFiles(root: string): string[] {
 }
 
 function exportsOf(path: string): ExportedName[] {
+  if (reading.has(path)) return [];
+  reading.add(path);
+  try {
+    const names = new Map<string, ExportedName>();
+
+    for (const statement of statementsOf(path)) {
+      for (const each of exported(statement, path)) {
+        const key = `${each.kind}:${each.name}`;
+        const existing = names.get(key);
+
+        if (existing) existing.spaces = [...new Set([...existing.spaces, ...each.spaces])];
+        else names.set(key, each);
+      }
+    }
+
+    return [...names.values()];
+  } finally {
+    reading.delete(path);
+  }
+}
+
+function statementsOf(path: string): ast.Statement[] {
   let version: string;
 
   try {
@@ -97,25 +122,17 @@ function exportsOf(path: string): ExportedName[] {
 
   const cached = parsed.get(path);
 
-  if (cached?.version === version) return cached.names;
-  if (reading.has(path)) return [];
+  if (cached?.version === version) return cached.body;
 
-  let names: ExportedName[];
-
-  reading.add(path);
   try {
     const { program } = parse(readFileSync(path, 'utf8'), { markup: markupFor(path) });
 
-    names = program.body.flatMap((statement) => exported(statement, path));
+    parsed.set(path, { version, body: program.body });
+
+    return program.body;
   } catch {
-    names = [];
-  } finally {
-    reading.delete(path);
+    return [];
   }
-
-  parsed.set(path, { version, names });
-
-  return names;
 }
 
 function exported(statement: ast.Statement, path: string): ExportedName[] {
@@ -160,7 +177,8 @@ function exported(statement: ast.Statement, path: string): ExportedName[] {
 function reexported(statement: ast.ExportFromDeclaration, path: string): ExportedName[] {
   if (!statement.source.value.endsWith('.rk')) return [];
 
-  const names = exportsOf(resolve(dirname(path), statement.source.value));
+  const target = resolveRookModule(path, statement.source.value);
+  const names = target ? exportsOf(target) : [];
 
   if (!statement.specifiers) return names.map((each) => ({ ...each, path }));
 

@@ -6,6 +6,7 @@ import type { InlinePackage } from '../inline-packages.ts';
 import type { StyleModule } from '../style-modules.ts';
 import type { ImportedComponent } from './imported.ts';
 import type { RuntimeMode } from './runtime.ts';
+import type { CommentAnchors } from './comments.ts';
 
 // What the generator of a module is given: its source, the types of the checker, and what it
 // takes of other modules.
@@ -13,6 +14,8 @@ import type { RuntimeMode } from './runtime.ts';
 export interface JsOptions {
   /** The Rook source, used to keep the blank lines between statements. */
   source: string;
+  /** Records the generated lines next to which source comments can go. */
+  commentAnchors?: CommentAnchors;
   /** Replace `.rk` with `.js` in relative import paths, for output written next to the sources. */
   rewriteImports: boolean;
   /** Types from the checker, when it ran; without them the generated code is more general. */

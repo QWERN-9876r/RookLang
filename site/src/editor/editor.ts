@@ -42,6 +42,7 @@ const KINDS: Record<Completion['kind'], monaco.languages.CompletionItemKind> = {
   keyword: monaco.languages.CompletionItemKind.Keyword,
   tag: monaco.languages.CompletionItemKind.Property,
   attribute: monaco.languages.CompletionItemKind.Value,
+  literal: monaco.languages.CompletionItemKind.Value,
 };
 
 let ready: Promise<void> | null = null;
@@ -81,7 +82,7 @@ function setUp(): Promise<void> {
           markup: markupOf(source),
         });
         const start = model.getPositionAt(list.start);
-        const end = model.getPositionAt(list.end);
+        const end = model.getPositionAt(list.replaceEnd ?? list.end);
         const range = new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column);
 
         // The compiler lists the nearest names first; the order stays among equal matches.
@@ -91,7 +92,7 @@ function setUp(): Promise<void> {
             kind: KINDS[item.kind],
             ...(item.detail === undefined ? {} : { detail: item.detail }),
             sortText: String(index).padStart(5, '0'),
-            insertText: item.name,
+            insertText: item.insertText ?? item.name,
             range,
           })),
         };

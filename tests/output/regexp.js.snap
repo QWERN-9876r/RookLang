@@ -1,5 +1,6 @@
 // regexp.js
 
+// A regular expression is written as in JS; the compiler checks the pattern and the flags
 const date = /^(\d{4})-(\d{2})-(\d{2})$/;
 const text = "guava, papaya and lychee";
 

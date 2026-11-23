@@ -1,5 +1,7 @@
 // mount.js
 
+// mount runs for every instance of a component, after all the synchronous code of the
+// program, when the markup is already on the page
 import { $$element, $$mount } from "rooklang/runtime";
 
 console.log("creating the list");

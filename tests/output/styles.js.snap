@@ -1,5 +1,7 @@
 // styles.js
 
+// style holds CSS for the component's own markup: its elements get a class of their own, so
+// the rules do not leak to the rest of the page. {expr} in a value comes from code and follows it
 import { $$element, $$style } from "rooklang/runtime";
 
 const $$styles = [];

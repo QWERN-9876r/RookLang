@@ -56,7 +56,7 @@ close(results)
 - **JavaScript inside.** The same values, classes and modules, any JS library; markup creates real
   DOM elements, and components are compiled away.
 
-The guide with examples and a playground: <https://qwern-9876r.github.io/RookLang/>.
+The guide with examples and a playground: <https://rooklang.tech/>.
 Specification: [docs/spec.md](docs/spec.md), design of components:
 [docs/components.md](docs/components.md), an example: [examples/hello.rk](examples/hello.rk).
 Where Rook stands and the road to 1.0: [docs/roadmap.md](docs/roadmap.md); what changed in each
@@ -76,6 +76,8 @@ npx rook run --watch app.rk          # and again when a file of it changes
 
 The compiled code imports what channels, goroutines and markup need from `rooklang/runtime`, so
 the package is a dependency of the project, not only of its build.
+
+The compiler uses TypeScript's declarations for the standard library and DOM by default.
 
 From code, the compiler is `import { compile } from 'rooklang'`. The package also has the
 [Vite](#vite) plugin, `rooklang/vite`, the [Bun](#bun) plugin, `rooklang/bun`, and

@@ -1,5 +1,7 @@
 // mount-cleanup.js
 
+// mount runs once the component's markup is on the page. What it defers runs when
+// {if} removes the component, so the timer does not keep running for nothing
 import { $$branches, $$element, $$mount } from "rooklang/runtime";
 
 // <App>

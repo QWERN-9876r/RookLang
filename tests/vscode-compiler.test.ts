@@ -55,6 +55,7 @@ describe('the compiler of a file', () => {
     expect(compiler.compile('').code).toBe('installed');
     // A version without complete() gets the one of the extension.
     expect(compiler.complete).toBe(complete);
+    expect(compiler.navigate).toBe(BUNDLED.navigate);
   });
 
   it('is the copy of the extension in an untrusted workspace, or without rooklang installed', async () => {
@@ -64,6 +65,15 @@ describe('the compiler of a file', () => {
     expect(await compilerFor(file, false)).toBe(BUNDLED);
     expect(await compilerFor(elsewhere, true)).toBe(BUNDLED);
     expect(await compilerFor(undefined, true)).toBe(BUNDLED);
+  });
+
+  it('uses navigation from the workspace compiler when it provides it', async () => {
+    const installed = compileGiving('installed') + 'export function navigate() { return null; }';
+    const { file } = project('9.9.9', installed);
+    const source = 'const answer = 42';
+
+    expect(BUNDLED.navigate(source, 6)?.detail).toBe('answer number');
+    expect((await compilerFor(file, true)).navigate(source, 6)).toBeNull();
   });
 
   it('loads a new version installed in the same folder', async () => {

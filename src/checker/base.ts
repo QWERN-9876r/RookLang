@@ -38,7 +38,7 @@ import {
 // tagged unions → functions → expressions → array literals → operators → markup → server markup → forwarding → component bindings → components →
 // component generics → server components → component values → refs → styles → decorator wrappers → decorator exports → decorators → decorator includes → decorator members →
 // server decorators → members → callback calls → calls → routes → tags → goroutines → channels → signals → queues → topics → make → decode → try → bytes → loops → go for →
-// iterators → closing → completion → Checker (checker.ts). Statements, expressions and markup
+// iterators → closing → completion → literal completion → navigation → Checker (checker.ts). Statements, expressions and markup
 // check each other recursively, so methods of later layers that earlier ones call are declared
 // here as abstract. This layer has the state of a check, diagnostics, scopes and names, and the DOM types.
 
@@ -350,7 +350,7 @@ export abstract class CheckerBase {
     return { ...event, members };
   }
 
-  /** A member of a string, number, bigint or bool that the built-in types do not list. */
+  /** The library's member of a string, number, bigint or bool. */
   protected primitiveMember(
     kind: 'string' | 'number' | 'bigint' | 'bool',
     name: string,
@@ -361,13 +361,11 @@ export abstract class CheckerBase {
   }
 
   protected arrayMemberOf(element: Type, name: string): Member | undefined {
-    const builtin = arrayMember(element, name);
-
-    if (builtin) return builtin;
-
     const type = this.options.library?.array(element);
 
-    return type?.kind === 'object' ? type.members.get(name) : undefined;
+    return (
+      (type?.kind === 'object' ? type.members.get(name) : undefined) ?? arrayMember(element, name)
+    );
   }
 
   protected declareValue(id: ast.Identifier, kind: BindingKind, type: Type | null): Binding {

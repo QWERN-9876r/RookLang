@@ -82,10 +82,11 @@
         },
         {
           "comment": "`type Id string` declares a type only at the start of a statement; elsewhere `type` is a name, `const type = blob.type`.",
-          "match": "(?:^\\s*(?:export\\s+)?|(?<=;\\s))(type)\\s+([A-Za-z_$][\\w$]*)",
+          "match": "(?:^\\s*|(?<=;)\\s*)(?:(export)\\s+)?(type)\\s+([A-Za-z_$][\\w$]*)",
           "captures": {
-            "1": { "name": "storage.type.rook" },
-            "2": { "name": "entity.name.type.rook" }
+            "1": { "name": "keyword.control.import.rook" },
+            "2": { "name": "storage.type.rook" },
+            "3": { "name": "entity.name.type.rook" }
           }
         },
         {

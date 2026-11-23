@@ -1,5 +1,6 @@
 // channels.js
 
+// A channel passes values between goroutines: ch <- v sends, <-ch receives
 import { $$channels, $$goWorker } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -16,13 +17,14 @@ async function $$startWorker() {
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
 
 async function square(id, jobs, results) {
+  // for ... in a channel receives until it is closed
   for await (const n of $$channels.range(jobs)) {
     await $$channels.send(results, `goroutine ${id}: ${n}² = ${n * n}`);
   }
 }
 
-const jobs = $$channels.make(10, 0);
-const results = $$channels.make(0, "");
+const jobs = $$channels.make(10, 0); // room for 10 values
+const results = $$channels.make(0, ""); // no room: a send waits for a receiver
 
 $$go("square", [1, jobs, results]);
 $$go("square", [2, jobs, results]);
@@ -35,16 +37,20 @@ $$channels.close(jobs);
 for (let i = 0; i < 6; i++) {
   console.log(await $$channels.receive(results, false, ""));
 }
+// Every result is received: nothing more is sent
 $$channels.close(results);
 
+// A closed, empty channel gives the zero value, and ok tells it
 const [n, ok] = await $$channels.receive(jobs, true, 0);
 console.log("after close:", n, ok);
 
 // channels.worker.js
 
+// A channel passes values between goroutines: ch <- v sends, <-ch receives
 import { $$channels, $$serve } from "rooklang/runtime";
 
 async function square(id, jobs, results) {
+  // for ... in a channel receives until it is closed
   for await (const n of $$channels.range(jobs)) {
     await $$channels.send(results, `goroutine ${id}: ${n}² = ${n * n}`);
   }

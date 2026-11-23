@@ -1,5 +1,7 @@
 // typed-arrays.js
 
+// typed arrays are arrays of the number types of Go: float64[] is a Float64Array,
+// and make(float64[], n) makes one of n zeros
 const samples = new Float64Array(8);
 for (let i = 0; i < samples.length; i++) {
   samples[i] = Math.sin(i / 2);
@@ -13,6 +15,7 @@ for (let i = 0, $$items = weights; i < $$items.length; i++) {
 }
 console.log("weighted:", total.toFixed(3));
 
+// int64[] holds bigints
 const counts = new BigInt64Array(3);
 counts[0] = 2n ** 62n;
 console.log("counts:", counts.join(", "));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { compile as compileInBrowser } from '../src/browser.ts';
 import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
+import { compile, complete } from '../src/index.ts';
 import { parse } from '../src/parser/parser.ts';
 
 // The standard library and the DOM from TypeScript's lib files, which compile() uses in Node.
@@ -45,26 +46,77 @@ const host string = new URL("https://example.com").host`),
     ).toEqual(['cannot use number as string in argument 1']);
   });
 
-  it('keeps the built-in types where they exist', () => {
-    // `error` and console come from builtins.ts, also in the browser.
+  it('keeps the predeclared Rook error alongside the TypeScript globals', () => {
     expect(errors('const e error = error("x")\nconsole.log(Math.max(1, 2))')).toEqual([]);
+  });
+
+  it('uses TypeScript for standard globals with hand-written definitions', () => {
+    expect(
+      errors(`const product number = Math.imul(2, 3)
+const letter string = String.fromCodePoint(65)
+console.table([product])
+JSON.parse("1", (key, value) => value)
+Math.imul("2", 3)`),
+    ).toEqual(['cannot use string as number in argument 1']);
+
+    const text = 'const product = Math.im';
+
+    expect(complete(text, text.length).items).toContainEqual({
+      name: 'imul',
+      kind: 'method',
+      detail: 'func(number, number) number',
+    });
   });
 
   it('has the browser-free check without a library', () => {
     const { program } = parse('document.whatever(1)\nconst n number = window');
 
     expect(check(program).diagnostics).toEqual([]);
+    expect(compileInBrowser('console.log(Math.max(1, 2))').diagnostics).toEqual([]);
   });
 });
 
 describe('members of strings and arrays', () => {
-  it('adds the members that the built-in types do not list', () => {
+  it('uses the methods declared by TypeScript', () => {
     expect(
       errors(`const sorted number[] = [3, 1, 2].toSorted()
 const padded string = "7".padStart(3, "0")
 const code ?number = "a".codePointAt(0)
 const wrong string = [1].toSorted()`),
     ).toEqual(['cannot use number[] as string']);
+  });
+
+  it('uses TypeScript overloads and callback parameters for methods with fallback signatures', () => {
+    expect(
+      errors(`const xs = [1, 2]
+const combined number[] = xs.concat(3)
+const total number = xs.reduce((sum, n) => sum + n)
+const mapped number[] = xs.map((n, index, all) => n + index + all.length)
+const text string = "a".replace(/a/, match => match.toUpperCase())
+const found number = xs.find(n => n == 2)`),
+    ).toEqual(['cannot use ?number as number: it may be null, check it first']);
+  });
+});
+
+describe('event listeners', () => {
+  it('types the callback from the event name for both window methods', () => {
+    expect(
+      errors(`window.addEventListener("keydown", event => console.log(event.key))
+window.removeEventListener("click", event => console.log(event.clientX))
+window.addEventListener("keydown", event => console.log(event.clientX))
+window.removeEventListener("click", event => console.log(event.key))`),
+    ).toEqual(['KeyboardEvent has no member "clientX"', 'PointerEvent has no member "key"']);
+  });
+
+  it('uses the receiver type and still accepts listener objects and custom event names', () => {
+    expect(
+      errors(`func listen(name "keydown" | "keyup") {
+    const target = window
+    target.addEventListener(name, event => console.log(event.key))
+}
+document.addEventListener("click", { handleEvent: (event Event) => console.log(event.type) })
+window.addEventListener("rook-update", event => console.log(event.type))`),
+    ).toEqual([]);
   });
 });
 

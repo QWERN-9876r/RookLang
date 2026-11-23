@@ -1,5 +1,8 @@
 // primes.js
 
+// A long job on another processor. It reports how far it got
+// through a channel, the page stays free while it works, and
+// Cancel stops it even in the middle of its loop
 import { $$cancel, $$channels, $$element, $$goWorker, $$style } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -100,6 +103,11 @@ function isPrime(n) {
   return n > 1;
 }
 
+// What the goroutine reports: how many numbers it has checked and
+// how many primes it has found among them
+// Runs as a goroutine: counts the primes up to LIMIT and reports
+// every 1%. A goroutine has no page, so it can loop as long as it
+// needs to
 async function countPrimes(updates) {
   let found = 0;
   for (let n = 2; n <= LIMIT; n++) {
@@ -147,6 +155,7 @@ let $$primes1;
             seconds = (performance.now() - start) / 1000;
             $$updateSeconds5();
             if (p == null) {
+              // closed: the goroutine is done
               report = `Done: ${found.toLocaleString()} primes`;
               $$updateReport7();
               running = false;
@@ -160,7 +169,7 @@ let $$primes1;
             break;
           }
           case 1: {
-            $$cancel(job);
+            $$cancel(job); // stops its worker mid-loop
             report = `Cancelled at ${percent}%`;
             $$updateReport7();
             running = false;
@@ -263,6 +272,9 @@ document.body.append($$primes1);
 
 // primes.worker.js
 
+// A long job on another processor. It reports how far it got
+// through a channel, the page stays free while it works, and
+// Cancel stops it even in the middle of its loop
 import { $$channels, $$serve } from "rooklang/runtime";
 
 const LIMIT = 50_000_000;
@@ -280,6 +292,9 @@ function isPrime(n) {
   return n > 1;
 }
 
+// Runs as a goroutine: counts the primes up to LIMIT and reports
+// every 1%. A goroutine has no page, so it can loop as long as it
+// needs to
 async function countPrimes(updates) {
   let found = 0;
   for (let n = 2; n <= LIMIT; n++) {

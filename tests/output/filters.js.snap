@@ -1,5 +1,7 @@
 // filters.js
 
+// Filters of a picture on one thread and on every processor: go for splits the pixels
+// among the workers, and each applies the same function to its part
 import { $$channels, $$element, $$goFor, $$goWorker, $$list, $$mount } from "rooklang/runtime";
 
 async function $$startWorker() {
@@ -18,6 +20,8 @@ const $$go = (name, args) => $$goWorker($$startWorker, name, args);
 const WIDTH = 1600;
 const HEIGHT = 900;
 
+// A filter is a square of weights: a channel of a pixel becomes the sum of that channel
+// of the pixels around it, each times its weight
 function box(size) {
   return Array.from({ length: size * size }, () => 1 / (size * size));
 }
@@ -32,6 +36,7 @@ function diagonal(size) {
 
 const FILTERS = [{ name: "Blur", size: 13, weights: box(13) }, { name: "Motion", size: 15, weights: diagonal(15) }, { name: "Sharpen", size: 3, weights: [0, -1, 0, -1, 5, -1, 0, -1, 0] }, { name: "Edges", size: 3, weights: [-1, -1, -1, -1, 8, -1, -1, -1, -1] }, { name: "Emboss", size: 3, weights: [-2, -1, 0, -1, 1, 1, 0, 1, 2] }];
 
+// A picture to work on, drawn by a canvas: a sky, circles and big letters
 function picture() {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
@@ -57,6 +62,7 @@ function picture() {
   return context.getImageData(0, 0, WIDTH, HEIGHT).data;
 }
 
+// A channel of one pixel through the filter; past the edges the nearest pixel stands in
 function filteredAt(src, i, filter) {
   const channel = i % 4;
   if (channel === 3) {
@@ -84,6 +90,7 @@ function applyOnOne(src, filter) {
   return out;
 }
 
+// The same loop with go: each worker gets copies of src and filter, and writes its part of out
 async function applyOnAll(src, filter) {
   const out = new Uint8ClampedArray(src.length);
   await $$goFor($$go, "$$goroutine0", out, src, filter);
@@ -97,6 +104,7 @@ let $$filters1, $$mountNode2;
   let filter = FILTERS[0];
   let report = "Choose a filter and where to apply it";
   let busy = false;
+  // Turns while the page is free: on one thread it stops until the filter is done
   let turn = 0;
   const canvas = $$element("canvas");
   canvas.style.cssText = "width: 100%";
@@ -112,7 +120,7 @@ let $$filters1, $$mountNode2;
     $$updateBusy5();
     report = "Working…";
     $$updateReport4();
-    await $$channels.receive($$channels.after(50), false, 0);
+    await $$channels.receive($$channels.after(50), false, 0); // lets the page show it before one thread is busy
     const start = performance.now();
     const out = all ? await applyOnAll(source, filter) : applyOnOne(source, filter);
     const ms = Math.round(performance.now() - start);
@@ -195,11 +203,14 @@ document.body.append($$filters1);
 
 // filters.worker.js
 
+// Filters of a picture on one thread and on every processor: go for splits the pixels
+// among the workers, and each applies the same function to its part
 import { $$serve, $$transfer } from "rooklang/runtime";
 
 const WIDTH = 1600;
 const HEIGHT = 900;
 
+// A channel of one pixel through the filter; past the edges the nearest pixel stands in
 function filteredAt(src, i, filter) {
   const channel = i % 4;
   if (channel === 3) {

@@ -122,6 +122,12 @@ const d string = format("x", "short")`),
     ]);
   });
 
+  it('reports the invalid argument of an overloaded call once', () => {
+    expect(errors(`${shapes('format')}format({ name: "rook" }.missing)`)).toEqual([
+      '{ name string } has no member "missing"',
+    ]);
+  });
+
   it('infers type arguments of generic functions', () => {
     expect(
       errors(`${shapes('first')}const n ?number = first([1, 2])

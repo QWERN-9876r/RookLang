@@ -24,6 +24,7 @@ class Square {
   }
 }
 
+// Interfaces are structural: any object with an area() method fits
 const shapes = [new Circle(1), new Square(2), { area: () => 10 }];
 for (const shape of shapes) {
   console.log(shape.area().toFixed(2));

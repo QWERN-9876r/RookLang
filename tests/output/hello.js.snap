@@ -1,5 +1,6 @@
 // hello.js
 
+// Functions are declared with func, and the type goes after the name, as in Go
 function greet(name) {
   return `Hello, ${name}!`;
 }
