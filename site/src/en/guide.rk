@@ -35,7 +35,10 @@ import { Mounting } from "./guide/mounting.rk"
 import { Refs } from "./guide/refs.rk"
 import { Styles } from "./guide/styles.rk"
 import { WebComponents } from "./guide/web-components.rk"
+import { Hooks } from "./guide/hooks.rk"
 import { Decorators } from "./guide/decorators.rk"
+import { Needs } from "./guide/needs.rk"
+import { Stores } from "./guide/stores.rk"
 import { ServerComponents } from "./guide/server-components.rk"
 import { Tools } from "./guide/tools.rk"
 import { Adoption } from "./guide/adoption.rk"
@@ -73,6 +76,9 @@ export const SECTIONS Section[] = [
     { id: "styles", title: "Styles", group: "Markup and components", content: Styles },
     { id: "web-components", title: "Web components", group: "Markup and components", content: WebComponents },
     { id: "decorators", title: "Decorators", group: "Markup and components", content: Decorators },
+    { id: "needs", title: "Explicit needs", group: "Markup and components", content: Needs },
+    { id: "stores", title: "Stores and context", group: "Markup and components", content: Stores },
+    { id: "hooks", title: "Hooks", group: "Markup and components", content: Hooks },
     { id: "server-components", title: "Components on the server", group: "Markup and components", content: ServerComponents },
     { id: "tools", title: "Tools", group: "More", content: Tools },
     { id: "adoption", title: "Rook in an existing project", group: "More", content: Adoption },

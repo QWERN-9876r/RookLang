@@ -2,7 +2,7 @@
 
 // Filters of a picture on one thread and on every processor: go for splits the pixels
 // among the workers, and each applies the same function to its part
-import { $$channels, $$element, $$goFor, $$goWorker, $$list, $$mount } from "rooklang/runtime";
+import { $$channels, $$goFor, $$goWorker, $$list, $$mount } from "rooklang/runtime";
 
 async function $$startWorker() {
   if (typeof Worker === "function") {
@@ -106,7 +106,7 @@ let $$filters1, $$mountNode2;
   let busy = false;
   // Turns while the page is free: on one thread it stops until the filter is done
   let turn = 0;
-  const canvas = $$element("canvas");
+  const canvas = document.createElement("canvas");
   canvas.style.cssText = "width: 100%";
 
   function draw(pixels) {
@@ -137,19 +137,23 @@ let $$filters1, $$mountNode2;
     draw(source);
     const timer = setInterval(() => {
       turn = (turn + 1) % 8;
-      $$text19.data = "◐◓◑◒◐◓◑◒"[turn];
+      $$text23.data = "◐◓◑◒◐◓◑◒"[turn];
     }, 100);
     $$cleanups7.push(() => clearInterval(timer));
   }, $$cleanups7);
 
-  const $$div8 = $$element("div");
+  const $$div8 = document.createElement("div");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
-  const $$p9 = $$element("p");
+  const $$p9 = document.createElement("p");
   const [$$for10, $$updateFor10] = $$list(() => FILTERS, (each) => {
     const $$block11 = document.createDocumentFragment();
-    const $$label12 = $$element("label");
-    const $$input13 = $$element("input", { type: "radio", name: "filter", checked: each === filter });
+    const $$label12 = document.createElement("label");
+    const $$attributeValue14 = each === filter;
+    const $$input13 = document.createElement("input");
+    $$input13.type = "radio";
+    $$input13.name = "filter";
+    $$input13.checked = $$attributeValue14;
     $$input13.addEventListener("change", () => {
       filter = each;
       $$updateFor10();
@@ -161,39 +165,45 @@ let $$filters1, $$mountNode2;
     }];
   });
   $$p9.append($$for10);
-  const $$p14 = $$element("p");
-  const $$button15 = $$element("button", { disabled: busy });
-  $$button15.addEventListener("click", () => {
+  const $$p15 = document.createElement("p");
+  const $$attributeValue17 = busy;
+  const $$button16 = document.createElement("button");
+  $$button16.disabled = $$attributeValue17;
+  $$button16.addEventListener("click", () => {
     apply(false);
   });
-  $$button15.append("One thread");
-  const $$button16 = $$element("button", { disabled: busy });
-  $$button16.addEventListener("click", () => {
+  $$button16.append("One thread");
+  const $$attributeValue19 = busy;
+  const $$button18 = document.createElement("button");
+  $$button18.disabled = $$attributeValue19;
+  $$button18.addEventListener("click", () => {
     apply(true);
   });
-  $$button16.append("Every processor");
-  const $$button17 = $$element("button", { disabled: busy });
-  $$button17.addEventListener("click", () => {
+  $$button18.append("Every processor");
+  const $$attributeValue21 = busy;
+  const $$button20 = document.createElement("button");
+  $$button20.disabled = $$attributeValue21;
+  $$button20.addEventListener("click", () => {
     draw(source);
   });
-  $$button17.append("Original");
-  $$p14.append($$button15, $$button16, $$button17);
-  const $$p18 = $$element("p");
-  const $$text19 = document.createTextNode("◐◓◑◒◐◓◑◒"[turn]);
-  const $$text20 = document.createTextNode(report);
-  $$p18.append($$text19, " ", $$text20);
-  $$div8.append(canvas, $$p9, $$p14, $$p18);
+  $$button20.append("Original");
+  $$p15.append($$button16, $$button18, $$button20);
+  const $$p22 = document.createElement("p");
+  const $$text23 = document.createTextNode("◐◓◑◒◐◓◑◒"[turn]);
+  const $$text24 = document.createTextNode(report);
+  $$p22.append($$text23, " ", $$text24);
+  $$div8.append(canvas, $$p9, $$p15, $$p22);
 
   function $$updateReport4() {
     if (!$$filters1) return;
-    $$text20.data = report;
+    $$text24.data = report;
   }
 
   function $$updateBusy5() {
     if (!$$filters1) return;
-    $$button15.disabled = busy;
     $$button16.disabled = busy;
-    $$button17.disabled = busy;
+    $$button18.disabled = busy;
+    $$button20.disabled = busy;
   }
 
   $$filters1 = $$div8;

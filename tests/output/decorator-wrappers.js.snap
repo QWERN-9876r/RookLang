@@ -2,7 +2,7 @@
 
 // A wrapper gets what the component returns and gives other markup instead.
 // This one puts it in a card with a title that folds it
-import { $$content, $$element } from "rooklang/runtime";
+import { $$content } from "rooklang/runtime";
 
 // <Product>
 let $$product1;
@@ -21,21 +21,22 @@ let $$product1;
 
   // The wrappers apply from the bottom up: quantityBadge, then folded.
   // quantity goes above quantityBadge, which needs it
-  const $$quantityBadge$content = $$element("p");
-  const $$button5 = $$element("button");
+  const $$quantityBadge$content = document.createElement("p");
+  const $$button5 = document.createElement("button");
   $$button5.addEventListener("click", () => {
     $$quantity$add();
   });
   $$button5.append("Take one");
   $$quantityBadge$content.append("Price: ", price, " ", $$button5);
   // A decorator that needs another one sees its public members
-  const $$folded$content = $$element("div");
-  const $$p6 = $$element("p");
+  const $$folded$content = document.createElement("div");
+  const $$p6 = document.createElement("p");
   const $$text7 = document.createTextNode($$quantity$count);
   $$p6.append("Taken: ", $$text7);
   $$folded$content.append($$quantityBadge$content, $$p6);
-  const $$section8 = $$element("section", { className: "card" });
-  const $$h39 = $$element("h3");
+  const $$section8 = document.createElement("section");
+  $$section8.className = "card";
+  const $$h39 = document.createElement("h3");
   $$h39.addEventListener("click", () => {
     $$folded$open = !$$folded$open;
     $$updateFolded$open3();
@@ -73,20 +74,21 @@ let $$product13;
     $$updateQuantity$count16();
   }
 
-  const $$quantityBadge$content = $$element("p");
-  const $$button17 = $$element("button");
+  const $$quantityBadge$content = document.createElement("p");
+  const $$button17 = document.createElement("button");
   $$button17.addEventListener("click", () => {
     $$quantity$add();
   });
   $$button17.append("Take one");
   $$quantityBadge$content.append("Price: ", price, " ", $$button17);
-  const $$folded$content = $$element("div");
-  const $$p18 = $$element("p");
+  const $$folded$content = document.createElement("div");
+  const $$p18 = document.createElement("p");
   const $$text19 = document.createTextNode($$quantity$count);
   $$p18.append("Taken: ", $$text19);
   $$folded$content.append($$quantityBadge$content, $$p18);
-  const $$section20 = $$element("section", { className: "card" });
-  const $$h321 = $$element("h3");
+  const $$section20 = document.createElement("section");
+  $$section20.className = "card";
+  const $$h321 = document.createElement("h3");
   $$h321.addEventListener("click", () => {
     $$folded$open = !$$folded$open;
     $$updateFolded$open15();

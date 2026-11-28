@@ -4,11 +4,11 @@
 
 > Статус: реализованы разметка как HTML, серверные компоненты, их результаты, всплытие `Response`,
 > `Content<T>`, компоненты-значения с результатом, декораторы с guard, обёртками, которые получают
-> тело, и контекстом через `needs`, маршруты, а также `rooklang/server`; на них написан сервер сайта, `site/server/main.rk`, и о них есть раздел
+> тело, и контекстом запроса, маршруты, а также `rooklang/server`; на них написан сервер сайта, `site/server/main.rk`, и о них есть раздел
 > гайда. Решения собраны в конце документа, там же — то, что ещё не решено. Каждый раздел
 > **экспериментальный**: он может измениться в любом релизе до 1.0.
 
-> Документ опирается на [components.ru.md](components.ru.md): компоненты, декораторы, `needs`,
+> Документ опирается на [components.ru.md](components.ru.md): компоненты, декораторы, контекст,
 > компоненты как значения. Здесь описано только то, что на сервере иначе.
 
 ## Цели
@@ -144,7 +144,7 @@ comp Layout(title string, children Content) {
     </html>
 }
 
-comp Account() needs session {
+comp Account() {
     if @session.user == null {
         return Response.redirect("/login", 303)
     }
@@ -174,7 +174,7 @@ comp Account() needs session {
 серверного компонента ленивые: они рендерятся, только когда компонент их попросит.
 
 ```go
-comp Logger<T>(children Content<T>) T needs session {
+comp Logger<T>(children Content<T>) T {
     const started = Date.now()
     defer console.log(`${@session.url.pathname}: ${Date.now() - started} ms`)
     return await children()
@@ -221,14 +221,44 @@ interface Endpoint {
 значения. В отличие от браузера, серверному компоненту-значению не нужен порядок свойств функции в
 рантайме: это `async function` от объекта свойств и контекста, одна форма для всех компонентов.
 
+## Хуки на сервере
+
+Серверный компонент вызывает хук из того же модуля через
+`const task = useTask(id)`. Компилятор встраивает хук в месте вызова в асинхронную функцию
+компонента. В теле можно писать `await`, использовать серверную разметку и вызывать другие
+хуки. У каждого вызова свои `let` и `const`, а аргументы вычисляются в момент вызова.
+
+```go
+async func loadTitle(id number) string {
+    return `Задача №${id}`
+}
+
+hook useTask(id number) {
+    const title = await loadTitle(id)
+    defer console.log("завершён рендер задачи", id)
+    return { title }
+}
+
+comp TaskRow(id number) {
+    const task = useTask(id)
+    return <li>{task.title}</li>
+}
+```
+
+Запись в последнем `return` хука открывает его локальные имена. `defer` хука выполняется
+вместе с остальными отложенными вызовами компонента при возврате или исключении, в обратном
+порядке регистрации. Для серверных данных используйте обычные `let` и `const`. Браузерные
+объявления `state`, `derived`, `ref`, `mount` и `effect` вызывают те же ошибки, что и в
+серверном компоненте.
+
 ## Декораторы на сервере
 
 Декораторы остаются тем же, чем были в браузере: своё состояние и функции, публичные члены,
-`needs`, `includes`, обёртка. На сервере их тело ещё и может ждать и может ответить вместо
+контекст, `includes`, обёртка. На сервере их тело ещё и может ждать и может ответить вместо
 компонента.
 
 ```go
-dec admin() needs session {
+dec admin() {
     if @session.user?.role != "admin" {
         return reply("Forbidden", { status: 403 })
     }
@@ -247,10 +277,8 @@ comp Dashboard() {
   тела нижних декораторов не выполняются, обёртки не применяются. Его тип добавляется к типу тега
   компонента: `<Dashboard />` — это `Html | Response`. Это guard: проверка доступа, лимит запросов,
   кэш, у которого уже есть ответ.
-- **Аргументы читают то, что нужно компоненту:** `@guard(@api.secret, request)` у
-  `comp Page(request Request) needs api`. Члены берутся сверху до того, как выполнятся тела
-  декораторов, поэтому гарду не нужен `needs` самому. Без `needs api` это ошибка
-  `@api.secret in an argument comes from a component above: add "needs api" to Page`.
+- **Аргументы читают контекст компонента.** В `@guard(@api.secret, request)`
+  компилятор выводит зависимость от `@api`. Значение берётся до выполнения тела гарда.
 - **Параметр с `public`** — член декоратора, `dec http(public request Request, public ip string)`,
   его читают как `@http.request`, так что контекст не копирует параметры в константы.
 - **Последний `return`** по-прежнему обёртка, `(page T) => U`. `T` ограничивает, где декоратор можно
@@ -285,12 +313,12 @@ comp Dashboard() {
 - Порядок тот же, что в браузере: тела сверху вниз, обёртки снизу вверх; guard верхнего декоратора
   останавливает нижние.
 
-## Контекст: `needs` компонента выше
+## Контекст запроса
 
 Запрос, вошедший пользователь, соединение с базой для этого запроса — это нужно глубоким
 компонентам, а протаскивать это через каждое свойство — то, ради чего существуют контекст React и
 `context.Context` в Go. В Rook это декоратор, который применяет компонент выше, а компоненты ниже
-называют через `needs`.
+читают его публичные члены.
 
 ```go
 dec session(request Request) {
@@ -303,23 +331,17 @@ comp App(request Request) {
     return <Logger><Router routes={ROUTES} /></Logger>
 }
 
-comp Header() needs session {
+comp Header() {
     return <header>{@session.user?.name ?? "Guest"}</header>
 }
 ```
 
-- **`needs` пишется после свойств и результата** компонента, как после параметров декоратора:
-  `comp Users() User[] needs session { ... }`.
-- **Он выполнен,** если декоратор применён к самому компоненту, как сейчас, или к любому компоненту
-  выше него в дереве запроса. Берётся ближайший.
-- **Декоратор, которому нужен другой**, `dec admin() needs session`, выполняется так же:
-  `@admin comp Dashboard()` берёт @session у компонента выше, если не применяет его сам.
-- **Компонент читает его** так же, как свои декораторы: `@session.user`. Публичное состояние нельзя
-  менять снизу, как и сейчас.
-- **Проверяется при компиляции** там, где дерево известно: компонент, использованный по имени
-  внутри компонента, у которого есть этот декоратор или `needs` его. Использование там, где его нет,
-  — ошибка:
-  `<Header /> needs @session from a component above it; apply @session to Page, or add "needs session" to it`.
+- **Зависимость выводится** из обращения `@session.user` в компоненте или декораторе.
+  Для именованных компонентов она передаётся через промежуточные вызовы до провайдера.
+  При нескольких применениях берётся ближайший экземпляр.
+- **Известное дерево проверяется при компиляции.** Если дерево начинается с `<Header />`
+  без провайдера, компилятор укажет, что ему нужен `@session`.
+  [Явная запись зависимости](components.ru.md#явный-needs) доступна для динамических обёрток.
 - **Проверяется в рантайме** там, где дерево неизвестно: через компонент-значение или детей,
   переданных компонентом другого модуля. Там отсутствующий декоратор — ошибка запроса:
   `Header needs @session from a component above it`.
@@ -387,7 +409,7 @@ const ROUTES Route<Html | Response>[] = [
     route("/users/:uid/posts", Posts),   // ошибка: у Posts нет свойства "uid"
 ]
 
-comp Router(routes Route<Html | Response>[]) needs session {
+comp Router(routes Route<Html | Response>[]) {
     for each in routes {
         const Page = each.match(@session.url.pathname)
         if Page != null {
@@ -440,13 +462,13 @@ comp App(request Request) {
     return <Logger><Router routes={ROUTES} /></Logger>
 }
 
-comp Logger<T>(children Content<T>) T needs session {
+comp Logger<T>(children Content<T>) T {
     const started = Date.now()
     defer console.log(`${@session.url.pathname}: ${Date.now() - started} ms`)
     return await children()
 }
 
-comp Router(routes Route<Html | Response>[]) needs session {
+comp Router(routes Route<Html | Response>[]) {
     for each in routes {
         const Page = each.match(@session.url.pathname)
         if Page != null {
@@ -460,14 +482,14 @@ comp Account() {
     return <Private><Profile /></Private>
 }
 
-comp Private<T>(children Content<T>) needs session {          // T | Response
+comp Private<T>(children Content<T>) {          // T | Response
     if @session.user == null {
         return Response.redirect("/login", 303)
     }
     return await children()
 }
 
-dec admin() needs session {
+dec admin() {
     if @session.user?.role != "admin" {
         return reply("Forbidden", { status: 403 })
     }
@@ -483,8 +505,7 @@ comp Dashboard() {
 serve(App, { port: PORT })
 ```
 
-- `Logger` называет `session` через `needs`, иначе он не смог бы прочитать путь: компонент видит
-  только то, что попросил.
+- `Logger` читает `@session.path`, по этому обращению компилятор выводит зависимость.
 - `Router` ничем не особенный: таблица маршрутов и `<Page />` того, что подошёл; `/users/:id` даёт
   `UserPage` его `id`.
 - Guard написан дважды, компонентом (`Private`) и декоратором (`admin`), чтобы показать оба способа.
@@ -497,7 +518,7 @@ serve(App, { port: PORT })
 Имена внутри служебные, как в браузере.
 
 ```go
-comp Header() needs session {
+comp Header() {
     return <header>{@session.user?.name ?? "Guest"}</header>
 }
 
@@ -543,7 +564,7 @@ async function $$Page({ title }, $$ctx) {
 - **Проверка типов:** слои `server-markup.ts` (разметка типа `Html`, что она может показать, что
   ждёт), `server-components.ts` (результат, выведенный или написанный, тела, которые проверяются,
   когда их результат нужен впервые, `Content<T>`, контекст использования) и `server-decorators.ts`
-  (тела, которые ждут, guard, обёртки любого значения, члены, взятые через `needs`); в `server.ts` —
+  (тела, которые ждут, guard, обёртки любого значения, члены контекста); в `server.ts` —
   типы `Html`, `Content<T>` и `rooklang/server`.
 - **Генератор:** слои `html-markup.ts` (шаблоны `$$html`) и `server-components.ts` (функции
   компонентов, их вызовы, контекст); `src/server-context.ts` говорит, что компонент берёт и отдаёт,
@@ -558,9 +579,9 @@ async function $$Page({ title }, $$ctx) {
    для того, чего на сервере нет.~~ Сделано.
 2. ~~**Результат `T`**, всплытие `Response`, `handler`, `serve` и `reply`.~~ Сделано.
 3. ~~**`Content<T>`** и параметры типа у компонентов; компоненты-значения с результатом.~~ Сделано.
-4. ~~**Декораторы на сервере:** `await`, guard, контекст через `needs`.~~ Сделано.
+4. ~~**Декораторы на сервере:** `await`, guard, контекст запроса.~~ Сделано.
 5. ~~**Сайт:** `site/server.rk` на компонентах, раздел гайда и пример, на обоих языках; подсветка
-   `comp X<T>() T needs a`.~~ Сделано: сервер — `site/server/main.rk`, раздел — «Компоненты на
+   `comp X<T>() T`.~~ Сделано: сервер — `site/server/main.rk`, раздел — «Компоненты на
    сервере». Программа сайта, которая импортирует `rooklang/server`, компилируется с разметкой как
    HTML — настройкой пакета, которого у страницы нет; на странице она пока не запускается.
 
@@ -574,7 +595,7 @@ async function $$Page({ title }, $$ctx) {
    глубине, и ничего не надо пробрасывать вверх вручную.
 4. **Дети ленивые, `Content<T>`,** а обёртка обобщённая: middleware не выполняет то, что не
    пропустил, а его тип — тип того, что он оборачивает.
-5. **Контекст — декоратор компонента выше, названный через `needs`:** явно, с типами, один
+5. **Контекст — декоратор компонента выше, доступный через публичные члены:** типизированный, один
    экземпляр на запрос и без новых понятий, кроме того, чем уже являются декораторы.
 6. **Guard — ранний `return` в теле декоратора.**
 7. **Вход — `serve(App)` и `handler(App)` из `rooklang/server`,** на веб-стандартных `Request` и
@@ -599,6 +620,6 @@ async function $$Page({ title }, $$ctx) {
 5. **Декоратор кэша,** `@cache("60s")`, который отвечает из памяти до выполнения тела (guard) и
    сохраняет результат после него (обёртка).
 6. **Помечать ли серверный компонент `async`.** Сейчас нет: асинхронны все. Порядок
-   `comp X() T needs a` тоже открыт.
+   `comp X() T` тоже открыт.
 7. **Флаг CLI для разметки как HTML,** как `--markup` для разметки браузера; сейчас CLI берёт её из
    пакета.

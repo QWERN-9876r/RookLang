@@ -1,3 +1,4 @@
+import { writtenNeeds } from '../context-needs.ts';
 import type * as ast from '../ast.ts';
 import { forEachChild } from '../walk.ts';
 import type { Binding, Scope } from './context.ts';
@@ -48,7 +49,7 @@ export class NavigationLocations {
       }
 
       if (node.kind === 'DecoratorDeclaration' || node.kind === 'ComponentDeclaration')
-        node.needs?.forEach(visit);
+        writtenNeeds(node).forEach(visit);
       forEachChild(node, visit);
     };
 

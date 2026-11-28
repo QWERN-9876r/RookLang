@@ -15,10 +15,12 @@ import {
   DiagnosticTag,
   DidChangeTextDocumentNotification,
   DidOpenTextDocumentNotification,
+  DocumentSymbolRequest,
   HoverRequest,
   InitializedNotification,
   InitializeRequest,
   PublishDiagnosticsNotification,
+  SymbolKind,
   type Diagnostic,
   type ProtocolConnection,
   type PublishDiagnosticsParams,
@@ -48,7 +50,10 @@ describe('VS Code language server over stdio', () => {
       processId: process.pid,
       rootUri: pathToFileURL(project).href,
       capabilities: {
-        textDocument: { publishDiagnostics: { versionSupport: true, dataSupport: true } },
+        textDocument: {
+          publishDiagnostics: { versionSupport: true, dataSupport: true },
+          documentSymbol: { hierarchicalDocumentSymbolSupport: true },
+        },
       },
     });
 
@@ -56,6 +61,7 @@ describe('VS Code language server over stdio', () => {
       codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
       hoverProvider: true,
       definitionProvider: true,
+      documentSymbolProvider: true,
     });
     expect(capabilities.completionProvider?.triggerCharacters).toEqual(
       expect.arrayContaining(['@', '"', "'"]),
@@ -105,6 +111,85 @@ describe('VS Code language server over stdio', () => {
       context: { diagnostics: [diagnostic], only: [CodeActionKind.QuickFix] },
     });
   }
+
+  it('publishes a deprecation warning with a migration quick fix', async () => {
+    const doc = await open('deprecated.rk', 'const values []number = []');
+    const [warning] = await diagnostics(doc);
+
+    expect(warning).toMatchObject({
+      code: 'deprecated-prefix-array',
+      severity: DiagnosticSeverity.Warning,
+      tags: [DiagnosticTag.Deprecated],
+    });
+
+    const [fix] = (await codeActions(doc, warning!)) ?? [];
+
+    expect(fix).toMatchObject({ isPreferred: true });
+
+    const edits = fix && 'edit' in fix ? (fix.edit?.changes?.[doc.uri] ?? []) : [];
+
+    expect(TextDocument.applyEdits(doc, edits)).toBe('const values number[] = []');
+  });
+
+  it('lists document declarations with nested members and selects the name', async () => {
+    const doc = await open(
+      'outline.rk',
+      `export type Size "sm" | "lg"
+interface Model { title string }
+class Counter {
+    value number
+    public constructor() {}
+    read() number { return this.value }
+}
+dec visible() {}
+@visible
+comp Card() {
+    state count = 0
+    derived twice = count * 2
+    return <div>{twice}</div>
+}
+func run() { const local = 1 }
+const broken =`,
+    );
+    const outline = await connection.sendRequest(DocumentSymbolRequest.type, {
+      textDocument: { uri: doc.uri },
+    });
+
+    expect(outline?.map(({ name }) => name)).toEqual([
+      'Size',
+      'Model',
+      'Counter',
+      'visible',
+      'Card',
+      'run',
+    ]);
+    expect(outline?.[1]).toMatchObject({
+      kind: SymbolKind.Interface,
+      children: [expect.objectContaining({ name: 'title', kind: SymbolKind.Property })],
+    });
+    expect(outline?.[2]).toMatchObject({
+      kind: SymbolKind.Class,
+      children: [
+        expect.objectContaining({ name: 'value', kind: SymbolKind.Property }),
+        expect.objectContaining({
+          name: 'constructor',
+          kind: SymbolKind.Constructor,
+          selectionRange: { start: { line: 4, character: 11 }, end: { line: 4, character: 22 } },
+        }),
+        expect.objectContaining({ name: 'read', kind: SymbolKind.Method }),
+      ],
+    });
+    expect(outline?.[4]).toMatchObject({
+      detail: 'comp',
+      range: { start: { line: 8, character: 0 }, end: { line: 13, character: 1 } },
+      selectionRange: { start: { line: 9, character: 5 }, end: { line: 9, character: 9 } },
+      children: [
+        expect.objectContaining({ name: 'count', detail: 'state', kind: SymbolKind.Variable }),
+        expect.objectContaining({ name: 'twice', detail: 'derived', kind: SymbolKind.Constant }),
+      ],
+    });
+    expect(outline?.[5]).not.toHaveProperty('children');
+  });
 
   it('publishes versioned diagnostics, applies the tag and comparison fixes, and rejects stale fixes', async () => {
     const source = `const el = <p>hi</div>

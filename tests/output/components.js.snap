@@ -1,23 +1,24 @@
 // components.js
 
-import { $$element } from "rooklang/runtime";
-
 const tasks = [{ id: 1, title: "Write the task model", done: true, priority: "normal" }, { id: 2, title: "Build the task board", done: false, priority: "high" }];
 
-const $$ul1 = $$element("ul");
+const $$ul1 = document.createElement("ul");
 for (const task of tasks) {
   // <TaskRow>
   const $$0 = task;
   let $$taskRow2;
   {
     const task = $$0;
-    $$taskRow2 = $$element("li");
-    const $$label3 = $$element("label");
-    const $$input4 = $$element("input", { type: "checkbox", checked: task.done });
+    $$taskRow2 = document.createElement("li");
+    const $$label3 = document.createElement("label");
+    const $$attributeValue5 = task.done;
+    const $$input4 = document.createElement("input");
+    $$input4.type = "checkbox";
+    $$input4.checked = $$attributeValue5;
     $$label3.append($$input4, task.title);
-    const $$small5 = $$element("small");
-    $$small5.append(task.priority);
-    $$taskRow2.append($$label3, $$small5);
+    const $$small6 = document.createElement("small");
+    $$small6.append(task.priority);
+    $$taskRow2.append($$label3, $$small6);
   }
   $$ul1.append($$taskRow2);
 }

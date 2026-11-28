@@ -1,0 +1,12 @@
+comp Cart() {
+    state items string[] = []
+
+    return <section>
+        <button onClick={items.push("Манго")}>Добавить манго</button>
+        <button onClick={items.push("Гуава")}>Добавить гуаву</button>
+        <p>{items.length == 0 ? "Корзина пуста" : items.join(", ")}</p>
+        <button disabled={items.length == 0} onClick={items = []}>Очистить корзину</button>
+    </section>
+}
+
+document.body.append(<Cart />)

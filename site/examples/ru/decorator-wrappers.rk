@@ -18,7 +18,7 @@ dec quantity() {
 }
 
 // Декоратор, которому нужен другой, видит его публичные члены
-dec quantityBadge() needs quantity {
+dec quantityBadge() {
     return (content Element) => <div>
         {content}
         <p>Взято: {@quantity.count}</p>

@@ -116,6 +116,8 @@ export abstract class StatementChecker extends AssignmentChecker {
       case 'FuncDeclaration':
       case 'ComponentDeclaration':
       case 'DecoratorDeclaration':
+      case 'HookDeclaration':
+      case 'StoreDeclaration':
       case 'ClassDeclaration':
       case 'InterfaceDeclaration':
       case 'TypeAliasDeclaration':

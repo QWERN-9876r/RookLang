@@ -174,6 +174,9 @@ export abstract class AssignmentChecker extends InitializerChecker {
 
       case 'MemberExpression': {
         const object = this.nonNullValue(target.object);
+
+        this.checkStoreMemberWrite(target.object, target);
+
         const member = this.findMember(object, target.property.name, target.property);
 
         if (member === 'any') return ANY;
@@ -201,6 +204,9 @@ export abstract class AssignmentChecker extends InitializerChecker {
 
       case 'IndexExpression': {
         const object = this.nonNullValue(target.object);
+
+        this.checkStoreMemberWrite(target, target);
+
         const keyed = this.keyedIndex(object, target.index);
 
         if (keyed) return keyed;

@@ -2,14 +2,14 @@
 
 // mount runs once the component's markup is on the page. What it defers runs when
 // {if} removes the component, so the timer does not keep running for nothing
-import { $$branches, $$element, $$mount } from "rooklang/runtime";
+import { $$branches, $$mount } from "rooklang/runtime";
 
 // <App>
 let $$app1;
 {
   let shown = true;
-  const $$div3 = $$element("div");
-  const $$button4 = $$element("button");
+  const $$div3 = document.createElement("div");
+  const $$button4 = document.createElement("button");
   $$button4.addEventListener("click", () => {
     shown = !shown;
     $$updateShown2();
@@ -32,7 +32,8 @@ let $$app1;
         $$cleanups11.push(() => clearInterval(timer));
       }, $$cleanups11);
 
-      const $$p12 = $$element("p", { className: "card" });
+      const $$p12 = document.createElement("p");
+      $$p12.className = "card";
       const $$text13 = document.createTextNode(time);
       $$p12.append("It is ", $$text13);
       $$clock8 = $$p12;

@@ -58,6 +58,7 @@ export function renamer(
   renames: ReadonlyMap<string, string>,
   copied: CopyListener | undefined,
   other: OtherNames = {},
+  replace?: (node: ast.Node, hidden: ReadonlySet<string>) => ast.Node | undefined,
 ): <T extends ast.Node>(node: T, hidden: ReadonlySet<string>) => T {
   const done = <T extends ast.Node>(copy: T, original: ast.Node): T => {
     origins.set(copy, original);
@@ -94,6 +95,10 @@ export function renamer(
     const node: ast.Node = original;
 
     if (TYPE_NODES.has(node.kind)) return original;
+
+    const replacement = replace?.(node, hidden);
+
+    if (replacement) return done(replacement as T, node);
     switch (node.kind) {
       // The names of `@cart.count` are the other decorator's.
       case 'DecoratorMember': {

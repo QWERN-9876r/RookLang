@@ -1,4 +1,5 @@
 import type * as ast from './ast.ts';
+import { inferContext } from './context-needs.ts';
 import {
   check,
   type CheckOptions,
@@ -35,6 +36,8 @@ export interface CoreCompileOptions {
   rewriteImports?: boolean;
   /** Check types before generating code. Defaults to `true`. */
   typeCheck?: boolean;
+  /** Generate code and declarations. Defaults to `true`. */
+  emit?: boolean;
   /** Markup and components; read unless false (the entries decide it, see src/config.ts). */
   markup?: Markup;
   /** The exports of an imported `.rk` module; without it, imports are untyped (`any`). */
@@ -78,12 +81,12 @@ export function workerUrl(file: string, rewriteImports: boolean): string {
 }
 
 export interface CompileResult {
-  /** The generated ES module; empty when there are diagnostics. */
+  /** The generated ES module; empty when there are diagnostics or emission is disabled. */
   code: string;
   diagnostics: Diagnostic[];
   /** Problems that do not stop compilation, sorted by position. */
   warnings: Diagnostic[];
-  /** Relative paths of the `.rk` modules and CSS modules this file imports, as written. */
+  /** Relative Rook and CSS imports; check-only mode also includes Rook aliases and re-exports. */
   dependencies: string[];
   /** The `.d.ts` for the module, with the `declarations` option. */
   declarations?: string;
@@ -96,14 +99,16 @@ export interface CompileResult {
 }
 
 export function compileModule(source: string, options: CoreCompileOptions = {}): CompileResult {
-  const { program, comments, diagnostics } = parse(source, { markup: options.markup ?? true });
+  const { program, comments, diagnostics, warnings } = parse(source, {
+    markup: options.markup ?? true,
+  });
 
-  if (diagnostics.length > 0) return { code: '', diagnostics, warnings: [], dependencies: [] };
+  if (diagnostics.length > 0) return { code: '', diagnostics, warnings, dependencies: [] };
 
-  const dependencies = localImports(program);
+  const dependencies = localImports(program, options.emit === false);
   const { styleModules, problems, checkOptions } = prepareCheck(program, options);
 
-  if (problems.length > 0) return { code: '', diagnostics: problems, warnings: [], dependencies };
+  if (problems.length > 0) return { code: '', diagnostics: problems, warnings, dependencies };
 
   let types: WeakMap<ast.Expression, Type> | undefined;
   let typeValues: TypeValues | undefined;
@@ -114,14 +119,12 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
       each.kind === 'ClassDeclaration' && each.data ? [each.name.name] : [],
     ),
   );
-  let warnings: Diagnostic[] = [];
 
   if (options.typeCheck ?? true) {
     const checked = check(program, checkOptions);
 
-    warnings = [...checked.warnings, ...unusedStyleClasses(program, styleModules)].sort(
-      (a, b) => a.start - b.start,
-    );
+    warnings.push(...checked.warnings, ...unusedStyleClasses(program, styleModules));
+    warnings.sort((a, b) => a.start - b.start);
     if (checked.diagnostics.length > 0) {
       return { code: '', diagnostics: checked.diagnostics, warnings, dependencies };
     }
@@ -129,8 +132,11 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
     types = checked.types;
     typeValues = checked.typeValues;
     dataClasses = checked.dataClasses;
-    if (options.declarations) declarations = printDeclarations(program, checked);
-  }
+    if (options.emit !== false && options.declarations)
+      declarations = printDeclarations(program, checked);
+  } else inferContext(program, checkOptions.importModule);
+
+  if (options.emit === false) return { code: '', diagnostics: [], warnings, dependencies };
 
   const rewriteImports = options.rewriteImports ?? true;
   const jsOptions = {
@@ -345,16 +351,23 @@ function unusedStyleClasses(
   return found;
 }
 
-/** The relative imports of `.rk` modules and CSS modules: what the module depends on. */
-function localImports(program: ast.Program): string[] {
+/** Check-only mode follows all Rook module edges, including aliases and re-exports. */
+function localImports(program: ast.Program, checkOnly: boolean): string[] {
   const specifiers = new Set<string>();
 
   for (const statement of program.body) {
-    if (statement.kind !== 'ImportDeclaration') continue;
+    if (
+      statement.kind !== 'ImportDeclaration' &&
+      !(checkOnly && statement.kind === 'ExportFromDeclaration')
+    )
+      continue;
 
     const path = statement.source.value;
 
-    if (/^\.{1,2}\//.test(path) && (path.endsWith('.rk') || isStyleModule(path))) {
+    if (
+      (checkOnly && path.endsWith('.rk')) ||
+      (/^\.{1,2}\//.test(path) && (path.endsWith('.rk') || isStyleModule(path)))
+    ) {
       specifiers.add(path);
     }
   }

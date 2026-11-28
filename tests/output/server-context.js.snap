@@ -28,7 +28,7 @@ async function $$Header($$props, $$ctx) {
 
 async function $$Dashboard($$props, $$ctx) {
   const { path: $$session$path, user: $$session$user } = $$need($$ctx, "session", "Dashboard");
-  // needs session: @session is applied to a component above, App
+  // @session is applied to a component above, App
   if (!($$session$user?.admin ?? false)) {
     return reply("Forbidden", { status: 403 });
   }

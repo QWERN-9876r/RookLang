@@ -50,6 +50,35 @@ export abstract class DecoratorParser extends DeclarationParser {
     };
   }
 
+  protected override parseStore(start: number, exported: boolean): ast.StoreDeclaration {
+    this.requireMarkup('stores are');
+
+    const keyword = this.next();
+
+    if (!this.context.topLevel)
+      this.error('declare stores at the top level of a module', keyword.start, keyword.end);
+    if (this.server)
+      this.error('declare reactive stores in a browser module', keyword.start, keyword.end);
+
+    const name = this.parseIdentifier('store name');
+    const params = this.parseParams(false);
+    const body = this.withContext({ ...FUNCTION_BODY, inComponent: true }, () =>
+      this.parseDecoratorBody(),
+    );
+
+    for (const statement of body.body) {
+      if (statement.kind === 'FuncDeclaration') continue;
+      if (statement.kind === 'VariableDeclaration' && statement.keyword !== 'ref') continue;
+      this.error(
+        'a store body declares variables and functions; put setup in an initializer',
+        statement.start,
+        statement.end,
+      );
+    }
+
+    return { kind: 'StoreDeclaration', name, params, body, exported, ...this.span(start) };
+  }
+
   /** `needs cart, auth` after the parameters: `needs` is a keyword only here. */
   protected override parseNeeds(): ast.Identifier[] {
     if (!this.checkWord('needs')) return [];
@@ -280,16 +309,27 @@ export abstract class DecoratorParser extends DeclarationParser {
   protected parseDecoratorGet(): ast.DecoratorMember {
     const start = this.next().start;
 
-    this.expect('(');
+    const open = this.expect('(');
 
     const target = this.parseDecoratorMember();
     const { decorator, member } = target;
+    const close = this.expect(')');
+    const clean =
+      /^get\s*$/.test(this.source.slice(start, open.start)) &&
+      !this.source.slice(open.end, target.start).trim() &&
+      !this.source.slice(target.end, close.start).trim();
 
-    this.expect(')');
-    this.error(
-      `read a member of a decorator without get: @${decorator.name}.${member.name}`,
+    this.deprecate(
+      'deprecated-decorator-get',
+      `get() around a decorator member is deprecated: write @${decorator.name}.${member.name}`,
       start,
-      this.span(start).end,
+      close.end,
+      clean
+        ? {
+            title: 'Read the decorator member directly',
+            edit: { start, end: close.end, text: this.source.slice(target.start, target.end) },
+          }
+        : undefined,
     );
 
     return target;

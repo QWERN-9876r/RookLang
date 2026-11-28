@@ -4,7 +4,7 @@ import { isIterator } from '../iterators.ts';
 import { collectValueNames } from '../names.ts';
 import { recursiveComponents } from '../recursion.ts';
 import { type Binding, type ComponentInfo, type DecoratorInfo, Scope } from './context.ts';
-import { SharedStateChecker } from './shared-state.ts';
+import { StoreChecker } from './stores.ts';
 import { awaited, isPromise, promiseOf } from './promise.ts';
 import {
   ANY,
@@ -20,10 +20,7 @@ import {
   type TypeParam,
 } from './types.ts';
 
-// Declarations of a list of statements: imports, types, functions, components, decorators and
-// classes, declared before the statements are checked, so that they can refer to each other.
-
-export abstract class DeclarationChecker extends SharedStateChecker {
+export abstract class DeclarationChecker extends StoreChecker {
   /**
    * Declares the names of a statement list first (so functions, classes and types can be used
    * before their declaration), then checks the statements in order. Function and method bodies are
@@ -40,6 +37,7 @@ export abstract class DeclarationChecker extends SharedStateChecker {
     statements: readonly ast.Statement[],
     topLevel: boolean,
   ): (() => void)[] {
+    const stores = this.declareStores(statements);
     const classes: [ast.ClassDeclaration, ClassInfo][] = [];
     const interfaces: [ast.InterfaceDeclaration, ObjectType][] = [];
     const functions: [ast.FuncDeclaration, Binding][] = [];
@@ -187,10 +185,10 @@ export abstract class DeclarationChecker extends SharedStateChecker {
       }));
     }
 
+    this.resolveStoreParameters(stores);
     for (const info of components) this.resolveProps(info);
     for (const info of decorators) this.resolveDecoratorParams(info);
 
-    // Decorators of other modules use the names of those through hidden exports.
     const sources = new Map(
       [...this.decorators].map(([name, info]) => {
         const moduleNames = this.importedDecorators.has(info) ? info.moduleNames : [];
@@ -237,7 +235,11 @@ export abstract class DeclarationChecker extends SharedStateChecker {
 
     for (const [, info] of classes) this.ensureClassResolved(info);
 
-    const bodies: (() => void)[] = [];
+    const bodies = stores.map(
+      ({ instance }) =>
+        () =>
+          this.ensureStore(instance),
+    );
 
     for (const [node, binding] of functions) {
       const type = binding.type as FunctionType;
@@ -251,8 +253,6 @@ export abstract class DeclarationChecker extends SharedStateChecker {
     }
 
     for (const [node, info] of classes) bodies.push(() => this.checkClassBodies(node, info));
-    // Components use the types of the public members of decorators, and so do decorators that
-    // need them.
     for (const info of this.orderByNeeds(decorators)) {
       bodies.push(() => this.checkDecoratorBody(info));
     }

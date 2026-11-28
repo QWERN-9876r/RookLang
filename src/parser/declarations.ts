@@ -226,7 +226,7 @@ export abstract class DeclarationParser extends ParamParser {
     const result =
       this.server && !this.check('{') && !this.checkWord('needs') ? this.parseType() : undefined;
     // `needs session`: a decorator of a component above gives its members (docs/server.md).
-    const needs = this.server ? this.parseNeeds() : [];
+    const needs = this.parseNeeds();
     const body = this.withContext(
       { ...FUNCTION_BODY, inComponent: true, inAsync: this.server },
       () => this.parseComponentBody(),
@@ -245,6 +245,25 @@ export abstract class DeclarationParser extends ParamParser {
       decorators,
       ...this.span(start),
     };
+  }
+
+  protected override parseHook(start: number, exported: boolean): ast.HookDeclaration {
+    this.requireMarkup('hooks are');
+
+    const keyword = this.next();
+
+    if (!this.context.topLevel)
+      this.error('declare hooks at the top level of a module', keyword.start, keyword.end);
+    if (exported) this.error('declare the hook in the module that uses it', start, keyword.end);
+
+    const name = this.parseIdentifier('hook name');
+    const params = this.parseParams(false);
+    const body = this.withContext(
+      { ...FUNCTION_BODY, inComponent: true, inAsync: this.server },
+      () => this.parseComponentBody(),
+    );
+
+    return { kind: 'HookDeclaration', name, params, body, ...this.span(start) };
   }
 
   /** Like a function body, but its own statements may also declare `state`, `ref` and `mount`. */

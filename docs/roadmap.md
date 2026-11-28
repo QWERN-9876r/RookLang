@@ -33,11 +33,9 @@ decides it. Other ideas go to "Not in v0" of the [specification](spec.md) and wa
 
 ### What is not there yet
 
-- **Stability.** The specification marks its experimental sections, but the compiler does not warn
-  of deprecated forms yet.
-- **The editor.** Find references, rename, signature help and document symbols are still planned.
-- **The command line.** `rook build` and `rook run`; no formatter, no `check` for CI, no template
-  of a project.
+- **The editor.** Find references, rename and signature help are still planned.
+- **The command line.** `rook build`, `rook run` and `rook check` are available. A formatter and
+  a project template are still planned.
 - **Debugging goroutines.** A deadlock is not reported, a goroutine left waiting is not shown, and
   the workers in DevTools have no names.
 - **Numbers.** There are no benchmarks of channels and goroutines against plain JS, and none in CI.
@@ -60,14 +58,14 @@ how (the section "Rook in an existing project").
 - A section of the guide on using Rook in an existing project: a `.rk` module in a Vite project, a
   Rook component in a React app, and leaving Rook with the generated JS.
 
-### Phase 1 — stability _(in progress)_
+### Phase 1 — stability _(done)_
 
 - [CHANGELOG.md](../CHANGELOG.md). In 0.x a minor version may break code, a patch version never
   does. _(done)_
 - Every section of the specification is marked **stable** or **experimental**. Experimental
   features may change in any release; stable ones only through deprecation. _(done)_
 - Deprecation: the old form keeps working for at least one minor version with a warning that shows
-  the new form, then it is removed.
+  the new form, then it is removed. _(done: [migration pairs](../CHANGELOG.md#deprecated))_
 - Snapshots of the generated code for the examples of the site and of `examples/`, so that every
   change of the output shows in the diff. _(done: `tests/output/`)_
 - Comments of the source in the generated code, so that the JS a project keeps is documented.
@@ -91,7 +89,7 @@ the open ones are listed in "Not decided yet" of [components.md](components.md).
 - Refs in `{if}`, `{switch}` and `{for}`, and one ref in several `return`s.
 - `rook build --explain`: where the compiler did not inline a component or added a proxy, and why.
 - Components on the server: markup as a string of HTML, components that return any value, children
-  that run only when asked, decorators as guards and context ([server.md](server.md)).
+  that run only when asked, decorators as guards and context ([server.md](server.md)). _(done)_
 - The CSS of components in a file of its own, and the class of a style only on the elements that
   its selectors can match.
 - **A program without `any`.** Every value that Rook code gets has a type it can write: from the
@@ -105,10 +103,11 @@ the open ones are listed in "Not decided yet" of [components.md](components.md).
 
 ### Phase 2 — tools
 
-- The language server: hover with the type and go to definition in Rook sources. _(done)_
-- The language server: find references, rename, signature help and document symbols.
+- The language server: hover with the type, go to definition and document symbols in Rook sources.
+  _(done)_
+- The language server: find references, rename and signature help.
 - `rook fmt`: one style, no options, as `gofmt`; and formatting in the editor.
-- `rook check`: type checking only, for CI and pre-commit hooks.
+- `rook check`: type checking only, for CI and pre-commit hooks. _(done)_
 - `rook init`: a new project with Vite, Vitest and the settings of VS Code.
 - `.d.ts` of `.rk` modules under the Vite plugin.
 

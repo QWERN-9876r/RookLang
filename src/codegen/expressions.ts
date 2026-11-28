@@ -20,7 +20,14 @@ export abstract class ExpressionEmitter extends CommentEmitter {
   /** Go-style zero value of a type, or `null`; implemented by SimpleStatementEmitter. */
   protected abstract zeroValue(type: ast.TypeNode): string | null;
 
-  /** `f(x)`, `new C(x)`, `[a, b]` and `byte[](s)`; implemented by CallEmitter. */
+  protected decoratorValue(node: ast.DecoratorMember): string {
+    return decoratedName(node.decorator.name, node.member.name);
+  }
+
+  protected observedReceiver(_node: ast.Expression, receiver: string): string {
+    return receiver;
+  }
+
   protected abstract call(node: ast.CallExpression): string;
 
   protected abstract traced(node: ast.Node): string;
@@ -46,25 +53,19 @@ export abstract class ExpressionEmitter extends CommentEmitter {
   /** `{ a: 1, ...b, f() { ... } }`; implemented by CallEmitter. */
   protected abstract objectLiteral(node: ast.ObjectLiteral): string;
 
-  /** sql`select ... ${id}`; implemented by CallEmitter. */
   protected abstract taggedTemplate(node: ast.TaggedTemplateExpression): string;
 
-  /** `go f(x)`; implemented by CallEmitter. */
   protected abstract go(node: ast.GoExpression): string;
 
-  /** `decode<T>(x)`; implemented by DecodeEmitter. */
   protected abstract decode(node: ast.DecodeExpression): string;
 
-  /** `try x`, with the precedence of its code; implemented by TryEmitter. */
   protected abstract tryValue(node: ast.TryExpression): [string, number];
 
-  /** `<-x` without its `await`; implemented by CallEmitter. */
   protected abstract receive(node: ast.Expression, withOk: boolean): string;
 
   /** `<-ch` that gives `[value, ok]`, in `v, ok = <-ch`. */
   protected readonly commaOk = new WeakSet<ast.Expression>();
 
-  /** `items[i]` in a part of `go for`, which is `items[$$i]` there (parallel.ts). */
   protected readonly partElements = new Set<ast.Expression>();
 
   /** In the worker module, `go` runs in the same worker (runtime.ts). */
@@ -72,7 +73,6 @@ export abstract class ExpressionEmitter extends CommentEmitter {
     return this.options.goroutines !== undefined && 'targets' in this.options.goroutines;
   }
 
-  /** `v, ok = <-ch`: two variables from a single receive. */
   protected markCommaOk(count: number, values: readonly ast.Expression[]): void {
     const [value] = values;
 
@@ -157,9 +157,8 @@ export abstract class ExpressionEmitter extends CommentEmitter {
       case 'NullLiteral':
         return ['null', PRIMARY];
 
-      // The member is a variable of the component's code: see decorate().
       case 'DecoratorMember':
-        return [decoratedName(node.decorator.name, node.member.name), PRIMARY];
+        return [this.decoratorValue(node), PRIMARY];
 
       case 'ThisExpression':
         return ['this', PRIMARY];
@@ -261,14 +260,20 @@ export abstract class ExpressionEmitter extends CommentEmitter {
       case 'MemberExpression': {
         const object = this.memberObject(node.object, (o) => this.expression(o, POSTFIX));
 
-        return [`${object}${node.optional ? '?.' : '.'}${node.property.name}`, POSTFIX];
+        return [
+          `${this.observedReceiver(node, object)}${node.optional ? '?.' : '.'}${node.property.name}`,
+          POSTFIX,
+        ];
       }
 
       case 'IndexExpression': {
         const object = this.memberObject(node.object, (o) => this.expression(o, POSTFIX));
         const index = this.partElements.has(node) ? '$$i' : this.expression(node.index, 0);
 
-        return [`${object}${node.optional ? '?.[' : '['}${index}]`, POSTFIX];
+        return [
+          `${this.observedReceiver(node, object)}${node.optional ? '?.[' : '['}${index}]`,
+          POSTFIX,
+        ];
       }
 
       case 'ElementExpression':

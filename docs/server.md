@@ -4,12 +4,12 @@
 
 > Status: implemented are markup as HTML, components of the server, their results, `Response`
 > going up, `Content<T>`, component values with a result, decorators with guards, wrappers that
-> take the body and the context through `needs`, routes, and `rooklang/server`; the server of the site, `site/server/main.rk`, is written
+> take the body and the request context, routes, and `rooklang/server`; the server of the site, `site/server/main.rk`, is written
 > with them, and the guide has a section on them. The decisions are collected at the end of the
 > document, together with what is not decided yet. Every section is **experimental**: it may change
 > in any release before 1.0.
 
-> This document builds on [components.md](components.md): components, decorators, `needs`,
+> This document builds on [components.md](components.md): components, decorators, context,
 > components as values. It describes only what is different on the server.
 
 ## Goals
@@ -146,7 +146,7 @@ comp Layout(title string, children Content) {
     </html>
 }
 
-comp Account() needs session {
+comp Account() {
     if @session.user == null {
         return Response.redirect("/login", 303)
     }
@@ -177,7 +177,7 @@ A component that wraps others, a middleware, decides whether they run at all. So
 component of the server are lazy: they are rendered only when the component asks for them.
 
 ```go
-comp Logger<T>(children Content<T>) T needs session {
+comp Logger<T>(children Content<T>) T {
     const started = Date.now()
     defer console.log(`${@session.url.pathname}: ${Date.now() - started} ms`)
     return await children()
@@ -227,14 +227,43 @@ result in the type of the value. Unlike the browser, a component value on the se
 the order of properties of a function at runtime: it is an `async function` of an object of
 properties and the context, the same for every component.
 
+## Hooks on the server
+
+A server component calls a module-local hook with `const task = useTask(id)`. The
+compiler inlines the hook at the call site in the async component function. The body may
+`await`, use server markup and call other hooks. Each invocation gets its own `let` and
+`const`; parameters are evaluated when the call is reached.
+
+```go
+async func loadTitle(id number) string {
+    return `Task #${id}`
+}
+
+hook useTask(id number) {
+    const title = await loadTitle(id)
+    defer console.log("finished rendering task", id)
+    return { title }
+}
+
+comp TaskRow(id number) {
+    const task = useTask(id)
+    return <li>{task.title}</li>
+}
+```
+
+The record in the hook's final `return` exposes its local names. A hook's `defer` runs with the
+component's other deferred calls when it returns or throws, in reverse registration order.
+Use ordinary `let` and `const` for server data. Browser declarations such as `state`,
+`derived`, `ref`, `mount` and `effect` cause the same errors as in a server component.
+
 ## Decorators on the server
 
 Decorators keep what they are in the browser: state and functions of their own, public members,
-`needs`, `includes`, a wrapper. On the server their body may also wait and may answer instead of
+context, `includes`, a wrapper. On the server their body may also wait and may answer instead of
 the component.
 
 ```go
-dec admin() needs session {
+dec admin() {
     if @session.user?.role != "admin" {
         return reply("Forbidden", { status: 403 })
     }
@@ -254,10 +283,8 @@ comp Dashboard() {
   not applied. Its type is added to the type of the component's tag: `<Dashboard />` is
   `Html | Response`. This is a guard: an access check, a limit of requests, a cache that already has
   the answer.
-- **The arguments read what the component needs:** `@guard(@api.secret, request)` of
-  `comp Page(request Request) needs api`. The members are taken from above before the bodies of the
-  decorators run, so a guard does not have to need the context itself. Without `needs api` it is an
-  error, `@api.secret in an argument comes from a component above: add "needs api" to Page`.
+- **Arguments can read the component's context.** In `@guard(@api.secret, request)`
+  the compiler infers the dependency on `@api`. The value is read before the guard runs.
 - **A parameter with `public`** is a member, `dec http(public request Request, public ip string)`,
   read as `@http.request`, so a context does not copy its parameters into constants.
 - **The last `return`** is still the wrapper, `(page T) => U`. `T` limits where the decorator can be
@@ -292,12 +319,12 @@ comp Dashboard() {
 - The order is that of the browser: bodies from top to bottom, wrappers from the bottom up; a
   guard of the top decorator stops the ones below it.
 
-## Context: `needs` of a component above
+## Request context
 
 The request, the user who is signed in, the connection to the database for this request: deep
 components need them, and passing them through every property is what React's context and Go's
 `context.Context` exist for. In Rook it is a decorator that a component above applies and the
-components below name with `needs`.
+components below read its public members.
 
 ```go
 dec session(request Request) {
@@ -310,22 +337,17 @@ comp App(request Request) {
     return <Logger><Router routes={ROUTES} /></Logger>
 }
 
-comp Header() needs session {
+comp Header() {
     return <header>{@session.user?.name ?? "Guest"}</header>
 }
 ```
 
-- **`needs` is written after the properties and the result** of a component, as after the
-  parameters of a decorator: `comp Users() User[] needs session { ... }`.
-- **It is satisfied** by the decorator applied to the component itself, as now, or to any
-  component above it in the tree of the request. The nearest one is taken.
-- **A decorator that needs another** one, `dec admin() needs session`, is satisfied the same way:
-  `@admin comp Dashboard()` takes @session from a component above when it does not apply it.
-- **The component reads it** as it reads its own decorators: `@session.user`. Public state cannot be
-  written from below, as now.
-- **Checked at compile time** where the tree is known: a component used by its name inside a
-  component that has the decorator or `needs` it. A use where it cannot be is an error:
-  `<Header /> needs @session from a component above it; apply @session to Page, or add "needs session" to it`.
+- **Requirements are inferred** from a read such as `@session.user` in a component or
+  decorator. Named component calls pass the requirement up to the provider. The nearest
+  instance is selected.
+- **Known trees are checked at compile time.** If the tree starts with `<Header />` and
+  has no provider, the compiler reports that it requires `@session`.
+  Dynamic wrappers can [declare the requirement explicitly](components.md#explicit-needs).
 - **Checked at runtime** where the tree is not known: through a component value or children given
   by a component of another module. There a missing decorator is an error of the request:
   `Header needs @session from a component above it`.
@@ -395,7 +417,7 @@ const ROUTES Route<Html | Response>[] = [
     route("/users/:uid/posts", Posts),   // error: Posts has no property "uid"
 ]
 
-comp Router(routes Route<Html | Response>[]) needs session {
+comp Router(routes Route<Html | Response>[]) {
     for each in routes {
         const Page = each.match(@session.url.pathname)
         if Page != null {
@@ -448,13 +470,13 @@ comp App(request Request) {
     return <Logger><Router routes={ROUTES} /></Logger>
 }
 
-comp Logger<T>(children Content<T>) T needs session {
+comp Logger<T>(children Content<T>) T {
     const started = Date.now()
     defer console.log(`${@session.url.pathname}: ${Date.now() - started} ms`)
     return await children()
 }
 
-comp Router(routes Route<Html | Response>[]) needs session {
+comp Router(routes Route<Html | Response>[]) {
     for each in routes {
         const Page = each.match(@session.url.pathname)
         if Page != null {
@@ -468,14 +490,14 @@ comp Account() {
     return <Private><Profile /></Private>
 }
 
-comp Private<T>(children Content<T>) needs session {          // T | Response
+comp Private<T>(children Content<T>) {          // T | Response
     if @session.user == null {
         return Response.redirect("/login", 303)
     }
     return await children()
 }
 
-dec admin() needs session {
+dec admin() {
     if @session.user?.role != "admin" {
         return reply("Forbidden", { status: 403 })
     }
@@ -491,8 +513,7 @@ comp Dashboard() {
 serve(App, { port: PORT })
 ```
 
-- `Logger` names `session` with `needs`, or it could not read the path: a component sees only what
-  it asks for.
+- `Logger` reads `@session.path`, and the compiler infers the dependency from that read.
 - `Router` is not special: a table of routes and `<Page />` of the one that matches; `/users/:id`
   gives `UserPage` its `id`.
 - The guard is written twice, as a component (`Private`) and as a decorator (`admin`), to show both.
@@ -505,7 +526,7 @@ Every component of the server is a function of its properties and the context; m
 string. The names inside are internal, as for the browser.
 
 ```go
-comp Header() needs session {
+comp Header() {
     return <header>{@session.user?.name ?? "Guest"}</header>
 }
 
@@ -551,7 +572,7 @@ async function $$Page({ title }, $$ctx) {
 - **The checker:** the layers `server-markup.ts` (markup of type `Html`, what it can show, what
   waits), `server-components.ts` (the result, inferred or written, bodies checked when their result
   is first needed, `Content<T>`, the context of a use) and `server-decorators.ts` (bodies that wait,
-  guards, wrappers of any value, members taken with `needs`); `server.ts` has the types of `Html`,
+  guards, wrappers of any value, members read from context); `server.ts` has the types of `Html`,
   `Content<T>` and `rooklang/server`.
 - **The generator:** the layers `html-markup.ts` (templates of `$$html`) and `server-components.ts`
   (functions of components, their calls, the context); `src/server-context.ts` says what a
@@ -565,9 +586,9 @@ async function $$Page({ title }, $$ctx) {
    the server has not.~~ Done.
 2. ~~**The result `T`**, `Response` going up, `handler`, `serve` and `reply`.~~ Done.
 3. ~~**`Content<T>`** and type parameters of components; component values with a result.~~ Done.
-4. ~~**Decorators on the server:** `await`, guards, context through `needs`.~~ Done.
+4. ~~**Decorators on the server:** `await`, guards, request context.~~ Done.
 5. ~~**The site:** `site/server.rk` written with components, a section of the guide and an
-   example, in both languages; highlighting of `comp X<T>() T needs a`.~~ Done: the server is
+   example, in both languages; highlighting of `comp X<T>() T`.~~ Done: the server is
    `site/server/main.rk`, the section "Components on the server". A program of the site that
    imports `rooklang/server` is compiled with markup as HTML, the setting of a package that the
    page has not; it does not run on the page yet.
@@ -583,7 +604,7 @@ async function $$Page({ title }, $$ctx) {
    depth without passing anything up by hand.
 4. **Children are lazy, `Content<T>`,** and a wrapper is generic: a middleware does not run what it
    does not let through, and its type is that of what it wraps.
-5. **Context is a decorator of a component above, named with `needs`:** explicit, typed, one
+5. **Context is a decorator of a component above, available through its public members:** typed, one
    instance per request, and no new concept besides what decorators are.
 6. **A guard is an early `return` in the body of a decorator.**
 7. **The entry is `serve(App)` and `handler(App)` of `rooklang/server`,** on the web standard
@@ -608,6 +629,6 @@ async function $$Page({ title }, $$ctx) {
 5. **A decorator of a cache,** `@cache("60s")`, that answers from memory before the body runs (a
    guard) and keeps the result after it (a wrapper).
 6. **Whether a component of the server is marked `async`.** Now it is not: all of them are. The
-   order `comp X() T needs a` is open as well.
+   order `comp X() T` is open as well.
 7. **A flag of the CLI for markup as HTML,** as `--markup` is for that of the browser; now the CLI
    takes it from the package.

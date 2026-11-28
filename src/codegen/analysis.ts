@@ -26,6 +26,7 @@ export function declarationsOf(statements: readonly ast.Statement[]): [string, B
         for (const name of statement.names) bindings.push([name.name, statement.keyword]);
         break;
 
+      case 'StoreDeclaration':
       case 'FuncDeclaration':
         bindings.push([statement.name.name, 'function']);
         break;

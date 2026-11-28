@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import type { TextEdit } from '../diagnostics.ts';
 import { ClassParser } from './classes.ts';
 import { describe } from './syntax.ts';
 
@@ -87,20 +88,49 @@ export abstract class TypeParser extends ClassParser {
         return { kind: 'NullableType', type, ...this.span(start) };
       }
 
-      // `[]string` as in Go: read, so that the rest of the program is checked, and reported.
       case '[': {
-        this.next();
-        this.expect(']', '"]"');
-
+        const open = this.next();
+        const close = this.expect(']', '"]"');
+        const elementStart = this.peek().start;
+        const firstWarning = this.warnings.length;
         const element = this.parsePrimaryType();
+        const span = this.span(start);
+        const nested = this.warnings.slice(firstWarning);
+        const cleanPrefix =
+          this.source.slice(open.end, close.start).trim() === '' &&
+          this.source.slice(close.end, elementStart).trim() === '';
+        const edits = nested.flatMap(({ fix }) => (fix ? [fix.edit] : []));
+        const text =
+          cleanPrefix && edits.length === nested.length
+            ? replacedType(this.source, elementStart, span.end, edits)
+            : undefined;
+        const wraps =
+          element.start === elementStart &&
+          (element.kind === 'NullableType' ||
+            element.kind === 'FuncType' ||
+            element.kind === 'ChanType' ||
+            element.kind === 'QueueType' ||
+            element.kind === 'TopicType' ||
+            element.kind === 'ComponentType');
+        const replacement = text === undefined ? undefined : (wraps ? `(${text})` : text) + '[]';
+        const short = replacement && replacement.length <= 80 && !/[\r\n]/.test(replacement);
 
-        this.error(
-          'array types are written after the type of the elements, e.g. string[], not []string',
+        this.deprecate(
+          'deprecated-prefix-array',
+          short
+            ? `prefix array types are deprecated: write ${replacement}`
+            : 'prefix array types are deprecated: write the brackets after the element type, e.g. string[]',
           start,
-          element.end,
+          span.end,
+          replacement === undefined
+            ? undefined
+            : {
+                title: 'Move brackets after the element type',
+                edit: { ...span, text: replacement },
+              },
         );
 
-        return { kind: 'ArrayType', element, ...this.span(start) };
+        return { kind: 'ArrayType', element, ...span };
       }
 
       // The parameters may have names, as in Go; `func(yield func(T) bool)` is an iterator.
@@ -330,4 +360,18 @@ export abstract class TypeParser extends ClassParser {
       end: type.end,
     }));
   }
+}
+
+/** An outer replacement already includes its nested fixes. */
+function replacedType(source: string, start: number, end: number, edits: TextEdit[]): string {
+  let text = '';
+  let offset = start;
+
+  for (const edit of edits.sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (edit.start < offset) continue;
+    text += source.slice(offset, edit.start) + edit.text;
+    offset = edit.end;
+  }
+
+  return text + source.slice(offset, end);
 }

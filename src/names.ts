@@ -226,6 +226,7 @@ export function declaredIn(statements: readonly ast.Statement[]): string[] {
 
       case 'FuncDeclaration':
       case 'ClassDeclaration':
+      case 'StoreDeclaration':
         return [statement.name.name];
 
       default:

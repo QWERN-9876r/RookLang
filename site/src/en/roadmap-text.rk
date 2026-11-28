@@ -99,16 +99,12 @@ export comp RoadmapText() {
         <h3>What is not there yet</h3>
         <ul>
             <li>
-                <b>Stability.</b> The specification marks its experimental sections, but the
-                compiler does not warn of deprecated forms yet.
+                <b>The editor.</b> Find references, rename and signature help are still planned.
             </li>
             <li>
-                <b>The editor.</b> Find references, rename, signature help and document symbols are
-                still planned.
-            </li>
-            <li>
-                <b>The command line.</b> <code>rook build</code> and <code>rook run</code>; no
-                formatter, no <code>check</code> for CI, no template of a project.
+                <b>The command line.</b> The available commands include <code>rook build</code>,
+                {" "}<code>rook run</code> and <code>rook check</code>. A formatter and project
+                template are still planned.
             </li>
             <li>
                 <b>Debugging goroutines.</b> A deadlock is not reported, a goroutine left waiting is
@@ -145,7 +141,7 @@ export comp RoadmapText() {
                 the generated JS.
             </li>
         </ul>
-        <h3>Phase 1: stability (in progress)</h3>
+        <h3>Phase 1: stability (done)</h3>
         <ul>
             <li>
                 A <a href={`${REPOSITORY}/blob/main/CHANGELOG.md`}>changelog</a>. In 0.x a minor
@@ -158,7 +154,7 @@ export comp RoadmapText() {
             </li>
             <li>
                 Deprecation: the old form keeps working for at least one minor version with a
-                warning that shows the new form, then it is removed.
+                warning that shows the new form, then it is removed. <i>Done.</i>
             </li>
             <li>
                 Snapshots of the generated code of the examples, so that every change of the output
@@ -199,7 +195,8 @@ export comp RoadmapText() {
             <li><code>rook build --explain</code>: where the compiler did not inline, and why.</li>
             <li>
                 Components on the server: markup as a string of HTML, components that return any
-                value, decorators as guards and context.
+                value, children rendered on demand, and decorators as guards and context.
+                {" "}<i>Done.</i>
             </li>
             <li>
                 The CSS of components in a file of its own, and the class of a style only on the
@@ -215,14 +212,14 @@ export comp RoadmapText() {
         <h3>Phase 2: tools</h3>
         <ul>
             <li>
-                The language server: hover with the type and go to definition in Rook sources.
+                The language server: hover with the type, go to definition and document symbols in Rook sources.
                 {" "}<i>Done.</i>
             </li>
             <li>
-                The language server: find references, rename, signature help and document symbols.
+                The language server: find references, rename and signature help.
             </li>
             <li><code>rook fmt</code>: one style, no options, as <code>gofmt</code>; and formatting in the editor.</li>
-            <li><code>rook check</code>: type checking only, for CI and pre-commit hooks.</li>
+            <li><code>rook check</code>: type checking only, for CI and pre-commit hooks. <i>Done.</i></li>
             <li><code>rook init</code>: a new project with Vite, Vitest and the settings of VS Code.</li>
             <li><code>.d.ts</code> of <code>.rk</code> modules under the Vite plugin.</li>
         </ul>

@@ -47,8 +47,8 @@ export comp Decorators() {
         <p>
             A decorator can also <b>wrap</b> what the component returns: its body ends with
             {" "}<code>{"return (content Element) => ..."}</code>, which gets the component's markup
-            and gives other markup instead. A decorator that <code>needs</code> another one sees its
-            public members.
+            and gives other markup instead. A decorator can read public members of other
+            decorators in scope.
         </p>
         <Example name="decorator-wrappers" />
         <ul>
@@ -64,9 +64,9 @@ export comp Decorators() {
                 the bottom decorator up.
             </li>
             <li>
-                <code>dec quantityBadge() needs quantity</code> may use
-                {" "}<code>@quantity.count</code> even in its body, so <code>@quantity</code>
-                {" "}must be applied above it.
+                <code>quantityBadge</code> reads <code>@quantity.count</code>. The compiler infers
+                the dependency, and <code>@quantity</code> can provide it earlier on the same
+                component or above it in the tree.
             </li>
             <li>
                 <code>export dec</code> exports a decorator, and another module imports it by its
@@ -85,9 +85,9 @@ export comp Decorators() {
         <Example name="decorator-includes" />
         <ul>
             <li>
-                <code>@card</code> counts as <code>@likes</code> applied: it satisfies
-                {" "}<code>needs likes</code> of a decorator below it, and <code>@likes</code> next
-                to it is applied twice. Two members with the same name are an error.
+                <code>@card</code> also provides <code>@likes</code> to the decorators below it.
+                Applying both <code>@card</code> and <code>@likes</code> on the same component
+                applies <code>@likes</code> twice. Two members with the same name are an error.
             </li>
             <li>
                 A ref always points to its element: <code>@card.box = x</code> is an error, but

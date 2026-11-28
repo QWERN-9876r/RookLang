@@ -1,0 +1,81 @@
+interface CartSnapshot {
+    items string[]
+}
+
+// null loads the cart; a snapshot replaces its contents.
+type SyncCart func(?CartSnapshot) Promise<Response>
+
+store RemoteCart(request SyncCart) {
+    public state items string[] = []
+    public state pending = false
+    public state ready = false
+    public state problem = ""
+
+    public async func add(name string) {
+        if ready {
+            await sync({ items: [...items, name] })
+        }
+    }
+
+    public async func sync(next ?CartSnapshot) {
+        if pending {
+            return
+        }
+        pending = true
+        problem = ""
+        defer {
+            pending = false
+        }
+
+        const response, networkError = try await request(next)
+        if networkError != null {
+            problem = "Could not reach the server."
+            return
+        }
+        if !response.ok {
+            problem = `Server returned HTTP ${response.status}.`
+            return
+        }
+
+        const body, readError = try await response.text()
+        if readError != null {
+            problem = "Could not read the response."
+            return
+        }
+        const json string = body
+        const snapshot, invalid = decode<CartSnapshot>(json)
+        if invalid != null {
+            problem = "Invalid cart data."
+            return
+        }
+
+        items = snapshot.items
+        ready = true
+    }
+}
+
+// The preview uses an in-memory server with the same response format.
+let saved CartSnapshot = { items: ["Mango", "Guava"] }
+async func demoRequest(next ?CartSnapshot) Response {
+    <-after(250)
+    if next != null {
+        saved = next
+    }
+    return new Response(JSON.stringify(saved))
+}
+
+comp SyncPanel(cart RemoteCart) {
+    mount {
+        cart.sync(null)
+    }
+
+    return <section>
+        <p>{cart.ready ? (cart.items.length == 0 ? "The cart is empty" : cart.items.join(", ")) : "Cart not loaded"}</p>
+        <button disabled={cart.pending} onClick={cart.sync(null)}>Reload</button>
+        <button disabled={cart.pending || !cart.ready} onClick={cart.add("Mango")}>Add mango</button>
+        <button disabled={cart.pending || !cart.ready} onClick={cart.add("Guava")}>Add guava</button>
+        <p aria-live="polite">{cart.pending ? "Syncing…" : cart.problem}</p>
+    </section>
+}
+
+document.body.append(<SyncPanel cart={RemoteCart(demoRequest)} />)

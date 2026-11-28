@@ -102,7 +102,7 @@ console.log(results);`,
     </button>
 }`,
         js: `let count = 0;
-const $$button = $$element("button");
+const $$button = document.createElement("button");
 $$button.addEventListener("click", () => {
   count++;
   $$text.data = count;

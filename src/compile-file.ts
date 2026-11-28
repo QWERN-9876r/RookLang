@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { CompileResult, Markup } from './compile.ts';
-import { formatDiagnostic } from './diagnostics.ts';
 import { compile } from './index.ts';
 import { SourceFile } from './source.ts';
+import { formatTerminalDiagnostic } from './terminal-diagnostics.ts';
 
 // Compiling a file for the CLI: errors become one exception with the messages for the terminal.
 
@@ -29,12 +29,14 @@ export function compileFile(
 
   if (!quiet) {
     for (const warning of result.warnings) {
-      console.warn(`${formatDiagnostic(file, warning, 'warning')}\n`);
+      console.warn(`${formatTerminalDiagnostic(file, warning, 'warning')}\n`);
     }
   }
 
   if (result.diagnostics.length > 0) {
-    throw new CompileError(result.diagnostics.map((d) => formatDiagnostic(file, d)).join('\n\n'));
+    throw new CompileError(
+      result.diagnostics.map((d) => formatTerminalDiagnostic(file, d)).join('\n\n'),
+    );
   }
 
   return result;

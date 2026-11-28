@@ -17,15 +17,15 @@ dec session(request Request) {
     public const user = await userOf(request)
 }
 
-// needs session: @session is applied to a component above, App
-dec admin() needs session {
+// @session is applied to a component above, App
+dec admin() {
     if !(@session.user?.admin ?? false) {
         return reply("Forbidden", { status: 403 })
     }
 }
 
 // Generic: gives what its children give, whatever it is
-comp Logger<T>(children Content<T>) T needs session {
+comp Logger<T>(children Content<T>) T {
     const started = Date.now()
     defer {
         console.log(`${@session.path}: ${Date.now() - started} ms`)
@@ -33,7 +33,7 @@ comp Logger<T>(children Content<T>) T needs session {
     return await children()
 }
 
-comp Header() needs session {
+comp Header() {
     return <header>Signed in as {@session.user?.name ?? "guest"}</header>
 }
 

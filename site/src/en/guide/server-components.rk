@@ -48,23 +48,27 @@ export comp ServerComponents() {
             </li>
         </ul>
         <p>
+            A server component can reuse a <code>hook</code>. The hook can <code>await</code> data,
+            and its <code>defer</code> runs when the component returns or throws. Each call has
+            its own local variables.
+        </p>
+        <Example name="server-hooks" />
+        <p>
             Decorators are the middleware. Their bodies may wait too, and an early
             {" "}<code>return</code> is a <b>guard</b>: it answers instead of the component. A
             decorator applied to a component above is the <b>context</b> of the components below:
-            they name it with <code>needs</code> and read its public members.
+            the compiler infers dependencies from reads of its public members.
         </p>
         <Example name="server-context" />
         <ul>
             <li>
-                <code>needs session</code> is satisfied by <code>@session</code> on the component
-                itself or on any component above it in the tree of the request; the nearest one
-                is taken. Where a component is used by its name, the compiler checks that one is
-                there.
+                <code>@session.user</code> reads the nearest <code>@session</code> on the component
+                itself or above it in the request tree. The compiler traces this requirement
+                through named component tags.
             </li>
             <li>
-                <code>dec admin() needs session</code> takes <code>@session</code> from above, so
-                {" "}<code>@admin</code> works on <code>Dashboard</code>, which does not apply
-                {" "}<code>@session</code> itself.
+                <code>@admin</code> on <code>Dashboard</code> uses the <code>@session</code>
+                applied to <code>App</code>.
             </li>
             <li>
                 The children are <code>Content{"<T>"}</code>, a function that renders them when

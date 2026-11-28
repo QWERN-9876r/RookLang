@@ -1,21 +1,78 @@
 import type * as ast from '../ast.ts';
+import { attrsTarget } from '../attrs.ts';
+import { usesBrowserContext } from '../browser-context.ts';
 import { spreadFields } from '../checker/types.ts';
 import { declaredNames } from '../names.ts';
+import { isSvgElement } from '../svg.ts';
 import { isConstant, isSimple, rootName } from './analysis.ts';
 import { ControlFlowEmitter } from './control-flow.ts';
 import { Reactive, type Live, type Source, updatesOf } from './reactive.ts';
 import { rootsOf } from './shared.ts';
+import { storeRead } from './store-reads.ts';
 import { ARROW, indentMore, lowerFirst, POSTFIX, upperFirst } from './syntax.ts';
 import { type EarlyReturns, withoutTrailingUndefined } from './component-helpers.ts';
 
 /** The properties of components: their values, spread objects, and calls of function components. */
-
 export abstract class ComponentPropsEmitter extends ControlFlowEmitter {
+  /**
+   * The attributes of a use that are not properties of the component, as a function that sets them
+   * on the element `{...attrs}` is on: `($$target) => { $$target.disabled = true; }`. It is
+   * written here, so their values see the names of the caller; when they depend on its state, the
+   * element is kept for its updates. A class or a style is added to that of the element.
+   */
+  protected attrsApplier(
+    component: ast.ComponentDeclaration,
+    attributes: readonly ast.JsxAttribute[],
+    live: Live | null,
+  ): string {
+    const tag = attrsTarget(component)?.tag?.name;
+
+    if (!tag || attributes.length === 0) return 'null';
+
+    const svg = isSvgElement(tag, false);
+    const id = this.nextId();
+    const reactive = attributes.some(
+      ({ value }) =>
+        live !== null &&
+        value !== null &&
+        value.kind !== 'EventHandler' &&
+        live.dependencies(value).size > 0,
+    );
+    const element = reactive ? `$$attrsElement${id}` : '$$target';
+
+    if (reactive) this.line(`let ${element};`);
+
+    const body = this.block(() => {
+      if (reactive) this.line(`${element} = $$target;`);
+      for (const attribute of attributes) {
+        const { name, value } = attribute;
+
+        if (name.name === 'class' && value?.kind === 'StringLiteral') {
+          const classes = value.value.split(/\s+/).filter(Boolean);
+
+          this.line(
+            `${element}.classList.add(${classes.map((each) => JSON.stringify(each)).join(', ')});`,
+          );
+        } else if (name.name === 'style' && value?.kind === 'StringLiteral') {
+          this.line(`${element}.style.cssText += ${JSON.stringify(`; ${value.value}`)};`);
+        } else {
+          this.attribute(element, tag, attribute, live, svg);
+        }
+      }
+    });
+    const applier = `$$attrs${id}`;
+
+    this.line(`const ${applier} = ($$target) => ${body};`);
+
+    return applier;
+  }
+
   protected readonly componentNames = new Map<ast.ComponentDeclaration, Set<string>>();
+
+  protected browserContext: string | null = null;
 
   protected earlyReturns: EarlyReturns | null = null;
 
-  /** Setters waiting for their place at the top of an inlined component, by its result. */
   protected readonly pendingSetters = new Map<string, string[]>();
 
   /**
@@ -52,6 +109,9 @@ export abstract class ComponentPropsEmitter extends ControlFlowEmitter {
         return binder === undefined ? [] : [`$$bind${upperFirst(param.name.name)}: ${binder}`];
       }),
       ...(root === undefined ? [] : [`$$root: ${root}`]),
+      ...(this.browserContext && usesBrowserContext(component, (tag) => this.componentNamed(tag))
+        ? [`$$ctx: ${this.browserContext}`]
+        : []),
     ];
     const fn = this.functionNames.get(component) ?? `$$${name}`;
     const call =
@@ -140,7 +200,17 @@ export abstract class ComponentPropsEmitter extends ControlFlowEmitter {
     });
   }
 
-  protected reactiveOf(component: ast.ComponentDeclaration, props: Iterable<string>): Reactive {
+  protected abstract contextRequires(
+    component: ast.ComponentDeclaration,
+    name: string,
+    observed?: boolean,
+  ): boolean;
+
+  protected reactiveOf(
+    component: ast.ComponentDeclaration,
+    props: Iterable<string>,
+    observe = true,
+  ): Reactive {
     const shared = new Set(this.shared.listeners.keys());
 
     return new Reactive(
@@ -164,6 +234,11 @@ export abstract class ComponentPropsEmitter extends ControlFlowEmitter {
         };
       },
       shared,
+      (node) =>
+        observe &&
+        (storeRead(node, (expression) => this.typeOf(expression)) ||
+          (node.kind === 'DecoratorMember' &&
+            this.contextRequires(component, node.decorator.name, true))),
     );
   }
 

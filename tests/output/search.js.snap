@@ -8,7 +8,6 @@ import {
   $$branches,
   $$channels,
   $$decodeJson,
-  $$element,
   $$list,
   $$mount,
   $$style,
@@ -193,73 +192,89 @@ let $$search1, $$mountNode2;
     });
   }, $$cleanups5);
 
-  const $$div6 = $$element("div", { className: "search rook-search-1f2083n" });
-  const $$input7 = $$element("input", { className: "field rook-search-1f2083n", placeholder: "Search fruit: type p, then a" });
+  const $$div6 = document.createElement("div");
+  $$div6.className = "search rook-search-1f2083n";
+  const $$input7 = document.createElement("input");
+  $$input7.className = "field rook-search-1f2083n";
+  $$input7.placeholder = "Search fruit: type p, then a";
   $$input7.addEventListener("input", (event) => {
     search(event.currentTarget.value);
   });
-  const $$ul8 = $$element("ul", { className: `${asking ? "fruits waiting" : "fruits"} rook-search-1f2083n` });
-  const [$$for9, $$updateFor9] = $$list(() => fruits, (fruit) => {
-    const $$block10 = document.createDocumentFragment();
-    const $$li11 = $$element("li", { className: "rook-search-1f2083n" });
-    const $$text12 = document.createTextNode(fruit.name);
-    const $$span13 = $$element("span", { className: "price rook-search-1f2083n" });
-    const $$text14 = document.createTextNode(fruit.price.toFixed(2));
-    $$span13.append("€", $$text14);
-    $$li11.append($$text12, $$span13);
-    $$block10.append($$li11);
-    return [$$block10, () => {
-      $$text12.data = fruit.name;
-      $$text14.data = fruit.price.toFixed(2);
+  const $$attributeValue9 = `${asking ? "fruits waiting" : "fruits"} rook-search-1f2083n`;
+  const $$ul8 = document.createElement("ul");
+  $$ul8.className = $$attributeValue9;
+  const [$$for10, $$updateFor10] = $$list(() => fruits, (fruit) => {
+    const $$block11 = document.createDocumentFragment();
+    const $$li12 = document.createElement("li");
+    $$li12.className = "rook-search-1f2083n";
+    const $$text13 = document.createTextNode(fruit.name);
+    const $$span14 = document.createElement("span");
+    $$span14.className = "price rook-search-1f2083n";
+    const $$text15 = document.createTextNode(fruit.price.toFixed(2));
+    $$span14.append("€", $$text15);
+    $$li12.append($$text13, $$span14);
+    $$block11.append($$li12);
+    return [$$block11, () => {
+      $$text13.data = fruit.name;
+      $$text15.data = fruit.price.toFixed(2);
     }];
   });
-  $$ul8.append($$for9);
-  const [$$if15, $$updateIf15] = $$branches(() => fruits.length === 0 && !asking ? 0 : -1, [() => {
-    const $$block16 = document.createDocumentFragment();
-    const $$p17 = $$element("p", { className: "empty rook-search-1f2083n" });
-    $$p17.append("Nothing found");
-    $$block16.append($$p17);
-    return [$$block16];
+  $$ul8.append($$for10);
+  const [$$if16, $$updateIf16] = $$branches(() => fruits.length === 0 && !asking ? 0 : -1, [() => {
+    const $$block17 = document.createDocumentFragment();
+    const $$p18 = document.createElement("p");
+    $$p18.className = "empty rook-search-1f2083n";
+    $$p18.append("Nothing found");
+    $$block17.append($$p18);
+    return [$$block17];
   }]);
-  const $$p18 = $$element("p", { className: "caption rook-search-1f2083n" });
-  $$p18.append("Requests, newest first");
-  const $$ol19 = $$element("ol", { className: "log rook-search-1f2083n" });
-  const [$$for20, $$updateFor20] = $$list(() => log, (r) => {
-    const $$block21 = document.createDocumentFragment();
-    const $$li22 = $$element("li", { className: "rook-search-1f2083n" }, { "data-status": r.status });
-    const $$span23 = $$element("span", { className: "rook-search-1f2083n" });
-    const $$text24 = document.createTextNode(r.query === "" ? "all" : `“${r.query}”`);
-    $$span23.append($$text24);
-    const $$span25 = $$element("span", { className: "rook-search-1f2083n" });
-    const $$text26 = document.createTextNode(r.status);
+  const $$p19 = document.createElement("p");
+  $$p19.className = "caption rook-search-1f2083n";
+  $$p19.append("Requests, newest first");
+  const $$ol20 = document.createElement("ol");
+  $$ol20.className = "log rook-search-1f2083n";
+  const [$$for21, $$updateFor21] = $$list(() => log, (r) => {
+    const $$block22 = document.createDocumentFragment();
+    const $$attributeValue24 = r.status;
+    const $$li23 = document.createElement("li");
+    $$li23.className = "rook-search-1f2083n";
+    $$li23.setAttribute("data-status", $$attributeValue24);
+    const $$span25 = document.createElement("span");
+    $$span25.className = "rook-search-1f2083n";
+    const $$text26 = document.createTextNode(r.query === "" ? "all" : `“${r.query}”`);
     $$span25.append($$text26);
-    const $$span27 = $$element("span", { className: "ms rook-search-1f2083n" });
-    const $$text28 = document.createTextNode(r.status === "asking" ? "…" : `${r.ms} ms`);
+    const $$span27 = document.createElement("span");
+    $$span27.className = "rook-search-1f2083n";
+    const $$text28 = document.createTextNode(r.status);
     $$span27.append($$text28);
-    $$li22.append($$span23, $$span25, $$span27);
-    $$block21.append($$li22);
-    return [$$block21, () => {
-      $$li22.setAttribute("data-status", r.status);
-      $$text24.data = r.query === "" ? "all" : `“${r.query}”`;
-      $$text26.data = r.status;
-      $$text28.data = r.status === "asking" ? "…" : `${r.ms} ms`;
+    const $$span29 = document.createElement("span");
+    $$span29.className = "ms rook-search-1f2083n";
+    const $$text30 = document.createTextNode(r.status === "asking" ? "…" : `${r.ms} ms`);
+    $$span29.append($$text30);
+    $$li23.append($$span25, $$span27, $$span29);
+    $$block22.append($$li23);
+    return [$$block22, () => {
+      $$li23.setAttribute("data-status", r.status);
+      $$text26.data = r.query === "" ? "all" : `“${r.query}”`;
+      $$text28.data = r.status;
+      $$text30.data = r.status === "asking" ? "…" : `${r.ms} ms`;
     }];
   });
-  $$ol19.append($$for20);
-  $$div6.append($$input7, $$ul8, $$if15, $$p18, $$ol19);
+  $$ol20.append($$for21);
+  $$div6.append($$input7, $$ul8, $$if16, $$p19, $$ol20);
 
   function $$updateFruits3() {
     if (!$$search1) return;
-    $$updateFor9();
-    $$updateIf15();
+    $$updateFor10();
+    $$updateIf16();
   }
 
   function $$updateLog4() {
     asking = log.length > 0 && log[0].status === "asking";
     if (!$$search1) return;
     $$ul8.className = `${asking ? "fruits waiting" : "fruits"} rook-search-1f2083n`;
-    $$updateIf15();
-    $$updateFor20();
+    $$updateIf16();
+    $$updateFor21();
   }
 
   $$search1 = $$div6;

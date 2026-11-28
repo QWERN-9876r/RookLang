@@ -8,6 +8,51 @@ extension. The road to 1.0 is in [docs/roadmap.md](docs/roadmap.md).
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
 
+**Deprecating a stable form.** In the minor release that starts the deprecation, list the old form
+and its replacement under **Deprecated**. The compiler keeps accepting the old form with the same
+behavior and emits a warning that shows the replacement. Use an automatic edit when the
+replacement can be applied safely. A later minor release can remove the form after at least one
+minor version with the warning. List the removal under **Breaking**, with the same migration
+instructions.
+
+## 0.8.0 — 2026-11-28
+
+### Added
+
+- `hook` shares logic between browser and server components. Calls are inlined into the
+  component and use its reactivity and lifecycle.
+- `store` creates independent instances of reactive state. Decorators provide context down
+  the tree. The compiler infers requirements from decorator member reads, and an explicit
+  list remains available as a contract for dynamic components.
+- `rook check` checks files and their imports without emitting JavaScript. The terminal
+  shows source excerpts for diagnostics, and VS Code shows declarations in the Outline.
+- Cart examples cover local state, context, server synchronization, localStorage persistence
+  and using a store from a hook.
+
+### Breaking
+
+- Generated code creates DOM elements with `document.createElement` and
+  `document.createElementNS`. The runtime removes `$$element`. Rebuild code that used this
+  helper before moving to the 0.8.0 runtime.
+
+### Deprecated
+
+These forms work during the migration period and produce a compiler warning.
+
+| Old form                                                 | Replacement                                    |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| `[]T`, including `[]byte(text)` and `make([]float64, n)` | `T[]`, `byte[](text)` and `make(float64[], n)` |
+| `mount() { ... }`                                        | `mount { ... }`                                |
+| `get(@visible.shown)`                                    | `@visible.shown`                               |
+
+### Earlier breaking changes
+
+- For cleanup previously written as `return () => cleanup(value)` inside `mount`, use
+  `defer { cleanup(value) }` so that `value` is read at cleanup time.
+- A component that mutates a property declares it with `bind` and receives it through
+  `bind:property={value}`. To expose another module's component, use a re-export or give a
+  constant a component type.
+
 ## 0.7.0 — 2026-11-09
 
 What the move of the HTTP API of Breadcast to components on the server found

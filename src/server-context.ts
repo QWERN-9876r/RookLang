@@ -10,10 +10,12 @@ export function appliedDecorators(
   decorators: ReadonlyMap<string, ast.DecoratorDeclaration>,
 ): ast.DecoratorDeclaration[] {
   const found: ast.DecoratorDeclaration[] = [];
+  const seen = new Set<ast.DecoratorDeclaration>();
   const add = (name: string): void => {
     const decorator = decorators.get(name);
 
-    if (!decorator || found.includes(decorator)) return;
+    if (!decorator || seen.has(decorator)) return;
+    seen.add(decorator);
     for (const use of decorator.includes) add(use.name.name);
     found.push(decorator);
   };

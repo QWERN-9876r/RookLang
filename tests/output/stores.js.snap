@@ -1,0 +1,118 @@
+// stores.js
+
+import { $$changed, $$observeStore, $$storeListeners } from "rooklang/runtime";
+
+function Cart() {
+  const $$storeListeners2 = new Set();
+  let items = [];
+  let count = items.length;
+
+  function add(name) {
+    items.push(name);
+    $$updateItems1();
+  }
+
+  function $$updateItems1() {
+    count = items.length;
+    $$changed($$storeListeners2);
+  }
+  return {
+    get items() { return items; },
+    get count() { return count; },
+    add,
+    [$$storeListeners]: $$storeListeners2,
+  };
+}
+
+// <Shop>
+const $$0 = Cart();
+let $$shop3;
+{
+  const title = "Left cart";
+  const cart = $$0;
+  const $$provided1$ = { get "cart"() { return $$cartScope$cart; } };
+  let $$cartScope$cart = cart;
+
+  const $$section5 = document.createElement("section");
+  const $$h36 = document.createElement("h3");
+  $$h36.append(title);
+  const $$button7 = document.createElement("button");
+  $$button7.addEventListener("click", () => {
+    cart.add("Mango");
+  });
+  $$button7.append("Add mango");
+  const $$button8 = document.createElement("button");
+  $$button8.addEventListener("click", () => {
+    cart.add("Guava");
+  });
+  $$button8.append("Add guava");
+  // <CartContents>
+  let $$cartContents9;
+  {
+    const $$observed = $$observeStore($$updateObserved10);
+    const cart = $$provided1$.cart;
+
+    const $$p11 = document.createElement("p");
+    const $$text12 = document.createTextNode($$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`);
+    $$p11.append($$text12);
+
+    function $$updateObserved10() {
+      $$text12.data = $$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`;
+    }
+
+    $$cartContents9 = $$p11;
+  }
+  $$section5.append($$h36, $$button7, $$button8, $$cartContents9);
+  $$shop3 = $$section5;
+}
+// <Shop>
+const $$1 = Cart();
+let $$shop13;
+{
+  const title = "Right cart";
+  const cart = $$1;
+  const $$provided3$ = { get "cart"() { return $$cartScope$cart; } };
+  let $$cartScope$cart = cart;
+
+  const $$section15 = document.createElement("section");
+  const $$h316 = document.createElement("h3");
+  $$h316.append(title);
+  const $$button17 = document.createElement("button");
+  $$button17.addEventListener("click", () => {
+    cart.add("Mango");
+  });
+  $$button17.append("Add mango");
+  const $$button18 = document.createElement("button");
+  $$button18.addEventListener("click", () => {
+    cart.add("Guava");
+  });
+  $$button18.append("Add guava");
+  // <CartContents>
+  let $$cartContents19;
+  {
+    const $$observed = $$observeStore($$updateObserved20);
+    const cart = $$provided3$.cart;
+
+    const $$p21 = document.createElement("p");
+    const $$text22 = document.createTextNode($$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`);
+    $$p21.append($$text22);
+
+    function $$updateObserved20() {
+      $$text22.data = $$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`;
+    }
+
+    $$cartContents19 = $$p21;
+  }
+  $$section15.append($$h316, $$button17, $$button18, $$cartContents19);
+  $$shop13 = $$section15;
+}
+document.body.append($$shop3, $$shop13);
+
+// stores.d.ts
+
+interface Cart {
+    readonly items: string[];
+    readonly count: number;
+    readonly add: (arg1: string) => void;
+}
+export {};

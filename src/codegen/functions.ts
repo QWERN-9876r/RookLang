@@ -69,6 +69,10 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
     const cleanups = findDefers(node.body).length > 0 ? `$$cleanups${id}` : null;
 
     this.inHandler++;
+
+    const observing = this.observing;
+
+    this.observing = !this.returnedEarly;
     try {
       const body = this.withRendering(0, () =>
         cleanups === null ? this.func([], node.body)[1] : this.deferringBody(node.body, cleanups),
@@ -77,6 +81,7 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
       if (cleanups !== null) this.line(`const ${cleanups} = [];`);
       this.line(`const ${name} = () => ${body};`);
     } finally {
+      this.observing = observing;
       this.inHandler--;
     }
 

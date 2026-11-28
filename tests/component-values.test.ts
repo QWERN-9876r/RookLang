@@ -209,8 +209,8 @@ for section in SECTIONS {
     );
     expect(code).toContain('const SECTIONS = [{ content: $$Card }];');
     // `kind` is left out, so the default value applies.
-    expect(code).toContain(
-      'const [$$sectionContent7] = section.content("a", undefined, $$children8);',
+    expect(code).toMatch(
+      /const \[\$\$sectionContent\d+\] = section\.content\("a", undefined, \$\$children\d+\);/,
     );
   });
 
@@ -221,7 +221,9 @@ func f(kind ?string) Node {
     return <Page title="a" kind={kind} />
 }`);
 
-    expect(code).toContain('const [$$page7] = Page("a", kind ?? undefined, $$children8);');
+    expect(code).toMatch(
+      /const \[\$\$page\d+\] = Page\("a", kind \?\? undefined, \$\$children\d+\);/,
+    );
   });
 });
 

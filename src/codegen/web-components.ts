@@ -1,6 +1,6 @@
 import type * as ast from '../ast.ts';
 import { attributeKind, attributeName, htmlTagName } from '../html-tag.ts';
-import { ComponentEmitter } from './components.ts';
+import { StoreEmitter } from './stores.ts';
 
 /**
  * Web components: `@html-tag comp Card(count number) { ... }` is a function component, and also the
@@ -16,7 +16,7 @@ import { ComponentEmitter } from './components.ts';
  * bool attribute sets true by its presence. A removed attribute leaves the default value.
  * `children` is a `<slot>`: what is inside the element is shown there.
  */
-export abstract class WebComponentEmitter extends ComponentEmitter {
+export abstract class WebComponentEmitter extends StoreEmitter {
   protected webComponentClasses(): void {
     for (const component of this.components.values()) {
       if (component.htmlTag) this.webComponentClass(component);

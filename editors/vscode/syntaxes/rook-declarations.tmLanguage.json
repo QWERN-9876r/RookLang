@@ -15,6 +15,20 @@
           }
         },
         {
+          "match": "(?<![\\w$])(?<![^.]\\.)(hook)\\s+([A-Za-z_$][\\w$]*)(?=\\s*\\()",
+          "captures": {
+            "1": { "name": "storage.type.hook.rook" },
+            "2": { "name": "entity.name.function.hook.rook" }
+          }
+        },
+        {
+          "match": "(?<![\\w$])(?<![^.]\\.)(store)\\s+([A-Za-z_$][\\w$]*)(?=\\s*\\()",
+          "captures": {
+            "1": { "name": "storage.type.store.rook" },
+            "2": { "name": "entity.name.function.store.rook" }
+          }
+        },
+        {
           "comment": "`dec` is a keyword only in a declaration: `dec visible(`.",
           "match": "(?<![\\w$])(?<![^.]\\.)(dec)\\s+([A-Za-z_$][\\w$]*)(?=\\s*\\()",
           "captures": {

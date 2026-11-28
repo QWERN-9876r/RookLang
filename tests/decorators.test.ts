@@ -97,10 +97,6 @@ describe('syntax', () => {
     ],
     ['@a(...xs) comp B() {\n    return <p />\n}', 'arguments of a decorator cannot be spread'],
     [
-      'comp B() {\n    return <p>{get(@a.b)}</p>\n}',
-      'read a member of a decorator without get: @a.b',
-    ],
-    [
       '@a\nfunc b() {\n}',
       'decorators are written before a component, as in @a comp MainPage() { ... }',
     ],
@@ -142,9 +138,7 @@ describe('types', () => {
     expect(use('', '@counter @counter')).toEqual(['@counter is applied twice: apply it once']);
     expect(use('', '@missing')).toEqual(['unknown decorator @missing']);
     expect(use('    const x = @other.count')).toEqual(['unknown decorator @other']);
-    expect(use('    const x = @counter.count', '')).toEqual([
-      '@counter is not applied to Clicker: write @counter before comp',
-    ]);
+    expect(use('    const x = @counter.count', '')).toEqual([]);
     expect(errors(`${counter}func f() {\n    @counter.add()\n}`)).toEqual([
       '@counter.add can only be used in a component that @counter is applied to',
     ]);
@@ -236,9 +230,7 @@ ${body}
       'cannot use string as number',
     ]);
     expect(errors(`${counter}dec a() {\n    func f() {\n        @counter.add()\n    }\n}`)).toEqual(
-      [
-        '@a can use @counter only if it needs or includes it: write "needs counter" after its parameters',
-      ],
+      [],
     );
     expect(errors('dec a() {\n    defer console.log(1)\n}')).toEqual([
       'defer is not supported in decorators yet',

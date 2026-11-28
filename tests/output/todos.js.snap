@@ -1,6 +1,6 @@
 // todos.js
 
-import { $$branches, $$element, $$list } from "rooklang/runtime";
+import { $$branches, $$list } from "rooklang/runtime";
 
 // <TaskBoard>
 let $$taskBoard1;
@@ -23,66 +23,74 @@ let $$taskBoard1;
     }
   }
 
-  const $$section6 = $$element("section");
-  const $$form7 = $$element("form");
+  const $$section6 = document.createElement("section");
+  const $$form7 = document.createElement("form");
   $$form7.addEventListener("submit", (event) => {
     event.preventDefault();
     add();
   });
-  const $$input8 = $$element("input", { placeholder: "New task" });
+  const $$input8 = document.createElement("input");
+  $$input8.placeholder = "New task";
   $$input8.value = title;
   $$input8.addEventListener("input", () => {
     title = $$input8.value;
   });
-  const $$button9 = $$element("button");
+  const $$button9 = document.createElement("button");
   $$button9.append("Add task");
   $$form7.append($$input8, $$button9);
-  const $$nav10 = $$element("nav", {}, { "aria-label": "Filter tasks" });
-  const $$button11 = $$element("button", { type: "button" });
+  const $$nav10 = document.createElement("nav");
+  $$nav10.setAttribute("aria-label", "Filter tasks");
+  const $$button11 = document.createElement("button");
+  $$button11.type = "button";
   $$button11.addEventListener("click", () => {
     filter = "all";
     $$updateFilter4();
   });
   $$button11.append("All");
-  const $$button12 = $$element("button", { type: "button" });
+  const $$button12 = document.createElement("button");
+  $$button12.type = "button";
   $$button12.addEventListener("click", () => {
     filter = "open";
     $$updateFilter4();
   });
   $$button12.append("Open");
-  const $$button13 = $$element("button", { type: "button" });
+  const $$button13 = document.createElement("button");
+  $$button13.type = "button";
   $$button13.addEventListener("click", () => {
     filter = "done";
     $$updateFilter4();
   });
   $$button13.append("Done");
   $$nav10.append($$button11, $$button12, $$button13);
-  const $$p14 = $$element("p");
+  const $$p14 = document.createElement("p");
   const $$text15 = document.createTextNode(tasks.filter((task) => !task.done).length);
   $$p14.append($$text15, " open tasks");
-  const $$ul16 = $$element("ul");
+  const $$ul16 = document.createElement("ul");
   const [$$for17, $$updateFor17] = $$list(() => tasks, (task) => {
     const $$block18 = document.createDocumentFragment();
     const [$$if19, $$updateIf19] = $$branches(() => filter === "all" || filter === "open" && !task.done || filter === "done" && task.done ? 0 : -1, [() => {
       const $$block20 = document.createDocumentFragment();
-      const $$li21 = $$element("li");
-      const $$label22 = $$element("label");
-      const $$input23 = $$element("input", { type: "checkbox", checked: task.done });
+      const $$li21 = document.createElement("li");
+      const $$label22 = document.createElement("label");
+      const $$attributeValue24 = task.done;
+      const $$input23 = document.createElement("input");
+      $$input23.type = "checkbox";
+      $$input23.checked = $$attributeValue24;
       $$input23.addEventListener("change", () => {
         task.done = !task.done;
         $$updateTasks2();
       });
-      const $$text24 = document.createTextNode(task.title);
-      $$label22.append($$input23, $$text24);
-      const $$small25 = $$element("small");
-      const $$text26 = document.createTextNode(task.priority);
-      $$small25.append($$text26);
-      $$li21.append($$label22, $$small25);
+      const $$text25 = document.createTextNode(task.title);
+      $$label22.append($$input23, $$text25);
+      const $$small26 = document.createElement("small");
+      const $$text27 = document.createTextNode(task.priority);
+      $$small26.append($$text27);
+      $$li21.append($$label22, $$small26);
       $$block20.append($$li21);
       return [$$block20, () => {
         $$input23.checked = task.done;
-        $$text24.data = task.title;
-        $$text26.data = task.priority;
+        $$text25.data = task.title;
+        $$text27.data = task.priority;
       }];
     }]);
     $$block18.append($$if19);

@@ -80,6 +80,7 @@ export abstract class PostfixParser extends ExpressionParser {
     const { pos } = this;
     const tokens = this.tokens.slice(pos);
     const reported = this.diagnostics.length;
+    const warned = this.warnings.length;
 
     try {
       return read();
@@ -87,6 +88,7 @@ export abstract class PostfixParser extends ExpressionParser {
       if (!(error instanceof ParseError)) throw error;
       tokens.forEach((token, i) => (this.tokens[pos + i] = token));
       this.diagnostics.length = reported;
+      this.warnings.length = warned;
       this.pos = pos;
 
       return null;

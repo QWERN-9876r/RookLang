@@ -266,7 +266,8 @@ methods of the needed types.
   with a word or a sign before it takes `[]` inside: `?string[]` is an array or `null`,
   `func() number[]` gives an array, `queue string[]` holds arrays. An array of such a type puts it in
   parentheses: `(?string)[]` is an array of nullable strings, `(func() number)[]` an array of
-  functions, `(string | number)[]` an array of both.
+  functions, `(string | number)[]` an array of both. The earlier spelling `[]T` is deprecated and
+  warns to use `T[]`.
 - **A function type as an arrow,** `(paths string[]) => Shape`, is the same as
   `func(string[]) Shape`; the names of the parameters only document them, and `=> void` means no
   result. Parentheses with one type and no arrow still group: `(string | number)[]`.
@@ -2380,7 +2381,9 @@ const link = <a href="/" class="nav">Link {name}</a>     // HTMLAnchorElement
 ```
 
 ```js
-const link = $$element("a", { href: "/", className: "nav" });
+const link = document.createElement("a");
+link.href = "/";
+link.className = "nav";
 link.append("Link ", name);
 ```
 
@@ -2397,11 +2400,9 @@ link.append("Link ", name);
   `<g>`...) are created in the SVG namespace, with `createElementNS`, and their attributes are set
   with `setAttribute`. `<a>`, `<title>` and the other tags HTML has too are SVG only inside `<svg>`;
   the children of `<foreignObject>` are HTML.
-- **Creating elements:** an element is created by a function of the runtime that takes the
-  attributes it has from the start,
-  `$$element("a", { href: "/", className: "nav" }, { "aria-label": label })`, instead of
-  `createElement` and a statement per attribute. Handlers, `bind:`, styles, attributes that may be
-  `null` and those after a spread stay statements.
+- **Creating elements:** an HTML node is created with `document.createElement`. The generated
+  code uses assignments for DOM properties and `setAttribute` for other attributes. Initial
+  values are evaluated before the node is created.
 - **Events:** a function name, `obj.method` or a function literal is the handler. Anything else is
   code that runs on the event, with the variable `event`: `onClick={count++}`,
   `onSubmit={event.preventDefault(); send()}`. So `onClick={save()}` calls `save` on a click.
@@ -2505,7 +2506,7 @@ comp Counter(initialValue number) {
 
 ```js
 let count = initialValue;
-const $$button3 = $$element("button");
+const $$button3 = document.createElement("button");
 $$button3.addEventListener("click", () => {
   count++;
   $$text4.data = count;
@@ -2709,7 +2710,8 @@ comp Search() {
 ```
 
 ```js
-const input = $$element("input", { id: "query" });
+const input = document.createElement("input");
+input.id = "query";
 $$mount(() => $$mountNode2, () => {
   input.focus();
 });
@@ -2856,14 +2858,13 @@ comp Clicker(label string) {
   wrapper returns. The wrapper is called once, when the component is created; to change what is
   shown later, its markup reads the decorator's state, and it updates like the component's own. A
   wrapper returns once, at the end of its body.
-- **Dependencies.** A decorator sees the public members of another one only if it names it after
-  its parameters: `dec cartBadge() needs cart, auth { ... }`. Its body may read their state right
-  away, so they must be applied above it: `@cart @cartBadge comp ...`. Decorators that need each
-  other are an error.
+- **Dependencies.** A public member read such as `@cart.count` gives the compiler a dependency
+  on `@cart`. A decorator can get it from context or from an earlier application on the same
+  component. Decorators that depend on each other are an error. See [explicit needs](components.md#explicit-needs).
 - **Including.** `dec card(title string) includes framed(title), likes { ... }` applies them with
   it, above its own body; their arguments see its parameters. The component reads their public
-  members through it, `@card.count`, and `@card` counts as `@likes` applied, for `needs` and for
-  applying twice. An exported decorator cannot include others yet. A `public ref` of a decorator is
+  members through it, `@card.count`, and `@card` counts as `@likes` applied, for context requirements and for
+  detecting repeated application. An exported decorator cannot include others yet. A `public ref` of a decorator is
   read as `@framed.box`: the ref is read-only, its element is not.
 - **Several decorators**, `@a @b comp X`: the bodies run from top to bottom, then the body of the
   component; the wrappers apply from the bottom up (the result of the component goes to `b`, the
@@ -2912,6 +2913,43 @@ function $$counter$add() {
 ```
 
 The full design, reactivity included, is in [docs/components.md](components.md).
+
+### Stores and context
+
+`store Cart() { ... }` in a browser module declares both the type `Cart` and the
+factory `Cart()`. The body declares `state`, `derived`, local variables and
+functions. `public` exposes readable fields and callable methods. `export store`
+exports the type and factory. Each factory call has its own state. Reading its
+reactive fields in markup, `derived` or `effect` subscribes the dependent update to
+that instance.
+
+A read of `@cartScope.cart` resolves the closest `@cartScope` in the component
+creation chain. Read public members as `@cartScope.cart`. The compiler checks known
+trees and calls through a component value check their context at runtime. See
+[stores and context](components.md#stores-and-context).
+
+### Hooks
+
+A component can reuse logic from a module-local
+`hook useCounter(initial number) { ... }`. A call takes the form
+`const counter = useCounter(initial)` at the top level of a component or another hook.
+Each call gets its own local bindings and takes positional arguments.
+
+The declaration ends with a record of members, such as `return { count, doubled, reset }`.
+Each field names a local value or a member of a nested hook, and may give it another name,
+such as `return { count: inner.value }`. Reads and writes through `counter.count` access the
+underlying binding. State can be written and derived values are read-only. Use direct member
+access and pass individual members to functions. The compiler inlines the body at the call
+site and resolves the member record at compile time. Use distinct names for component bindings
+and module names referenced by the hook.
+
+In the browser, arguments follow their reactive sources and each state initializer runs once.
+`mount`, `effect` and their `defer` belong to the calling component. See the
+[component design](components.md#hooks) for an example.
+
+On the server, hooks follow the async body of the calling component. Use `let` and `const`,
+`await` for data loading, and `defer` for cleanup at the end of the component. See
+[hooks on the server](server.md#hooks-on-the-server).
 
 ## 11. Operators: differences from JS
 

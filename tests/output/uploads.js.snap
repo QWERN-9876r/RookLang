@@ -4,7 +4,7 @@
 // uploaders that take files from one queue, each the next one only
 // when it is done with its own. A try that takes longer than 2 s is
 // aborted, and a file is tried up to three times
-import { $$channels, $$element, $$list, $$mount, $$style } from "rooklang/runtime";
+import { $$channels, $$list, $$mount, $$style } from "rooklang/runtime";
 
 const $$styles = [];
 
@@ -204,78 +204,99 @@ let $$uploads1, $$mountNode2;
     start();
   });
 
-  const $$div5 = $$element("div", { className: "uploads rook-uploads-1bdxs0j" });
-  const $$div6 = $$element("div", { className: "top rook-uploads-1bdxs0j" });
-  const $$button7 = $$element("button", { disabled: running, className: "rook-uploads-1bdxs0j" });
+  const $$div5 = document.createElement("div");
+  $$div5.className = "uploads rook-uploads-1bdxs0j";
+  const $$div6 = document.createElement("div");
+  $$div6.className = "top rook-uploads-1bdxs0j";
+  const $$attributeValue8 = running;
+  const $$button7 = document.createElement("button");
+  $$button7.disabled = $$attributeValue8;
+  $$button7.className = "rook-uploads-1bdxs0j";
   $$button7.addEventListener("click", () => {
     start();
   });
   $$button7.append("Upload again");
-  const $$span8 = $$element("span", { className: "summary rook-uploads-1bdxs0j" });
-  const $$text9 = document.createTextNode(sent);
-  const $$text10 = document.createTextNode(failed);
-  $$span8.append($$text9, " sent · ", $$text10, " failed");
-  $$div6.append($$button7, $$span8);
-  const $$div11 = $$element("div", { className: "lanes rook-uploads-1bdxs0j" });
-  const [$$for12, $$updateFor12] = $$list(() => [1, 2, 3], (by) => {
-    const $$block13 = document.createDocumentFragment();
+  const $$span9 = document.createElement("span");
+  $$span9.className = "summary rook-uploads-1bdxs0j";
+  const $$text10 = document.createTextNode(sent);
+  const $$text11 = document.createTextNode(failed);
+  $$span9.append($$text10, " sent · ", $$text11, " failed");
+  $$div6.append($$button7, $$span9);
+  const $$div12 = document.createElement("div");
+  $$div12.className = "lanes rook-uploads-1bdxs0j";
+  const [$$for13, $$updateFor13] = $$list(() => [1, 2, 3], (by) => {
+    const $$block14 = document.createDocumentFragment();
     let row = busy(by);
-    const $$div14 = $$element("div", { className: "lane rook-uploads-1bdxs0j" }, { "data-by": by });
-    const $$b15 = $$element("b", { className: "rook-uploads-1bdxs0j" });
-    $$b15.append("Uploader ", by);
-    const $$span16 = $$element("span", { className: "rook-uploads-1bdxs0j" });
-    const $$text17 = document.createTextNode(row != null ? row.file.name : running ? "taking the next" : "done");
-    $$span16.append($$text17);
-    $$div14.append($$b15, $$span16);
-    $$block13.append($$div14);
-    return [$$block13, () => {
+    const $$attributeValue16 = by;
+    const $$div15 = document.createElement("div");
+    $$div15.className = "lane rook-uploads-1bdxs0j";
+    $$div15.setAttribute("data-by", $$attributeValue16);
+    const $$b17 = document.createElement("b");
+    $$b17.className = "rook-uploads-1bdxs0j";
+    $$b17.append("Uploader ", by);
+    const $$span18 = document.createElement("span");
+    $$span18.className = "rook-uploads-1bdxs0j";
+    const $$text19 = document.createTextNode(row != null ? row.file.name : running ? "taking the next" : "done");
+    $$span18.append($$text19);
+    $$div15.append($$b17, $$span18);
+    $$block14.append($$div15);
+    return [$$block14, () => {
       row = busy(by);
-      $$text17.data = row != null ? row.file.name : running ? "taking the next" : "done";
+      $$text19.data = row != null ? row.file.name : running ? "taking the next" : "done";
     }];
   });
-  $$div11.append($$for12);
-  const $$ul18 = $$element("ul", { className: "files rook-uploads-1bdxs0j" });
-  const [$$for19, $$updateFor19] = $$list(() => rows, (row) => {
-    const $$block20 = document.createDocumentFragment();
-    const $$li21 = $$element("li", { className: "rook-uploads-1bdxs0j" }, { "data-status": row.status, "data-by": row.by });
-    const $$span22 = $$element("span", { className: "rook-uploads-1bdxs0j" });
-    const $$text23 = document.createTextNode(row.file.name);
-    $$span22.append($$text23);
-    const $$span24 = $$element("span", { className: "size rook-uploads-1bdxs0j" });
-    const $$text25 = document.createTextNode(row.file.size);
-    $$span24.append($$text25, " KB");
-    const $$span26 = $$element("span", { className: "status rook-uploads-1bdxs0j" });
-    const $$text27 = document.createTextNode(row.status);
-    const $$text28 = document.createTextNode(row.note === "" ? "" : ` · ${row.note}`);
-    $$span26.append($$text27, $$text28);
-    $$li21.append($$span22, $$span24, $$span26);
-    $$block20.append($$li21);
-    return [$$block20, () => {
-      $$li21.setAttribute("data-status", row.status);
-      $$li21.setAttribute("data-by", row.by);
-      $$text23.data = row.file.name;
-      $$text25.data = row.file.size;
-      $$text27.data = row.status;
-      $$text28.data = row.note === "" ? "" : ` · ${row.note}`;
+  $$div12.append($$for13);
+  const $$ul20 = document.createElement("ul");
+  $$ul20.className = "files rook-uploads-1bdxs0j";
+  const [$$for21, $$updateFor21] = $$list(() => rows, (row) => {
+    const $$block22 = document.createDocumentFragment();
+    const $$attributeValue24 = row.status;
+    const $$attributeValue25 = row.by;
+    const $$li23 = document.createElement("li");
+    $$li23.className = "rook-uploads-1bdxs0j";
+    $$li23.setAttribute("data-status", $$attributeValue24);
+    $$li23.setAttribute("data-by", $$attributeValue25);
+    const $$span26 = document.createElement("span");
+    $$span26.className = "rook-uploads-1bdxs0j";
+    const $$text27 = document.createTextNode(row.file.name);
+    $$span26.append($$text27);
+    const $$span28 = document.createElement("span");
+    $$span28.className = "size rook-uploads-1bdxs0j";
+    const $$text29 = document.createTextNode(row.file.size);
+    $$span28.append($$text29, " KB");
+    const $$span30 = document.createElement("span");
+    $$span30.className = "status rook-uploads-1bdxs0j";
+    const $$text31 = document.createTextNode(row.status);
+    const $$text32 = document.createTextNode(row.note === "" ? "" : ` · ${row.note}`);
+    $$span30.append($$text31, $$text32);
+    $$li23.append($$span26, $$span28, $$span30);
+    $$block22.append($$li23);
+    return [$$block22, () => {
+      $$li23.setAttribute("data-status", row.status);
+      $$li23.setAttribute("data-by", row.by);
+      $$text27.data = row.file.name;
+      $$text29.data = row.file.size;
+      $$text31.data = row.status;
+      $$text32.data = row.note === "" ? "" : ` · ${row.note}`;
     }];
   });
-  $$ul18.append($$for19);
-  $$div5.append($$div6, $$div11, $$ul18);
+  $$ul20.append($$for21);
+  $$div5.append($$div6, $$div12, $$ul20);
 
   function $$updateRows3() {
     sent = rows.filter((row) => row.status === "done").length;
     failed = rows.filter((row) => row.status === "failed").length;
     if (!$$uploads1) return;
-    $$text9.data = sent;
-    $$text10.data = failed;
-    $$updateFor12();
-    $$updateFor19();
+    $$text10.data = sent;
+    $$text11.data = failed;
+    $$updateFor13();
+    $$updateFor21();
   }
 
   function $$updateRunning4() {
     if (!$$uploads1) return;
     $$button7.disabled = running;
-    $$updateFor12();
+    $$updateFor13();
   }
 
   $$uploads1 = $$div5;

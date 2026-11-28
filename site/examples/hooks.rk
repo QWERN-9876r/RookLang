@@ -1,0 +1,23 @@
+hook useCounter(initial number) {
+    state count = initial
+    derived doubled = count * 2
+
+    func reset() {
+        count = initial
+    }
+
+    return { count, doubled, reset }
+}
+
+comp Counters() {
+    const first = useCounter(0)
+    const second = useCounter(10)
+
+    return <section>
+        <p><button onClick={first.count++}>{first.count}</button> × 2 = {first.doubled}</p>
+        <p><button onClick={second.count++}>{second.count}</button> × 2 = {second.doubled}</p>
+        <button onClick={first.reset(); second.reset()}>Reset</button>
+    </section>
+}
+
+document.body.append(<Counters />)

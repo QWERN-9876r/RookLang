@@ -301,15 +301,6 @@ export function $$list(items, create, key = (item) => item) {
   return [fragment, update];
 }
 
-// Creates an element with its properties and the attributes that are set with setAttribute.
-export function $$element(tag, properties, attributes) {
-  const element = Object.assign(document.createElement(tag), properties);
-
-  for (const name in attributes) element.setAttribute(name, attributes[name]);
-
-  return element;
-}
-
 // Creates an SVG element with its attributes.
 export function $$svgElement(tag, attributes) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);

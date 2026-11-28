@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, it } from 'vitest';
+import { compile } from '../src/index.ts';
 import { markupProject } from './project.ts';
 
 const cli = new URL('../src/cli.ts', import.meta.url).pathname;
@@ -168,5 +170,147 @@ export declare function dist(p: Point): number;
 
     expect(result.status).toBe(1);
     expect(result.stderr).toBe('rook: not a .rk file: notes.txt\n');
+  });
+});
+
+describe('rook check', () => {
+  it('warns about deprecated forms without failing', () => {
+    const dir = project({ 'app.rk': 'let values []number = []' });
+    const result = rook(dir, 'check', 'app.rk');
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('app.rk:1:12: warning: prefix array types are deprecated');
+  });
+
+  it('checks a directory and an imported file without adding or overwriting outputs', () => {
+    const dir = project({
+      'src/main.rk': 'import { work } from "../work.rk"\nconsole.log(await go work())',
+      'src/main.js': '// existing output\n',
+      'src/node_modules/invalid.rk': 'const value number = "bad"',
+      'work.rk': 'export func work() number { return 42 }',
+    });
+    const before = readdirSync(dir, { recursive: true }).sort();
+    const result = rook(dir, 'check', 'src', 'work.rk');
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe('');
+    expect(readdirSync(dir, { recursive: true }).sort()).toEqual(before);
+    expect(readFileSync(join(dir, 'src/main.js'), 'utf8')).toBe('// existing output\n');
+  });
+
+  it('reports errors and warnings in aliased and re-exported imports once', () => {
+    const dir = project({
+      'package.json': '{"imports":{"#api.rk":"./lib/api.rk"}}',
+      'app.rk': 'import { answer } from "#api.rk"\nconsole.log(answer)',
+      'lib/api.rk': 'export { answer } from "./impl.rk"',
+      'lib/impl.rk':
+        'export const answer = 42\nconst bad string = answer\nfunc makeOne<T any>() T { return make(T) }',
+    });
+    const result = rook(dir, 'check', 'app.rk', 'app.rk');
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(
+      result.stderr.match(/lib\/impl\.rk:2:20: error: cannot use number as string/g),
+    ).toHaveLength(1);
+    expect(result.stderr.match(/lib\/impl\.rk:3:\d+: warning:/g)).toHaveLength(1);
+  });
+
+  it('succeeds with warnings and rejects --no-check', () => {
+    const dir = project({ 'app.rk': 'func makeOne<T any>() T { return make(T) }' });
+    const result = rook(dir, 'check', 'app.rk');
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('warning:');
+    expect(rook(dir, 'check', '--no-check', 'app.rk')).toMatchObject({
+      status: 1,
+      stderr: 'rook: --no-check cannot be used with "check"\n',
+    });
+  });
+
+  it('colors severity and markers when requested and keeps redirected stderr plain by default', () => {
+    const dir = project({
+      'app.rk': 'const value number = "bad"\nfunc makeOne<T any>() T { return make(T) }',
+    });
+    const env = { ...process.env, FORCE_COLOR: undefined, NO_COLOR: undefined };
+    const check = (forceColor?: string) =>
+      spawnSync(process.execPath, [cli, 'check', 'app.rk'], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: { ...env, FORCE_COLOR: forceColor },
+      });
+    const plain = check();
+    const colored = check('1');
+
+    expect(plain.status).toBe(1);
+    expect(colored.status).toBe(1);
+    expect(plain.stderr).toBe(stripVTControlCharacters(plain.stderr));
+    expect(stripVTControlCharacters(colored.stderr)).toBe(plain.stderr);
+    expect(colored.stderr).toContain('\x1b[36mapp.rk\x1b[39m\x1b[1m:1:22:\x1b[22m');
+    expect(colored.stderr).toContain('\x1b[31merror:\x1b[39m');
+    expect(colored.stderr).toContain('\x1b[31m^^^^^\x1b[39m');
+    expect(colored.stderr).toContain('\x1b[33mwarning:\x1b[39m');
+    expect(colored.stderr).toContain('\x1b[33m^^^^^^^\x1b[39m');
+    expect(colored.stderr).toContain(
+      '\x1b[31mconst\x1b[39m value \x1b[36mnumber\x1b[39m = \x1b[36m"bad"\x1b[39m',
+    );
+  });
+
+  it('keeps paths cyan with the muted markup palette and highlights multiline tags', () => {
+    const dir = project({
+      'app.rk': `comp Card(size "sm", count number) { return <div /> }
+const first = <Card size="lg" count={Math.abs(2)} /> // inline
+const second = <Card
+    size="lg"
+    count={3}
+/>`,
+    });
+    const result = spawnSync(process.execPath, [cli, 'check', 'app.rk'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, FORCE_COLOR: '2', NO_COLOR: undefined },
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('\x1b[36mapp.rk\x1b[39m');
+    expect(result.stderr).toContain('\x1b[38;5;71mCard\x1b[39m');
+    expect(result.stderr).toContain('\x1b[38;5;74msize\x1b[39m=\x1b[38;5;110m"lg"\x1b[39m');
+    expect(result.stderr).toContain(
+      '\x1b[38;5;140mabs\x1b[39m\x1b[38;5;67m(\x1b[39m\x1b[38;5;143m2\x1b[39m',
+    );
+    expect(result.stderr).toContain('\x1b[2m// inline\x1b[22m');
+    expect(result.stderr).toContain('\x1b[2m4 |\x1b[22m     \x1b[38;5;74msize\x1b[39m=');
+  });
+
+  it('highlights named and generic types by syntax, including imported prop types', () => {
+    const dir = project({
+      'types.rk': 'export type ButtonSize "sm"\nexport interface Box<T> { value T }',
+      'app.rk': `import { ButtonSize, Box } from "./types.rk"
+comp Button(size ButtonSize = "md") { return <button /> }
+const Size Box<ButtonSize> = { value: "md" }`,
+    });
+    const result = spawnSync(process.execPath, [cli, 'check', 'app.rk'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, FORCE_COLOR: '2', NO_COLOR: undefined },
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('size \x1b[38;5;73mButtonSize\x1b[39m =');
+    expect(result.stderr).toContain(
+      'Size \x1b[38;5;73mBox\x1b[39m<\x1b[38;5;73mButtonSize\x1b[39m>',
+    );
+  });
+
+  it('returns diagnostics without code, workers, maps or declarations when emission is disabled', () => {
+    const source = 'export func work() number { return 42 }\nconsole.log(await go work())';
+
+    expect(compile(source, { emit: false, declarations: true })).toEqual({
+      code: '',
+      diagnostics: [],
+      warnings: [],
+      dependencies: [],
+    });
   });
 });

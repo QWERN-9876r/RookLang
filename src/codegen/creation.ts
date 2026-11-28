@@ -4,26 +4,19 @@ import { AttributeEmitter } from './attributes.ts';
 import type { Live } from './reactive.ts';
 import { ARROW } from './syntax.ts';
 
-/**
- * The creation of elements. An element is created by a function of the runtime together with the
- * attributes it has from the start: `$$element("a", { href: "/", className: "link" },
- * { "aria-label": label })` takes the place of a `createElement` and a statement for each
- * attribute. The first object holds properties, the second attributes set with setAttribute; an
- * SVG element has only attributes.
- */
-
-/** Attributes given to the helper that creates an element, which need no statements of their own. */
+/** Attributes set during creation, before bindings, handlers and spreads. */
 export interface Creation {
   covered: Set<ast.JsxAttribute | ast.JsxSpreadAttribute>;
   /** Whether the class of the style is given too. */
   scoped: boolean;
 }
 
-/** A property or an attribute in the objects of the helper: `className: "card"`. */
+/** An initial DOM property or attribute. Literal entries need no temporary value. */
 interface Entry {
   attribute: boolean;
   key: string;
   value: string;
+  literal: boolean;
 }
 
 export abstract class CreationEmitter extends AttributeEmitter {
@@ -63,37 +56,57 @@ export abstract class CreationEmitter extends AttributeEmitter {
         attribute: svg,
         key: svg ? 'class' : 'className',
         value: JSON.stringify(scopeClass),
+        literal: true,
       });
     }
 
-    const object = (attribute: boolean) => {
-      const fields = entries
-        .filter((entry) => entry.attribute === attribute)
-        .map(({ key, value }) => {
-          if (!/^[A-Za-z_$][\w$]*$/.test(key)) return `${JSON.stringify(key)}: ${value}`;
-
-          return key === value ? key : `${key}: ${value}`;
-        });
-
-      return fields.length === 0 ? null : `{ ${fields.join(', ')} }`;
-    };
-    const properties = object(false);
-    const attributesObject = object(true);
-    const args = [JSON.stringify(tag)];
-
     if (svg) {
-      if (attributesObject) args.push(attributesObject);
-      this.line(`${declaration} = $$svgElement(${args.join(', ')});`);
+      const fields = entries.map(({ key, value }) => {
+        if (!/^[A-Za-z_$][\w$]*$/.test(key)) return `${JSON.stringify(key)}: ${value}`;
+
+        return key === value ? key : `${key}: ${value}`;
+      });
+      const options = fields.length > 0 ? `, { ${fields.join(', ')} }` : '';
+
+      this.line(`${declaration} = $$svgElement(${JSON.stringify(tag)}${options});`);
     } else {
-      if (properties || attributesObject) args.push(properties ?? '{}');
-      if (attributesObject) args.push(attributesObject);
-      this.line(`${declaration} = $$element(${args.join(', ')});`);
+      this.createHtml(declaration, element, tag, entries);
     }
 
     return { covered, scoped: scopeClass !== null };
   }
 
-  /** What `attribute()` would set, as an entry of the objects of the helper, if it is a value. */
+  private createHtml(declaration: string, element: string, tag: string, entries: Entry[]): void {
+    const properties = new Map<string, string>();
+    const attributes = new Map<string, string>();
+
+    // Keep the order of the initial values: evaluate them before constructing the element, first
+    // properties, then attributes. A custom element constructor can change values these read.
+    for (const group of [properties, attributes]) {
+      for (const entry of entries) {
+        if (entry.attribute !== (group === attributes)) continue;
+
+        let value = entry.value;
+
+        if (!entry.literal) {
+          const name = `$$attributeValue${this.nextId()}`;
+
+          this.line(`const ${name} = ${value};`);
+          value = name;
+        }
+
+        group.set(entry.key, value);
+      }
+    }
+
+    this.line(`${declaration} = ${this.createElement(tag, false)};`);
+    for (const [key, value] of properties) this.line(`${element}.${key} = ${value};`);
+    for (const [key, value] of attributes) {
+      this.line(`${element}.setAttribute(${JSON.stringify(key)}, ${value});`);
+    }
+  }
+
+  /** What `attribute()` would set, as an initial property or attribute, if it is a value. */
   private entry(
     element: string,
     tag: string,
@@ -119,7 +132,7 @@ export abstract class CreationEmitter extends AttributeEmitter {
       if (value === null || value.kind === 'StringLiteral') {
         const classes = `${value?.value ?? ''} ${scope}`.trim();
 
-        return { attribute: svg, key, value: JSON.stringify(classes) };
+        return { attribute: svg, key, value: JSON.stringify(classes), literal: true };
       }
 
       return this.valueEntry(element, svg, key, value, live, (text) => {
@@ -138,8 +151,8 @@ export abstract class CreationEmitter extends AttributeEmitter {
 
     if (value === null) {
       return property?.type.kind === 'bool'
-        ? { attribute: false, key: property.name, value: 'true' }
-        : { attribute: true, key: name, value: '""' };
+        ? { attribute: false, key: property.name, value: 'true', literal: true }
+        : { attribute: true, key: name, value: '""', literal: true };
     }
 
     if (property) {
@@ -166,7 +179,16 @@ export abstract class CreationEmitter extends AttributeEmitter {
     const sources = live && value.kind !== 'StringLiteral' ? live.dependencies(value) : null;
 
     if (!live || !sources || sources.size === 0) {
-      return { attribute, key, value: wrap(this.expression(value, ARROW)) };
+      const original = this.expression(value, ARROW);
+      const text = wrap(original);
+      const literal =
+        original === text &&
+        (value.kind === 'StringLiteral' ||
+          value.kind === 'NumberLiteral' ||
+          value.kind === 'BooleanLiteral' ||
+          value.kind === 'NullLiteral');
+
+      return { attribute, key, value: text, literal };
     }
 
     const text = wrap(this.liveExpression(value));
@@ -178,6 +200,6 @@ export abstract class CreationEmitter extends AttributeEmitter {
         : `${element}.${key} = ${text};`,
     );
 
-    return { attribute, key, value: text };
+    return { attribute, key, value: text, literal: false };
   }
 }

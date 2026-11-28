@@ -2,13 +2,11 @@
 
 // ...attrs takes the attributes that are not properties, and {...attrs} puts them on the button:
 // type, disabled and onClick are checked as attributes of <button>
-import { $$element } from "rooklang/runtime";
-
 // <Form>
 let $$form1;
 {
   let saved = 0;
-  const $$p3 = $$element("p");
+  const $$p3 = document.createElement("p");
   // <Button>
   const $$children4 = document.createDocumentFragment();
   $$children4.append("Save");
@@ -24,37 +22,43 @@ let $$form1;
     const kind = "primary";
     const children = $$children4;
     const attrs = $$attrs5;
-    $$button6 = $$element("button", { className: kind, type: "button" });
+    const $$attributeValue7 = kind;
+    $$button6 = document.createElement("button");
+    $$button6.className = $$attributeValue7;
+    $$button6.type = "button";
     attrs?.($$button6);
     $$button6.append(children);
   }
   // <Button>
-  const $$children7 = document.createDocumentFragment();
-  $$children7.append("Reset");
-  let $$attrsElement8;
-  const $$attrs8 = ($$target) => {
-    $$attrsElement8 = $$target;
-    $$attrsElement8.disabled = saved === 0;
-    $$attrsElement8.addEventListener("click", () => {
+  const $$children8 = document.createDocumentFragment();
+  $$children8.append("Reset");
+  let $$attrsElement9;
+  const $$attrs9 = ($$target) => {
+    $$attrsElement9 = $$target;
+    $$attrsElement9.disabled = saved === 0;
+    $$attrsElement9.addEventListener("click", () => {
       saved = 0;
       $$updateSaved2();
     });
   };
-  let $$button9;
+  let $$button10;
   {
     const kind = "ghost";
-    const children = $$children7;
-    const attrs = $$attrs8;
-    $$button9 = $$element("button", { className: kind, type: "button" });
-    attrs?.($$button9);
-    $$button9.append(children);
+    const children = $$children8;
+    const attrs = $$attrs9;
+    const $$attributeValue11 = kind;
+    $$button10 = document.createElement("button");
+    $$button10.className = $$attributeValue11;
+    $$button10.type = "button";
+    attrs?.($$button10);
+    $$button10.append(children);
   }
-  const $$text10 = document.createTextNode(saved);
-  $$p3.append($$button6, $$button9, "Saved ", $$text10, " times");
+  const $$text12 = document.createTextNode(saved);
+  $$p3.append($$button6, $$button10, "Saved ", $$text12, " times");
 
   function $$updateSaved2() {
-    $$attrsElement8.disabled = saved === 0;
-    $$text10.data = saved;
+    $$attrsElement9.disabled = saved === 0;
+    $$text12.data = saved;
   }
 
   $$form1 = $$p3;

@@ -30,10 +30,6 @@ describe('syntax', () => {
   it.each([
     ['mount {\n}', 'mount can only be declared inside a component'],
     [
-      'comp A() {\n    mount() {\n    }\n    return <p />\n}',
-      'mount has no parentheses, like effect: write mount { ... }',
-    ],
-    [
       'comp A() {\n    if true {\n        mount {\n        }\n    }\n    return <p />\n}',
       'mount is declared at the top level of a component, not inside blocks or functions',
     ],

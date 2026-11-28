@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import { LISTEN } from './component-helpers.ts';
 import { declarationsOf } from './analysis.ts';
 import { ElementEmitter, type ControlStatement } from './elements.ts';
 import { Block, type Live, type Source } from './reactive.ts';
@@ -146,7 +147,22 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
         const body = this.block(() =>
           this.withScope(declarationsOf(statements), () => {
             this.line(`const ${fragment} = document.createDocumentFragment();`);
-            this.children(fragment, statements, block);
+
+            const observer = this.reactive?.observer;
+            const saved = this.observationOwner;
+
+            if (observer) {
+              this.observationOwner = `$$ownerFrame${this.nextId()}`;
+              this.line(
+                `${LISTEN}${observer.id}${LISTEN}const ${this.observationOwner} = globalThis[$$owner];`,
+              );
+            }
+
+            try {
+              this.children(fragment, statements, block);
+            } finally {
+              this.observationOwner = saved;
+            }
 
             // The block of an item that stays gets the item's new position, and with a key the
             // item itself, which may be another object with the same key.

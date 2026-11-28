@@ -1,0 +1,73 @@
+// hooks.js
+
+// <Counters>
+let $$counters1;
+{
+  let $$hook1$first$initial = 0;
+  let $$hook1$first$count = $$hook1$first$initial;
+  let $$hook1$first$doubled = $$hook1$first$count * 2;
+
+  function $$hook1$first$reset() {
+    $$hook1$first$count = $$hook1$first$initial;
+    $$updateHook1$first$count3();
+  }
+
+  let $$hook2$second$initial = 10;
+  let $$hook2$second$count = $$hook2$second$initial;
+  let $$hook2$second$doubled = $$hook2$second$count * 2;
+
+  function $$hook2$second$reset() {
+    $$hook2$second$count = $$hook2$second$initial;
+    $$updateHook2$second$count5();
+  }
+
+  const $$section6 = document.createElement("section");
+  const $$p7 = document.createElement("p");
+  const $$button8 = document.createElement("button");
+  $$button8.addEventListener("click", () => {
+    $$hook1$first$count++;
+    $$updateHook1$first$count3();
+  });
+  const $$text9 = document.createTextNode($$hook1$first$count);
+  $$button8.append($$text9);
+  const $$text10 = document.createTextNode($$hook1$first$doubled);
+  $$p7.append($$button8, " × 2 = ", $$text10);
+  const $$p11 = document.createElement("p");
+  const $$button12 = document.createElement("button");
+  $$button12.addEventListener("click", () => {
+    $$hook2$second$count++;
+    $$updateHook2$second$count5();
+  });
+  const $$text13 = document.createTextNode($$hook2$second$count);
+  $$button12.append($$text13);
+  const $$text14 = document.createTextNode($$hook2$second$doubled);
+  $$p11.append($$button12, " × 2 = ", $$text14);
+  const $$button15 = document.createElement("button");
+  $$button15.addEventListener("click", () => {
+    $$hook1$first$reset();
+    $$hook2$second$reset();
+  });
+  $$button15.append("Reset");
+  $$section6.append($$p7, $$p11, $$button15);
+
+  function $$updateHook1$first$count3() {
+    $$hook1$first$doubled = $$hook1$first$count * 2;
+    if (!$$counters1) return;
+    $$text9.data = $$hook1$first$count;
+    $$text10.data = $$hook1$first$doubled;
+  }
+
+  function $$updateHook2$second$count5() {
+    $$hook2$second$doubled = $$hook2$second$count * 2;
+    if (!$$counters1) return;
+    $$text13.data = $$hook2$second$count;
+    $$text14.data = $$hook2$second$doubled;
+  }
+
+  $$counters1 = $$section6;
+}
+document.body.append($$counters1);
+
+// hooks.d.ts
+
+export {};

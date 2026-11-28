@@ -36,7 +36,7 @@ describe('markup as a string of HTML', () => {
     );
 
     expect(code).toContain('const link = $$html`<a href="/" class="nav">Hi, ${name}</a>`;');
-    expect(code).not.toContain('$$element');
+    expect(code).not.toContain('document.createElement');
   });
 
   it('escapes text and the values of attributes, but not Html', async () => {

@@ -1,6 +1,6 @@
 import type * as ast from '../ast.ts';
 import { isWrappedContent } from '../decorators.ts';
-import { ComponentValueEmitter } from './component-values.ts';
+import { BrowserContextEmitter } from './browser-context.ts';
 import type { Live, Reactive } from './reactive.ts';
 import { effectReads } from './mutations.ts';
 import { Block, updatesOf } from './reactive.ts';
@@ -17,7 +17,7 @@ interface Effect {
   cleanups: string | null;
 }
 
-export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
+export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
   /** The CSS variables of the component's style, once its markup exists; by StyleEmitter. */
   protected abstract setStyleValues(result: string): void;
 
@@ -44,6 +44,8 @@ export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
       reactive: this.reactive,
       inHandler: this.inHandler,
       rendering: this.rendering,
+      observing: this.observing,
+      observationOwner: this.observationOwner,
       earlyReturns: this.earlyReturns,
       mountNode: this.mountNode,
       wrapped: this.wrapped,
@@ -54,6 +56,8 @@ export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
     this.reactive = reactive.sources.size > 0 ? reactive : null;
     this.inHandler = 0;
     this.rendering = 0;
+    this.observing = false;
+    this.observationOwner = null;
     this.earlyReturns = null;
     this.mountNode = mountNode;
     this.wrapped = null;
@@ -65,6 +69,8 @@ export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
       this.reactive = saved.reactive;
       this.inHandler = saved.inHandler;
       this.rendering = saved.rendering;
+      this.observing = saved.observing;
+      this.observationOwner = saved.observationOwner;
       this.earlyReturns = saved.earlyReturns;
       this.mountNode = saved.mountNode;
       this.wrapped = saved.wrapped;
@@ -127,7 +133,7 @@ export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
     }
 
     for (const source of this.reactive?.sources.values() ?? []) {
-      if (source.kind !== 'shared') continue;
+      if (source.kind !== 'shared' || source === this.reactive?.observer) continue;
 
       const listeners = this.shared.listeners.get(source.name)!;
 
@@ -249,7 +255,7 @@ export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
   }
 
   /** Functions that update the markup after changes of state; returns how many were written. */
-  protected updateFunctions(result: string, reactive: Reactive): number {
+  protected updateFunctions(result: string | null, reactive: Reactive): number {
     let functions = 0;
 
     for (const source of reactive.sources.values()) {
@@ -270,7 +276,8 @@ export abstract class EarlyReturnEmitter extends ComponentValueEmitter {
         for (const computation of source.computations) this.line(indentMore(computation));
         // The parent gets the value of a bound property even before the markup exists.
         if (source.bound) this.line(source.bound);
-        if (source.writes.some((write) => write.early)) this.line(`if (!${result}) return;`);
+        if (result !== null && source.writes.some((write) => write.early))
+          this.line(`if (!${result}) return;`);
         if (this.options.trace && source.kind !== 'shared') {
           this.line(
             `$$traceReactive({ kind: "state", name: ${JSON.stringify(source.name)}, value: ${this.name(source.name)} });`,

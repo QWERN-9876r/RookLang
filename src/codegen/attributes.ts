@@ -32,10 +32,12 @@ export abstract class AttributeEmitter extends UpdateEmitter {
   /** `document.createElement("div")`, or `createElementNS` for an SVG element. */
   protected createElement(tag: string, svg: boolean): string {
     const quoted = JSON.stringify(tag);
+    // Markup uses the browser's document even when the program has a local binding named document.
+    const dom = this.lookup('document') ? 'globalThis.document' : 'document';
 
     return svg
-      ? `document.createElementNS(${JSON.stringify(SVG_NAMESPACE)}, ${quoted})`
-      : `document.createElement(${quoted})`;
+      ? `${dom}.createElementNS(${JSON.stringify(SVG_NAMESPACE)}, ${quoted})`
+      : `${dom}.createElement(${quoted})`;
   }
 
   /** `onClick={count++}` becomes `() => { count++; }`; a function is used as it is. */

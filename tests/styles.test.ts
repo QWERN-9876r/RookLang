@@ -187,8 +187,12 @@ describe('generated code', () => {
     expect(code).toContain(
       `$$style($$styles, "${scope}", \`.card.${scope} {\n  padding: 8px;\n}\np.${scope} {`,
     );
-    expect(code).toContain(`$$card1 = $$element("section", { className: "card ${scope}" });`);
-    expect(code).toContain(`const $$p2 = $$element("p", { className: "${scope}" });`);
+    expect(code).toContain(
+      `$$card1 = document.createElement("section");\n  $$card1.className = "card ${scope}";`,
+    );
+    expect(code).toContain(
+      `const $$p2 = document.createElement("p");\n  $$p2.className = "${scope}";`,
+    );
   });
 
   it('keeps the class of the style in a class that changes', () => {
@@ -212,7 +216,9 @@ describe('generated code', () => {
       ),
     );
 
-    expect(code).toMatch(/const box = \$\$element\("div", \{ className: "box rook-card-\w+" \}\);/);
+    expect(code).toMatch(
+      /const box = document\.createElement\("div"\);\n {2}box\.className = "box rook-card-\w+";/,
+    );
     expect(code).toMatch(/\$\$svgElement\("svg", \{ class: "rook-card-\w+" \}\);/);
   });
 

@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import { contentResult } from '../checker/server.ts';
 import { forEachChild } from '../walk.ts';
 import { FunctionEmitter } from './functions.ts';
 import { POSTFIX } from './syntax.ts';
@@ -191,9 +192,14 @@ export abstract class HtmlMarkupEmitter extends FunctionEmitter {
     }
   }
 
-  /** `children` of the component: `{children}` renders them. */
+  /** A Content value renders lazily, including when a hook returned it under another name. */
   private isContent(expression: ast.Expression): boolean {
-    return expression.kind === 'Identifier' && this.contentNames.has(expression.name);
+    const type = this.options.types?.get(expression);
+
+    return (
+      (type !== undefined && contentResult(type) !== null) ||
+      (expression.kind === 'Identifier' && this.contentNames.has(expression.name))
+    );
   }
 }
 

@@ -32,6 +32,8 @@ export interface CompileOptions {
   rewriteImports?: boolean;
   /** Check types before generating code. Defaults to `true`. */
   typeCheck?: boolean;
+  /** Generate code and declarations. Defaults to `true`. */
+  emit?: boolean;
   /** Also print a TypeScript declaration file (`.d.ts`); needs type checking. */
   declarations?: boolean;
   /** Where the worker module of `go` is, relative to the module; see workerUrl() in compile.ts. */
@@ -57,6 +59,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     workerUrl: options.workerUrl ?? workerUrl(filename ?? 'main.rk', rewriteImports),
     nodeLoader: options.nodeLoader,
     typeCheck: options.typeCheck ?? true,
+    emit: options.emit,
     declarations: options.declarations ?? false,
     runtime: options.runtime,
     sourceName: filename === undefined ? undefined : basename(filename),

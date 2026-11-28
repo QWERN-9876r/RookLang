@@ -1,15 +1,14 @@
 import type * as ast from './ast.ts';
-import { type CopyListener, renamer } from './decorator-copy.ts';
-import { aliases, decoratedName } from './decorator-names.ts';
+import { browserProviders } from './browser-context.ts';
+import { decoratorReferences } from './context-needs.ts';
+import { type CopyListener, originOf, renamer } from './decorator-copy.ts';
+import { aliases, decoratedName, publicMembers } from './decorator-names.ts';
 import { declaredIn, freeNames, mentionsName, topLevelNames } from './names.ts';
 import { mapReturns } from './returns.ts';
 import { forEachChild } from './walk.ts';
 
-// Applying decorators: a component with decorators becomes one component whose body runs the
-// bodies of its decorators first. The checker uses it to see what the inlined code uses, the
-// generator to write it.
-
-export { decoratedName, publicMembers } from './decorator-names.ts';
+// Decorator bodies become part of the component for checking and code generation.
+export { decoratedName, publicMembers };
 
 const argumentDeclarations = new WeakSet<ast.VariableDeclaration>();
 const wrappedContents = new WeakSet<ast.Expression>();
@@ -29,7 +28,16 @@ export function ownBodyStart(component: ast.ComponentDeclaration): number {
  * set again.
  */
 export function isDecoratorArgument(node: ast.Statement): node is ast.VariableDeclaration {
-  return node.kind === 'VariableDeclaration' && argumentDeclarations.has(node);
+  return (
+    node.kind === 'VariableDeclaration' &&
+    (argumentDeclarations.has(node) ||
+      argumentDeclarations.has(originOf(node) as ast.VariableDeclaration))
+  );
+}
+
+/** A hook parameter uses the same reactive argument machinery as a decorator. */
+export function trackReactiveArgument(node: ast.VariableDeclaration): void {
+  argumentDeclarations.add(node);
 }
 
 /**
@@ -188,7 +196,10 @@ export function decorate(
         ? argument(given)
         : param.defaultValue && copy(param.defaultValue, new Set());
       const name = renames.get(param.name.name)!;
-      const changes = value !== null && value !== undefined && mentionsName(value, reactive);
+      const changes =
+        value !== null &&
+        value !== undefined &&
+        (mentionsName(value, reactive) || (!server && decoratorReferences(value).length > 0));
       const declaration: ast.VariableDeclaration = {
         kind: 'VariableDeclaration',
         exported: false,
@@ -250,6 +261,8 @@ export function decorate(
     decorators: [],
     body: { ...component.body, body: [...setup, ...body] },
   };
+
+  if (!server) applied.providers = browserProviders(component, decorators, prefixes);
 
   ownStarts.set(applied, setup.length);
 

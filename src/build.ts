@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { resolveRookModule } from './aliases.ts';
 import type { Markup } from './compile.ts';
 import type { Diagnostic } from './diagnostics.ts';
 import { compile } from './index.ts';
@@ -11,6 +12,8 @@ export interface BuildOptions {
   outDir?: string;
   /** Check types before generating code. Defaults to `true`. */
   typeCheck?: boolean;
+  /** Generate outputs. Defaults to `true`. */
+  emit?: boolean;
   /** Write a `.d.ts` next to each `.js`, for TypeScript code. Defaults to `typeCheck`. */
   declarations?: boolean;
   /** Markup and components for every file; by default as its package.json says (config.ts). */
@@ -40,7 +43,7 @@ export interface BuildError {
 }
 
 export interface BuildResult {
-  /** Empty when there are errors: either every file is built or none. */
+  /** Empty when there are errors or emission is disabled. */
   outputs: BuildOutput[];
   errors: BuildError[];
   /** Warnings do not stop the build. */
@@ -55,11 +58,15 @@ export function build(entries: readonly string[], options: BuildOptions = {}): B
   const directories = entries
     .map((entry) => resolve(entry))
     .filter((path) => statSync(path).isDirectory());
-  const queue = entries.flatMap((entry) => {
-    const path = resolve(entry);
+  const queue = [
+    ...new Set(
+      entries.flatMap((entry) => {
+        const path = resolve(entry);
 
-    return directories.includes(path) ? findRookFiles(path) : [path];
-  });
+        return directories.includes(path) ? findRookFiles(path) : [path];
+      }),
+    ),
+  ];
   const seen = new Set(queue);
   const typeCheck = options.typeCheck ?? true;
   const declarations = typeCheck && (options.declarations ?? true);
@@ -80,6 +87,7 @@ export function build(entries: readonly string[], options: BuildOptions = {}): B
     const result = compile(text, {
       filename: source,
       typeCheck,
+      emit: options.emit,
       declarations,
       markup: options.markup,
     });
@@ -96,7 +104,7 @@ export function build(entries: readonly string[], options: BuildOptions = {}): B
         file: new SourceFile(displayPath(source), text),
         diagnostics: result.diagnostics,
       });
-    } else {
+    } else if (options.emit !== false) {
       compiled.push({
         source,
         code: result.code,
@@ -109,16 +117,21 @@ export function build(entries: readonly string[], options: BuildOptions = {}): B
 
     for (const specifier of result.dependencies) {
       // A missing module is reported by the type checker.
-      const dependency = resolve(dirname(source), specifier);
+      if (!specifier.endsWith('.rk')) continue;
 
-      if (dependency.endsWith('.rk') && !seen.has(dependency) && existsSync(dependency)) {
+      const dependency =
+        options.emit === false
+          ? resolveRookModule(source, specifier)
+          : resolve(dirname(source), specifier);
+
+      if (dependency?.endsWith('.rk') && !seen.has(dependency) && existsSync(dependency)) {
         seen.add(dependency);
         queue.push(dependency);
       }
     }
   }
 
-  if (errors.length > 0) return { outputs: [], errors, warnings };
+  if (errors.length > 0 || options.emit === false) return { outputs: [], errors, warnings };
 
   // The output keeps the folder structure below the given directories and all the files.
   const root = commonDirectory(queue, directories);

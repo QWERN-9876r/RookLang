@@ -1,0 +1,16 @@
+dec theme(public label string) {}
+
+comp Caption() {
+    return <span>{@theme.label}</span>
+}
+
+comp Slot(View comp()) needs theme {
+    return <View />
+}
+
+@theme("Настройки")
+comp App() {
+    return <Slot View={Caption} />
+}
+
+document.body.append(<App />)

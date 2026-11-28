@@ -3,7 +3,7 @@
 // A long job on another processor. It reports how far it got
 // through a channel, the page stays free while it works, and
 // Cancel stops it even in the middle of its loop
-import { $$cancel, $$channels, $$element, $$goWorker, $$style } from "rooklang/runtime";
+import { $$cancel, $$channels, $$goWorker, $$style } from "rooklang/runtime";
 
 async function $$startWorker() {
   if (typeof Worker === "function") {
@@ -186,61 +186,83 @@ let $$primes1;
     }
   }
 
-  const $$div8 = $$element("div", { className: "job rook-primes-1luw6cz" });
-  const $$div9 = $$element("div", { className: "stats rook-primes-1luw6cz" });
-  const $$div10 = $$element("div", { className: "stat rook-primes-1luw6cz" });
-  const $$b11 = $$element("b", { className: "rook-primes-1luw6cz" });
+  const $$div8 = document.createElement("div");
+  $$div8.className = "job rook-primes-1luw6cz";
+  const $$div9 = document.createElement("div");
+  $$div9.className = "stats rook-primes-1luw6cz";
+  const $$div10 = document.createElement("div");
+  $$div10.className = "stat rook-primes-1luw6cz";
+  const $$b11 = document.createElement("b");
+  $$b11.className = "rook-primes-1luw6cz";
   const $$text12 = document.createTextNode(found.toLocaleString());
   $$b11.append($$text12);
-  const $$span13 = $$element("span", { className: "rook-primes-1luw6cz" });
+  const $$span13 = document.createElement("span");
+  $$span13.className = "rook-primes-1luw6cz";
   $$span13.append("primes found");
   $$div10.append($$b11, $$span13);
-  const $$div14 = $$element("div", { className: "stat rook-primes-1luw6cz" });
-  const $$b15 = $$element("b", { className: "rook-primes-1luw6cz" });
+  const $$div14 = document.createElement("div");
+  $$div14.className = "stat rook-primes-1luw6cz";
+  const $$b15 = document.createElement("b");
+  $$b15.className = "rook-primes-1luw6cz";
   const $$text16 = document.createTextNode(percent);
   $$b15.append($$text16, "%");
-  const $$span17 = $$element("span", { className: "rook-primes-1luw6cz" });
+  const $$span17 = document.createElement("span");
+  $$span17.className = "rook-primes-1luw6cz";
   $$span17.append("checked");
   $$div14.append($$b15, $$span17);
-  const $$div18 = $$element("div", { className: "stat rook-primes-1luw6cz" });
-  const $$b19 = $$element("b", { className: "rook-primes-1luw6cz" });
+  const $$div18 = document.createElement("div");
+  $$div18.className = "stat rook-primes-1luw6cz";
+  const $$b19 = document.createElement("b");
+  $$b19.className = "rook-primes-1luw6cz";
   const $$text20 = document.createTextNode(seconds.toFixed(1));
   $$b19.append($$text20, " s");
-  const $$span21 = $$element("span", { className: "rook-primes-1luw6cz" });
+  const $$span21 = document.createElement("span");
+  $$span21.className = "rook-primes-1luw6cz";
   $$span21.append("on the clock");
   $$div18.append($$b19, $$span21);
   $$div9.append($$div10, $$div14, $$div18);
-  const $$div22 = $$element("div", { className: "track rook-primes-1luw6cz" });
-  const $$div23 = $$element("div", { className: "fill rook-primes-1luw6cz" });
+  const $$div22 = document.createElement("div");
+  $$div22.className = "track rook-primes-1luw6cz";
+  const $$div23 = document.createElement("div");
+  $$div23.className = "fill rook-primes-1luw6cz";
   $$div22.append($$div23);
-  const $$div24 = $$element("div", { className: "buttons rook-primes-1luw6cz" });
-  const $$button25 = $$element("button", { className: "start rook-primes-1luw6cz", disabled: running });
+  const $$div24 = document.createElement("div");
+  $$div24.className = "buttons rook-primes-1luw6cz";
+  const $$attributeValue26 = running;
+  const $$button25 = document.createElement("button");
+  $$button25.className = "start rook-primes-1luw6cz";
+  $$button25.disabled = $$attributeValue26;
   $$button25.addEventListener("click", () => {
     run();
   });
   $$button25.append("Start");
-  const $$button26 = $$element("button", { disabled: !running, className: "rook-primes-1luw6cz" });
-  $$button26.addEventListener("click", () => {
+  const $$attributeValue28 = !running;
+  const $$button27 = document.createElement("button");
+  $$button27.disabled = $$attributeValue28;
+  $$button27.className = "rook-primes-1luw6cz";
+  $$button27.addEventListener("click", () => {
     $$channels.close(stop);
   });
-  $$button26.append("Cancel");
-  $$div24.append($$button25, $$button26);
-  const $$p27 = $$element("p", { className: "report rook-primes-1luw6cz" });
-  const $$text28 = document.createTextNode(report);
-  $$p27.append($$text28);
-  const $$button29 = $$element("button", { className: "free rook-primes-1luw6cz" });
-  $$button29.addEventListener("click", () => {
+  $$button27.append("Cancel");
+  $$div24.append($$button25, $$button27);
+  const $$p29 = document.createElement("p");
+  $$p29.className = "report rook-primes-1luw6cz";
+  const $$text30 = document.createTextNode(report);
+  $$p29.append($$text30);
+  const $$button31 = document.createElement("button");
+  $$button31.className = "free rook-primes-1luw6cz";
+  $$button31.addEventListener("click", () => {
     clicks++;
-    $$text30.data = clicks;
+    $$text32.data = clicks;
   });
-  const $$text30 = document.createTextNode(clicks);
-  $$button29.append("The page is free, click me: ", $$text30);
-  $$div8.append($$div9, $$div22, $$div24, $$p27, $$button29);
+  const $$text32 = document.createTextNode(clicks);
+  $$button31.append("The page is free, click me: ", $$text32);
+  $$div8.append($$div9, $$div22, $$div24, $$p29, $$button31);
 
   function $$updateRunning2() {
     if (!$$primes1) return;
     $$button25.disabled = running;
-    $$button26.disabled = !running;
+    $$button27.disabled = !running;
   }
 
   function $$updateChecked3() {
@@ -262,7 +284,7 @@ let $$primes1;
 
   function $$updateReport7() {
     if (!$$primes1) return;
-    $$text28.data = report;
+    $$text30.data = report;
   }
 
   $$primes1 = $$div8;

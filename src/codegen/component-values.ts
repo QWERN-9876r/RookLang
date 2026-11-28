@@ -107,10 +107,15 @@ export abstract class ComponentValueEmitter extends ComponentPropsEmitter {
       }
 
       const attribute = attributes.get(param.name);
-      const text = attribute ? this.valueArgument(attribute, param) : 'undefined';
       const value = attribute?.value;
       const propSources =
         live && value && value.kind !== 'EventHandler' ? live.dependencies(value) : null;
+      const observer = this.reactive?.observer;
+      const read = () => (attribute ? this.valueArgument(attribute, param) : 'undefined');
+      const text =
+        observer && propSources?.has(observer)
+          ? this.withRendering(this.rendering + 1, read)
+          : read();
 
       args.push(text);
       if (value && value.kind !== 'EventHandler' && propSources && propSources.size > 0) {
@@ -123,7 +128,10 @@ export abstract class ComponentValueEmitter extends ComponentPropsEmitter {
       }
     }
 
-    const call = `${callee}(${withoutTrailingUndefined(args).join(', ')})`;
+    const values = withoutTrailingUndefined(args);
+    const call = this.browserContext
+      ? `${callee}.call({ $$ctx: ${this.browserContext} }${values.map((value) => `, ${value}`).join('')})`
+      : `${callee}(${values.join(', ')})`;
 
     if (!live || sources.size === 0) {
       this.line(`const [${result}] = ${call};`);

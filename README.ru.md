@@ -70,6 +70,7 @@ close(results)
 npm install rooklang
 npx rook build app.rk                # app.js рядом с исходником
 npx rook build src --out-dir dist       # все модули папки
+npx rook check src                    # проверить папку и её импорты в CI
 npx rook run app.rk                  # скомпилировать и запустить
 npx rook run --watch app.rk          # и запускать снова, когда меняется его файл
 ```

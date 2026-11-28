@@ -2,15 +2,15 @@
 
 // A bound property is one the component changes itself: bind:open
 // writes its changes into the parent's variable, as bind:value does
-import { $$element, $$list } from "rooklang/runtime";
+import { $$list } from "rooklang/runtime";
 
 // <Page>
 let $$page1;
 {
   let menu = false;
   let todos = [{ title: "Buy guavas", done: false }, { title: "Wash limes", done: true }];
-  const $$div4 = $$element("div");
-  const $$button5 = $$element("button");
+  const $$div4 = document.createElement("div");
+  const $$button5 = document.createElement("button");
   $$button5.addEventListener("click", () => {
     menu = !menu;
     /* Without bind: the property is the panel's own state */
@@ -31,16 +31,19 @@ let $$page1;
     let open = menu;
     const title = "Menu";
     const children = $$children8;
-    const $$section13 = $$element("section", { className: "card", hidden: !open });
-    const $$h414 = $$element("h4");
-    const $$button15 = $$element("button");
-    $$button15.addEventListener("click", () => {
+    const $$attributeValue14 = !open;
+    const $$section13 = document.createElement("section");
+    $$section13.className = "card";
+    $$section13.hidden = $$attributeValue14;
+    const $$h415 = document.createElement("h4");
+    const $$button16 = document.createElement("button");
+    $$button16.addEventListener("click", () => {
       open = false;
       $$updateOpen12();
     });
-    $$button15.append("×");
-    $$h414.append(title, " ", $$button15);
-    $$section13.append($$h414, children);
+    $$button16.append("×");
+    $$h415.append(title, " ", $$button16);
+    $$section13.append($$h415, children);
 
     $$setOpen10 = ($$open) => {
       open = $$open;
@@ -55,73 +58,77 @@ let $$page1;
     $$panel9 = $$section13;
   }
   // <Panel>
-  const $$children16 = document.createDocumentFragment();
-  $$children16.append("This one keeps its state to itself.");
-  let $$panel17;
+  const $$children17 = document.createDocumentFragment();
+  $$children17.append("This one keeps its state to itself.");
+  let $$panel18;
   {
     let open = true;
     const title = "Note";
-    const children = $$children16;
-    const $$section19 = $$element("section", { className: "card", hidden: !open });
-    const $$h420 = $$element("h4");
-    const $$button21 = $$element("button");
-    $$button21.addEventListener("click", () => {
+    const children = $$children17;
+    const $$attributeValue21 = !open;
+    const $$section20 = document.createElement("section");
+    $$section20.className = "card";
+    $$section20.hidden = $$attributeValue21;
+    const $$h422 = document.createElement("h4");
+    const $$button23 = document.createElement("button");
+    $$button23.addEventListener("click", () => {
       open = false;
-      $$section19.hidden = !open;
+      $$section20.hidden = !open;
     });
-    $$button21.append("×");
-    $$h420.append(title, " ", $$button21);
-    $$section19.append($$h420, children);
-    $$panel17 = $$section19;
+    $$button23.append("×");
+    $$h422.append(title, " ", $$button23);
+    $$section20.append($$h422, children);
+    $$panel18 = $$section20;
   }
-  const [$$for22, $$updateFor22] = $$list(() => todos, (todo) => {
-    const $$block23 = document.createDocumentFragment();
+  const [$$for24, $$updateFor24] = $$list(() => todos, (todo) => {
+    const $$block25 = document.createDocumentFragment();
     // <Check>
-    const $$bind24 = ($$value) => {
+    const $$bind26 = ($$value) => {
       const $$at = todos.indexOf(todo);
       if ($$at !== -1) todos[$$at] = $$value;
       todo = $$value;
       $$updateTodos3();
     };
     const $$0 = todo;
-    let $$check25;
-    let $$setTodo26;
+    let $$check27;
+    let $$setTodo28;
     {
       let todo = $$0;
       // The item of a for is bound too: what the component changes updates the list
-      const $$label29 = $$element("label");
-      const $$input30 = $$element("input", { type: "checkbox" });
-      $$input30.checked = todo.done;
-      $$input30.addEventListener("change", () => {
-        todo.done = $$input30.checked;
-        $$updateTodo28();
+      const $$label31 = document.createElement("label");
+      const $$input32 = document.createElement("input");
+      $$input32.type = "checkbox";
+      $$input32.checked = todo.done;
+      $$input32.addEventListener("change", () => {
+        todo.done = $$input32.checked;
+        $$updateTodo30();
       });
-      const $$text31 = document.createTextNode(todo.title);
-      $$label29.append($$input30, " ", $$text31);
+      const $$text33 = document.createTextNode(todo.title);
+      $$label31.append($$input32, " ", $$text33);
 
-      $$setTodo26 = ($$todo) => {
+      $$setTodo28 = ($$todo) => {
         todo = $$todo;
-        if ($$input30.checked !== todo.done) $$input30.checked = todo.done;
-        $$text31.data = todo.title;
+        if ($$input32.checked !== todo.done) $$input32.checked = todo.done;
+        $$text33.data = todo.title;
       };
 
-      function $$updateTodo28() {
-        $$bind24(todo);
-        if ($$input30.checked !== todo.done) $$input30.checked = todo.done;
-        $$text31.data = todo.title;
+      function $$updateTodo30() {
+        $$bind26(todo);
+        if ($$input32.checked !== todo.done) $$input32.checked = todo.done;
+        $$text33.data = todo.title;
       }
 
-      $$check25 = $$label29;
+      $$check27 = $$label31;
     }
-    $$block23.append($$check25);
-    return [$$block23, () => {
-      $$setTodo26(todo);
+    $$block25.append($$check27);
+    return [$$block25, () => {
+      $$setTodo28(todo);
     }];
   });
-  const $$p32 = $$element("p");
-  const $$text33 = document.createTextNode(todos.filter((t) => t.done).length);
-  $$p32.append($$text33, " done");
-  $$div4.append($$button5, $$panel9, $$panel17, $$for22, $$p32);
+  const $$p34 = document.createElement("p");
+  const $$text35 = document.createTextNode(todos.filter((t) => t.done).length);
+  $$p34.append($$text35, " done");
+  $$div4.append($$button5, $$panel9, $$panel18, $$for24, $$p34);
 
   function $$updateMenu2() {
     if (!$$page1) return;
@@ -131,8 +138,8 @@ let $$page1;
 
   function $$updateTodos3() {
     if (!$$page1) return;
-    $$updateFor22();
-    $$text33.data = todos.filter((t) => t.done).length;
+    $$updateFor24();
+    $$text35.data = todos.filter((t) => t.done).length;
   }
 
   $$page1 = $$div4;

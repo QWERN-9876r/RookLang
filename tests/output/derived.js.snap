@@ -2,8 +2,6 @@
 
 // derived is a value computed from state: it is computed again when the state changes,
 // before the markup that reads it is updated
-import { $$element } from "rooklang/runtime";
-
 // <Basket>
 let $$basket1;
 {
@@ -24,14 +22,14 @@ let $$basket1;
     console.log("total:", total);
   };
 
-  const $$div5 = $$element("div");
-  const $$button6 = $$element("button");
+  const $$div5 = document.createElement("div");
+  const $$button6 = document.createElement("button");
   $$button6.addEventListener("click", () => {
     prices.push(3);
     $$updatePrices2();
   });
   $$button6.append("Add a guava");
-  const $$p7 = $$element("p");
+  const $$p7 = document.createElement("p");
   const $$text8 = document.createTextNode(prices.length);
   const $$text9 = document.createTextNode(total);
   const $$text10 = document.createTextNode(note);

@@ -36,6 +36,9 @@ export function formatDiagnostic(
   file: SourceFile,
   diagnostic: Diagnostic,
   severity: 'error' | 'warning' = 'error',
+  style: (format: 'path' | 'bold' | 'dim' | 'red' | 'yellow', text: string) => string = (_, text) =>
+    text,
+  renderLine: (text: string, start: number) => string = (text) => text,
 ): string {
   const { line, column } = file.position(diagnostic.start);
   const text = file.lineText(line);
@@ -43,10 +46,13 @@ export function formatDiagnostic(
   const indent = text.slice(0, column - 1).replace(/[^\t]/g, ' ');
   const width = Math.max(1, Math.min(diagnostic.end - diagnostic.start, text.length - column + 1));
   const gutter = ' '.repeat(String(line).length);
+  const color = severity === 'error' ? 'red' : 'yellow';
+  const location = style('path', file.name) + style('bold', `:${line}:${column}:`);
+  const label = style(color, `${severity}:`);
 
   return [
-    `${file.name}:${line}:${column}: ${severity}: ${diagnostic.message}`,
-    `${line} | ${text}`,
-    `${gutter} | ${indent}${'^'.repeat(width)}`,
+    `${location} ${label} ${diagnostic.message}`,
+    `${style('dim', `${line} |`)} ${renderLine(text, diagnostic.start - column + 1)}`,
+    `${style('dim', `${gutter} |`)} ${indent}${style(color, '^'.repeat(width))}`,
   ].join('\n');
 }

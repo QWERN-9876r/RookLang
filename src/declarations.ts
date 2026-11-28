@@ -57,6 +57,10 @@ class DeclarationPrinter {
           this.classDeclaration(statement);
           break;
 
+        case 'StoreDeclaration':
+          this.storeDeclaration(statement);
+          break;
+
         case 'InterfaceDeclaration':
           this.interfaceDeclaration(statement);
           break;
@@ -151,6 +155,25 @@ class DeclarationPrinter {
 
       this.lines.push(
         `export declare ${keyword} ${jsName(name.name)}: ${type ? tsType(type) : 'any'};`,
+      );
+    }
+  }
+
+  private storeDeclaration(node: ast.StoreDeclaration): void {
+    const type = this.checked.declarations.types.get(node.name.name);
+    const factory = this.checked.declarations.values.get(node.name.name);
+
+    if (type?.kind !== 'object' || factory?.kind !== 'function') return;
+
+    const exported = node.exported ? 'export ' : '';
+
+    this.lines.push(`${exported}interface ${node.name.name} {`);
+    for (const [name, member] of type.members)
+      this.lines.push(`    readonly ${property(name, member.type)}`);
+    this.lines.push('}');
+    if (node.exported) {
+      this.lines.push(
+        `export declare function ${jsName(node.name.name)}${this.signature(node.params, factory)};`,
       );
     }
   }

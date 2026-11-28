@@ -47,6 +47,13 @@ export function forEachChild(node: ast.Node, visit: (child: ast.Node) => void): 
       optional(node.defaultValue);
       break;
 
+    case 'StoreDeclaration':
+    case 'HookDeclaration':
+      visit(node.name);
+      each(node.params);
+      visit(node.body);
+      break;
+
     case 'ComponentDeclaration':
       visit(node.name);
       each(node.decorators);

@@ -1,7 +1,7 @@
 // tagged-unions.js
 
 // A tagged union: each kind of message has the field kind with a value of its own
-import { $$branches, $$element, $$list } from "rooklang/runtime";
+import { $$branches, $$list } from "rooklang/runtime";
 
 // A literal chooses its member by kind: { kind: "join", body: "hi" } is an error
 const samples = [{ kind: "join", author: "Ann" }, { kind: "text", author: "Ann", body: "Who has the mangoes?" }, { kind: "photo", author: "Bob", emoji: "🥭", caption: "Here, ripe ones" }, { kind: "photo", author: "Bob", emoji: "🍍" }];
@@ -16,13 +16,13 @@ let $$chat1;
     $$updateMessages2();
   }
 
-  const $$div3 = $$element("div");
-  const $$button4 = $$element("button");
+  const $$div3 = document.createElement("div");
+  const $$button4 = document.createElement("button");
   $$button4.addEventListener("click", () => {
     next();
   });
   $$button4.append("Next message");
-  const $$ul5 = $$element("ul");
+  const $$ul5 = document.createElement("ul");
   const [$$for6, $$updateFor6] = $$list(() => messages, (message) => {
     const $$block7 = document.createDocumentFragment();
     const [$$switch8, $$updateSwitch8] = $$branches(() => {
@@ -37,8 +37,8 @@ let $$chat1;
       }
     }, [() => {
       const $$block9 = document.createDocumentFragment();
-      const $$li10 = $$element("li");
-      const $$b11 = $$element("b");
+      const $$li10 = document.createElement("li");
+      const $$b11 = document.createElement("b");
       const $$text12 = document.createTextNode(message.author);
       $$b11.append($$text12, ":");
       const $$text13 = document.createTextNode(message.body);
@@ -50,14 +50,14 @@ let $$chat1;
       }];
     }, () => {
       const $$block14 = document.createDocumentFragment();
-      const $$li15 = $$element("li");
-      const $$b16 = $$element("b");
+      const $$li15 = document.createElement("li");
+      const $$b16 = document.createElement("b");
       const $$text17 = document.createTextNode(message.author);
       $$b16.append($$text17);
       const $$text18 = document.createTextNode(message.emoji);
       const [$$if19, $$updateIf19] = $$branches(() => message.caption != null ? 0 : -1, [() => {
         const $$block20 = document.createDocumentFragment();
-        const $$i21 = $$element("i");
+        const $$i21 = document.createElement("i");
         const $$text22 = document.createTextNode(message.caption);
         $$i21.append(" “", $$text22, "”");
         $$block20.append($$i21);
@@ -74,8 +74,8 @@ let $$chat1;
       }];
     }, () => {
       const $$block23 = document.createDocumentFragment();
-      const $$li24 = $$element("li");
-      const $$i25 = $$element("i");
+      const $$li24 = document.createElement("li");
+      const $$i25 = document.createElement("i");
       const $$text26 = document.createTextNode(message.author);
       $$i25.append($$text26, " joined the chat");
       $$li24.append($$i25);

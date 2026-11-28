@@ -1,13 +1,13 @@
 // tree.js
 
-import { $$branches, $$element, $$list } from "rooklang/runtime";
+import { $$branches, $$list } from "rooklang/runtime";
 
 // A recursive component becomes a function: every node has its own open state
 function $$Tree(item, depth = 0) {
   let $$tree4;
   let open = depth === 0;
-  const $$li5 = $$element("li");
-  const $$button6 = $$element("button");
+  const $$li5 = document.createElement("li");
+  const $$button6 = document.createElement("button");
   $$button6.addEventListener("click", () => {
     open = !open;
     $$updateOpen3();
@@ -17,7 +17,7 @@ function $$Tree(item, depth = 0) {
   const $$text8 = document.createTextNode(item.name);
   const [$$if9, $$updateIf9] = $$branches(() => open && item.children.length > 0 ? 0 : -1, [() => {
     const $$block10 = document.createDocumentFragment();
-    const $$ul11 = $$element("ul");
+    const $$ul11 = document.createElement("ul");
     const [$$for12, $$updateFor12] = $$list(() => item.children, (child) => {
       const $$block13 = document.createDocumentFragment();
       const $$0 = depth + 1;
@@ -52,7 +52,8 @@ function $$Tree(item, depth = 0) {
 
 const project = { name: "Rook", children: [{ name: "src", children: [{ name: "lexer", children: [{ name: "lexer.ts", children: [] }] }, { name: "parser", children: [{ name: "parser.ts", children: [] }] }, { name: "index.ts", children: [] }] }, { name: "README.md", children: [] }] };
 
-const $$ul15 = $$element("ul", { className: "tree" });
+const $$ul15 = document.createElement("ul");
+$$ul15.className = "tree";
 const [$$tree16] = $$Tree(project);
 $$ul15.append($$tree16);
 document.body.append($$ul15);

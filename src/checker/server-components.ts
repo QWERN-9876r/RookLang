@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import { writtenNeeds } from '../context-needs.ts';
 import { ComponentGenericsChecker } from './component-generics.ts';
 import type { ComponentInfo } from './context.ts';
 import { contextOf, neededDecorators } from '../server-context.ts';
@@ -56,6 +57,15 @@ export abstract class ServerComponentChecker extends ComponentGenericsChecker {
 
   protected override checkComponentBody(info: ComponentInfo): void {
     if (!this.server) {
+      const seen = new Set<string>();
+
+      for (const name of writtenNeeds(info.node)) {
+        if (!this.decorators.has(name.name)) this.error(`unknown decorator @${name.name}`, name);
+        else if (seen.has(name.name))
+          this.error(`@${name.name} is needed twice: name it once`, name);
+        seen.add(name.name);
+      }
+
       super.checkComponentBody(info);
 
       return;
@@ -75,7 +85,7 @@ export abstract class ServerComponentChecker extends ComponentGenericsChecker {
 
     this.checkDecoratorUses(info);
     this.checkDecoratorsOf(info);
-    for (const name of node.needs ?? []) {
+    for (const name of writtenNeeds(node)) {
       if (!this.decorators.has(name.name)) this.error(`unknown decorator @${name.name}`, name);
     }
 
@@ -187,7 +197,13 @@ export abstract class ServerComponentChecker extends ComponentGenericsChecker {
   }
 
   protected override checkComponentUse(node: ast.ElementExpression, tag: ast.Identifier): Type {
-    const info = this.server ? this.lookupValue(tag.name)?.component : undefined;
+    const info = this.lookupValue(tag.name)?.component;
+
+    if (!this.server) {
+      if (info) this.checkContext(info, tag);
+
+      return super.checkComponentUse(node, tag);
+    }
 
     // A component that uses itself is checked before its result is known.
     if (info && !info.node.result && this.checkingBodies.has(info)) {
@@ -279,7 +295,7 @@ export abstract class ServerComponentChecker extends ComponentGenericsChecker {
 
       this.error(
         user
-          ? `<${tag.name} /> needs @${name} from a component above it; apply @${name} to ${user}, or add "needs ${name}" to it`
+          ? `<${tag.name} /> needs @${name} from a component above it; apply @${name} to ${user} or a component above it`
           : `<${tag.name} /> needs @${name} from a component above it; use it inside a component that applies @${name}`,
         tag,
       );

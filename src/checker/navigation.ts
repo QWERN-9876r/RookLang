@@ -1,3 +1,4 @@
+import { writtenNeeds } from '../context-needs.ts';
 import type * as ast from '../ast.ts';
 import { LiteralCompletionChecker } from './literal-completion.ts';
 import { NavigationLocations } from './navigation-locations.ts';
@@ -19,7 +20,6 @@ import {
   type Type,
   type TypeParam,
 } from './types.ts';
-
 export interface SymbolAt {
   name: ast.Identifier;
   detail?: string;
@@ -267,7 +267,7 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     if (!this.locations) return;
 
     for (const { name } of info.node.decorators) this.useDecorator(name);
-    for (const name of info.node.needs ?? []) this.useDecorator(name);
+    for (const name of writtenNeeds(info.node)) this.useDecorator(name);
   }
 
   protected override resolveDecoratorParams(info: DecoratorInfo): void {
@@ -275,7 +275,7 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     if (!this.locations) return;
 
     this.select(info.node.name, () => decoratorType(info));
-    for (const name of info.node.needs) this.useDecorator(name);
+    for (const name of writtenNeeds(info.node)) this.useDecorator(name);
     for (const { name } of info.node.includes) this.useDecorator(name);
   }
 

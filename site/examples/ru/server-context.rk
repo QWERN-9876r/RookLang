@@ -17,15 +17,15 @@ dec session(request Request) {
     public const user = await userOf(request)
 }
 
-// needs session: @session применён к компоненту выше, к App
-dec admin() needs session {
+// @session применён к компоненту выше, к App
+dec admin() {
     if !(@session.user?.admin ?? false) {
         return reply("Доступ запрещён", { status: 403 })
     }
 }
 
 // Обобщённый: отдаёт то, что дают его дети, что бы это ни было
-comp Logger<T>(children Content<T>) T needs session {
+comp Logger<T>(children Content<T>) T {
     const started = Date.now()
     defer {
         console.log(`${@session.path}: ${Date.now() - started} мс`)
@@ -33,7 +33,7 @@ comp Logger<T>(children Content<T>) T needs session {
     return await children()
 }
 
-comp Header() needs session {
+comp Header() {
     return <header>Вы вошли как {@session.user?.name ?? "гость"}</header>
 }
 

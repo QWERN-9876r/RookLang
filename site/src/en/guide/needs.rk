@@ -1,0 +1,23 @@
+import { Example } from "../../example.rk"
+
+export comp Needs() {
+    return <>
+        <p>
+            The compiler infers context requirements from reads such as <code>@theme.label</code>
+            in a component or decorator. Named component tags pass the requirement up the tree
+            until a decorator provides it.
+        </p>
+        <p>
+            A wrapper that accepts a component value can use <code>needs</code> to declare what
+            context its callers must provide, even when the concrete component is selected at
+            runtime. Here <code>Slot</code> requires <code>@theme</code>.
+        </p>
+        <Example name="context-needs" />
+        <p>
+            The clause adds to the inferred requirements. Write it after the parameters or the
+            server component’s result type, and before <code>includes</code> in a decorator.
+            Use commas to list multiple decorators. The compiler checks named component tags,
+            and a missing provider in a call through a component value raises a runtime error.
+        </p>
+    </>
+}

@@ -1,0 +1,28 @@
+store Cart() {
+    public state items string[] = []
+    public derived count = items.length
+
+    public func add(name string) {
+        items.push(name)
+    }
+}
+
+dec cartScope(public cart Cart) {}
+
+comp CartContents() {
+    const cart = @cartScope.cart
+
+    return <p>{cart.count == 0 ? "Корзина пуста" : `В корзине (${cart.count}): ${cart.items.join(", ")}`}</p>
+}
+
+@cartScope(cart)
+comp Shop(title string, cart Cart) {
+    return <section>
+        <h3>{title}</h3>
+        <button onClick={cart.add("Манго")}>Добавить манго</button>
+        <button onClick={cart.add("Гуава")}>Добавить гуаву</button>
+        <CartContents />
+    </section>
+}
+
+document.body.append(<Shop title="Левая корзина" cart={Cart()} />, <Shop title="Правая корзина" cart={Cart()} />)

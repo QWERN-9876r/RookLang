@@ -54,6 +54,10 @@ export abstract class ParserBase {
 
   protected abstract parseDecorated(start: number, exported: boolean): ast.ComponentDeclaration;
 
+  protected abstract parseStore(start: number, exported: boolean): ast.StoreDeclaration;
+
+  protected abstract parseHook(start: number, exported: boolean): ast.HookDeclaration;
+
   protected abstract isDecoratorDeclaration(): boolean;
 
   protected abstract parseDecoratorDeclaration(
@@ -132,8 +136,10 @@ export abstract class ParserBase {
   protected abstract parseStringLiteral(what?: string): ast.StringLiteral;
 
   readonly diagnostics: Diagnostic[] = [];
+  readonly warnings: Diagnostic[] = [];
 
   protected readonly tokens: Token[];
+  protected readonly source: string;
 
   protected pos = 0;
 
@@ -162,7 +168,8 @@ export abstract class ParserBase {
   /** Markup of the server, `"markup": "html"`: components and decorators may wait. */
   protected readonly server: boolean;
 
-  constructor(tokens: Token[], markup: boolean | 'html' = true) {
+  constructor(source: string, tokens: Token[], markup: boolean | 'html' = true) {
+    this.source = source;
     this.tokens = tokens;
     this.markup = markup !== false;
     this.server = markup === 'html';
@@ -275,6 +282,16 @@ export abstract class ParserBase {
   protected error(message: string, start: number, end: number, details?: DiagnosticDetails): void {
     if (this.diagnostics.some((d) => d.start === start)) return;
     this.diagnostics.push({ message, start, end, ...details });
+  }
+
+  protected deprecate(
+    code: string,
+    message: string,
+    start: number,
+    end: number,
+    fix?: DiagnosticDetails['fix'],
+  ): void {
+    this.warnings.push({ code, message, start, end, tags: ['deprecated'], ...(fix && { fix }) });
   }
 
   /** Reports an error at the current token and abandons the current statement. */

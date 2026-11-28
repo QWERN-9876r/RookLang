@@ -1,8 +1,6 @@
 // async.js
 
 // An async function returns a Promise of its results; await waits for it
-import { $$element } from "rooklang/runtime";
-
 async function sleep(ms) {
   const done = new Promise((resolve) => setTimeout(() => resolve(ms), ms));
   await done;
@@ -28,7 +26,7 @@ let $$profile1;
 {
   // An event handler can be async: the markup updates after await
   let text = "nobody yet";
-  const $$button3 = $$element("button");
+  const $$button3 = document.createElement("button");
   $$button3.addEventListener("click", async () => {
     text = "loading…";
     $$updateText2();

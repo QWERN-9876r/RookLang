@@ -226,8 +226,10 @@ document.body.append(<Field name="a" />, <Icon />)
 `;
     const user = compileIn(project({ 'card.rk': card, 'main.rk': main }), 'main.rk');
 
-    expect(user.code).toContain('$$element("input", { value: $$Field$PREFIX + name })');
-    expect(user.code).toContain('$$icon3 = $$element("p");');
+    expect(user.code).toContain(
+      'const $$attributeValue3 = $$Field$PREFIX + name;\n    $$icon2 = document.createElement("input");\n    $$icon2.value = $$attributeValue3;',
+    );
+    expect(user.code).toContain('$$icon4 = document.createElement("p");');
   });
 });
 

@@ -1,0 +1,29 @@
+// server-hooks.js
+
+import { serve } from "rooklang/server";
+import { $$html } from "rooklang/runtime";
+
+async function loadTitle(id) {
+  return `Task #${id}`;
+}
+
+async function $$TaskRow({ id }, $$ctx) {
+  const $$hook1$task$id = id;
+  const $$hook1$task$title = await loadTitle($$hook1$task$id);
+  try {
+    return $$html`<li>${$$hook1$task$title}</li>`;
+  } finally {
+    console.log("finished rendering task", $$hook1$task$id);
+  }
+}
+
+async function $$App({ request }, $$ctx) {
+  return await $$html`<main><h1>Tasks</h1><ul>${$$TaskRow({ id: 1 }, $$ctx)}${$$TaskRow({ id: 2 }, $$ctx)}</ul></main>`;
+}
+
+serve($$App, { port: 3000 });
+
+// server-hooks.d.ts
+
+import { serve } from "rooklang/server";
+export {};

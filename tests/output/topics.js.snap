@@ -2,7 +2,7 @@
 
 // topic<T>(name) passes values between the tabs of a site. Open this page in two tabs and run
 // the example in both: what one tab adds, the other shows
-import { $$channels, $$element, $$mount, $$topics } from "rooklang/runtime";
+import { $$channels, $$mount, $$topics } from "rooklang/runtime";
 
 // <Cart>
 let $$cart1, $$mountNode2;
@@ -39,18 +39,19 @@ let $$cart1, $$mountNode2;
     $$cleanups4.push(() => $$channels.close(cart));
   }, $$cleanups4);
 
-  const $$div5 = $$element("div", { className: "card" });
-  const $$button6 = $$element("button");
+  const $$div5 = document.createElement("div");
+  $$div5.className = "card";
+  const $$button6 = document.createElement("button");
   $$button6.addEventListener("click", () => {
     change({ kind: "add", title: `Book ${items.length + 1}` });
   });
   $$button6.append("Add a book");
-  const $$button7 = $$element("button");
+  const $$button7 = document.createElement("button");
   $$button7.addEventListener("click", () => {
     change({ kind: "clear", title: "" });
   });
   $$button7.append("Clear");
-  const $$p8 = $$element("p");
+  const $$p8 = document.createElement("p");
   const $$text9 = document.createTextNode(items.length === 0 ? "nothing" : items.join(", "));
   $$p8.append("In the cart: ", $$text9);
   $$div5.append($$button6, $$button7, $$p8);

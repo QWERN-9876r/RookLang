@@ -187,6 +187,7 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
   ): Member | 'any' | undefined {
     let member: Member | undefined;
 
+    this.ensureStore(object);
     switch (object.kind) {
       case 'any':
       case 'unknown':

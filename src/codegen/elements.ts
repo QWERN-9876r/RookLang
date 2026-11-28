@@ -134,7 +134,7 @@ export abstract class ElementEmitter extends CreationEmitter {
     // A ref created the element with its constant attributes, so the markup only fills it in.
     const created = preset?.created ? preset.name : null;
     const name = created ?? declaration?.split(' ').at(-1) ?? this.elementName(tag);
-    // Set by a ref, or by the helper that creates the element.
+    // Attributes already set during creation or by a ref.
     const covered = new Set<ast.JsxAttribute | ast.JsxSpreadAttribute>(
       created ? constantAttributes(node) : [],
     );

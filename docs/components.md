@@ -153,7 +153,9 @@ const link = <a href="/" class="nav">Link {name}</a>
 ```
 
 ```js
-const link = $$element("a", { href: "/", className: "nav" });
+const link = document.createElement("a");
+link.href = "/";
+link.className = "nav";
 link.append("Link ", name);
 ```
 
@@ -167,7 +169,7 @@ document.body.append(<p>Hello</p>)
 ```
 
 ```js
-const $$p1 = $$element("p");
+const $$p1 = document.createElement("p");
 $$p1.append("Hello");
 document.body.append($$p1);
 ```
@@ -192,13 +194,16 @@ func renderItem(todo Todo) HTMLLIElement {
 
 Before, the same function took 25 lines of `createElement` and `addEventListener` calls.
 
-Elements are created by `$$element` of the runtime, which takes the attributes they have from the
-start: properties in the first object, attributes set with `setAttribute` in the second. Handlers,
-`bind:`, styles, attributes that may be `null` and the attributes after a spread, which overrides
-those before it, stay statements. SVG elements get `$$svgElement`.
+HTML nodes are created with `document.createElement`. DOM properties use assignments and
+other attributes use `setAttribute`. Initial values are evaluated before the node is created.
+SVG elements use `$$svgElement`.
 
 ```js
-const $$button3 = $$element("button", { type: "button", className: "close" }, { "aria-label": label });
+const $$attributeValue4 = label;
+const $$button3 = document.createElement("button");
+$$button3.type = "button";
+$$button3.className = "close";
+$$button3.setAttribute("aria-label", $$attributeValue4);
 $$button3.addEventListener("click", onClose);
 ```
 
@@ -306,7 +311,7 @@ let $$counter1;
 {
   const initialValue = 0;
   let count = initialValue;
-  const $$button3 = $$element("button");
+  const $$button3 = document.createElement("button");
   $$button3.addEventListener("click", () => {
     count++;
     $$text4.data = count;
@@ -638,8 +643,10 @@ comp Chat() {
 ```js
 let messages = ["Hi! Write something"];
 let draft = "";
-const log = $$element("ul", { className: "log" });
-const input = $$element("input", { placeholder: "Message" });
+const log = document.createElement("ul");
+log.className = "log";
+const input = document.createElement("input");
+input.placeholder = "Message";
 // ...the effect, mount and the rest of the markup, which fills the elements in:
 log.append($$for7);
 input.value = draft;
@@ -669,7 +676,8 @@ function $$Field(label) {
 }
 
 // <Form>
-const name = $$element("label", { className: "field" });
+const name = document.createElement("label");
+name.className = "field";
 // ...
 const [$$field8] = $$Field.call({ $$root: name }, "Name");
 ```
@@ -857,7 +865,7 @@ blocks are the content:
   JS: a loop or a condition that adds elements to the parent.
 
   ```js
-  const $$ul1 = $$element("ul");
+  const $$ul1 = document.createElement("ul");
   for (const [i, product] of products.entries()) {
     if (product != null) {
       // <Product> ...
@@ -1194,11 +1202,148 @@ const $$attrs2 = ($$element) => {
 attrs?.($$button4);
 ```
 
+### Stores and context
+
+Module-level `state` belongs to the module instance. A `store` declares a factory:
+each call creates its own state and methods. Export an instance with `export const`,
+pass it as a component property, or provide it through a decorator.
+
+```go
+store Cart() {
+    public state items string[] = []
+    public derived count = items.length
+
+    public func add(name string) {
+        items.push(name)
+    }
+}
+
+dec cartScope(public cart Cart) {}
+
+comp CartContents() {
+    const cart = @cartScope.cart
+
+    return <p>{cart.count == 0 ? "The cart is empty" : `In the cart (${cart.count}): ${cart.items.join(", ")}`}</p>
+}
+
+@cartScope(cart)
+comp Shop(title string, cart Cart) {
+    return <section>
+        <h3>{title}</h3>
+        <button onClick={cart.add("Mango")}>Add mango</button>
+        <button onClick={cart.add("Guava")}>Add guava</button>
+        <CartContents />
+    </section>
+}
+```
+
+Read public fields on the instance and change state through its public methods. The compiler
+recomputes `derived` values before updating subscribers. Each instance has one listener set,
+and generated functions update dependent markup. Removing a Rook-owned block removes its
+subscriptions.
+
+A decorator member read resolves the closest application of that decorator along the chain of components that
+create markup. Store subscriptions use type information. Browser children passed between tags are created in the caller's context.
+When a reactive expression reads a replacement store, that read site subscribes to the new
+instance. The server provides dependencies through [request context](server.md#request-context).
+
+#### Synchronizing with a server
+
+Load the cart in the component's `mount`. The store keeps the last confirmed list of products,
+the loading status and any error. It processes one request at a time and replaces the list
+after a successful, valid response. A failed save leaves the last confirmed list available.
+
+The [runnable example](../site/examples/store-server.rk) stores the cart in memory. To use an
+HTTP endpoint, pass the function below to `RemoteCart`. Both `GET` and `PUT` return a snapshot
+such as `{ "items": ["Mango", "Guava"] }`. The `PUT` body contains the new list.
+
+```go
+async func requestCart(next ?CartSnapshot) Response {
+    if next == null {
+        return await fetch("/api/cart")
+    }
+    return await fetch("/api/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+    })
+}
+
+const cart = RemoteCart(requestCart)
+```
+
+#### Saving to localStorage
+
+Read the list of products when the store is created. The
+[saved cart example](../site/examples/store-local-storage.rk) validates the JSON and starts
+with an empty cart if the value is missing, invalid or unreadable. Each mutation saves the list,
+so a new instance with the same key restores the last successful write. On a write error the
+component displays a message and keeps the current cart in memory.
+
+```go
+public func add(name string) {
+    items.push(name)
+    save()
+}
+
+public func clear() {
+    items = []
+    save()
+}
+```
+
+#### Using a store from a hook
+
+Give the hook a typed store parameter. The
+[example with two forms](../site/examples/store-hooks.rk) passes the same `Cart` to both.
+Each call to `useCartForm` gets its own draft, and both summaries update when the cart
+changes.
+
+```go
+hook useCartForm(cart Cart) {
+    state draft = ""
+    derived summary = cart.count == 0 ? "The cart is empty" : `In the cart (${cart.count}): ${cart.items.join(", ")}`
+
+    func add() {
+        const name = draft.trim()
+        if name != "" {
+            cart.add(name)
+            draft = ""
+        }
+    }
+
+    return { draft, summary, add }
+}
+```
+
+### Hooks
+
+A call adds the body of a hook to a browser component. Calling it twice gives two independent counters.
+
+```go
+hook useCounter(initial number) {
+    state count = initial
+    return { count }
+}
+
+comp Counters() {
+    const left = useCounter(0)
+    const right = useCounter(10)
+    return <section>
+        <button onClick={left.count++}>{left.count}</button>
+        <button onClick={right.count++}>{right.count}</button>
+    </section>
+}
+```
+
+Changes to `left.count` update its markup and any effects that read it. The hook body uses the same lifecycle as the component.
+See [hooks on the server](server.md#hooks-on-the-server) for `await` and request-local values.
+
 ### Decorators
 
 > **Experimental:** may change in any release before 1.0; see the status of [spec.md](spec.md).
 
-> Implemented: declarations, arguments, public members, `mount`, wrappers, `needs`,
+> Implemented: declarations, arguments, public members, `mount`, wrappers, context,
 > `includes` and exporting. Not yet: renaming a decorator on import, a `return` inside the `if` or
 > `for` of a wrapper, and an exported decorator that includes others.
 
@@ -1281,7 +1426,7 @@ comp Playground() {
     `"shown" of @visible is read-only outside it; change it with one of its public functions, e.g. @visible.show()`.
     As with the properties of components, a decorator keeps its state consistent itself;
   - `visible.shown` without `@` is an error that suggests `@visible.shown`. The earlier
-    `get(@visible.shown)` is an error too, which shows the new form;
+    `get(@visible.shown)` is deprecated and produces a warning;
   - there is no `public let`: a value that changes and is read outside is a `state` (or a
     `derived` one, computed from state), and one that does not change is a `const`;
   - **a parameter** is a public member with `public` before it,
@@ -1326,8 +1471,7 @@ comp Playground() {
 - a decorator applied twice is an error: `@a.x` would be ambiguous;
 - `@html-tag` must be the first one: the element is built from the final result.
 
-**Dependencies.** A decorator sees the public members of another one only if it names it with
-`needs`:
+**Dependencies.** The compiler infers them from reads of public members, such as `@cart.count`.
 
 ```go
 dec cart() {
@@ -1338,7 +1482,7 @@ dec cart() {
     }
 }
 
-dec cartBadge() needs cart {
+dec cartBadge() {
     return (content Element) => <div class="with-badge">
         {content}
         <span class="badge">{@cart.count}</span>
@@ -1355,10 +1499,8 @@ comp ProductCard(product Product) {
 }
 ```
 
-The body of `cartBadge` may read the state of `cart` at creation, so `cart` must already exist.
-`@cartBadge` without `@cart`, or with `@cart` below it, is a compile error:
-`@cartBadge needs @cart above it: @cart @cartBadge comp ...`. Several are listed with commas:
-`dec checkout() needs cart, auth { ... }`.
+The body of `cartBadge` may read state during setup. If both decorators are applied to the
+same component, place `@cart` before `@cartBadge`. A component above can also provide the cart.
 
 **Compilation.** A decorator is inlined like a component: its body goes into the block of every
 instance before the body of the component, with its names renamed. `@visible.shown` becomes a
@@ -1399,22 +1541,42 @@ comp Fruit(name string) {
 }
 ```
 
-- `includes` follows the parameters and `needs`: `dec x() needs auth includes cart { ... }`. The
+- `includes` follows the parameters: `dec x() includes cart { ... }`. The
   arguments of the included decorators see the parameters of the one that includes them; the body
   may be empty, `dec shop() includes cart, cartBadge {}`.
 - `@card` is the list `@framed(title) @likes` followed by the body of `card`: the bodies run in
   this order, then the component's; the wrapper of `card` is the closest to the component, that of
   `framed` the outermost; `mount` runs from the inside out.
-- Inside `card`, the included decorators are used by their names, as with `needs`:
+- Inside `card`, the included decorators are used by their names:
   `@likes.count`. The component reads all of them through `card`, `@card.count`; `@likes.count` is
   an error that points to it. The same name from two of them, or from one of them and `card`
   itself, is an error.
-- `@card` counts as `@likes` applied: it satisfies `needs likes` of a decorator below it, and
+- `@card` counts as `@likes` applied: it provides `@likes` to a decorator below it, and
   `@likes` next to it is applied twice.
 - In JS, a member that `card` gets is a variable of `card` that is the included one's:
   `const $$card$like = $$likes$like`, and `derived` for state, so that what reads it is updated.
 - An exported decorator cannot include others yet: a module that applies it would need their code
   too.
+
+### Explicit needs
+
+The compiler infers requirements for components and decorators from reads such as
+`@theme.label`, including reads in decorator arguments and inlined hooks. Calls by component
+name propagate the requirement up to the nearest provider.
+
+The optional `needs` list adds explicit requirements to the inferred ones. Put it after
+a component's or decorator's parameters, after a server component's result type, and before
+`includes`. Use commas for multiple decorators.
+
+```go
+comp Slot(View comp()) needs theme {
+    return <View />
+}
+```
+
+This makes `Slot` require `@theme` even when the actual `View` is known only at runtime. The
+compiler checks it at uses by name. A call through a component value detects a missing
+provider at runtime.
 
 ### Example: the test site with components
 
@@ -1557,7 +1719,7 @@ body of `for`: the code of one row of the list is written there once, and no ext
    done) **and proxies** for state that goes into unknown code.
 7. ~~**State shared by several components**~~ (done): `state` at the top level of a module, see
    "State of a module".
-8. **Decorators (`dec`):** ~~public members, `mount`, wrappers and `needs`~~ (done);
+8. **Decorators (`dec`):** ~~public members, `mount`, wrappers and context~~ (done);
    ~~exporting decorators~~ (done); ~~combining them~~ (done, `includes`).
 9. **State that survives a reload** (planned): a `state` that the compiler loads when the
    component is mounted and saves after each change, in IndexedDB or `localStorage`. IndexedDB
@@ -1604,7 +1766,7 @@ body of `for`: the code of one row of the list is written there once, and no ext
     `public state`, `public derived`, `public const` and `public func`, with no `public let`; outside they are read
     as `@name.member` and called as `@name.f()`, and writing them from outside is an error.
     The type of the wrapper's parameter is written explicitly. One decorator sees another only
-    through `needs`, and the one it needs must be applied above it. A decorator applied twice is an
+    through its public members and resolves it from earlier applications or context. A decorator applied twice is an
     error. Programs cannot declare higher-order decorators: only a built-in one will combine
     decorators.
 11. **A component of another module is inlined or called by the same 100-line threshold:**
@@ -1618,8 +1780,7 @@ body of `for`: the code of one row of the list is written there once, and no ext
     a ref inside `{if}`, `{for}`, `{switch}`, expressions or functions is an error.
     `<Card ref={card} />` points to the element at the top of what `Card` creates, which must be
     known in advance: an inlined `Card` fills it in, and a function gets it as `$$root`. Elements
-    are created with `createElement` and a statement per attribute, unless the module has many of
-    them, see 15.
+    use the same DOM operations as the rest of the markup.
 13. **Styles are `style { ... }` blocks of CSS in the body, scoped as in Svelte:** a class on every
     element of the component's own markup and in every selector, with `:global(...)` to leave the
     scope. Values from code are `{expr}` in the values of declarations, as in markup, and become CSS
@@ -1630,12 +1791,8 @@ body of `for`: the code of one row of the list is written there once, and no ext
     which the compiler reads itself: typed classes with names of their own, and the CSS added to the
     page by the module, so it works without a bundler. Several classes are a list,
     `class={[styles.tab, active ? styles.active : null]}` (decision 24).
-15. **Elements are created with `$$element`,** which takes their attributes in two objects,
-    properties and attributes for `setAttribute`. On the site it saves 7.5% of the minified JS but
-    less than 1% after gzip, which compresses repeated statements well, and the call is a little
-    slower than the statements. While the helper was in each module, a module used it only from 20
-    elements, where it saved more than it took; imported from the runtime, it costs a name, so
-    every module uses it.
+15. **HTML nodes are created with `document.createElement`.** The compiler writes DOM
+    property assignments and `setAttribute` calls. The SVG helper uses `createElementNS`.
 16. **Components are values of type `comp(title string)`, used as tags:** `<section.content />`,
     or `<Page />` with a variable `Page`. The type writes the names of the properties, which are
     those of the attributes, and the tag passes them by position, so a component fits a type with
@@ -1653,15 +1810,15 @@ body of `for`: the code of one row of the list is written there once, and no ext
     the updates of what it reads; see "Derived values" in [spec.md](spec.md).
 21. **Decorators are combined with `includes`:** `dec card(title string) includes framed(title), likes
 { ... }` applies them above its own body. The component reads their public members through the
-    combination, `@card.count`; `@card` satisfies `needs likes` and counts as `@likes` applied. See
+    combination, `@card.count`; `@card` provides `@likes` and counts as applying it. See
     "Including decorators".
 22. **A decorator has `public ref`,** which the component reads as `@framed.box`, and all public
     members are read without `get`: `@visible.shown`.
 23. **Mounting is `mount { ... }`, without parentheses, and cleans up with `defer`,** like
     `effect`: what it defers runs when the component is removed, and it returns nothing. The
     runtime adds the deferred calls to the owner once the component mounts, so the cleanups of
-    decorators, which mount after it, run first. `mount() { ... }` is an error that shows the new
-    form.
+    decorators, which mount after it, run first. `mount() { ... }` is deprecated and produces a
+    warning.
 24. **`class` takes a list of classes,** `class={[styles.tab, active ? styles.active : null]}`, of
     type `(?string)[]`: `null`s and empty strings are left out. No syntax of its own, such as
     `class:active={...}`: a list is an ordinary value, and it works with CSS modules.

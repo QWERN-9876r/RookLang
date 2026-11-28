@@ -97,6 +97,9 @@ ${card('@shop(1)', '<p onClick={@shop.addTwice(); @shop.add()}>{@shop.count}</p>
     expect(errors(`${counter}dec shop() includes counter(1, 2) {\n}`)).toEqual([
       '@counter takes 1 argument',
     ]);
+    expect(errors(`${counter}dec shop() includes counter(@counter.count) {\n}`)).toEqual([
+      '@counter is initialized after its arguments; use a parameter of @shop instead',
+    ]);
   });
 
   it('reports wrong includes', () => {
@@ -160,8 +163,12 @@ document.body.append(<Page />)
     expect(errors(card(`${counter}dec shop() includes counter {\n}\n@counter\n@shop`))).toEqual([
       '@counter is applied twice (it is in @shop): apply it once',
     ]);
-    expect(errors(card(`${counter}${badge}dec shop() includes badge {\n}\n@shop`))).toEqual([
-      '@badge (it is in @shop) needs @counter above it: @counter @shop comp ...',
+
+    const combined = card(`${counter}${badge}dec shop() includes badge {\n}\n@shop`);
+
+    expect(errors(combined)).toEqual([]);
+    expect(errors(combined + '\ndocument.body.append(<Card />)')).toEqual([
+      '<Card /> needs @counter from a component above it; use it inside a component that applies @counter',
     ]);
   });
 

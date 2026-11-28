@@ -1,13 +1,12 @@
 import type * as ast from '../ast.ts';
 import { isDecoratorArgument } from '../decorators.ts';
-import { attrsParam, attrsTarget } from '../attrs.ts';
+import { attrsParam } from '../attrs.ts';
 import { ownRoot } from '../refs.ts';
-import { isSvgElement } from '../svg.ts';
 import type { Reactive } from './reactive.ts';
 import { type Live, type Source } from './reactive.ts';
 import { ARROW, lowerFirst, upperFirst } from './syntax.ts';
 import { resolveMarkers } from './updates.ts';
-import { type Ending, hasEarlyReturn, hasMount } from './component-helpers.ts';
+import { type Ending, hasEarlyReturn, hasMount, LISTEN } from './component-helpers.ts';
 import { StyleEmitter } from './styles.ts';
 
 /**
@@ -49,8 +48,14 @@ export abstract class ComponentEmitter extends StyleEmitter {
     // The CSS goes to the start of the module, its values to the element the component creates.
     if (node.kind === 'StyleStatement') return;
 
-    super.writeStatement(node);
-    if (isDecoratorArgument(node)) this.decoratorArgument(node);
+    const argument = isDecoratorArgument(node);
+    const observed = argument && this.reactive?.observer;
+    const value = argument ? node.values[0] : undefined;
+
+    if (observed && value && this.reactive?.dependencies(value).has(observed)) {
+      this.withRendering(this.rendering + 1, () => super.writeStatement(node));
+    } else super.writeStatement(node);
+    if (argument) this.decoratorArgument(node);
   }
 
   /**
@@ -70,10 +75,16 @@ export abstract class ComponentEmitter extends StyleEmitter {
 
     const sources = reactive && value ? reactive.dependencies(value) : new Set<Source>();
 
-    super.writeStatement(sources.size > 0 ? node : { ...node, keyword: 'const' });
+    const declaration = sources.size > 0 ? node : { ...node, keyword: 'const' as const };
+    const observed = reactive?.observer && sources.has(reactive.observer);
+
+    if (observed) this.withRendering(this.rendering + 1, () => super.writeStatement(declaration));
+    else super.writeStatement(declaration);
     if (!reactive || !name || !value || sources.size === 0) return;
 
-    const expression = this.withHoisting(false, () => this.expression(value, ARROW));
+    const expression = observed
+      ? this.liveExpression(value)
+      : this.withHoisting(false, () => this.expression(value, ARROW));
 
     reactive.compute(sources, `${this.name(name.name)} = ${expression};`);
   }
@@ -118,7 +129,11 @@ export abstract class ComponentEmitter extends StyleEmitter {
 
     if (props.size === 0) return;
 
-    const assignment = `${this.name(source.name)} = ${this.expression(value, ARROW)};`;
+    const text =
+      reactive.observer && props.has(reactive.observer)
+        ? this.liveExpression(value)
+        : this.expression(value, ARROW);
+    const assignment = `${this.name(source.name)} = ${text};`;
 
     reactive.depend(props, `${assignment}\n${this.indent()}${this.write(source)};`);
   }
@@ -162,16 +177,21 @@ export abstract class ComponentEmitter extends StyleEmitter {
         continue;
       }
 
-      values.set(prop, this.prop(attribute, component));
-      reactiveProps.delete(prop);
-
       const { value } = attribute;
+      const sources =
+        live && value && value.kind !== 'EventHandler' ? live.dependencies(value) : null;
+      const observer = this.reactive?.observer;
+      const observed = observer && sources?.has(observer);
 
-      if (live && value && value.kind !== 'EventHandler') {
-        const sources = live.dependencies(value);
-
-        if (sources.size > 0) reactiveProps.set(prop, [this.liveExpression(value), sources]);
-      }
+      values.set(
+        prop,
+        observed
+          ? this.withRendering(this.rendering + 1, () => this.prop(attribute, component))
+          : this.prop(attribute, component),
+      );
+      reactiveProps.delete(prop);
+      if (sources?.size && value?.kind !== 'EventHandler' && value)
+        reactiveProps.set(prop, [this.liveExpression(value), sources]);
     }
 
     if (component.params.some((param) => param.name.name === 'children')) {
@@ -292,59 +312,6 @@ export abstract class ComponentEmitter extends StyleEmitter {
     });
   }
 
-  /**
-   * The attributes of a use that are not properties of the component, as a function that sets them
-   * on the element `{...attrs}` is on: `($$target) => { $$target.disabled = true; }`. It is
-   * written here, so their values see the names of the caller; when they depend on its state, the
-   * element is kept for its updates. A class or a style is added to that of the element.
-   */
-  private attrsApplier(
-    component: ast.ComponentDeclaration,
-    attributes: readonly ast.JsxAttribute[],
-    live: Live | null,
-  ): string {
-    const tag = attrsTarget(component)?.tag?.name;
-
-    if (!tag || attributes.length === 0) return 'null';
-
-    const svg = isSvgElement(tag, false);
-    const id = this.nextId();
-    const reactive = attributes.some(
-      ({ value }) =>
-        live !== null &&
-        value !== null &&
-        value.kind !== 'EventHandler' &&
-        live.dependencies(value).size > 0,
-    );
-    const element = reactive ? `$$attrsElement${id}` : '$$target';
-
-    if (reactive) this.line(`let ${element};`);
-
-    const body = this.block(() => {
-      if (reactive) this.line(`${element} = $$target;`);
-      for (const attribute of attributes) {
-        const { name, value } = attribute;
-
-        if (name.name === 'class' && value?.kind === 'StringLiteral') {
-          const classes = value.value.split(/\s+/).filter(Boolean);
-
-          this.line(
-            `${element}.classList.add(${classes.map((each) => JSON.stringify(each)).join(', ')});`,
-          );
-        } else if (name.name === 'style' && value?.kind === 'StringLiteral') {
-          this.line(`${element}.style.cssText += ${JSON.stringify(`; ${value.value}`)};`);
-        } else {
-          this.attribute(element, tag, attribute, live, svg);
-        }
-      }
-    });
-    const applier = `$$attrs${id}`;
-
-    this.line(`const ${applier} = ($$target) => ${body};`);
-
-    return applier;
-  }
-
   /** The statements of the body, then its markup. `label` is for early returns of a block. */
   protected body(
     component: ast.ComponentDeclaration,
@@ -353,6 +320,24 @@ export abstract class ComponentEmitter extends StyleEmitter {
     ending: Ending,
     label: string | null,
   ): void {
+    this.withBrowserContext(component, ending, reactive, () =>
+      this.componentBody(component, result, reactive, ending, label),
+    );
+  }
+
+  private componentBody(
+    component: ast.ComponentDeclaration,
+    result: string,
+    reactive: Reactive,
+    ending: Ending,
+    label: string | null,
+  ): void {
+    if (reactive.observer) {
+      const { name, update, id } = reactive.observer;
+
+      this.line(`${LISTEN}${id}${LISTEN}const ${name} = $$observeStore(${update});`);
+    }
+
     const body = component.body.body;
     const last = body.at(-1);
     const setup = last?.kind === 'ReturnStatement' ? body.slice(0, -1) : body;

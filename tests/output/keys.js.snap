@@ -3,7 +3,7 @@
 // A list loaded from a server comes as new objects every time. Without
 // a key, its blocks are found by the item itself, so they are all made
 // again and lose their state; with key fruit.id they stay
-import { $$element, $$list } from "rooklang/runtime";
+import { $$list } from "rooklang/runtime";
 
 // A pretend server: the same fruits with fresh stock, as new objects
 function load() {
@@ -14,16 +14,16 @@ function load() {
 let $$shop1;
 {
   let fruits = load();
-  const $$div3 = $$element("div");
-  const $$button4 = $$element("button");
+  const $$div3 = document.createElement("div");
+  const $$button4 = document.createElement("button");
   $$button4.addEventListener("click", () => {
     fruits = load();
     $$updateFruits2();
   });
   $$button4.append("Load again");
-  const $$p5 = $$element("p");
+  const $$p5 = document.createElement("p");
   $$p5.append("Without a key:");
-  const $$ul6 = $$element("ul");
+  const $$ul6 = document.createElement("ul");
   const [$$for7, $$updateFor7] = $$list(() => fruits, (fruit) => {
     const $$block8 = document.createDocumentFragment();
     // <Row>
@@ -35,8 +35,8 @@ let $$shop1;
       let stock = fruit.stock;
       // Whether it is starred is state of its own, which a new block loses
       let starred = false;
-      const $$li15 = $$element("li");
-      const $$button16 = $$element("button");
+      const $$li15 = document.createElement("li");
+      const $$button16 = document.createElement("button");
       $$button16.addEventListener("click", () => {
         starred = !starred;
         $$text17.data = starred ? "★" : "☆";
@@ -66,9 +66,9 @@ let $$shop1;
     }];
   });
   $$ul6.append($$for7);
-  const $$p20 = $$element("p");
+  const $$p20 = document.createElement("p");
   $$p20.append("With key fruit.id:");
-  const $$ul21 = $$element("ul");
+  const $$ul21 = document.createElement("ul");
   const [$$for22, $$updateFor22] = $$list(() => fruits, (fruit) => {
     const $$block23 = document.createDocumentFragment();
     // <Row>
@@ -79,8 +79,8 @@ let $$shop1;
       let name = fruit.name;
       let stock = fruit.stock;
       let starred = false;
-      const $$li30 = $$element("li");
-      const $$button31 = $$element("button");
+      const $$li30 = document.createElement("li");
+      const $$button31 = document.createElement("button");
       $$button31.addEventListener("click", () => {
         starred = !starred;
         $$text32.data = starred ? "★" : "☆";

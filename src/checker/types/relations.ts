@@ -99,6 +99,8 @@ export function assignable(source: Type, target: Type, assuming: [Type, Type][])
     }
 
     case 'object': {
+      if (target.store && (source.kind !== 'object' || source.store !== target.store)) return false;
+
       // Only a queue is a queue, as only an array is an array, and its values are checked as theirs.
       if (isQueue(target)) {
         return isQueue(source) && assignable(queueElement(source), queueElement(target), nested);

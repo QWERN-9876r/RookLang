@@ -214,4 +214,44 @@ describe('language server', () => {
       tags: [DiagnosticTag.Unnecessary],
     });
   });
+
+  it('marks deprecation warnings and applies the replacement to the right document version', () => {
+    const source = 'const value = oldName';
+    const doc = document(source);
+    const start = source.indexOf('oldName');
+    const [warning] = toDiagnostics(doc, {
+      code: '',
+      diagnostics: [],
+      dependencies: [],
+      warnings: [
+        {
+          message: 'oldName is deprecated; use newName',
+          code: 'deprecated-fixture',
+          tags: ['deprecated'],
+          start,
+          end: source.length,
+          fix: {
+            title: 'Replace oldName with newName',
+            edit: { start, end: source.length, text: 'newName' },
+          },
+        },
+      ],
+    });
+
+    expect(warning).toMatchObject({
+      code: 'deprecated-fixture',
+      severity: DiagnosticSeverity.Warning,
+      tags: [DiagnosticTag.Deprecated],
+    });
+
+    const [action] = diagnosticActions(doc, warning!);
+
+    expect(action?.isPreferred).toBe(true);
+    expect(TextDocument.applyEdits(doc, action?.edit?.changes?.[doc.uri] ?? [])).toBe(
+      'const value = newName',
+    );
+    expect(
+      diagnosticActions(TextDocument.create(doc.uri, doc.languageId, 2, source), warning!),
+    ).toEqual([]);
+  });
 });

@@ -1,29 +1,29 @@
 // bind.js
 
 // bind: binds an input to state both ways
-import { $$element } from "rooklang/runtime";
-
 // <Greeting>
 let $$greeting1;
 {
   let name = "";
   let loud = false;
-  const $$div4 = $$element("div");
-  const $$input5 = $$element("input", { placeholder: "Your name" });
+  const $$div4 = document.createElement("div");
+  const $$input5 = document.createElement("input");
+  $$input5.placeholder = "Your name";
   $$input5.value = name;
   $$input5.addEventListener("input", () => {
     name = $$input5.value;
     $$text9.data = name === "" ? "stranger" : name;
   });
-  const $$label6 = $$element("label");
-  const $$input7 = $$element("input", { type: "checkbox" });
+  const $$label6 = document.createElement("label");
+  const $$input7 = document.createElement("input");
+  $$input7.type = "checkbox";
   $$input7.checked = loud;
   $$input7.addEventListener("change", () => {
     loud = $$input7.checked;
     $$text10.data = loud ? "!!!" : ".";
   });
   $$label6.append($$input7, " loud");
-  const $$p8 = $$element("p");
+  const $$p8 = document.createElement("p");
   const $$text9 = document.createTextNode(name === "" ? "stranger" : name);
   const $$text10 = document.createTextNode(loud ? "!!!" : ".");
   $$p8.append("Hello, ", $$text9, $$text10);

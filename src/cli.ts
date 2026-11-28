@@ -6,11 +6,12 @@ import { build, displayPath, type BuildOptions } from './build.ts';
 import { CompileError, compileFile } from './compile-file.ts';
 import type { Markup } from './compile.ts';
 import { markupFor } from './config.ts';
-import { formatDiagnostic, type Diagnostic } from './diagnostics.ts';
+import type { Diagnostic } from './diagnostics.ts';
 import { tokenize } from './lexer/lexer.ts';
 import { parse } from './parser/parser.ts';
 import { runFile } from './run-file.ts';
 import { SourceFile } from './source.ts';
+import { formatTerminalDiagnostic } from './terminal-diagnostics.ts';
 
 const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -22,6 +23,7 @@ const HELP = `Rook ${version}
 
 Usage:
   rook build <file.rk | dir>...   Compile to .js files, with the .rk files they import
+  rook check <file.rk | dir>...   Check types, including imports, without generating files
   rook run <file.rk>              Compile and run, with the .rk files it imports
   rook tokens <file.rk>           Print lexer tokens (for debugging)
   rook ast <file.rk>              Print the syntax tree (for debugging)
@@ -77,7 +79,7 @@ function main(): void {
     if (!existsSync(path)) throw new UsageError(`file not found: ${path}`);
   }
 
-  if (command !== 'build' && files.length > 1) {
+  if (command !== 'build' && command !== 'check' && files.length > 1) {
     throw new UsageError(`"${command}" takes a single file`);
   }
 
@@ -110,6 +112,15 @@ function main(): void {
 
       break;
 
+    case 'check':
+      for (const option of ['no-check', 'no-source-map', 'out-dir', 'stdout', 'watch'] as const) {
+        if (values[option] !== undefined)
+          throw new UsageError(`--${option} cannot be used with "check"`);
+      }
+
+      buildFiles(files, { markup, emit: false });
+      break;
+
     case 'run':
       runFile(file, { typeCheck, markup, watch: values.watch === true });
       break;
@@ -127,7 +138,7 @@ function main(): void {
   }
 }
 
-/** Builds the files and directories and writes the `.js` files, or none if there are errors. */
+/** Reports diagnostics for the project and writes the requested outputs. */
 function buildFiles(entries: string[], options: BuildOptions): void {
   for (const entry of entries) {
     if (!statSync(entry).isDirectory() && !entry.endsWith('.rk')) {
@@ -139,12 +150,12 @@ function buildFiles(entries: string[], options: BuildOptions): void {
 
   for (const { file, diagnostics } of warnings) {
     for (const warning of diagnostics)
-      console.warn(`${formatDiagnostic(file, warning, 'warning')}\n`);
+      console.warn(`${formatTerminalDiagnostic(file, warning, 'warning')}\n`);
   }
 
   if (errors.length > 0) {
     const messages = errors.flatMap(({ file, diagnostics }) =>
-      diagnostics.map((diagnostic) => formatDiagnostic(file, diagnostic)),
+      diagnostics.map((diagnostic) => formatTerminalDiagnostic(file, diagnostic)),
     );
 
     throw new CompileError(messages.join('\n\n'));
@@ -176,7 +187,7 @@ function printTokens(file: SourceFile): void {
 }
 
 function printAst(file: SourceFile, markup: Markup): void {
-  const { program, diagnostics } = parse(file.text, { markup });
+  const { program, diagnostics } = parse(file.text, { markup, preserveHooks: true });
   // Positions are left out and identifiers printed as plain names to keep the output readable.
   const compact = (key: string, value: unknown): unknown => {
     if (key === 'start' || key === 'end' || key === 'raw') return undefined;
@@ -192,7 +203,8 @@ function printAst(file: SourceFile, markup: Markup): void {
 }
 
 function reportDiagnostics(file: SourceFile, diagnostics: Diagnostic[]): void {
-  for (const diagnostic of diagnostics) console.error(`${formatDiagnostic(file, diagnostic)}\n`);
+  for (const diagnostic of diagnostics)
+    console.error(`${formatTerminalDiagnostic(file, diagnostic)}\n`);
   if (diagnostics.length > 0) process.exitCode = 1;
 }
 

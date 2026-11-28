@@ -70,6 +70,7 @@ Rook needs Node.js ≥ 24 or [Bun](#bun).
 npm install rooklang
 npx rook build app.rk                # app.js next to the source
 npx rook build src --out-dir dist       # every module of a folder
+npx rook check src                    # check a directory and its imports for CI
 npx rook run app.rk                  # compile and run
 npx rook run --watch app.rk          # and again when a file of it changes
 ```

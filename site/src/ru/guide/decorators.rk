@@ -47,8 +47,8 @@ export comp Decorators() {
         <p>
             Декоратор может и <b>обернуть</b> то, что возвращает компонент: его тело заканчивается
             {" "}<code>{"return (content Element) => ..."}</code>, которая получает разметку
-            компонента и отдаёт вместо неё другую. Декоратор, которому через <code>needs</code>
-            {" "}нужен другой, видит его публичные члены.
+            компонента и отдаёт вместо неё другую. Декоратор может читать публичные члены
+            других доступных ему декораторов.
         </p>
         <Example name="decorator-wrappers" />
         <ul>
@@ -64,9 +64,9 @@ export comp Decorators() {
                 снизу вверх.
             </li>
             <li>
-                <code>dec quantityBadge() needs quantity</code> может использовать
-                {" "}<code>@quantity.count</code> даже в своём теле, поэтому
-                {" "}<code>@quantity</code> должен быть применён выше.
+                <code>quantityBadge</code> читает <code>@quantity.count</code>. Компилятор выводит
+                зависимость, а <code>@quantity</code> можно применить раньше на том же компоненте
+                или выше в дереве.
             </li>
             <li>
                 <code>export dec</code> экспортирует декоратор, а другой модуль импортирует его по
@@ -85,9 +85,8 @@ export comp Decorators() {
         <Example name="decorator-includes" />
         <ul>
             <li>
-                <code>@card</code> считается применённым <code>@likes</code>: он выполняет
-                {" "}<code>needs likes</code> декоратора ниже, а <code>@likes</code> рядом с ним
-                применён дважды. Два члена с одним именем — ошибка.
+                <code>@card</code> также предоставляет <code>@likes</code> декораторам ниже.
+                Если применить оба на одном компоненте, <code>@likes</code> применяется дважды. Два члена с одним именем — ошибка.
             </li>
             <li>
                 Ref всегда указывает на свой элемент: <code>@card.box = x</code> — ошибка, но сам

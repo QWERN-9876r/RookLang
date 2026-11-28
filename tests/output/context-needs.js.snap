@@ -1,0 +1,42 @@
+// context-needs.js
+
+import { $$need, $$observeStore, $$provide } from "rooklang/runtime";
+
+function $$Caption() {
+  let $$caption2;
+  const $$context1$ = this?.$$ctx;
+  const $$needed2$ = $$need($$context1$ ?? {}, "theme", "Caption");
+  const $$observed = $$observeStore($$updateObserved1);
+  const $$span3 = document.createElement("span");
+  const $$text4 = document.createTextNode($$observed(0, $$needed2$).label);
+  $$span3.append($$text4);
+
+  function $$updateObserved1() {
+    $$text4.data = $$observed(0, $$needed2$).label;
+  }
+
+  $$caption2 = $$span3;
+  return [$$caption2];
+}
+
+// <App>
+let $$app5;
+{
+  const $$provided3$ = { get "label"() { return $$theme$label; } };
+  const $$context4$ = $$provide(undefined, { ["theme"]: $$provided3$ });
+  const $$theme$label = "Settings";
+
+  // <Slot>
+  let $$slot6;
+  {
+    const View = $$Caption;
+    const [$$view7] = View.call({ $$ctx: $$context4$ });
+    $$slot6 = $$view7;
+  }
+  $$app5 = $$slot6;
+}
+document.body.append($$app5);
+
+// context-needs.d.ts
+
+export {};

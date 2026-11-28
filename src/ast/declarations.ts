@@ -1,3 +1,4 @@
+import type { BrowserProvider } from '../browser-context.ts';
 import type { Expression, FuncExpression, Identifier, StringLiteral } from './expressions.ts';
 import type { TypeMember, TypeNode, TypeReference } from './markup.ts';
 import type { BlockStatement, Statement } from './statements.ts';
@@ -105,8 +106,10 @@ export interface ComponentDeclaration extends NodeBase {
   params: Parameter[];
   /** `comp Users() User[]`: on the server a component may give any value (docs/server.md). */
   result?: TypeNode;
-  /** `needs session`: on the server, decorators that a component above it applies. */
+  /** `needs session`: decorators that a component above it applies. */
   needs?: Identifier[];
+  /** Public names attached by decorator expansion. */
+  providers?: BrowserProvider[];
   body: BlockStatement;
   /** `@html-tag` before `comp`: the component is also a web component. */
   htmlTag: HtmlTag | null;
@@ -136,6 +139,23 @@ export interface DecoratorDeclaration extends NodeBase {
    * arguments see its parameters. Their public members are its own for the component, `@shop.count`.
    */
   includes: DecoratorUse[];
+  body: BlockStatement;
+}
+
+/** A factory of reactive state with public fields and methods. */
+export interface StoreDeclaration extends NodeBase {
+  kind: 'StoreDeclaration';
+  exported: boolean;
+  name: Identifier;
+  params: Parameter[];
+  body: BlockStatement;
+}
+
+/** Component logic inlined at a local call site. */
+export interface HookDeclaration extends NodeBase {
+  kind: 'HookDeclaration';
+  name: Identifier;
+  params: Parameter[];
   body: BlockStatement;
 }
 

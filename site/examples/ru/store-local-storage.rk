@@ -1,0 +1,51 @@
+func readItems(key string) string[] {
+    const saved, readError = try localStorage.getItem(key)
+    if readError != null {
+        return []
+    }
+    if saved == null {
+        return []
+    }
+    const json string = saved
+    const items, invalid = decode<string[]>(json)
+    if invalid != null {
+        return []
+    }
+    return items
+}
+
+store SavedCart(key string) {
+    public state items = readItems(key)
+    public state problem = ""
+
+    func save() {
+        try {
+            localStorage.setItem(key, JSON.stringify(items))
+            problem = ""
+        } catch err {
+            problem = "Не удалось сохранить корзину."
+        }
+    }
+
+    public func add(name string) {
+        items.push(name)
+        save()
+    }
+
+    public func clear() {
+        items = []
+        save()
+    }
+}
+
+comp CartPanel(cart SavedCart) {
+    return <section>
+        <p>{cart.items.length == 0 ? "Корзина пуста" : cart.items.join(", ")}</p>
+        <button onClick={cart.add("Манго")}>Добавить манго</button>
+        <button onClick={cart.add("Гуава")}>Добавить гуаву</button>
+        <button disabled={cart.items.length == 0} onClick={cart.clear()}>Очистить корзину</button>
+        <p aria-live="polite">{cart.problem}</p>
+    </section>
+}
+
+document.body.append(<CartPanel cart={SavedCart("rook.guide.stores.cart")} />)

@@ -41,9 +41,9 @@ interface FunctionContext {
  *       → SimpleStatementEmitter → ControlStatementEmitter → RangeLoopEmitter
  *       → ParallelLoopEmitter
  *       → StatementEmitter → UpdateEmitter → AttributeEmitter → CreationEmitter → ElementEmitter
- *       → ControlFlowEmitter → ComponentPropsEmitter → ComponentValueEmitter
+ *       → ControlFlowEmitter → ComponentPropsEmitter → ComponentValueEmitter → BrowserContextEmitter
  *       → EarlyReturnEmitter → RefEmitter
- *       → StyleEmitter → ComponentEmitter → WebComponentEmitter → FunctionEmitter
+ *       → StyleEmitter → ComponentEmitter → StoreEmitter → WebComponentEmitter → FunctionEmitter
  *       → HtmlMarkupEmitter → ServerComponentEmitter → JsGenerator
  */
 export abstract class Emitter {

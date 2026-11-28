@@ -1,0 +1,137 @@
+// store-hooks.js
+
+import { $$changed, $$observeStore, $$storeListeners } from "rooklang/runtime";
+
+function Cart() {
+  const $$storeListeners2 = new Set();
+  let items = [];
+  let count = items.length;
+
+  function add(name) {
+    items.push(name);
+    $$updateItems1();
+  }
+
+  function $$updateItems1() {
+    count = items.length;
+    $$changed($$storeListeners2);
+  }
+  return {
+    get items() { return items; },
+    get count() { return count; },
+    add,
+    [$$storeListeners]: $$storeListeners2,
+  };
+}
+
+const cart = Cart();
+// <CartForm>
+const $$0 = cart;
+let $$cartForm3;
+{
+  const label = "First form";
+  const cart = $$0;
+  const $$observed = $$observeStore($$updateObserved4);
+  let $$hook1$form$cart = cart;
+  let $$hook1$form$draft = "";
+  let $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+
+  function $$hook1$form$add() {
+    const name = $$hook1$form$draft.trim();
+    if (name !== "") {
+      $$hook1$form$cart.add(name);
+      $$hook1$form$draft = "";
+      $$updateHook1$form$draft6();
+    }
+  }
+
+  const $$section7 = document.createElement("section");
+  const $$label8 = document.createElement("label");
+  const $$input9 = document.createElement("input");
+  $$input9.value = $$hook1$form$draft;
+  $$input9.addEventListener("input", () => {
+    $$hook1$form$draft = $$input9.value;
+  });
+  $$label8.append(label, " ", $$input9);
+  const $$button10 = document.createElement("button");
+  $$button10.addEventListener("click", () => {
+    $$hook1$form$add();
+  });
+  $$button10.append("Add");
+  const $$p11 = document.createElement("p");
+  const $$text12 = document.createTextNode($$hook1$form$summary);
+  $$p11.append($$text12);
+  $$section7.append($$label8, $$button10, $$p11);
+
+  function $$updateObserved4() {
+    $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+    $$text12.data = $$hook1$form$summary;
+  }
+
+  function $$updateHook1$form$draft6() {
+    if (!$$cartForm3) return;
+    if ($$input9.value !== $$hook1$form$draft) $$input9.value = $$hook1$form$draft;
+  }
+
+  $$cartForm3 = $$section7;
+}
+// <CartForm>
+const $$1 = cart;
+let $$cartForm13;
+{
+  const label = "Second form";
+  const cart = $$1;
+  const $$observed = $$observeStore($$updateObserved14);
+  let $$hook1$form$cart = cart;
+  let $$hook1$form$draft = "";
+  let $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+
+  function $$hook1$form$add() {
+    const name = $$hook1$form$draft.trim();
+    if (name !== "") {
+      $$hook1$form$cart.add(name);
+      $$hook1$form$draft = "";
+      $$updateHook1$form$draft16();
+    }
+  }
+
+  const $$section17 = document.createElement("section");
+  const $$label18 = document.createElement("label");
+  const $$input19 = document.createElement("input");
+  $$input19.value = $$hook1$form$draft;
+  $$input19.addEventListener("input", () => {
+    $$hook1$form$draft = $$input19.value;
+  });
+  $$label18.append(label, " ", $$input19);
+  const $$button20 = document.createElement("button");
+  $$button20.addEventListener("click", () => {
+    $$hook1$form$add();
+  });
+  $$button20.append("Add");
+  const $$p21 = document.createElement("p");
+  const $$text22 = document.createTextNode($$hook1$form$summary);
+  $$p21.append($$text22);
+  $$section17.append($$label18, $$button20, $$p21);
+
+  function $$updateObserved14() {
+    $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+    $$text22.data = $$hook1$form$summary;
+  }
+
+  function $$updateHook1$form$draft16() {
+    if (!$$cartForm13) return;
+    if ($$input19.value !== $$hook1$form$draft) $$input19.value = $$hook1$form$draft;
+  }
+
+  $$cartForm13 = $$section17;
+}
+document.body.append($$cartForm3, $$cartForm13);
+
+// store-hooks.d.ts
+
+interface Cart {
+    readonly items: string[];
+    readonly count: number;
+    readonly add: (arg1: string) => void;
+}
+export {};

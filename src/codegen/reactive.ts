@@ -5,6 +5,7 @@ import { wrappedMarkup } from '../decorators.ts';
 import { containsReturn, returnedMarkup } from '../recursion.ts';
 import { forEachChild } from '../walk.ts';
 import type { Live, Source } from './live.ts';
+import { readsObserved, type ObservedRead } from './store-reads.ts';
 import { calledNames, readNames, rootName, writeTargets } from './mutations.ts';
 
 // Reactivity of components: which markup depends on which state, and which code changes it.
@@ -19,6 +20,9 @@ const EMPTY: ReadonlySet<Source> = new Set();
  */
 export class Reactive implements Live {
   readonly sources = new Map<string, Source>();
+  readonly observer: Source | null;
+  private readonly observed: ObservedRead;
+  private readonly observationSlots = new Map<ast.Node, number>();
   /** The function context the body runs in; code in other functions runs later. */
   readonly setup: unknown;
   /** Markup declared at the top level of the body, `const input = <input />`: created once. */
@@ -36,8 +40,14 @@ export class Reactive implements Live {
     props: Iterable<string>,
     createSource: (name: string, kind: Source['kind']) => Source,
     shared: ReadonlySet<string> = new Set(),
+    observed: ObservedRead = () => false,
   ) {
     this.setup = setup;
+    this.observed = observed;
+    this.observer = readsObserved(component.body, observed, false)
+      ? createSource('$$observed', 'shared')
+      : null;
+    if (this.observer) this.sources.set(this.observer.name, this.observer);
 
     // State of the module that the component reads; its own names, set after, hide it.
     const read = new Set<string>();
@@ -146,6 +156,7 @@ export class Reactive implements Live {
       const names = new Set<string>();
 
       read(node, names);
+      if (this.observer && readsObserved(node, this.observed)) found.add(this.observer);
       for (const name of names) {
         if (seen.has(name)) continue;
         seen.add(name);
@@ -164,6 +175,19 @@ export class Reactive implements Live {
     visit(node, read);
 
     return found;
+  }
+
+  observation(node: ast.Node, receiver: string, owner: string | null): string {
+    if (!this.observer || !this.observed(node)) return receiver;
+
+    let slot = this.observationSlots.get(node);
+
+    if (slot === undefined) {
+      slot = this.observationSlots.size;
+      this.observationSlots.set(node, slot);
+    }
+
+    return `${this.observer.name}(${slot}, ${receiver}${owner ? `, ${owner}` : ''})`;
   }
 
   /** `state` variables that a statement changes, by assignment, `++` or a method like `push`. */

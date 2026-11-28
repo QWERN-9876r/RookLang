@@ -72,18 +72,16 @@ describe('types', () => {
     const above = '@cartBadge needs @cart above it: @cart @cartBadge comp ...';
 
     expect(errors(cart + badge() + card('@cartBadge\n@cart'))).toEqual([above]);
-    expect(errors(cart + badge() + card('@cartBadge'))).toEqual([
-      above,
-      '@cart is not applied to Card: write @cart before comp',
+    expect(errors(cart + badge() + card('@cartBadge'))).toEqual([]);
+    expect(
+      errors(cart + badge() + card('@cartBadge') + '\ndocument.body.append(<Card />)'),
+    ).toEqual([
+      '<Card /> needs @cart from a component above it; use it inside a component that applies @cart',
     ]);
   });
 
   it('reports wrong needs', () => {
-    expect(errors(cart + badge(''))).toEqual(
-      Array(4).fill(
-        '@cartBadge can use @cart only if it needs or includes it: write "needs cart" after its parameters',
-      ),
-    );
+    expect(errors(cart + badge(''))).toEqual([]);
     expect(errors(`${cart}dec a() needs cart, auth {\n}`)).toEqual(['unknown decorator @auth']);
     expect(errors('dec a() needs a {\n}')).toEqual(['@a cannot need itself']);
     expect(errors(`${cart}dec a() needs cart, cart {\n}`)).toEqual([

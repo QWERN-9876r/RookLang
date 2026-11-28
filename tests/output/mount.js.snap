@@ -2,15 +2,15 @@
 
 // mount runs for every instance of a component, after all the synchronous code of the
 // program, when the markup is already on the page
-import { $$element, $$mount } from "rooklang/runtime";
+import { $$mount } from "rooklang/runtime";
 
 console.log("creating the list");
-const $$ul1 = $$element("ul");
+const $$ul1 = document.createElement("ul");
 // <Fruit>
 let $$fruit2, $$mountNode3;
 {
   const name = "Guava";
-  const item = $$element("li");
+  const item = document.createElement("li");
   item.append(name);
   $$mount(() => $$mountNode3, () => {
     console.log("mount:", name, "on the page:", item.isConnected);
@@ -22,7 +22,7 @@ let $$fruit2, $$mountNode3;
 let $$fruit4, $$mountNode5;
 {
   const name = "Lychee";
-  const item = $$element("li");
+  const item = document.createElement("li");
   item.append(name);
   $$mount(() => $$mountNode5, () => {
     console.log("mount:", name, "on the page:", item.isConnected);

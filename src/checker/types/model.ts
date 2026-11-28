@@ -124,6 +124,7 @@ export interface Member {
 export interface ObjectType {
   kind: 'object';
   name: string | null;
+  store?: object;
   members: Map<string, Member>;
   /** For callable builtins like `Number(x)`. */
   call: FunctionType | null;

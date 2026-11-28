@@ -21,12 +21,14 @@ export function loadModuleExports(
 
   if (path === null) return undefined;
 
+  // An explicit CLI or Vite setting applies to dependencies; otherwise each uses its package.
+  const mode = markup ?? markupFor(path);
   let version: string;
 
   try {
     const stats = statSync(path);
 
-    version = `${stats.mtimeMs}:${stats.size}`;
+    version = `${stats.mtimeMs}:${stats.size}:${mode}`;
   } catch {
     return { error: `cannot find module "${specifier}"` };
   }
@@ -39,9 +41,8 @@ export function loadModuleExports(
   if (loading.has(path)) return undefined;
   loading.add(path);
   try {
-    // The markup of the CLI or the Vite plugin, else that of the package of the module.
     const { program, diagnostics } = parse(readFileSync(path, 'utf8'), {
-      markup: markup ?? markupFor(path),
+      markup: mode,
     });
 
     // Syntax errors in the imported module are reported when that module itself is compiled.
@@ -51,6 +52,7 @@ export function loadModuleExports(
       importModule: (next) => loadModuleExports(path, next, markup),
       importDeclarations: (next) => importDeclarations(path, next),
       library: libraryFor(path),
+      server: mode === 'html',
     });
 
     cache.set(path, { version, exports });

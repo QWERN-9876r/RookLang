@@ -34,6 +34,9 @@ closing tag. Quick fixes also replace `===` and `!==` with Rook's strict `==` an
 
 ## Types and definitions
 
+Use Outline or Go to Symbol in Editor to jump to declarations in the current file. Expand classes,
+interfaces, components and decorators to see their members.
+
 Hover over a name to see its type at that point, including narrowing after a check. Use Go to
 Definition (`F12`) for local names, types, class members, components and decorators. For imported
 names, VS Code follows relative and aliased `.rk` imports and re-exports to the declaration in
@@ -79,15 +82,15 @@ the errors of the same version that `rook build` runs, and a new version is used
 installed, without reloading the window. Without an installed `rooklang`, the extension uses its
 own copy.
 
-The status bar shows which compiler checked the file being edited: `Rook 0.7.0` for the installed
+The status bar shows which compiler checked the file being edited: `Rook 0.8.0` for the installed
 one, `Rook (built-in)` for the copy of the extension; its tooltip says where it is. The output
 panel "Rook" says which version was loaded, or why it could not be, in which case the extension
 uses its own copy.
 
 The installed version may be older than the copy of the extension, which is that of the
-extension (0.7.0 in the extension 0.7.0). Then newer syntax shows as errors, as `rook build` would
+extension (0.8.0 in the extension 0.8.0). Then newer syntax shows as errors, as `rook build` would
 give them: the status bar marks the version with a warning, and the extension offers once to
-install its version in the project. "Update" runs `npm install rooklang@0.7.0` in a task, or
+install its version in the project. "Update" runs `npm install rooklang@0.8.0` in a task, or
 `bun add`, `pnpm add` or `yarn add` when the project has their lock file, and checks the files
 again with the new version; "Don't Show Again" stops asking until either version changes.
 

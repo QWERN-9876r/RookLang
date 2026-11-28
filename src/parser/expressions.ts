@@ -309,8 +309,7 @@ export abstract class ExpressionParser extends TypeParser {
       case '(':
         return this.isArrowFunctionAhead() ? this.parseArrowFunction() : this.parseParenthesized();
 
-      // `[]byte("text")` as in Go: no array literal is followed by a name; the type says how
-      // it is written now.
+      // A deprecated conversion `[]byte("text")`: an array literal cannot be followed by a name.
       case '[':
         return this.peek(1).kind === ']' && this.peek(2).kind === 'Identifier'
           ? this.parseConversion()

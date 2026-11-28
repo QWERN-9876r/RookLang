@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import { hasComponentUses } from '../browser-context.ts';
 import { inlinePackages, type ModulePackages } from '../inline-packages.ts';
 import type { ModuleExports } from './context.ts';
 import { ClassMemberChecker } from './class-members.ts';
@@ -283,6 +284,7 @@ export abstract class ClassChecker extends ClassMemberChecker {
 
           break;
 
+        case 'StoreDeclaration':
         case 'ClassDeclaration':
           add(statement.exported, 'values', statement.name.name, valueOf(statement.name.name));
           add(statement.exported, 'types', statement.name.name, typeOf(statement.name.name));
@@ -303,7 +305,15 @@ export abstract class ClassChecker extends ClassMemberChecker {
               (name) => this.moduleScope.values.get(name)?.shared !== undefined,
             );
 
-            info.inline = shared ? null : found;
+            const context =
+              this.options.server !== true &&
+              [...(found?.components.values() ?? [])].some(
+                (component) =>
+                  component.needs?.length ||
+                  (component.decorators.length && hasComponentUses(component.body)),
+              );
+
+            info.inline = shared || context ? null : found;
             info.expressionTypes = this.checkedTypes;
             exports.components!.set(statement.name.name, info);
           }

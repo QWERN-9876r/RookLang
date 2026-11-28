@@ -26,7 +26,7 @@ export dec counter(start number = 0) {
     }
 }
 
-export dec badge() needs counter {
+export dec badge() {
     return (content Element) => <div>{content}<span>{@counter.count}</span></div>
 }
 `;
@@ -81,8 +81,8 @@ describe('types', () => {
       'renaming decorators is not supported yet: import { counter }',
     ]);
     expect(errors(main('@badge', '', 'badge'))).toEqual([
-      '@badge needs @counter above it: @counter @badge comp ...',
       'unknown decorator @counter',
+      '<Clicker /> needs @counter from a component above it; use it inside a component that applies @counter',
     ]);
     // Global names are not renamed, so the component and its module must not hide them.
     expect(

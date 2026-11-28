@@ -2,15 +2,17 @@
 
 // ref names an element inside the markup: it exists from the start of the body, with the
 // attributes written as strings, and the markup fills it in
-import { $$element, $$list, $$mount } from "rooklang/runtime";
+import { $$list, $$mount } from "rooklang/runtime";
 
 // <Chat>
 let $$chat1, $$mountNode2;
 {
   let messages = ["Hi! Write something"];
   let draft = "";
-  const log = $$element("ul", { className: "log" });
-  const input = $$element("input", { placeholder: "Message" });
+  const log = document.createElement("ul");
+  log.className = "log";
+  const input = document.createElement("input");
+  input.placeholder = "Message";
 
   // Runs again after every new message: scrolls the list to the end
   const $$effect5 = () => {
@@ -38,10 +40,11 @@ let $$chat1, $$mountNode2;
     input.focus();
   }
 
-  const $$section6 = $$element("section", { className: "chat" });
+  const $$section6 = document.createElement("section");
+  $$section6.className = "chat";
   const [$$for7, $$updateFor7] = $$list(() => messages, (message) => {
     const $$block8 = document.createDocumentFragment();
-    const $$li9 = $$element("li");
+    const $$li9 = document.createElement("li");
     const $$text10 = document.createTextNode(message);
     $$li9.append($$text10);
     $$block8.append($$li9);
@@ -50,7 +53,7 @@ let $$chat1, $$mountNode2;
     }];
   });
   log.append($$for7);
-  const $$form11 = $$element("form");
+  const $$form11 = document.createElement("form");
   $$form11.addEventListener("submit", (event) => {
     event.preventDefault();
     send();
@@ -59,7 +62,7 @@ let $$chat1, $$mountNode2;
   input.addEventListener("input", () => {
     draft = input.value;
   });
-  const $$button12 = $$element("button");
+  const $$button12 = document.createElement("button");
   $$button12.append("Send");
   $$form11.append(input, $$button12);
   $$section6.append(log, $$form11);

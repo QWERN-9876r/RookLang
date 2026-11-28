@@ -23,6 +23,14 @@ export abstract class UpdateEmitter extends StatementEmitter {
    * the markup, which would update it again; code that runs later (handlers) is not included.
    */
   protected rendering = 0;
+  protected observing = false;
+  protected observationOwner: string | null = null;
+
+  protected override observedReceiver(node: ast.Expression, receiver: string): string {
+    return this.rendering > 0 || this.observing
+      ? (this.reactive?.observation(node, receiver, this.observationOwner) ?? receiver)
+      : receiver;
+  }
   /** Functions that live markup gives as values: they run later, not while it is rendered. */
   private readonly later = new WeakSet<ast.Expression>();
 

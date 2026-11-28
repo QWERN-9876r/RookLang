@@ -1,0 +1,122 @@
+// store-local-storage.js
+
+import {
+  $$catch,
+  $$changed,
+  $$decodeJson,
+  $$observeStore,
+  $$storeListeners,
+} from "rooklang/runtime";
+
+function readItems(key) {
+  const [saved, readError] = $$catch(() => localStorage.getItem(key));
+  if (readError != null) {
+    return [];
+  }
+  if (saved == null) {
+    return [];
+  }
+  const json = saved;
+  const [items, invalid] = $$decodeJson(json, { array: "string" });
+  if (invalid != null) {
+    return [];
+  }
+  return items;
+}
+
+function SavedCart(key) {
+  const $$storeListeners3 = new Set();
+  let items = readItems(key);
+  let problem = "";
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(items));
+      problem = "";
+      $$updateProblem2();
+    } catch (err) {
+      problem = "Could not save the cart.";
+      $$updateProblem2();
+    }
+  }
+
+  function add(name) {
+    items.push(name);
+    $$updateItems1();
+    save();
+  }
+
+  function clear() {
+    items = [];
+    $$updateItems1();
+    save();
+  }
+
+  function $$updateItems1() {
+    $$changed($$storeListeners3);
+  }
+
+  function $$updateProblem2() {
+    $$changed($$storeListeners3);
+  }
+  return {
+    get items() { return items; },
+    get problem() { return problem; },
+    add,
+    clear,
+    [$$storeListeners]: $$storeListeners3,
+  };
+}
+
+// <CartPanel>
+const $$0 = SavedCart("rook.guide.stores.cart");
+let $$cartPanel4;
+{
+  const cart = $$0;
+  const $$observed = $$observeStore($$updateObserved5);
+  const $$section6 = document.createElement("section");
+  const $$p7 = document.createElement("p");
+  const $$text8 = document.createTextNode($$observed(0, cart).items.length === 0 ? "The cart is empty" : $$observed(1, cart).items.join(", "));
+  $$p7.append($$text8);
+  const $$button9 = document.createElement("button");
+  $$button9.addEventListener("click", () => {
+    cart.add("Mango");
+  });
+  $$button9.append("Add mango");
+  const $$button10 = document.createElement("button");
+  $$button10.addEventListener("click", () => {
+    cart.add("Guava");
+  });
+  $$button10.append("Add guava");
+  const $$attributeValue12 = $$observed(2, cart).items.length === 0;
+  const $$button11 = document.createElement("button");
+  $$button11.disabled = $$attributeValue12;
+  $$button11.addEventListener("click", () => {
+    cart.clear();
+  });
+  $$button11.append("Empty cart");
+  const $$p13 = document.createElement("p");
+  $$p13.setAttribute("aria-live", "polite");
+  const $$text14 = document.createTextNode($$observed(3, cart).problem);
+  $$p13.append($$text14);
+  $$section6.append($$p7, $$button9, $$button10, $$button11, $$p13);
+
+  function $$updateObserved5() {
+    $$text8.data = $$observed(0, cart).items.length === 0 ? "The cart is empty" : $$observed(1, cart).items.join(", ");
+    $$button11.disabled = $$observed(2, cart).items.length === 0;
+    $$text14.data = $$observed(3, cart).problem;
+  }
+
+  $$cartPanel4 = $$section6;
+}
+document.body.append($$cartPanel4);
+
+// store-local-storage.d.ts
+
+interface SavedCart {
+    readonly items: string[];
+    readonly problem: string;
+    readonly add: (arg1: string) => void;
+    readonly clear: () => void;
+}
+export {};

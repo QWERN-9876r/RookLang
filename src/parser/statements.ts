@@ -233,6 +233,10 @@ export abstract class StatementParser extends SimpleStatementParser {
         return this.parseInterface(start, exported);
 
       default: {
+        if (this.checkWord('hook') && this.peek(1).kind === 'Identifier')
+          return this.parseHook(start, exported);
+        if (this.checkWord('store') && this.peek(1).kind === 'Identifier')
+          return this.parseStore(start, exported);
         if (this.isDecoratorDeclaration()) return this.parseDecoratorDeclaration(start, exported);
         // `type` is a keyword only before the name of a type: `const type = blob.type` is a name.
         if (this.checkWord('type') && this.peek(1).kind === 'Identifier') {
@@ -319,10 +323,7 @@ export abstract class StatementParser extends SimpleStatementParser {
     return this.checkWord('effect') && this.peek(1).kind === '{';
   }
 
-  /**
-   * `mount {`: like `state`, a keyword only at the start of a statement in a component. The old
-   * form `mount() {` is recognized too, so that parseMount can say how to write it now.
-   */
+  /** `mount {` and its deprecated form `mount() {` are contextual in components. */
   protected isMountDeclaration(): boolean {
     return (
       this.checkWord('mount') &&
@@ -338,11 +339,17 @@ export abstract class StatementParser extends SimpleStatementParser {
     if (this.check('(')) {
       const open = this.next();
       const close = this.next();
+      const between = this.source.slice(open.start, close.end);
+      const text = open.start === start + 5 && close.end === this.peek().start ? ' ' : '';
 
-      this.error(
-        'mount has no parentheses, like effect: write mount { ... }',
+      this.deprecate(
+        'deprecated-mount-parentheses',
+        'mount() is deprecated: write mount { ... }',
         open.start,
         close.end,
+        /^\(\s*\)$/.test(between)
+          ? { title: 'Remove mount parentheses', edit: { start: open.start, end: close.end, text } }
+          : undefined,
       );
     }
 

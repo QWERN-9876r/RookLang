@@ -10,7 +10,11 @@ export comp Reactivity() {
             exactly those parts. There are no subscriptions and no DOM diffing, as the
             {" "}<b>JavaScript</b> tab shows.
         </p>
-        <Example name="counter" />
+        <p>
+            The cart stores product names in a reactive array. Adding a product or clearing
+            the cart updates the list and the clear button.
+        </p>
+        <Example name="cart" />
         <p>
             <code>bind:value</code> and <code>bind:checked</code> bind an input to state both ways.
         </p>

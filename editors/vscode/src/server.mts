@@ -10,6 +10,7 @@ import {
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { compilerFor, type Compiler } from './compiler.mts';
 import { diagnosticActions, toCompletionItems, toDiagnostics, toQuickFixes } from './convert.mts';
+import { documentSymbols } from './document-symbols.mts';
 import { toDefinition, toHover } from './navigation.mts';
 
 // The language server of Rook: errors and warnings of the compiler for the open files,
@@ -37,6 +38,7 @@ connection.onInitialize(({ initializationOptions }) => {
       codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
       hoverProvider: true,
       definitionProvider: true,
+      documentSymbolProvider: true,
     },
   };
 });
@@ -166,6 +168,12 @@ connection.onDefinition(async (params) => {
   const found = await navigate(params);
 
   return toDefinition(params.textDocument.uri, found?.result?.definition);
+});
+
+connection.onDocumentSymbol(({ textDocument }) => {
+  const document = documents.get(textDocument.uri);
+
+  return document ? documentSymbols(document, filename(document.uri)) : [];
 });
 
 connection.onCodeAction(async ({ textDocument, context }) => {

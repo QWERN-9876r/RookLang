@@ -2,7 +2,7 @@
 
 // State at the top level of a module is shared by its components:
 // a change anywhere in the module updates every component that reads it
-import { $$changed, $$element, $$watch } from "rooklang/runtime";
+import { $$changed, $$watch } from "rooklang/runtime";
 
 let cart = [];
 const $$listeners$cart = new Set();
@@ -15,9 +15,9 @@ function add(fruit) {
 // <Shelf>
 let $$shelf1;
 {
-  $$shelf1 = $$element("div");
+  $$shelf1 = document.createElement("div");
   for (const fruit of ["Mango", "Guava", "Lychee"]) {
-    const $$button2 = $$element("button");
+    const $$button2 = document.createElement("button");
     $$button2.addEventListener("click", () => {
       add(fruit);
     });
@@ -28,9 +28,10 @@ let $$shelf1;
 // <Basket>
 let $$basket3;
 {
-  const $$p5 = $$element("p", { className: "card" });
+  const $$p5 = document.createElement("p");
+  $$p5.className = "card";
   const $$text6 = document.createTextNode(cart.length === 0 ? "The basket is empty" : cart.join(", "));
-  const $$button7 = $$element("button");
+  const $$button7 = document.createElement("button");
   $$button7.addEventListener("click", () => {
     cart = [];
     $$changed($$listeners$cart);

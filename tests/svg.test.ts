@@ -61,7 +61,7 @@ describe('generated code', () => {
     );
 
     expect(code).toContain('const $$a1 = $$svgElement("a", { href: "#x" });');
-    expect(code).toContain('const $$a3 = $$element("a", { href: "#y" });');
+    expect(code).toContain('const $$a3 = document.createElement("a");\n$$a3.href = "#y";');
   });
 
   it('creates the element of a ref in SVG', () => {

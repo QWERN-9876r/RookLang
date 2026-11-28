@@ -1,4 +1,6 @@
 import type * as ast from '../ast.ts';
+import { inferContext } from '../context-needs.ts';
+import { checkUnusedHooks } from '../hooks.ts';
 import { NavigationChecker } from './navigation.ts';
 import type { CheckOptions, CheckResult } from './context.ts';
 
@@ -67,5 +69,9 @@ class Checker extends NavigationChecker {
 }
 
 export function check(program: ast.Program, options: CheckOptions = {}): CheckResult {
-  return new Checker(program, options).run();
+  const checkedProgram = checkUnusedHooks(program);
+
+  inferContext(checkedProgram, options.importModule);
+
+  return new Checker(checkedProgram, options).run();
 }

@@ -4,6 +4,8 @@ import type {
   DecoratorDeclaration,
   ExportFromDeclaration,
   FuncDeclaration,
+  HookDeclaration,
+  StoreDeclaration,
   ImportDeclaration,
   InterfaceDeclaration,
   NodeBase,
@@ -21,6 +23,8 @@ export type Statement =
   | FuncDeclaration
   | ComponentDeclaration
   | DecoratorDeclaration
+  | HookDeclaration
+  | StoreDeclaration
   | VariableDeclaration
   | ClassDeclaration
   | InterfaceDeclaration

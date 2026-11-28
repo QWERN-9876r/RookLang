@@ -51,7 +51,7 @@ describe('decorators on the server', () => {
 
   it('answer instead of the component with an early return, a guard', async () => {
     const handle = await handlerOf(`${SESSION}
-      dec admin() needs session {
+      dec admin() {
           if @session.user?.role != "admin" {
               return reply("Forbidden", { status: 403 })
           }
@@ -115,14 +115,14 @@ describe('decorators on the server', () => {
 describe('context: needs of a component above', () => {
   it('gives the members of a decorator to the components below that need it', async () => {
     const handle = await handlerOf(`${SESSION}
-      comp Header() needs session {
+      comp Header() {
           return <header>{@session.user?.name ?? "Guest"} at {@session.path}</header>
       }
-      comp Logger<T>(children Content<T>) T needs session {
+      comp Logger<T>(children Content<T>) T {
           defer console.log("served", @session.path)
           return await children()
       }
-      comp Page() needs session {
+      comp Page() {
           return <main><Header /></main>
       }
       @session(request)
@@ -149,11 +149,10 @@ describe('context: needs of a component above', () => {
         comp Page() {
             return <main><Header /></main>
         }
-        const top = <Header />
+        const top = <Page />
       `),
     ).toEqual([
-      '<Header /> needs @session from a component above it; apply @session to Page, or add "needs session" to it',
-      '<Header /> needs @session from a component above it; use it inside a component that applies @session',
+      '<Page /> needs @session from a component above it; use it inside a component that applies @session',
     ]);
     expect(serverErrors('comp Header() needs nothing {\n    return <p />\n}')).toEqual([
       'unknown decorator @nothing',
@@ -215,7 +214,7 @@ describe('context: needs of a component above', () => {
           }
       }
       @guard(@api.secret, request)
-      comp Page(request Request) needs api {
+      comp Page(request Request) {
           return <p>ok</p>
       }
       @api("k")
@@ -229,9 +228,7 @@ describe('context: needs of a component above', () => {
 
     expect(await (await handle(keyed('k'))).text()).toBe('<main><p>ok</p></main>');
     expect((await handle(keyed('x'))).status).toBe(401);
-    expect(serverErrors(source.replace(' needs api', ''))).toEqual([
-      '@api.secret in an argument comes from a component above: add "needs api" to Page',
-    ]);
+    expect(serverErrors(source)).toEqual([]);
   });
 
   it('is known to a guard of a component in a table of the module', async () => {

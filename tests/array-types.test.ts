@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from '../src/index.ts';
-import { errors as syntaxErrors, first, member, sx, expr, ty } from './parser-helpers.ts';
+import { first, member, sx, expr, ty } from './parser-helpers.ts';
 
 // Array types are written after the type of the elements, as in TypeScript: `string[]`. `[]`
 // belongs to the type just before it, so `?string[]` is an array or null and `(?string)[]` an array
@@ -53,15 +53,6 @@ describe('array types', () => {
 
   it('leaves an array literal on the next line alone', () => {
     expect(errors('let xs number[]\n[1, 2].forEach(x => console.log(x))')).toEqual([]);
-  });
-
-  it('says how to write the array types of Go', () => {
-    const expected =
-      'array types are written after the type of the elements, e.g. string[], not []string';
-
-    expect(syntaxErrors('let xs []string = []')).toEqual([expected]);
-    expect(syntaxErrors('const data = []byte("rook")')).toEqual([expected]);
-    expect(syntaxErrors('const xs = make([]float64, 2)')).toEqual([expected]);
   });
 
   it('writes array types in messages as they are written in code', () => {

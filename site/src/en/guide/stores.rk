@@ -1,0 +1,35 @@
+import { Example } from "../../example.rk"
+
+export comp Stores() {
+    return <>
+        <p>
+            A store such as <code>store Cart()</code> holds state outside a component. Each
+            <code>Cart()</code> call makes an instance. A decorator provides that instance down the
+            tree. A context read picks the nearest provider. Each cart shows its own products.
+        </p>
+        <Example name="stores" />
+        <h3>Synchronizing with a server</h3>
+        <p>
+            The component loads the cart in <code>mount</code>. <code>RemoteCart</code> keeps the
+            last list of products confirmed by the server and accepts one request at a time.
+            The preview stores the list in memory. In an app, pass an async function that uses
+            <code>fetch</code> to load the cart with <code>GET</code> or save it with <code>PUT</code>.
+        </p>
+        <Example name="store-server" />
+        <h3>Saving to localStorage</h3>
+        <p>
+            The store reads the product list when it is created and saves it after each change.
+            Add a product and reopen the Run tab to see it restored. A missing or invalid list
+            starts as an empty cart. If saving fails, the component shows the error and keeps
+            the current cart in memory.
+        </p>
+        <Example name="store-local-storage" />
+        <h3>Using a store from a hook</h3>
+        <p>
+            Both forms use the same <code>Cart</code>. Each <code>useCartForm</code> call gets its
+            own draft, while its <code>derived</code> summary reads the shared cart. Add a product
+            in one form to see its name and the updated count in both.
+        </p>
+        <Example name="store-hooks" />
+    </>
+}

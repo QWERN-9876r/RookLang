@@ -154,13 +154,13 @@ export abstract class ServerDecoratorChecker extends DecoratorMemberChecker {
 
   /**
    * The arguments of the decorators of a component read what it needs:
-   * `@guard(@api.secret) comp Page() needs api`. Its members are taken before the bodies of the
+   * `@guard(@api.secret) comp Page()` requires `@api`. Its members are taken before the bodies of the
    * decorators run.
    */
   protected override checkDecoratorUses(info: ComponentInfo): void {
     const saved = this.argumentsOf;
 
-    this.argumentsOf = this.server ? info : null;
+    this.argumentsOf = this.server || info.node.needs?.length ? info : null;
     try {
       super.checkDecoratorUses(info);
     } finally {
@@ -181,16 +181,15 @@ export abstract class ServerDecoratorChecker extends DecoratorMemberChecker {
     const name = node.decorator.name;
     const info = this.decorators.get(name);
     const needed =
-      this.server &&
       !this.decorator &&
       component !== null &&
       (component.node.needs ?? []).some((each) => each.name === name) &&
       !withIncluded(component.decorators).some((each) => each.node.name.name === name);
 
-    // `@guard(@api.secret) comp Page()`: what the arguments read comes from above, by `needs`.
+    // Decorator arguments can read inherited context before local decorators run.
     if (!needed && info && !this.component && component && !this.applies(component, name)) {
       this.error(
-        `@${name}.${node.member.name} in an argument comes from a component above: add "needs ${name}" to ${component.node.name.name}`,
+        `@${name}.${node.member.name} in an argument comes from a component above; apply @${name} there`,
         node,
       );
 

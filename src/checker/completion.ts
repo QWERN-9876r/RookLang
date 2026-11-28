@@ -1,3 +1,4 @@
+import { writtenNeeds } from '../context-needs.ts';
 import type * as ast from '../ast.ts';
 import { ClosingChecker } from './closing.ts';
 import {
@@ -101,7 +102,8 @@ export abstract class CompletionChecker extends ClosingChecker {
   }
 
   protected override checkDecoratorUses(info: ComponentInfo): void {
-    const { decorators, needs = [] } = info.node;
+    const { decorators } = info.node;
+    const needs = writtenNeeds(info.node);
     const names = [...decorators.map((use) => use.name), ...needs];
 
     if (names.some((name) => this.atCursor(name))) {
@@ -115,7 +117,8 @@ export abstract class CompletionChecker extends ClosingChecker {
   }
 
   protected override resolveDecoratorParams(info: DecoratorInfo): void {
-    const { name, includes, needs } = info.node;
+    const { name, includes } = info.node;
+    const needs = writtenNeeds(info.node);
     const used = [...includes.map((use) => use.name), ...needs];
 
     if (used.some((each) => this.atCursor(each))) this.completeDecorators([name, ...used]);

@@ -7,10 +7,7 @@ import { TryEmitter } from './try.ts';
 import { ARROW, arrayPattern, POSTFIX } from './syntax.ts';
 
 /** Statements: lists and blocks of them, variables, assignments, `return`; the others are in later layers. */
-
 export abstract class SimpleStatementEmitter extends TryEmitter {
-  // Implemented by later layers: the checking of statements, expressions and markup calls each other.
-
   protected abstract forInStatement(node: ast.ForInStatement): void;
 
   protected abstract selectStatement(node: ast.SelectStatement): void;
@@ -166,6 +163,8 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
       case 'InterfaceDeclaration':
       case 'TypeAliasDeclaration':
       case 'DecoratorDeclaration':
+      case 'StoreDeclaration':
+      case 'HookDeclaration':
         break;
 
       case 'ComponentDeclaration':

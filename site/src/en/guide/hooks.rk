@@ -1,0 +1,23 @@
+import { Example } from "../../example.rk"
+
+export comp Hooks() {
+    return <>
+        <p>
+            A <code>hook</code> shares state and behavior between browser components. Each call
+            has its own state. Here, each button increments its own counter and the reset button
+            resets both.
+        </p>
+        <Example name="hooks" />
+        <p>
+            Call a hook with <code>const name = hookName(args)</code> in the body of a component
+            or another hook. Read and write returned state as <code>name.count</code>. Returned
+            derived values are read-only. Pass individual members when calling other functions.
+        </p>
+        <p>
+            Changes to arguments update the hook's parameters. A <code>state</code> initializer
+            runs once per instance, so passing a new argument changes what <code>reset()</code>
+            reads and keeps the current count. A hook's <code>mount</code>, <code>effect</code>
+            and <code>defer</code> run with the component's lifecycle.
+        </p>
+    </>
+}

@@ -74,6 +74,9 @@ const READ_METHODS: ReadonlySet<string> = new Set([
 export function mayChange(type: Type | undefined, method: string): boolean {
   const known = type?.kind === 'nullable' ? type.type : type;
 
+  // Store methods notify their own subscribers; they do not replace the value in the caller.
+  if (known?.kind === 'object' && known.store) return false;
+
   switch (known?.kind) {
     case 'string':
     case 'number':

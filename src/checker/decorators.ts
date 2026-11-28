@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import { isForwardedNeed } from '../context-needs.ts';
 import { freeNames } from '../names.ts';
 import { forEachChild } from '../walk.ts';
 import {
@@ -11,10 +12,6 @@ import {
 import { DecoratorExportChecker } from './decorator-exports.ts';
 import { lookupIn, ownStatements } from './helpers.ts';
 import { func, UNKNOWN, type Type } from './types.ts';
-
-// Decorators: their parameters, needs and bodies, and the decorators applied to a component with
-// their arguments. Wrappers are in decorator-wrappers.ts, exported decorators in
-// decorator-exports.ts, the public members a component uses in decorator-members.ts.
 
 export abstract class DecoratorChecker extends DecoratorExportChecker {
   protected override resolveDecoratorParams(info: DecoratorInfo): void {
@@ -40,7 +37,6 @@ export abstract class DecoratorChecker extends DecoratorExportChecker {
     this.checkNeedsDeclaration(info);
   }
 
-  /** `needs cart, auth`: other decorators, each once. */
   protected checkNeedsDeclaration(info: DecoratorInfo): void {
     const needed = new Set<string>();
 
@@ -51,8 +47,8 @@ export abstract class DecoratorChecker extends DecoratorExportChecker {
 
       if (name === info.node.name.name) this.error(`@${name} cannot need itself`, need);
       else if (needed.has(name)) this.error(`@${name} is needed twice: name it once`, need);
-      else if (!other) this.error(`unknown decorator @${name}`, need);
-      else info.needed.push(other);
+      else if (other) info.needed.push(other);
+      else if (!isForwardedNeed(need)) this.error(`unknown decorator @${name}`, need);
       needed.add(name);
     }
   }
@@ -188,7 +184,7 @@ export abstract class DecoratorChecker extends DecoratorExportChecker {
       for (const each of withIncluded([decorator])) {
         const via = each === decorator ? null : name;
 
-        this.checkApplied(each, via, applied, use);
+        this.checkApplied(each, via, applied, use, info.node.needs);
         applied.set(each, via);
         this.checkInlinedNames(use, each, info);
       }
@@ -205,6 +201,7 @@ export abstract class DecoratorChecker extends DecoratorExportChecker {
     via: string | null,
     applied: ReadonlyMap<DecoratorInfo, string | null>,
     use: ast.DecoratorUse,
+    needs: readonly ast.Identifier[] = [],
   ): void {
     const name = decorator.node.name.name;
     const where = (other: string | null) => (other === null ? '' : ` (it is in @${other})`);
@@ -220,10 +217,13 @@ export abstract class DecoratorChecker extends DecoratorExportChecker {
       );
     }
 
-    // The body of a decorator may read the state of those it needs right away; on the server a
-    // component above may give them.
     for (const needed of decorator.needed) {
-      if (applied.has(needed) || this.server) continue;
+      if (
+        applied.has(needed) ||
+        this.server ||
+        needs.some((need) => need.name === needed.node.name.name)
+      )
+        continue;
 
       const other = needed.node.name.name;
 

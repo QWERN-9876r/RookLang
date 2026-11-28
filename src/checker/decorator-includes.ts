@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts';
+import { decoratorReferences } from '../context-needs.ts';
 import type { DecoratorInfo } from './context.ts';
 import { DecoratorChecker } from './decorators.ts';
 import { UNKNOWN, type Type } from './types.ts';
@@ -39,10 +40,30 @@ export abstract class DecoratorIncludeChecker extends DecoratorChecker {
       info.params[i] ?? UNKNOWN,
     ]);
 
-    for (const use of node.includes) {
-      const included = this.decorators.get(use.name.name);
+    const saved = this.decorator;
+    const includedNames = new Set(node.includes.map(({ name }) => name.name));
 
-      if (included) this.checkDecoratorArguments(use, included, params);
+    this.decorator = info;
+    try {
+      for (const use of node.includes) {
+        const name = use.name.name;
+        const included = this.decorators.get(name);
+
+        for (const reference of use.arguments.flatMap(decoratorReferences)) {
+          if (!includedNames.has(reference.name)) continue;
+          this.error(
+            reference.name === name
+              ? `@${name} is initialized after its arguments; use a parameter of @${node.name.name} instead`
+              : `include @${reference.name} before @${name} to use its members in the arguments`,
+            reference,
+          );
+        }
+
+        if (included) this.checkDecoratorArguments(use, included, params);
+        includedNames.delete(name);
+      }
+    } finally {
+      this.decorator = saved;
     }
 
     this.addIncludedMembers(info);

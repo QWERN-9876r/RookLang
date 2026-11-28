@@ -73,7 +73,7 @@ export function $$attrs(attributes) {
  * Where none did, the request fails: the checker sees only the uses of components by name.
  */
 export function $$need(context, decorator, component) {
-  const members = context[decorator];
+  const members = Object.hasOwn(context, decorator) ? context[decorator] : undefined;
 
   if (members === undefined) {
     throw new Error(`${component} needs @${decorator} from a component above it`);
