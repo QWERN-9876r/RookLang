@@ -6,5 +6,5 @@ import { setLanguage } from "../i18n.rk"
 import { CASES } from "./cases.rk"
 import { STRINGS } from "./strings.rk"
 
-setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "examples")
-renderExamples(CASES)
+const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "examples")
+renderExamples(page, CASES)

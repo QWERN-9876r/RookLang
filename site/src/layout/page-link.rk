@@ -1,13 +1,15 @@
 // A link to a page of the site in the header, marked when it is the current one.
 
-import { currentPage, Page, pageHref } from "../i18n.rk"
+import { Page, pageHrefFrom, sitePage } from "../i18n.rk"
 import styles from "./page-link.module.css"
 
 export comp PageLink(target Page, label string) {
+    const page = @sitePage.data.current
+
     return <a
         class={styles.link}
-        href={pageHref(target)}
-        aria-current={currentPage() == target ? "page" : null}
+        href={pageHrefFrom(page, target)}
+        aria-current={page == target ? "page" : null}
     >
         {label}
     </a>

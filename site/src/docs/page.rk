@@ -7,11 +7,12 @@ import "../../ui/theme.rk"
 import { Icon } from "../../ui/icon.rk"
 import { NavGroup, NavList } from "../../ui/nav-list.rk"
 import { Prose } from "../../ui/prose.rk"
-import { REPOSITORY, Section, SectionStage, text } from "../i18n.rk"
+import { REPOSITORY, Section, SectionStage, SitePageData, sitePage } from "../i18n.rk"
 import { sectionIn, sectionLinks, withSections } from "../sections.rk"
 import { SiteHeader } from "../layout/header.rk"
 import styles from "./page.module.css"
-import { clearVisited, LanguageMap, markVisited, visitedSections } from "./map.rk"
+import { LanguageMap } from "./map.rk"
+import { ReadingProgress } from "./progress.rk"
 import { SearchButton } from "./search-button.rk"
 import { SearchDialog } from "./search-dialog.rk"
 
@@ -30,12 +31,14 @@ func navGroups(sections Section[]) NavGroup[] {
     return groups
 }
 
-comp DocsPage(sections Section[], stages SectionStage[]) {
-    const t = text()
+@sitePage(page)
+comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
+    const t = page.strings
     const groups = navGroups(sections)
     const ids = sections.map(each => each.id)
     state current = sectionIn(ids, location.pathname)
-    state visited = visitedSections(ids)
+    const progress = ReadingProgress(ids)
+    derived mapPosition = current >= 0 ? sections[current].id : progress.visited.at(-1) ?? sections[0].id
     state searching = false
 
     // A new section starts at the top of the page, with its name in the title of the tab.
@@ -47,7 +50,7 @@ comp DocsPage(sections Section[], stages SectionStage[]) {
         }
         if next >= 0 {
             document.title = `${sections[next].title} — ${t.docsTitle}`
-            visited = markVisited(sections[next].id, visited)
+            progress.visit(sections[next].id)
         } else {
             document.title = t.docsTitle
         }
@@ -55,15 +58,6 @@ comp DocsPage(sections Section[], stages SectionStage[]) {
 
     func currentId() string {
         return current >= 0 ? sections[current].id : ""
-    }
-
-    func mapPosition() string {
-        return current >= 0 ? sections[current].id : visited.at(-1) ?? sections[0].id
-    }
-
-    func resetProgress() {
-        clearVisited()
-        visited = []
     }
 
     // ⌘K or Ctrl+K opens the search anywhere, and / where nothing is being typed.
@@ -112,9 +106,8 @@ comp DocsPage(sections Section[], stages SectionStage[]) {
                 {if current < 0 {
                     <LanguageMap
                         sections={sections}
-                        current={mapPosition()}
-                        visited={visited}
-                        onClear={resetProgress}
+                        current={mapPosition}
+                        progress={progress}
                     />
                 } else {
                     <>
@@ -178,7 +171,7 @@ comp DocsPage(sections Section[], stages SectionStage[]) {
  * Draws the page; the entry module of the language calls it after setLanguage(). The page may be
  * there already, drawn when the site was built for search engines: it is drawn again, alive.
  */
-export func renderDocs(sections Section[], stages SectionStage[]) {
+export func renderDocs(page SitePageData, sections Section[], stages SectionStage[]) {
     withSections(sections.map(each => each.id), true)
-    document.body.replaceChildren(<DocsPage sections={sections} stages={stages} />)
+    document.body.replaceChildren(<DocsPage page={page} sections={sections} stages={stages} />)
 }

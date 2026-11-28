@@ -6,5 +6,5 @@ import { setLanguage } from "../i18n.rk"
 import { SECTIONS, STAGES } from "./guide.rk"
 import { STRINGS } from "./strings.rk"
 
-setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "docs")
-renderDocs(SECTIONS, STAGES)
+const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "docs")
+renderDocs(page, SECTIONS, STAGES)

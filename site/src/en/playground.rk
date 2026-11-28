@@ -5,5 +5,5 @@ import { setLanguage } from "../i18n.rk"
 import { renderPlayground } from "../playground/page.rk"
 import { STRINGS } from "./strings.rk"
 
-setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "playground")
-renderPlayground()
+const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "playground")
+renderPlayground(page)

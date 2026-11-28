@@ -208,10 +208,16 @@ export interface HomeStrings {
     ctaLead string
 }
 
-let strings ?Strings = null
-let examples any = null
-let handwritten any = null
-let page Page = "home"
+export interface SitePageData {
+    strings Strings
+    current Page
+    examples any
+    handwritten any
+}
+
+export dec sitePage(public data SitePageData) {}
+
+let activePage ?SitePageData = null
 
 /** Where each page is, from the root of its language. */
 const PATHS { home string; docs string; examples string; playground string; roadmap string } = {
@@ -222,28 +228,31 @@ const PATHS { home string; docs string; examples string; playground string; road
     roadmap: "roadmap/",
 }
 
-export func setLanguage(text Strings, code any, byHand any, current Page) {
-    strings = text
-    examples = code
-    handwritten = byHand
-    page = current
+export func setLanguage(text Strings, code any, byHand any, current Page) SitePageData {
+    const data SitePageData = { strings: text, current: current, examples: code, handwritten: byHand }
+    activePage = data
+    return data
+}
+
+func pageData() SitePageData {
+    if activePage == null {
+        throw error("setLanguage() was not called before the page was drawn")
+    }
+    return activePage
 }
 
 /** The texts of the current language. */
 export func text() Strings {
-    if strings == null {
-        throw error("setLanguage() was not called before the page was drawn")
-    }
-    return strings
-}
-
-export func currentPage() Page {
-    return page
+    return pageData().strings
 }
 
 /** The code of an example in site/examples (or site/examples/ru) by its file name. */
+export func exampleCodeFrom(data SitePageData, name string) string {
+    return data.examples[name]
+}
+
 export func exampleCode(name string) string {
-    return examples[name]
+    return exampleCodeFrom(pageData(), name)
 }
 
 /** A file of an example written in JS by hand, to compare with its Rook. */
@@ -253,13 +262,13 @@ export interface HandwrittenFile {
 }
 
 /** The files of the example written in JS by hand, in site/examples/js/<name>; none for most. */
-export func handwrittenFiles(name string) HandwrittenFile[] {
-    return handwritten[name] ?? []
+export func handwrittenFilesFrom(data SitePageData, name string) HandwrittenFile[] {
+    return data.handwritten[name] ?? []
 }
 
 /** The names of the examples, as files in site/examples. */
 export func exampleNames() string[] {
-    return Object.keys(examples)
+    return Object.keys(pageData().examples)
 }
 
 /** The pages whose sections have addresses of their own: docs/goroutines/, examples/orders/. */
@@ -269,25 +278,34 @@ func hasSections(target Page) bool {
 
 // The pages are folders, so the root of the language is one level up from all but the home page,
 // and two from the sections of the guide and of the examples.
-func root() string {
+func root(page Page) string {
     return page == "home" ? "./" : hasSections(page) ? "../../" : "../"
 }
 
 /** A link to a page of this language, relative to the current page. */
+export func pageHrefFrom(page Page, target Page) string {
+    return root(page) + PATHS[target]
+}
+
 export func pageHref(target Page) string {
-    return root() + PATHS[target]
+    return pageHrefFrom(pageData().current, target)
 }
 
 /** A link to a section of the guide or an example: docs/goroutines/. */
 export func sectionHref(target Page, id string) string {
-    return `${root()}${PATHS[target]}${id}/`
+    return pageHref(target) + id + "/"
 }
 
 /** A link to the same page in the other language, at the same section. */
-export func otherLanguageHref() string {
+export func otherLanguageHrefFrom(data SitePageData) string {
+    const page = data.current
     const parts = location.pathname.split("/").filter(part => part != "")
     const pageFolder = PATHS[page].split("/").filter(part => part != "").at(-1)
     const last = parts.at(-1) ?? ""
     const section = hasSections(page) && last != pageFolder ? `${last}/` : ""
-    return root() + text().otherRoot + PATHS[page] + section
+    return root(page) + data.strings.otherRoot + PATHS[page] + section
+}
+
+export func otherLanguageHref() string {
+    return otherLanguageHrefFrom(pageData())
 }

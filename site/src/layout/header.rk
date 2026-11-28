@@ -6,8 +6,8 @@ import { IconButton } from "../../ui/icon-button.rk"
 import { IconLink } from "../../ui/icon-link.rk"
 import { LinkButton } from "../../ui/link-button.rk"
 import { Drawer } from "../../ui/drawer.rk"
-import { currentPage, otherLanguageHref, pageHref, REPOSITORY, text } from "../i18n.rk"
-import { chooseSourceLanguage, sourceLanguage } from "../source-language.rk"
+import { otherLanguageHrefFrom, pageHrefFrom, REPOSITORY, sitePage } from "../i18n.rk"
+import { sourcePreferences } from "../source-language.rk"
 import styles from "./header.module.css"
 import { Brand } from "./brand.rk"
 import { PageLink } from "./page-link.rk"
@@ -17,27 +17,24 @@ import { PageLink } from "./page-link.rk"
  * the links (the search of the guide), and `menu` into the menu of narrow screens.
  */
 export comp SiteHeader(wide bool = false, tools ?Content = null, menu ?Content = null) {
-    const t = text()
+    const page = @sitePage.data
+    const t = page.strings
     state open = false
-    state source = sourceLanguage()
 
     // The other language opens at the same place, the section of the guide or the example.
     func switchLanguage(event Event) {
         event.preventDefault()
-        location.assign(otherLanguageHref() + location.hash)
+        location.assign(otherLanguageHrefFrom(page) + location.hash)
     }
 
     func selectSource(event Event) {
         const value = (event.target as HTMLSelectElement).value
         if value == "js" {
-            source = "js"
-            chooseSourceLanguage("js")
+            sourcePreferences.select("js")
         } else if value == "ts" {
-            source = "ts"
-            chooseSourceLanguage("ts")
+            sourcePreferences.select("ts")
         } else if value == "go" {
-            source = "go"
-            chooseSourceLanguage("go")
+            sourcePreferences.select("go")
         }
     }
 
@@ -63,14 +60,14 @@ export comp SiteHeader(wide bool = false, tools ?Content = null, menu ?Content =
                     <label class={styles.source}>
                         <span class={styles.sourceLabel}>{t.sourceLanguage}</span>
                         <select id="source" aria-label={t.sourceLanguage} onChange={selectSource(event)}>
-                            <option value="js" selected={source == "js"}>{t.sourceJavaScript}</option>
-                            <option value="ts" selected={source == "ts"}>{t.sourceTypeScript}</option>
-                            <option value="go" selected={source == "go"}>{t.sourceGo}</option>
+                            <option value="js" selected={sourcePreferences.language == "js"}>{t.sourceJavaScript}</option>
+                            <option value="ts" selected={sourcePreferences.language == "ts"}>{t.sourceTypeScript}</option>
+                            <option value="go" selected={sourcePreferences.language == "go"}>{t.sourceGo}</option>
                         </select>
                     </label>
                     <a
                         class={styles.language}
-                        href={otherLanguageHref()}
+                        href={otherLanguageHrefFrom(page)}
                         hreflang={t.otherLanguageCode}
                         lang={t.otherLanguageCode}
                         onClick={switchLanguage(event)}
@@ -79,9 +76,9 @@ export comp SiteHeader(wide bool = false, tools ?Content = null, menu ?Content =
                         <span class={styles.languageCode}>{t.otherLanguageCode.toUpperCase()}</span>
                     </a>
                     <IconLink icon="github" label={t.repository} href={REPOSITORY} size="sm" />
-                    {if currentPage() != "docs" {
+                    {if page.current != "docs" {
                         <span class={styles.start}>
-                            <LinkButton kind="primary" size="sm" href={pageHref("docs")}>
+                            <LinkButton kind="primary" size="sm" href={pageHrefFrom(page.current, "docs")}>
                                 {t.getStarted}
                             </LinkButton>
                         </span>

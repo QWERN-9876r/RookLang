@@ -4,96 +4,16 @@
 // the example has its full height when the page is first drawn. An example whose program is also
 // written in JS by hand, in site/examples/js/<name>/, shows those files in a tab of their own.
 
-import { LinkButton } from "../ui/link-button.rk"
-import { CopyButton } from "../ui/copy-button.rk"
-import { TabItem, Tabs } from "../ui/tabs.rk"
+import { ExamplePane } from "./example-pane.rk"
 import styles from "./example.module.css"
-import { exampleCode, handwrittenFiles, pageHref, text } from "./i18n.rk"
-import { CodeView } from "./code-view.rk"
-import { CompiledView } from "./compiled-view.rk"
-import { HandwrittenView } from "./handwritten-view.rk"
-import { ResultView } from "./result-view.rk"
-import { changeCodeTab } from "./code-morph.rk"
-import { Compiled, compileRook, previewArea, runProgram } from "./sandbox.rk"
+import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from "./i18n.rk"
+import { previewArea } from "./sandbox.rk"
 
 export comp Example(name string) {
-    const t = text()
-    const code = exampleCode(name)
-    const byHand = handwrittenFiles(name)
-    // An example that imports modules cannot run on the page.
-    const tabs TabItem[] = [
-        { id: "code", label: "Rook" },
-        { id: "js", label: t.jsOutput },
-        ...(byHand.length > 0 ? [{ id: "hand", label: t.withoutRook }] : []),
-        ...(code.includes("import ") ? [] : [{ id: "result", label: t.run }]),
-    ]
-    state tab = "code"
-    state morph = false
-    state compiled ?Compiled = null
-    state compiling = false
-    state lines string[] = []
+    const data = @sitePage.data
     const preview = previewArea()
 
-    func select(id string) {
-        if id == "result" {
-            runProgram(code, preview, output => {
-                lines = output
-            })
-        }
-        tab = id
-    }
-
-    func selectTab(id string) {
-        if id == "result" {
-            select(id)
-            return
-        }
-        if id == "js" && compiled == null {
-            if compiling {
-                return
-            }
-            compiling = true
-            compileRook(code, result => {
-                compiled = result
-                compiling = false
-                changeCodeTab(tab, id, () => { morph = true }, () => { tab = id })
-            })
-            return
-        }
-        changeCodeTab(tab, id, () => { morph = true }, () => { tab = id })
-    }
-
     return <figure class={styles.example}>
-        <Tabs items={tabs} active={tab} onSelect={selectTab(event)}>
-            <CopyButton text={code} label={t.copy} doneLabel={t.copied} />
-            <LinkButton
-                kind="ghost"
-                size="sm"
-                icon="external"
-                href={`${pageHref("playground")}#example=${name}`}
-            >
-                {t.openInPlayground}
-            </LinkButton>
-            {if !code.includes("import ") {
-                <LinkButton
-                    kind="ghost"
-                    size="sm"
-                    icon="play"
-                    href={`${pageHref("playground")}#board=${name}`}
-                >
-                    {t.playOnBoard}
-                </LinkButton>
-            }}
-        </Tabs>
-        {switch tab {
-        case "code":
-            <div><CodeView code={code} morph={morph} morphScope={name} /></div>
-        case "js":
-            <div><CompiledView source={code} morph={morph} result={compiled} morphScope={name} /></div>
-        case "hand":
-            <HandwrittenView files={byHand} />
-        default:
-            <div><ResultView preview={preview} lines={lines} /></div>
-        }}
+        <ExamplePane name={name} code={exampleCodeFrom(data, name)} byHand={handwrittenFilesFrom(data, name)} preview={preview} />
     </figure>
 }

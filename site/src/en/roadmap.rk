@@ -5,5 +5,5 @@ import { setLanguage } from "../i18n.rk"
 import { RoadmapText } from "./roadmap-text.rk"
 import { STRINGS } from "./strings.rk"
 
-setLanguage(STRINGS, {}, {}, "roadmap")
-renderRoadmap(<RoadmapText />)
+const page = setLanguage(STRINGS, {}, {}, "roadmap")
+renderRoadmap(page, <RoadmapText />)

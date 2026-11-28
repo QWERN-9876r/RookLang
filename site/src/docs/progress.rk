@@ -1,0 +1,39 @@
+const STORAGE_KEY = "rook.docs.visited"
+
+func readVisited(ids string[]) string[] {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]")
+        if !Array.isArray(saved) {
+            return []
+        }
+        return saved.filter(id => typeof id == "string" && ids.includes(id))
+    } catch error {
+        console.warn("could not read guide progress:", error)
+        return []
+    }
+}
+
+export store ReadingProgress(ids string[]) {
+    public state visited = readVisited(ids)
+
+    public func visit(id string) {
+        if visited.includes(id) {
+            return
+        }
+        visited = [...visited, id]
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(visited))
+        } catch error {
+            console.warn("could not save guide progress:", error)
+        }
+    }
+
+    public func clear() {
+        visited = []
+        try {
+            localStorage.removeItem(STORAGE_KEY)
+        } catch error {
+            console.warn("could not clear guide progress:", error)
+        }
+    }
+}

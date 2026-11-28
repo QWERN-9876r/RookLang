@@ -9,7 +9,7 @@ import { Button } from "../../ui/button.rk"
 import { TabItem, Tabs } from "../../ui/tabs.rk"
 import { loadEditor } from "../editor/load.ts"
 import { highlight } from "../highlight.rk"
-import { exampleCode, exampleNames, text } from "../i18n.rk"
+import { exampleCode, exampleNames, text, SitePageData, sitePage } from "../i18n.rk"
 import { SiteHeader } from "../layout/header.rk"
 import { encode } from "../code-link.rk"
 import { CompiledView } from "../compiled-view.rk"
@@ -245,12 +245,16 @@ comp Playground() {
     </div>
 }
 
-/** Draws the page; the entry module of the language calls it after setLanguage(). */
-export func renderPlayground() {
-    document.body.append(<>
+@sitePage(page)
+comp PlaygroundPage(page SitePageData) {
+    return <>
         <SiteHeader wide={true} />
         <main>
             <Playground />
         </main>
-    </>)
+    </>
+}
+
+export func renderPlayground(page SitePageData) {
+    document.body.append(<PlaygroundPage page={page} />)
 }

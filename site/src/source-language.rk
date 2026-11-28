@@ -3,9 +3,8 @@ import styles from "./source-language.module.css"
 export type SourceLanguage "js" | "ts" | "go"
 
 const STORAGE_KEY = "rook.source-language"
-const EVENT_NAME = "rook-source-language"
 
-export func sourceLanguage() SourceLanguage {
+func readSourceLanguage() SourceLanguage {
     try {
         const saved = localStorage.getItem(STORAGE_KEY)
         if saved == "ts" {
@@ -20,28 +19,21 @@ export func sourceLanguage() SourceLanguage {
     return "js"
 }
 
-export func chooseSourceLanguage(language SourceLanguage) {
-    try {
-        localStorage.setItem(STORAGE_KEY, language)
-    } catch error {
-        console.warn("could not save the source language preference:", error)
-    }
-    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: language }))
-}
+store SourcePreferences() {
+    public state language = readSourceLanguage()
 
-export comp GoNote(message string) {
-    state visible = sourceLanguage() == "go"
-
-    func update(event Event) {
-        visible = (event as CustomEvent).detail == "go"
-    }
-
-    mount {
-        window.addEventListener(EVENT_NAME, update)
-        defer {
-            window.removeEventListener(EVENT_NAME, update)
+    public func select(next SourceLanguage) {
+        language = next
+        try {
+            localStorage.setItem(STORAGE_KEY, next)
+        } catch error {
+            console.warn("could not save the source language preference:", error)
         }
     }
+}
 
-    return <aside class={styles.note} role="note" hidden={!visible}>{message}</aside>
+export const sourcePreferences = SourcePreferences()
+
+export comp GoNote(message string) {
+    return <aside class={styles.note} role="note" hidden={sourcePreferences.language != "go"}>{message}</aside>
 }
