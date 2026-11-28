@@ -60,15 +60,28 @@
 }
 
 .frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
   min-width: 0;
   min-height: 0;
   padding: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: 600;
 }
 
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
+  }
+
+  .frame {
+    grid-template-rows: auto auto;
   }
 
   .sidebar {

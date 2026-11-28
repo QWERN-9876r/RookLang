@@ -7,7 +7,7 @@ export const HOME HomeStrings = {
     news: "go for: a loop over an array on every core",
     title: "JavaScript on",
     titleAccent: "every core.",
-    lead: "Rook is a language with the semantics of JavaScript, the syntax of Go and static types. The word go runs a function on another processor, channels connect the goroutines, and it all compiles to readable JavaScript.",
+    lead: "Rook is a programming language with the semantics of JavaScript, the syntax of Go and static types. The word go runs a function on another processor, channels connect the goroutines, and it all compiles to readable JavaScript.",
     openPlayground: "Open playground",
     watchGame: "Watch this program move by move",
     lanesTitle: "One thread, or every core.",

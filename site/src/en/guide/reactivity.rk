@@ -56,5 +56,8 @@ export comp Reactivity() {
             error that says so.
         </p>
         <Example name="shared-state" />
+        <p>
+            Learn to <a href="../stores/">save a cart in localStorage</a> with a store.
+        </p>
     </>
 }

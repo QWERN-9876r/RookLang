@@ -52,6 +52,9 @@ export comp Goroutines() {
             {" "}<code>data class Admin extends User</code>.
         </p>
         <Example name="data-classes" />
+        <p>
+            See an <a href="../../examples/primes/">example of a cancellable calculation</a> that runs on a worker thread.
+        </p>
     </>
 }
 

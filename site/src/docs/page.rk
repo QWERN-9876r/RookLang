@@ -123,6 +123,7 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
                                 <article
                                     class={styles.article}
                                     data-section={each.id}
+                                    data-description={each.description}
                                     hidden={each.id != currentId()}
                                 >
                                     <div class={styles.breadcrumb}>

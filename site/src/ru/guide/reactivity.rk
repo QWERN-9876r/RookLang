@@ -56,5 +56,8 @@ export comp Reactivity() {
             которая это подсказывает.
         </p>
         <Example name="shared-state" />
+        <p>
+            Узнайте, как <a href="../stores/">сохранить корзину в localStorage</a> с помощью стора.
+        </p>
     </>
 }

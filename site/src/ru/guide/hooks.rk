@@ -21,5 +21,8 @@ export comp Hooks() {
             <code>mount</code>, <code>effect</code> и <code>defer</code> хука привязаны к
             жизненному циклу компонента.
         </p>
+        <p>
+            В серверных компонентах <a href="../server-components/">хуки могут ждать данные и откладывать очистку</a>.
+        </p>
     </>
 }

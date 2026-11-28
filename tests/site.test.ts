@@ -310,7 +310,7 @@ describe('documentation site', () => {
 
   it.each(['en', 'ru'])('links the footer of %s to sections of its guide', (language) => {
     const ids = (path: string) =>
-      [...readFileSync(site(path), 'utf8').matchAll(/\{ id: "([^"]+)", title/g)].map(
+      [...readFileSync(site(path), 'utf8').matchAll(/\{\s+id: "([^"]+)",\s+title/g)].map(
         (match) => match[1],
       );
     const footer = ids(`src/${language}/strings.rk`);

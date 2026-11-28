@@ -54,6 +54,9 @@ export comp Goroutines() {
             {" "}<code>data class Admin extends User</code>.
         </p>
         <Example name="data-classes" />
+        <p>
+            Посмотрите <a href="../../examples/primes/">пример отменяемого вычисления</a> в отдельном потоке.
+        </p>
     </>
 }
 

@@ -92,14 +92,16 @@ const SECTION_IDS = `(() => {
 
 /**
  * Leaves only the section shown, so that each page has its own text, and describes it: by the
- * first paragraph of a section of the guide, by the line of an example in the list.
+ * section description or its first paragraph, or the description of the selected example.
  */
 const ONE_SECTION = `(() => {
   for (const hidden of document.querySelectorAll('article[hidden], [data-stage][hidden]')) hidden.remove();
-  const source = document.querySelector('article p') ?? document.querySelector('[aria-current="page"] span');
-  const text = (source?.textContent ?? '').replace(/\\s+/g, ' ').trim();
+  const section = document.querySelector('article[data-section]');
+  const fallback = section?.querySelector('p') ?? document.querySelector('main [aria-current="page"] span');
+  const text = (section?.dataset.description || fallback?.innerText || '').replace(/\\s+/g, ' ').trim();
   if (text === '') return;
-  const cut = text.length <= 160 ? text : text.slice(0, text.lastIndexOf(' ', 157)) + '…';
+  const wordEnd = text.lastIndexOf(' ', 157);
+  const cut = text.length <= 160 ? text : text.slice(0, wordEnd > 0 ? wordEnd : 157) + '…';
   document.querySelector('meta[name="description"]').setAttribute('content', cut);
 })()`;
 

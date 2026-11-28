@@ -17,6 +17,7 @@ export interface Section {
     id string
     title string
     group string
+    description ?string
     content comp()
 }
 

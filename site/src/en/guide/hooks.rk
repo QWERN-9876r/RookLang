@@ -19,5 +19,8 @@ export comp Hooks() {
             reads and keeps the current count. A hook's <code>mount</code>, <code>effect</code>
             and <code>defer</code> run with the component's lifecycle.
         </p>
+        <p>
+            In server components, <a href="../server-components/">hooks can await data and defer cleanup</a>.
+        </p>
     </>
 }
