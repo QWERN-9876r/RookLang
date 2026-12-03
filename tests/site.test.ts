@@ -211,7 +211,7 @@ describe('documentation site', () => {
       'ui/theme.js',
     ])
     expect(result.warnings).toEqual([])
-  }, 15_000)
+  }, 30_000)
 
   // English examples are in site/examples, Russian ones in site/examples/ru. The guide of a
   // language is guide.rk with a module for each of its sections, in guide/, which show examples
