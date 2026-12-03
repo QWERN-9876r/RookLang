@@ -30,7 +30,7 @@ let $$fruit1;
   function like() {
     $$card$like();
     if ($$card$popular) {
-      $$card$box.style.borderColor = "#f5a623";
+      $$card$box.style.borderColor = '#f5a623';
     }
   }
 
@@ -93,7 +93,7 @@ let $$fruit12;
   function like() {
     $$card$like();
     if ($$card$popular) {
-      $$card$box.style.borderColor = "#f5a623";
+      $$card$box.style.borderColor = '#f5a623';
     }
   }
 

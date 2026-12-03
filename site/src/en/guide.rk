@@ -2,128 +2,130 @@
 // component in a file of its own in guide/, which the page shows with <section.content />; the
 // examples are files in site/examples.
 
-import { Section, SectionStage } from "../i18n.rk"
-import { Intro } from "./guide/intro.rk"
-import { Variables } from "./guide/variables.rk"
-import { Numbers } from "./guide/numbers.rk"
-import { Queues } from "./guide/queues.rk"
-import { NullSafety } from "./guide/null-safety.rk"
-import { Functions } from "./guide/functions.rk"
-import { Errors } from "./guide/errors.rk"
-import { Control } from "./guide/control.rk"
-import { Iterators } from "./guide/iterators.rk"
-import { Classes } from "./guide/classes.rk"
-import { Generics } from "./guide/generics.rk"
-import { Make } from "./guide/make.rk"
-import { Modules } from "./guide/modules.rk"
-import { Async, AsyncStage } from "./guide/async.rk"
-import { Goroutines, GoroutinesStage } from "./guide/goroutines.rk"
-import { Channels, ChannelsStage } from "./guide/channels.rk"
-import { Select, SelectStage } from "./guide/select.rk"
-import { Streams, StreamsStage } from "./guide/streams.rk"
-import { Topics, TopicsStage } from "./guide/topics.rk"
-import { ChannelObjects, ChannelObjectsStage } from "./guide/channel-objects.rk"
-import { Try } from "./guide/try.rk"
-import { Decode } from "./guide/decode.rk"
-import { AsyncIterables } from "./guide/async-iterables.rk"
-import { Signals, SignalsStage } from "./guide/signals.rk"
-import { PulseStage } from "../stage/pulse.rk"
-import { Markup } from "./guide/markup.rk"
-import { Components } from "./guide/components.rk"
-import { Reactivity } from "./guide/reactivity.rk"
-import { Mounting } from "./guide/mounting.rk"
-import { Refs } from "./guide/refs.rk"
-import { Styles } from "./guide/styles.rk"
-import { WebComponents } from "./guide/web-components.rk"
-import { Hooks } from "./guide/hooks.rk"
-import { Decorators } from "./guide/decorators.rk"
-import { Needs } from "./guide/needs.rk"
-import { Stores } from "./guide/stores.rk"
-import { ServerComponents } from "./guide/server-components.rk"
-import { Tools } from "./guide/tools.rk"
-import { Adoption } from "./guide/adoption.rk"
+import { Section, SectionStage } from '../i18n.rk'
+import { Intro } from './guide/intro.rk'
+import { Variables } from './guide/variables.rk'
+import { Numbers } from './guide/numbers.rk'
+import { Queues } from './guide/queues.rk'
+import { NullSafety } from './guide/null-safety.rk'
+import { Functions } from './guide/functions.rk'
+import { Errors } from './guide/errors.rk'
+import { Control } from './guide/control.rk'
+import { Iterators } from './guide/iterators.rk'
+import { Classes } from './guide/classes.rk'
+import { Structures } from './guide/structures.rk'
+import { Generics } from './guide/generics.rk'
+import { Make } from './guide/make.rk'
+import { Modules } from './guide/modules.rk'
+import { Async, AsyncStage } from './guide/async.rk'
+import { Goroutines, GoroutinesStage } from './guide/goroutines.rk'
+import { Channels, ChannelsStage } from './guide/channels.rk'
+import { Select, SelectStage } from './guide/select.rk'
+import { Streams, StreamsStage } from './guide/streams.rk'
+import { Topics, TopicsStage } from './guide/topics.rk'
+import { ChannelObjects, ChannelObjectsStage } from './guide/channel-objects.rk'
+import { Try } from './guide/try.rk'
+import { Decode } from './guide/decode.rk'
+import { AsyncIterables } from './guide/async-iterables.rk'
+import { Signals, SignalsStage } from './guide/signals.rk'
+import { PulseStage } from '../stage/pulse.rk'
+import { Markup } from './guide/markup.rk'
+import { Components } from './guide/components.rk'
+import { Reactivity } from './guide/reactivity.rk'
+import { Mounting } from './guide/mounting.rk'
+import { Refs } from './guide/refs.rk'
+import { Styles } from './guide/styles.rk'
+import { WebComponents } from './guide/web-components.rk'
+import { Hooks } from './guide/hooks.rk'
+import { Decorators } from './guide/decorators.rk'
+import { Needs } from './guide/needs.rk'
+import { Stores } from './guide/stores.rk'
+import { ServerComponents } from './guide/server-components.rk'
+import { Tools } from './guide/tools.rk'
+import { Adoption } from './guide/adoption.rk'
 
 export const SECTIONS Section[] = [
-    { id: "intro", title: "What is Rook", group: "Language", content: Intro },
-    { id: "variables", title: "Variables and types", group: "Language", content: Variables },
-    { id: "bigint", title: "bigint and typed arrays", group: "Language", content: Numbers },
-    { id: "queues", title: "Queues", group: "Language", content: Queues },
-    { id: "null", title: "null, unions and narrowing", group: "Language", content: NullSafety },
-    { id: "functions", title: "Functions", group: "Language", content: Functions },
-    { id: "errors", title: "Errors and defer", group: "Language", content: Errors },
-    { id: "control", title: "Conditions and loops", group: "Language", content: Control },
-    { id: "iterators", title: "Iterators", group: "Language", content: Iterators },
-    { id: "classes", title: "Classes and interfaces", group: "Language", content: Classes },
-    { id: "generics", title: "Generics", group: "Language", content: Generics },
-    { id: "make", title: "make", group: "Language", content: Make },
-    { id: "modules", title: "Modules", group: "Language", content: Modules },
-    { id: "async", title: "Async functions", group: "Concurrency", content: Async },
-    {
-        id: "goroutines", title: "Goroutines", group: "Concurrency",
-        description: "Run concurrent code in Rook with goroutines. Move CPU-heavy calculations to worker threads and pass values through channels.",
-        content: Goroutines,
-    },
-    { id: "channels", title: "Channels", group: "Concurrency", content: Channels },
-    { id: "select", title: "select", group: "Concurrency", content: Select },
-    { id: "streams", title: "Streams", group: "Concurrency", content: Streams },
-    { id: "topics", title: "Topics", group: "Concurrency", content: Topics },
-    { id: "channel-objects", title: "Channel and Topic", group: "Concurrency", content: ChannelObjects },
-    { id: "try", title: "try", group: "Server", content: Try },
-    { id: "decode", title: "decode", group: "Server", content: Decode },
-    { id: "async-iterables", title: "for over streams", group: "Server", content: AsyncIterables },
-    { id: "signals", title: "Signals and cancellation", group: "Server", content: Signals },
-    {
-        id: "markup", title: "Markup", group: "Markup and components",
-        description: "Write HTML-style markup in Rook and compile it to direct DOM calls. Learn to add attributes, event handlers and expressions.",
-        content: Markup,
-    },
-    {
-        id: "components", title: "Components", group: "Markup and components",
-        description: "Build reusable browser components in Rook. Pass typed properties and children, handle events and share behavior with decorators.",
-        content: Components,
-    },
-    {
-        id: "state", title: "State", group: "Markup and components",
-        description: "Make browser markup reactive with state and derived. Build a shopping cart, bind inputs and share state between components.",
-        content: Reactivity,
-    },
-    {
-        id: "mount", title: "Mounting", group: "Markup and components",
-        description: "Use mount to run code after a component enters the DOM. Set up timers and listeners and clean them up with defer.",
-        content: Mounting,
-    },
-    { id: "ref", title: "Refs", group: "Markup and components", content: Refs },
-    { id: "styles", title: "Styles", group: "Markup and components", content: Styles },
-    { id: "web-components", title: "Web components", group: "Markup and components", content: WebComponents },
-    { id: "decorators", title: "Decorators", group: "Markup and components", content: Decorators },
-    { id: "needs", title: "Explicit needs", group: "Markup and components", content: Needs },
-    {
-        id: "stores", title: "Stores and context", group: "Markup and components",
-        description: "Share reactive state with Rook stores and decorator context. Sync a shopping cart with a server, save it locally and read it from hooks.",
-        content: Stores,
-    },
-    {
-        id: "hooks", title: "Hooks", group: "Markup and components",
-        description: "Reuse logic with Rook hooks. Share reactive state, derived values and lifecycle code across browser and server components.",
-        content: Hooks,
-    },
-    { id: "server-components", title: "Components on the server", group: "Markup and components", content: ServerComponents },
-    { id: "tools", title: "Tools", group: "More", content: Tools },
-    { id: "adoption", title: "Rook in an existing project", group: "More", content: Adoption },
+  { id: 'intro', title: 'What is Rook', group: 'Language', content: Intro },
+  { id: 'variables', title: 'Variables and types', group: 'Language', content: Variables },
+  { id: 'bigint', title: 'bigint and typed arrays', group: 'Language', content: Numbers },
+  { id: 'queues', title: 'Queues', group: 'Language', content: Queues },
+  { id: 'null', title: 'null, unions and narrowing', group: 'Language', content: NullSafety },
+  { id: 'functions', title: 'Functions', group: 'Language', content: Functions },
+  { id: 'errors', title: 'Errors and defer', group: 'Language', content: Errors },
+  { id: 'control', title: 'Conditions and loops', group: 'Language', content: Control },
+  { id: 'iterators', title: 'Iterators', group: 'Language', content: Iterators },
+  { id: 'classes', title: 'Classes and interfaces', group: 'Language', content: Classes },
+  { id: 'generics', title: 'Generics', group: 'Language', content: Generics },
+  { id: 'make', title: 'make', group: 'Language', content: Make },
+  { id: 'modules', title: 'Modules', group: 'Language', content: Modules },
+  { id: 'async', title: 'Async functions', group: 'Concurrency', content: Async },
+  {
+    id: 'goroutines', title: 'Goroutines', group: 'Concurrency',
+    description: 'Run concurrent code in Rook with goroutines. Move CPU-heavy calculations to worker threads and pass values through channels.',
+    content: Goroutines,
+  },
+  { id: 'structures', title: 'Structures', group: 'Concurrency', content: Structures },
+  { id: 'channels', title: 'Channels', group: 'Concurrency', content: Channels },
+  { id: 'select', title: 'select', group: 'Concurrency', content: Select },
+  { id: 'streams', title: 'Streams', group: 'Concurrency', content: Streams },
+  { id: 'topics', title: 'Topics', group: 'Concurrency', content: Topics },
+  { id: 'channel-objects', title: 'Channel and Topic', group: 'Concurrency', content: ChannelObjects },
+  { id: 'try', title: 'try', group: 'Server', content: Try },
+  { id: 'decode', title: 'decode', group: 'Server', content: Decode },
+  { id: 'async-iterables', title: 'for over streams', group: 'Server', content: AsyncIterables },
+  { id: 'signals', title: 'Signals and cancellation', group: 'Server', content: Signals },
+  {
+    id: 'markup', title: 'Markup', group: 'Markup and components',
+    description: 'Write HTML-style markup in Rook and compile it to direct DOM calls. Learn to add attributes, event handlers and expressions.',
+    content: Markup,
+  },
+  {
+    id: 'components', title: 'Components', group: 'Markup and components',
+    description: 'Build reusable browser components in Rook. Pass typed properties and children, handle events and share behavior with decorators.',
+    content: Components,
+  },
+  {
+    id: 'state', title: 'State', group: 'Markup and components',
+    description: 'Make browser markup reactive with state and derived. Build a shopping cart, bind inputs and share state between components.',
+    content: Reactivity,
+  },
+  {
+    id: 'mount', title: 'Mounting', group: 'Markup and components',
+    description: 'Use mount to run code after a component enters the DOM. Set up timers and listeners and clean them up with defer.',
+    content: Mounting,
+  },
+  { id: 'ref', title: 'Refs', group: 'Markup and components', content: Refs },
+  { id: 'styles', title: 'Styles', group: 'Markup and components', content: Styles },
+  { id: 'web-components', title: 'Web components', group: 'Markup and components', content: WebComponents },
+  { id: 'decorators', title: 'Decorators', group: 'Markup and components', content: Decorators },
+  { id: 'needs', title: 'Explicit needs', group: 'Markup and components', content: Needs },
+  {
+    id: 'stores', title: 'Stores and context', group: 'Markup and components',
+    description: 'Share reactive state with Rook stores and decorator context. Sync a shopping cart with a server, save it locally and read it from hooks.',
+    content: Stores,
+  },
+  {
+    id: 'hooks', title: 'Hooks', group: 'Markup and components',
+    description: 'Reuse logic with Rook hooks. Share reactive state, derived values and lifecycle code across browser and server components.',
+    content: Hooks,
+  },
+  { id: 'server-components', title: 'Components on the server', group: 'Markup and components', content: ServerComponents },
+  { id: 'tools', title: 'Tools', group: 'More', content: Tools },
+  { id: 'adoption', title: 'Rook in an existing project', group: 'More', content: Adoption },
 ]
 
 /** The sections that open with a scene, above their text. */
 export const STAGES SectionStage[] = [
-    { id: "async", content: AsyncStage },
-    { id: "goroutines", content: GoroutinesStage },
-    { id: "channels", content: ChannelsStage },
-    { id: "select", content: SelectStage },
-    { id: "streams", content: StreamsStage },
-    { id: "topics", content: TopicsStage },
-    { id: "channel-objects", content: ChannelObjectsStage },
-    { id: "signals", content: SignalsStage },
-    { id: "markup", content: PulseStage },
-    { id: "components", content: PulseStage },
-    { id: "state", content: PulseStage },
-    { id: "mount", content: PulseStage },
+  { id: 'async', content: AsyncStage },
+  { id: 'goroutines', content: GoroutinesStage },
+  { id: 'channels', content: ChannelsStage },
+  { id: 'select', content: SelectStage },
+  { id: 'streams', content: StreamsStage },
+  { id: 'topics', content: TopicsStage },
+  { id: 'channel-objects', content: ChannelObjectsStage },
+  { id: 'signals', content: SignalsStage },
+  { id: 'markup', content: PulseStage },
+  { id: 'components', content: PulseStage },
+  { id: 'state', content: PulseStage },
+  { id: 'mount', content: PulseStage },
 ]

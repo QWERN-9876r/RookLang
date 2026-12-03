@@ -1,8 +1,9 @@
-import { writtenNeeds } from '../context-needs.ts';
-import type * as ast from '../ast.ts';
-import { LiteralCompletionChecker } from './literal-completion.ts';
-import { NavigationLocations } from './navigation-locations.ts';
-import { callSignature } from './helpers.ts';
+import { describe, decoratorType, publicMemberName } from './navigation-detail.ts'
+import { writtenNeeds } from '../context-needs.ts'
+import type * as ast from '../ast.ts'
+import { LiteralCompletionChecker } from './literal-completion.ts'
+import { NavigationLocations, type SymbolDeclaration } from './navigation-locations.ts'
+import { callSignature } from './helpers.ts'
 import type {
   AliasEntry,
   Binding,
@@ -10,7 +11,7 @@ import type {
   CheckOptions,
   ComponentInfo,
   DecoratorInfo,
-} from './context.ts';
+} from './context.ts'
 import {
   typeToString,
   type ClassInfo,
@@ -19,43 +20,47 @@ import {
   type ObjectType,
   type Type,
   type TypeParam,
-} from './types.ts';
+} from './types.ts'
 export interface SymbolAt {
-  name: ast.Identifier;
-  detail?: string;
-  declaration?: ast.Identifier;
-  declarationNode?: ast.Statement;
-  signature?: FunctionType;
-  space?: 'value' | 'type' | 'decorator';
+  name: ast.Identifier
+  detail?: string
+  declaration?: ast.Identifier
+  declarationNode?: SymbolDeclaration
+  signature?: FunctionType
+  space?: 'value' | 'type' | 'decorator'
 }
 
+export type SymbolReference = Pick<SymbolAt, 'name' | 'space'> & { declaration: ast.Identifier }
+
 interface Selection {
-  name: ast.Identifier;
-  detail?: () => Type | string | null | undefined;
-  declaration?: ast.Identifier;
-  space?: SymbolAt['space'];
+  name: ast.Identifier
+  detail?: () => Type | string | null | undefined
+  declaration?: ast.Identifier
+  space?: SymbolAt['space']
 }
 
 /** Takes declaration locations from the same bindings and scopes that the checker uses. */
 export abstract class NavigationChecker extends LiteralCompletionChecker {
-  private readonly locations: NavigationLocations | undefined;
-  private selection: Selection | undefined;
+  private readonly locations: NavigationLocations | undefined
+  protected readonly referenceIndex = new Map<number, SymbolReference>()
+  private selection: Selection | undefined
 
   constructor(program: ast.Program, options: CheckOptions) {
-    super(program, options);
-    if (options.navigationAt !== undefined) this.locations = new NavigationLocations(program);
+    super(program, options)
+    if (options.navigationAt !== undefined || options.navigationAll)
+      this.locations = new NavigationLocations(program)
   }
 
   protected symbolAt(): SymbolAt | undefined {
-    const selected = this.selection;
+    const selected = this.selection
 
-    if (!selected) return undefined;
+    if (!selected) return undefined
 
-    const { name, declaration, space } = selected;
-    const value = selected.detail?.();
-    const detail = typeof value === 'string' ? value : describe(value);
-    const signature = value && typeof value !== 'string' ? callSignature(value) : null;
-    const declarationNode = this.locations?.declarations.get(declaration ?? name);
+    const { name, declaration, space } = selected
+    const value = selected.detail?.()
+    const detail = typeof value === 'string' ? value : describe(value)
+    const signature = value && typeof value !== 'string' ? callSignature(value) : null
+    const declarationNode = this.locations?.declarations.get(declaration ?? name)
 
     return {
       name,
@@ -64,7 +69,7 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
       ...(declarationNode && { declarationNode }),
       ...(signature && { signature }),
       ...(space && { space }),
-    };
+    }
   }
 
   protected override declareValue(
@@ -72,78 +77,78 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     kind: BindingKind,
     type: Type | null,
   ): Binding {
-    const binding = super.declareValue(id, kind, type);
+    const binding = super.declareValue(id, kind, type)
 
     if (this.locations && id.name !== '_') {
-      this.locations.values.set(binding, id);
-      this.select(id, () => this.bindingType(binding));
+      this.locations.values.set(binding, id)
+      this.select(id, () => this.bindingType(binding), id, 'value')
     }
 
-    return binding;
+    return binding
   }
 
   protected override checkIdentifier(node: ast.Identifier): Type {
-    const type = super.checkIdentifier(node);
+    const type = super.checkIdentifier(node)
 
-    this.useValue(node, type);
+    this.useValue(node, type)
 
-    return type;
+    return type
   }
 
   protected override checkTarget(node: ast.Expression): Type {
-    const type = super.checkTarget(node);
+    const type = super.checkTarget(node)
 
-    if (node.kind === 'Identifier') this.useValue(node, type);
+    if (node.kind === 'Identifier') this.useValue(node, type)
 
-    return type;
+    return type
   }
 
   private useValue(name: ast.Identifier, type: Type): void {
-    if (!this.at(name) || !this.locations) return;
+    if (!this.at(name) || !this.locations) return
 
-    const binding = this.lookupValue(name.name);
+    const binding = this.lookupValue(name.name)
 
-    if (!binding) return;
+    if (!binding) return
     this.select(
       name,
       () => (type.kind === 'unknown' ? this.bindingType(binding) : type),
       this.locations.values.get(binding),
       'value',
-    );
+    )
   }
 
   private bindingType(binding: Binding): Type | null {
-    return binding.component ? this.componentValue(binding.component) : binding.type;
+    return binding.component ? this.componentValue(binding.component) : binding.type
   }
 
   protected override checkRefAttribute(
     attribute: ast.JsxAttribute,
     node: ast.ElementExpression,
   ): void {
-    super.checkRefAttribute(attribute, node);
+    super.checkRefAttribute(attribute, node)
 
-    const { value } = attribute;
+    const { value } = attribute
 
-    if (value?.kind !== 'Identifier' || !this.at(value)) return;
+    if (value?.kind !== 'Identifier' || !this.at(value)) return
 
-    const type = this.checkedTypes.get(value);
+    const type = this.checkedTypes.get(value)
 
-    if (type) this.useValue(value, type);
+    if (type) this.useValue(value, type)
   }
 
   protected override declareType(id: ast.Identifier, entry: Type | AliasEntry): void {
-    super.declareType(id, entry);
-    if (!this.locations) return;
+    super.declareType(id, entry)
+    if (!this.locations) return
 
-    this.locations.typeScope(this.scope).set(id.name, id);
-    this.select(id, () => describe(entry.kind === 'alias' ? entry.resolved : entry));
+    this.locations.typeScope(this.scope).set(id.name, id)
+    this.select(id, () => describe(entry.kind === 'alias' ? entry.resolved : entry), id, 'type')
   }
 
   protected override resolveTypeName(
     name: ast.Identifier,
     args: readonly ast.TypeNode[] = [],
   ): Type {
-    const type = super.resolveTypeName(name, args);
+    const type = super.resolveTypeName(name, args)
 
     if (this.locations && this.at(name)) {
       this.select(
@@ -151,28 +156,31 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
         () => describe(type),
         this.locations.typeName(this.scope, name.name),
         'type',
-      );
+      )
     }
 
-    return type;
+    return type
   }
 
   protected override createTypeParams(nodes: readonly ast.TypeParameter[]): TypeParam[] {
-    const params = super.createTypeParams(nodes);
-    const locations = this.locations;
+    const params = super.createTypeParams(nodes)
+    const locations = this.locations
 
     if (locations) {
       nodes.forEach(({ name }, i) => {
-        const param = params[i]!;
+        const param = params[i]!
 
-        locations.typeParams.set(param, name);
-        this.select(name, () =>
-          param.constraint ? `${param.name} ${typeToString(param.constraint)}` : param.name,
-        );
-      });
+        locations.typeParams.set(param, name)
+        this.select(
+          name,
+          () => (param.constraint ? `${param.name} ${typeToString(param.constraint)}` : param.name),
+          name,
+          'type',
+        )
+      })
     }
 
-    return params;
+    return params
   }
 
   protected override declareMember(
@@ -181,27 +189,29 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     name: ast.Identifier,
     member: Member,
   ): void {
-    super.declareMember(info, isStatic, name, member);
-    if (!this.locations) return;
+    super.declareMember(info, isStatic, name, member)
+    if (!this.locations) return
 
-    this.locations.classMembers(info, isStatic).set(name.name, name);
-    this.select(name, () =>
-      describe((isStatic ? info.statics : info.members).get(name.name)?.type),
-    );
+    this.locations.classMembers(info, isStatic).set(name.name, name)
+    this.select(
+      name,
+      () => describe((isStatic ? info.statics : info.members).get(name.name)?.type),
+      name,
+    )
   }
 
   protected override fillMembers(object: ObjectType, members: readonly ast.TypeMember[]): void {
-    super.fillMembers(object, members);
-    if (!this.locations) return;
+    super.fillMembers(object, members)
+    if (!this.locations) return
 
     for (const member of members) {
-      if (member.kind === 'IndexSignature') continue;
+      if (member.kind === 'IndexSignature') continue
 
-      const found = object.members.get(member.name.name);
+      const found = object.members.get(member.name.name)
 
-      if (!found) continue;
-      this.locations.members.set(found, member.name);
-      this.select(member.name, () => describe(found.type));
+      if (!found) continue
+      this.locations.members.set(found, member.name)
+      this.select(member.name, () => found.type, member.name)
     }
   }
 
@@ -210,7 +220,7 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     name: string,
     node: ast.NodeBase,
   ): Member | 'any' | undefined {
-    const member = super.findMember(object, name, node);
+    const member = super.findMember(object, name, node)
 
     if (
       this.locations &&
@@ -220,115 +230,117 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
       'kind' in node &&
       node.kind === 'Identifier'
     ) {
-      const id = node as ast.Identifier;
+      const id = node as ast.Identifier
       const declaration = member.owner
         ? this.locations.classMembers(member.owner, object.kind === 'classValue').get(name)
-        : this.locations.members.get(member);
+        : this.locations.members.get(member)
 
-      this.select(id, () => member.type, declaration);
+      this.select(id, () => member.type, declaration)
     }
 
-    return member;
+    return member
   }
 
   protected override checkComponentUse(node: ast.ElementExpression, tag: ast.Identifier): Type {
-    const result = super.checkComponentUse(node, tag);
-    const locations = this.locations;
+    const result = super.checkComponentUse(node, tag)
+    const locations = this.locations
 
-    if (!locations || !this.at(node)) return result;
+    if (!locations || !this.at(node)) return result
 
-    const binding = this.lookupValue(tag.name);
-    const info = binding?.component;
+    const binding = this.lookupValue(tag.name)
+    const info = binding?.component
 
-    if (!binding || !info) return result;
+    if (!binding || !info) return result
 
-    const declaration = locations.values.get(binding);
+    const declaration = locations.values.get(binding)
 
-    this.select(tag, () => this.bindingType(binding), declaration, 'value');
+    this.select(tag, () => this.bindingType(binding), declaration, 'value')
     for (const attribute of node.attributes) {
-      if (attribute.kind !== 'JsxAttribute' || !this.at(attribute.name)) continue;
+      if (attribute.kind !== 'JsxAttribute' || !this.at(attribute.name)) continue
 
-      const propName = attribute.name.name.replace(/^bind:/, '');
-      const param = info.node.params.find((each) => each.name.name === propName);
-      const type = info.props.get(propName)?.type;
+      const propName = attribute.name.name.replace(/^bind:/, '')
+      const param = info.node.params.find((each) => each.name.name === propName)
+      const type = info.props.get(propName)?.type
 
       this.select(
         attribute.name,
         () => describe(type),
         declaration === info.node.name ? param?.name : undefined,
-      );
+      )
     }
 
-    return result;
+    return result
   }
 
   protected override checkDecoratorUses(info: ComponentInfo): void {
-    super.checkDecoratorUses(info);
-    if (!this.locations) return;
+    super.checkDecoratorUses(info)
+    if (!this.locations) return
 
-    for (const { name } of info.node.decorators) this.useDecorator(name);
-    for (const name of writtenNeeds(info.node)) this.useDecorator(name);
+    for (const { name } of info.node.decorators) this.useDecorator(name)
+    for (const name of writtenNeeds(info.node)) this.useDecorator(name)
   }
 
   protected override resolveDecoratorParams(info: DecoratorInfo): void {
-    super.resolveDecoratorParams(info);
-    if (!this.locations) return;
+    super.resolveDecoratorParams(info)
+    if (!this.locations) return
 
-    this.select(info.node.name, () => decoratorType(info));
-    for (const name of writtenNeeds(info.node)) this.useDecorator(name);
-    for (const { name } of info.node.includes) this.useDecorator(name);
+    this.select(info.node.name, () => decoratorType(info), info.node.name, 'decorator')
+    for (const name of writtenNeeds(info.node)) this.useDecorator(name)
+    for (const { name } of info.node.includes) this.useDecorator(name)
   }
 
   protected override checkDecoratorMember(node: ast.DecoratorMember): Type {
-    const type = super.checkDecoratorMember(node);
+    const type = super.checkDecoratorMember(node)
 
     if (this.locations) {
-      this.useDecorator(node.decorator);
+      this.useDecorator(node.decorator)
 
-      const decorator = this.decorators.get(node.decorator.name)?.node;
+      const decorator = this.decorators.get(node.decorator.name)?.node
       const declaration =
-        decorator && describe(type) ? publicMemberName(decorator, node.member.name) : undefined;
+        decorator && describe(type) ? publicMemberName(decorator, node.member.name) : undefined
 
-      this.select(node.member, () => type, declaration);
+      this.select(node.member, () => type, declaration)
     }
 
-    return type;
+    return type
   }
 
   private useDecorator(name: ast.Identifier): void {
-    if (!this.at(name)) return;
+    if (!this.at(name)) return
 
-    const info = this.decorators.get(name.name);
+    const info = this.decorators.get(name.name)
 
-    if (!info) return;
+    if (!info) return
 
     const declaration = this.importedDecorators.has(info)
       ? this.locations?.decoratorImports.get(name.name)
-      : info.node.name;
+      : info.node.name
 
-    this.select(name, () => decoratorType(info), declaration, 'decorator');
+    this.select(name, () => decoratorType(info), declaration, 'decorator')
   }
 
   protected override declareImport(node: ast.ImportDeclaration): void {
-    super.declareImport(node);
-    if (!this.locations) return;
+    super.declareImport(node)
+    if (!this.locations) return
 
     for (const { imported, local } of node.namedImports) {
-      const info = this.decorators.get(imported.name);
+      const info = this.decorators.get(imported.name)
 
       if (info && this.importedDecorators.has(info)) {
-        this.locations.decoratorImports.set(imported.name, local);
-        this.select(local, () => decoratorType(info));
+        this.locations.decoratorImports.set(imported.name, local)
+        this.select(local, () => decoratorType(info), local, 'decorator')
       }
     }
   }
 
   private at(node: ast.NodeBase): boolean {
-    const offset = this.options.navigationAt;
+    if (this.options.navigationAll) return node.start < node.end
+
+    const offset = this.options.navigationAt
 
     return (
       offset !== undefined && node.start < node.end && node.start <= offset && offset <= node.end
-    );
+    )
   }
 
   private select(
@@ -337,9 +349,24 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     declaration?: ast.Identifier,
     space?: SymbolAt['space'],
   ): void {
-    if (!this.at(name) || !this.locations?.original.has(name)) return;
+    if (!this.at(name) || !this.locations?.original.has(name)) return
 
-    const before = this.selection;
+    if (this.options.navigationAll) {
+      if (declaration && this.locations.original.has(declaration)) {
+        const before = this.referenceIndex.get(name.start)
+
+        if (!before || before.declaration === before.name) {
+          this.referenceIndex.set(name.start, { name, declaration, space })
+        }
+      }
+
+      return
+    }
+
+    // Keep definitions of declarations themselves the same as before.
+    if (declaration === name) declaration = undefined
+
+    const before = this.selection
 
     // Keep the first symbol at an offset unless the same name later acquires a definition.
     if (
@@ -348,7 +375,7 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
         ? name.end - name.start >= before.name.end - before.name.start
         : !declaration || before.declaration)
     )
-      return;
+      return
 
     this.selection = {
       name,
@@ -356,45 +383,6 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
       declaration:
         declaration && this.locations.original.has(declaration) ? declaration : undefined,
       space,
-    };
-  }
-}
-
-function describe(type: Type | null | undefined): string | undefined {
-  return type && type.kind !== 'unknown' ? typeToString(type) : undefined;
-}
-
-function decoratorType(info: DecoratorInfo): string {
-  const params = info.node.params.map(
-    ({ name }, i) => `${name.name} ${typeToString(info.params[i] ?? { kind: 'unknown' })}`,
-  );
-
-  return `dec ${info.node.name.name}(${params.join(', ')})`;
-}
-
-function publicMemberName(
-  decorator: ast.DecoratorDeclaration,
-  name: string,
-): ast.Identifier | undefined {
-  const param = decorator.params.find((each) => each.property && each.name.name === name);
-
-  if (param) return param.name;
-
-  for (const statement of decorator.body.body) {
-    if (
-      statement.kind === 'FuncDeclaration' &&
-      statement.isPublic &&
-      statement.name.name === name
-    ) {
-      return statement.name;
-    }
-
-    if (statement.kind === 'VariableDeclaration' && statement.isPublic) {
-      const member = statement.names.find((each) => each.name === name);
-
-      if (member) return member;
     }
   }
-
-  return undefined;
 }

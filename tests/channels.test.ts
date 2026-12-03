@@ -1,67 +1,67 @@
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts'
+import { moduleProject } from './project.ts'
 
 // Channels: `chan T`, `chan<T>(size)`, `ch <- v`, `<-ch`, `for v in ch` and `close(ch)`. After
 // close a channel gives the zero value of its type, as in Go.
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code;
+  return code
 }
 
 /** Runs a program in the main thread only; returns what it printed. */
 async function run(source: string): Promise<string[]> {
-  const output: string[] = [];
-  const log = (...args: unknown[]) => output.push(args.map(String).join(' '));
-  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown };
+  const output: string[] = []
+  const log = (...args: unknown[]) => output.push(args.map(String).join(' '))
+  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown }
   const AsyncFunction = prototype.constructor as new (
     ...args: string[]
-  ) => (console: unknown) => Promise<void>;
+  ) => (console: unknown) => Promise<void>
 
-  await new AsyncFunction('console', js(source))({ log });
+  await new AsyncFunction('console', js(source))({ log })
 
-  return output;
+  return output
 }
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Builds a program with `rook build` and runs it with Node, with workers. */
 function runBuilt(source: string): { stdout: string; stderr: string } {
-  const dir = moduleProject('rook-chan-');
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
+  const dir = moduleProject('rook-chan-')
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
 
-  writeFileSync(join(dir, 'main.rk'), source);
+  writeFileSync(join(dir, 'main.rk'), source)
   // Warnings, such as of channels that are never closed, do not stop the build.
   expect(spawnSync(process.execPath, [cli, 'build', 'main.rk'], options).stderr).not.toContain(
     'error:',
-  );
+  )
 
-  return spawnSync(process.execPath, ['main.js'], options);
+  return spawnSync(process.execPath, ['main.js'], options)
 }
 
 describe('parsing', () => {
   it('reads channel types, making channels, receiving and sending', () => {
-    const declaration = first('let c chan number[] = chan<number[]>(3)', 'VariableDeclaration');
+    const declaration = first('let c chan number[] = chan<number[]>(3)', 'VariableDeclaration')
 
-    expect(ty(declaration.type!)).toBe('chan number[]');
-    expect(sx(declaration.values[0]!)).toBe('(chan number[] 3)');
-    expect(sx(expr('chan<string>()'))).toBe('(chan string)');
-    expect(sx(expr('<-ch + 1'))).toBe('(+ (<- ch) 1)');
-    expect(first('ch <- x * 2', 'SendStatement')).toMatchObject({ kind: 'SendStatement' });
-    expect(syntaxErrors('<-done\nconst v, ok = <-ch\nfunc f(jobs chan number) {}')).toEqual([]);
-  });
+    expect(ty(declaration.type!)).toBe('chan number[]')
+    expect(sx(declaration.values[0]!)).toBe('(chan number[] 3)')
+    expect(sx(expr('chan<string>()'))).toBe('(chan string)')
+    expect(sx(expr('<-ch + 1'))).toBe('(+ (<- ch) 1)')
+    expect(first('ch <- x * 2', 'SendStatement')).toMatchObject({ kind: 'SendStatement' })
+    expect(syntaxErrors('<-done\nconst v, ok = <-ch\nfunc f(jobs chan number) {}')).toEqual([])
+  })
 
   it.each([
     ['func f() { <-ch }', '"<-" is allowed only in async functions'],
@@ -70,9 +70,9 @@ describe('parsing', () => {
       '"<" or "(": a channel is made as chan<T>(size), e.g. chan<number>(10)',
     ],
   ])('reports %j', (source, message) => {
-    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)]);
-  });
-});
+    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)])
+  })
+})
 
 describe('types', () => {
   it('types receiving: the zero value after close, or null where the type has none', () => {
@@ -86,8 +86,8 @@ const q ?Point = <-points
 const m, ok = <-numbers
 const done bool = ok
 const k number = m`),
-    ).toEqual(['cannot use ?Point as Point: it may be null, check it first']);
-  });
+    ).toEqual(['cannot use ?Point as Point: it may be null, check it first'])
+  })
 
   it('checks what is sent and where', () => {
     expect(
@@ -103,8 +103,8 @@ const v = <-n`),
       '"<-" sends to a channel, not to number',
       '"await" does not wait for a channel: receive from it, e.g. "<-ch"',
       '"<-" receives from a channel, not from number',
-    ]);
-  });
+    ])
+  })
 
   it('keeps the type of the values exactly, as Go does', () => {
     expect(
@@ -117,8 +117,8 @@ close(1)`),
       'cannot use chan number as chan ?number',
       'cannot use chan string as chan number',
       expect.stringContaining('cannot use number as chan any'),
-    ]);
-  });
+    ])
+  })
 
   it('checks loops over channels and the size', () => {
     expect(
@@ -138,8 +138,8 @@ let empty chan number`),
       '"for ... in" a channel waits for its values, so it is allowed only in async functions and at the top level of a module',
       'a channel has no keys: write "for value in ch"',
       'cannot use number as string',
-    ]);
-  });
+    ])
+  })
 
   it('copies channels to workers only with values that can be copied', () => {
     expect(
@@ -149,22 +149,22 @@ go work(chan<number>())
 go calls(chan<func()>())`),
     ).toEqual([
       '"calls" runs in a worker, which gets a copy of argument 1, but a function cannot be copied',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('select', () => {
   it('parses receives, sends and default', () => {
     const [select] = first(
       'async func f() {\nselect {\ncase v, ok = <-a:\n    g(v)\ncase b <- 1:\ncase <-c:\ndefault:\n}\n}',
       'FuncDeclaration',
-    ).body.body;
+    ).body.body
 
     expect(select?.kind === 'SelectStatement' && select.cases.map((c) => c.names.length)).toEqual([
       2, 0, 0, 0,
-    ]);
-    expect(syntaxErrors('const select = 1\nselect(x)')).toEqual([]);
-  });
+    ])
+    expect(syntaxErrors('const select = 1\nselect(x)')).toEqual([])
+  })
 
   it.each([
     ['func f() { select {} }', '"select" is allowed only in async functions'],
@@ -175,8 +175,8 @@ describe('select', () => {
     ['select { default:\ndefault: }', 'multiple "default" cases in select'],
     ['select { case a, b, c = <-ch: }', 'a receive gives at most two values'],
   ])('reports %j', (source, message) => {
-    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)]);
-  });
+    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)])
+  })
 
   it('types the variables of each case', () => {
     expect(
@@ -190,8 +190,8 @@ case s = <-b:
     const t number = s
 case b <- 1:
 }`),
-    ).toEqual(['cannot use string as number', 'cannot use number as string']);
-  });
+    ).toEqual(['cannot use string as number', 'cannot use number as string'])
+  })
 
   it('runs the case that can go on, default, or the first that can later', async () => {
     expect(
@@ -228,9 +228,9 @@ case s = <-late:
 case <-chan<number>():
     console.log("never")
 }`),
-    ).toEqual(['nothing', 'b x', 'sent 7', 'late later']);
-  });
-});
+    ).toEqual(['nothing', 'b x', 'sent 7', 'late later'])
+  })
+})
 
 describe('code generation', () => {
   it('writes channels with the runtime of the main thread', () => {
@@ -241,29 +241,29 @@ const w, ok = <-ch
 for x in ch {
     console.log(x)
 }
-close(ch)`);
+close(ch)`)
 
-    expect(code).toContain('const ch = $$channels.make(2, 0);');
-    expect(code).toContain('await $$channels.send(ch, 1);');
+    expect(code).toContain('const ch = $$channels.make(2, 0);')
+    expect(code).toContain('await $$channels.send(ch, 1);')
     // The zero value is for Channel.EMPTY, which has none of its own.
-    expect(code).toContain('const v = await $$channels.receive(ch, false, 0);');
-    expect(code).toContain('const [w, ok] = await $$channels.receive(ch, true, 0);');
-    expect(code).toContain('for await (const x of $$channels.range(ch)) {');
-    expect(code).toContain('$$channels.close(ch);');
-    expect(code.split('\n')[0]).toBe('import { $$channels } from "rooklang/runtime";');
-  });
+    expect(code).toContain('const v = await $$channels.receive(ch, false, 0);')
+    expect(code).toContain('const [w, ok] = await $$channels.receive(ch, true, 0);')
+    expect(code).toContain('for await (const x of $$channels.range(ch)) {')
+    expect(code).toContain('$$channels.close(ch);')
+    expect(code.split('\n')[0]).toBe('import { $$channels } from "rooklang/runtime";')
+  })
 
   it('gives the worker module the same runtime, which asks the thread that made a channel', () => {
     const { worker } = compile(`async func fill(c chan string) {
     c <- "x"
     close(c)
 }
-go fill(chan<string>())`);
+go fill(chan<string>())`)
 
-    expect(worker).toContain('import { $$channels, $$serve } from "rooklang/runtime";');
-    expect(worker).toContain('await $$channels.send(c, "x");');
-  });
-});
+    expect(worker).toContain('import { $$channels, $$serve } from "rooklang/runtime";')
+    expect(worker).toContain('await $$channels.send(c, "x");')
+  })
+})
 
 // Processes with workers take seconds while the other tests run too.
 describe('runtime', { timeout: 30_000 }, () => {
@@ -290,8 +290,8 @@ const a, ok1 = <-buffered
 const b, ok2 = <-buffered
 const c, ok3 = <-buffered
 console.log(a, ok1, b, ok2, c == "", ok3)`),
-    ).toEqual(['10 20 30', 'a true b true true false']);
-  });
+    ).toEqual(['10 20 30', 'a true b true true false'])
+  })
 
   it('keeps the order of a buffer whose values go round its places', async () => {
     expect(
@@ -317,8 +317,8 @@ for let i = 0; i < 100_000; i++ {
     sum += <-big
 }
 console.log(sum)`),
-    ).toEqual(['0 1 2 3 4 5 6 7 8 9', '4999950000']);
-  });
+    ).toEqual(['0 1 2 3 4 5 6 7 8 9', '4999950000'])
+  })
 
   it('fails a send to a closed channel and a second close', async () => {
     expect(
@@ -334,8 +334,8 @@ try {
 } catch e {
     console.log(e.message)
 }`),
-    ).toEqual(['send on a closed channel', 'close of a closed channel']);
-  });
+    ).toEqual(['send on a closed channel', 'close of a closed channel'])
+  })
 
   it('connects goroutines in workers through channels', () => {
     const { stdout, stderr } = runBuilt(`async func worker(jobs chan number, results chan number) {
@@ -372,9 +372,9 @@ console.log(squares.sort((a, b) => a - b).join(" "))
 const pipe = chan<number>()
 go produce(pipe)
 console.log(await go sum(pipe))
-`);
+`)
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('1 4 9 16\n10\n');
-  });
-});
+    expect(stderr).toBe('')
+    expect(stdout).toBe('1 4 9 16\n10\n')
+  })
+})

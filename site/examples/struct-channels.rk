@@ -1,0 +1,24 @@
+struct Reading {
+    value = 0
+    private mu rwMutex
+
+    async add(delta number) {
+        await mu.mute()
+        defer mu.unmute()
+        value += delta
+    }
+}
+
+async func calibrate(inbox <-chan Reading) {
+    const reading = <-inbox
+    if reading != null {
+        await reading.add(5)
+    }
+}
+
+const readings = chan<Reading>(1)
+const reading = Reading{value: 20}
+readings <- reading
+await go calibrate(readings)
+close(readings)
+console.log(Struct.toObject(reading)) // { value: 25 }

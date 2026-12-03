@@ -4,18 +4,18 @@
 // traces are what the runtime did with each size of the buffer, recorded when the site is built
 // (site/scenes.ts).
 
-import { SCENES } from "virtual:scenes"
-import { Program } from "./stage.rk"
-import { Trace } from "./trace.rk"
+import { SCENES } from 'virtual:scenes'
+import { Program } from './stage.rk'
+import { Trace } from './trace.rk'
 
 const lines string[] = SCENES.channels.lines
 const values number[] = SCENES.channels.values
 const traces Trace[] = SCENES.channels.traces
 
 export const CHANNELS Program = {
-    lines: lines,
-    initial: SCENES.channels.initial,
-    // The first clicks go down to the smallest buffer, a stalemate; then round from the largest.
-    next: value => value == values[0] ? values[values.length - 1] : value - 1,
-    trace: value => traces[Math.max(0, values.indexOf(value))],
+  lines: lines,
+  initial: SCENES.channels.initial,
+  // The first clicks go down to the smallest buffer, a stalemate; then round from the largest.
+  next: value => value == values[0] ? values[values.length - 1] : value - 1,
+  trace: value => traces[Math.max(0, values.indexOf(value))],
 }

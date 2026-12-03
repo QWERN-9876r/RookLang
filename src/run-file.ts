@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process'
 import {
   existsSync,
   mkdtempSync,
@@ -7,11 +7,11 @@ import {
   statSync,
   unwatchFile,
   watchFile,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { displayPath } from './build.ts';
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { displayPath } from './build.ts'
 
 // `rook run`: the program runs in a process of its own that imports loader.ts first, and so do
 // the worker threads of its goroutines, which do not share the hooks of the thread that registers
@@ -25,32 +25,33 @@ import { displayPath } from './build.ts';
 // changes, and Ctrl+C ends it.
 
 export interface RunOptions {
-  typeCheck: boolean;
-  markup: boolean | undefined;
-  watch: boolean;
+  typeCheck: boolean
+  markup: boolean | undefined
+  watch: boolean
+  trace: boolean
 }
 
 /** The signals that `rook run` gives to the program, or leaves to it, rather than ending at them. */
-const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
 
 /** How often the files are looked at, and how long a program has to stop before it is killed. */
-const POLL_MS = 200;
-const KILL_MS = 2000;
+const POLL_MS = 200
+const KILL_MS = 2000
 
 export function runFile(file: string, options: RunOptions): void {
   // The build rewrites the extensions of imports, not of these URLs: in the package they are .js.
-  const extension = import.meta.url.endsWith('.ts') ? '.ts' : '.js';
-  const loader = new URL(`./loader${extension}`, import.meta.url).href;
+  const extension = import.meta.url.endsWith('.ts') ? '.ts' : '.js'
+  const loader = new URL(`./loader${extension}`, import.meta.url).href
   // Under Bun the program runs in Bun, with its plugin preloaded instead of the hooks of Node.
-  const bun = process.versions['bun'] !== undefined;
-  const register = fileURLToPath(new URL(`./bun-register${extension}`, import.meta.url));
-  const run = fileURLToPath(new URL(`./run${extension}`, import.meta.url));
-  const watched = new Set<string>();
-  let child: ChildProcess | null = null;
-  let cache = '';
-  let restart: string | null = null;
-  let stopping = false;
-  let killer: NodeJS.Timeout | undefined;
+  const bun = process.versions['bun'] !== undefined
+  const register = fileURLToPath(new URL(`./bun-register${extension}`, import.meta.url))
+  const run = fileURLToPath(new URL(`./run${extension}`, import.meta.url))
+  const watched = new Set<string>()
+  let child: ChildProcess | null = null
+  let cache = ''
+  let restart: string | null = null
+  let stopping = false
+  let killer: NodeJS.Timeout | undefined
 
   // The files of the run and the time each was changed when it was compiled.
   const files = (): [string, number][] =>
@@ -60,86 +61,87 @@ export function runFile(file: string, options: RunOptions): void {
           .filter(Boolean)
           .map((line) => line.split('\t'))
           .map(([path, time]) => [path!, Number(time)])
-      : [];
+      : []
 
   // A file is compared with what was compiled, as it may change before it is watched.
   const watch = ([path, compiled]: [string, number]) => {
     if (!watched.has(path)) {
-      watched.add(path);
+      watched.add(path)
       watchFile(path, { interval: POLL_MS }, (now, before) => {
-        if (now.mtimeMs !== before.mtimeMs) changed(path);
-      });
+        if (now.mtimeMs !== before.mtimeMs) changed(path)
+      })
     }
 
-    if (existsSync(path) && statSync(path).mtimeMs !== compiled) changed(path);
-  };
+    if (existsSync(path) && statSync(path).mtimeMs !== compiled) changed(path)
+  }
 
   const changed = (path: string) => {
-    if (stopping || restart !== null) return;
-    restart = path;
+    if (stopping || restart !== null) return
+    restart = path
     if (child === null) {
-      start();
+      start()
 
-      return;
+      return
     }
 
-    child.kill('SIGTERM');
-    killer = setTimeout(() => child?.kill('SIGKILL'), KILL_MS);
-  };
+    child.kill('SIGTERM')
+    killer = setTimeout(() => child?.kill('SIGKILL'), KILL_MS)
+  }
 
   const stop = () => {
-    stopping = true;
-    for (const path of watched) unwatchFile(path);
-    unwatchFile(join(cache, 'files'));
-  };
+    stopping = true
+    for (const path of watched) unwatchFile(path)
+    unwatchFile(join(cache, 'files'))
+  }
 
   const forward = (name: NodeJS.Signals) => {
     // Without --watch Ctrl+C is the program's; with it, it ends the watching too.
-    if (name !== 'SIGINT') child?.kill(name);
-    if (options.watch) stop();
-    if (options.watch && child === null) process.exitCode = 0;
-  };
+    if (name !== 'SIGINT') child?.kill(name)
+    if (options.watch) stop()
+    if (options.watch && child === null) process.exitCode = 0
+  }
 
   const start = () => {
-    if (restart !== null) console.error(`rook: ${displayPath(restart)} changed, running again`);
-    restart = null;
-    cache = mkdtempSync(join(tmpdir(), 'rook-run-'));
+    if (restart !== null) console.error(`rook: ${displayPath(restart)} changed, running again`)
+    restart = null
+    cache = mkdtempSync(join(tmpdir(), 'rook-run-'))
 
     const args = bun
       ? ['--preload', register, run, file]
-      : ['--enable-source-maps', '--import', loader, run, file];
+      : ['--enable-source-maps', '--import', loader, run, file]
 
     child = spawn(process.execPath, args, {
       stdio: 'inherit',
       env: {
         ...process.env,
         ROOK_RUN_CACHE: cache,
+        ...(!bun ? { ROOK_RUN_DIAGNOSTICS: options.trace ? 'trace' : 'deadlock' } : {}),
         ...(options.typeCheck ? {} : { ROOK_NO_CHECK: '1' }),
         ...(options.markup === undefined ? {} : { ROOK_MARKUP: options.markup ? '1' : '0' }),
       },
-    });
+    })
     // The files of the program are watched as it loads them.
     if (options.watch) {
-      watchFile(join(cache, 'files'), { interval: POLL_MS }, () => files().forEach(watch));
+      watchFile(join(cache, 'files'), { interval: POLL_MS }, () => files().forEach(watch))
     }
 
     child.on('close', (status, signal) => {
-      clearTimeout(killer);
-      if (options.watch) files().forEach(watch);
-      unwatchFile(join(cache, 'files'));
-      rmSync(cache, { recursive: true, force: true });
-      child = null;
+      clearTimeout(killer)
+      if (options.watch) files().forEach(watch)
+      unwatchFile(join(cache, 'files'))
+      rmSync(cache, { recursive: true, force: true })
+      child = null
       if (!options.watch || stopping) {
-        for (const name of SIGNALS) process.off(name, forward);
-        process.exitCode = status ?? (signal ? 1 : 0);
+        for (const name of SIGNALS) process.off(name, forward)
+        process.exitCode = status ?? (signal ? 1 : 0)
       } else if (restart !== null) {
-        start();
+        start()
       } else {
-        console.error('rook: waiting for a change to run again');
+        console.error('rook: waiting for a change to run again')
       }
-    });
-  };
+    })
+  }
 
-  for (const name of SIGNALS) process.on(name, forward);
-  start();
+  for (const name of SIGNALS) process.on(name, forward)
+  start()
 }

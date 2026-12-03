@@ -1,15 +1,21 @@
 // modules.js
 
 // Types of node:fs come from @types/node; in the playground, without TypeScript, it is any
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
+import { $$decode, $$typePlan } from "rooklang/runtime";
+
+const $$typeConfig = $$typePlan("Config", () => [
+  ["name", "string"],
+  ["port", "number"],
+]);
 
 // Imports of .rk modules are checked: the compiler reads their exports
 // import { Todo, parseTitle } from "./todos.rk"
 export function loadConfig(path) {
   try {
-    return [JSON.parse(readFileSync(path, "utf8")), null];
+    return $$decode(readFileSync(path, 'utf8'), $$typeConfig);
   } catch {
-    return [{ name: "", port: 0 }, new Error(`could not read ${path}`)];
+    return [{ name: '', port: 0 }, new Error(`could not read ${path}`)];
   }
 }
 

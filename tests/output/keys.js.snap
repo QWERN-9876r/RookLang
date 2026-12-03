@@ -7,7 +7,7 @@ import { $$list } from "rooklang/runtime";
 
 // A pretend server: the same fruits with fresh stock, as new objects
 function load() {
-  return ["Guava", "Lychee", "Mango"].map((name, i) => ({ id: i + 1, name, stock: Math.round(Math.random() * 9) }));
+  return ['Guava', 'Lychee', 'Mango'].map((name, i) => ({ id: i + 1, name, stock: Math.round(Math.random() * 9) }));
 }
 
 // <Shop>
@@ -39,9 +39,9 @@ let $$shop1;
       const $$button16 = document.createElement("button");
       $$button16.addEventListener("click", () => {
         starred = !starred;
-        $$text17.data = starred ? "★" : "☆";
+        $$text17.data = starred ? '★' : '☆';
       });
-      const $$text17 = document.createTextNode(starred ? "★" : "☆");
+      const $$text17 = document.createTextNode(starred ? '★' : '☆');
       $$button16.append($$text17);
       const $$text18 = document.createTextNode(name);
       const $$text19 = document.createTextNode(stock);
@@ -83,9 +83,9 @@ let $$shop1;
       const $$button31 = document.createElement("button");
       $$button31.addEventListener("click", () => {
         starred = !starred;
-        $$text32.data = starred ? "★" : "☆";
+        $$text32.data = starred ? '★' : '☆';
       });
-      const $$text32 = document.createTextNode(starred ? "★" : "☆");
+      const $$text32 = document.createTextNode(starred ? '★' : '☆');
       $$button31.append($$text32);
       const $$text33 = document.createTextNode(name);
       const $$text34 = document.createTextNode(stock);

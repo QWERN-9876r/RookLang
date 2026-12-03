@@ -1,0 +1,65 @@
+import { adjacent, cost, walkable } from './world.rk'
+
+export const PATH_BUDGET = 8192
+
+// Integer costs allow a monotone bucket queue. Insertion and neighbor orders break ties.
+export class Flow {
+  cells number[]
+  size number
+  next Int32Array
+  distance Int32Array
+  settled Uint8Array
+  buckets number[][]
+  cursor = 0
+  offset = 0
+  pending = 1
+
+  constructor(target number, cells number[], size number) {
+    this.cells = cells
+    this.size = size
+    this.next = new Int32Array(cells.length).fill(-1)
+    this.distance = new Int32Array(cells.length).fill(-1)
+    this.settled = new Uint8Array(cells.length)
+    this.buckets = [[target]]
+    this.distance[target] = 0
+  }
+
+  work(budget number) number {
+    let count = 0
+    for this.pending > 0 && count < budget {
+      const bucket ?number[] = this.buckets[this.cursor]
+      if bucket == null || this.offset >= bucket.length {
+        this.cursor++
+        this.offset = 0
+        continue
+      }
+      const pos = bucket[this.offset]
+      this.offset++
+      this.pending--
+      count++
+      if this.settled[pos] != 0 { continue }
+      this.settled[pos] = 1
+      for from in adjacent(pos, this.size) {
+        const step = cost(this.cells[from], this.cells[pos])
+        const total = this.cursor + step
+        if step == 0 || (this.distance[from] != -1 && total >= this.distance[from]) { continue }
+        this.distance[from] = total
+        this.next[from] = pos
+        const entries ?number[] = this.buckets[total]
+        if entries != null { entries.push(from) } else { this.buckets[total] = [from] }
+        this.pending++
+      }
+    }
+    return count
+  }
+
+  step(pos number) number {
+    if this.settled[pos] != 0 { return this.next[pos] }
+    // A stranded unit can leave a newly flooded tile via an adjacent dry tile.
+    if!walkable(this.cells[pos]) {
+      const shore = adjacent(pos, this.size).find(cell => this.settled[cell] != 0)
+      if shore != null { return shore }
+    }
+    return this.pending > 0 ? -2 : -1
+  }
+}

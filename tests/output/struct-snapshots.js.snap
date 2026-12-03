@@ -1,0 +1,90 @@
+// struct-snapshots.js
+
+// Both references see the goroutine’s updates.
+import { $$checkInteger, $$goWorker, $$structType } from "rooklang/runtime";
+import { $$callStruct, $$flatLayout } from "rooklang/runtime/flatbuffers";
+
+async function $$startWorker(name) {
+  if (typeof Worker === "function") {
+    return new Worker(new URL("./struct-snapshots.worker.js", import.meta.url), { type: "module", name });
+  }
+  const threads = "node:worker_threads";
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
+  const url = new URL(/* @vite-ignore */ "./struct-snapshots.worker.js", import.meta.url);
+  const code = `import ${JSON.stringify(url.href)};`;
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+}
+
+const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+
+class $$struct$48 {
+  x = 0;
+  y = 0;
+  z = 0;
+
+  total() {
+    return this.x + this.y + this.z;
+  }
+}
+function Vec3($$fields = {}) {
+  const $$value = new $$struct$48();
+  if (Object.hasOwn($$fields, "x")) $$value["x"] = $$fields["x"];
+  if (Object.hasOwn($$fields, "y")) $$value["y"] = $$fields["y"];
+  if (Object.hasOwn($$fields, "z")) $$value["z"] = $$fields["z"];
+  return $$value;
+}
+Vec3.prototype = $$struct$48.prototype;
+$$structType(Vec3);
+
+function move(point) {
+  point.x = $$checkInteger(point.x + 10, "int");
+  return point;
+}
+
+const point = Vec3({ x: 1, y: 2, z: 3 });
+const moved = await $$callStruct(move, [point], ($$args) => $$go("move", $$args), [$$flatLayout([["x", "int", 4], ["y", "int", 6], ["z", "int", 8]], 32, 8, [8,16,24])], [$$flatLayout([["x", "int", 4], ["y", "int", 6], ["z", "int", 8]], 32, 8, [8,16,24]), Vec3]);
+
+console.log(point.total(), moved.total());
+
+// struct-snapshots.worker.js
+
+// Both references see the goroutine’s updates.
+import { $$checkInteger, $$serve, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
+
+class $$struct$48 {
+  x = 0;
+  y = 0;
+  z = 0;
+
+  total() {
+    return this.x + this.y + this.z;
+  }
+}
+function Vec3($$fields = {}) {
+  const $$value = new $$struct$48();
+  if (Object.hasOwn($$fields, "x")) $$value["x"] = $$fields["x"];
+  if (Object.hasOwn($$fields, "y")) $$value["y"] = $$fields["y"];
+  if (Object.hasOwn($$fields, "z")) $$value["z"] = $$fields["z"];
+  return $$value;
+}
+Vec3.prototype = $$struct$48.prototype;
+$$structType(Vec3);
+
+function move(point) {
+  point.x = $$checkInteger(point.x + 10, "int");
+  return point;
+}
+
+const $$goroutines = { move: $$structTarget(move, [[$$flatLayout([["x", "int", 4], ["y", "int", 6], ["z", "int", 8]], 32, 8, [8,16,24]), Vec3]], $$flatLayout([["x", "int", 4], ["y", "int", 6], ["z", "int", 8]], 32, 8, [8,16,24])) };
+$$serve($$goroutines);
+
+// struct-snapshots.d.ts
+
+interface Vec3 {
+    x: number;
+    y: number;
+    z: number;
+    total(): number;
+}
+export {};

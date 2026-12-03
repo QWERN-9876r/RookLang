@@ -218,3 +218,9 @@
   max-height: 160px;
   overflow-y: auto;
 }
+
+.preview:has(> :global(.worker-lab)) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

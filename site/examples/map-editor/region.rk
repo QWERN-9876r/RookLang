@@ -1,0 +1,208 @@
+import { Acknowledgement, Home, Intent, Job, Move, Report, Stock, Unit, World } from './model.rk'
+import { PATH_BUDGET, Flow } from './navigation.rk'
+import { adjacent, cost, region } from './world.rk'
+import { apply } from './commands.rk'
+import { FULL, SHARED, packet, shard } from './exchange.rk'
+
+export const RUN = 'run'
+export const COMMIT = 'commit'
+export const RESET = 'reset'
+
+func choose(homes Home[], unit Unit, destination bool) number {
+  const candidates = homes.filter(home => destination
+    ? home.type < 2
+    : home.type == 2 + (unit.id + unit.trips) % 2)
+  return candidates.length > 0 ? candidates[(unit.id + unit.trips) % candidates.length].id : -1
+}
+
+// Keep cargo handoff visible until the next simulated tick.
+func finished(unit Unit) bool {
+  return (unit.state == 2 && unit.cargo != 0) || (unit.state == 4 && unit.cargo == 0)
+}
+
+export class Lane {
+  initial World
+  lane number
+  mode number
+  world World
+  flows Map<number, Flow>
+  oldHomes Map<number, number[]>
+  oldUnits Map<number, number[]>
+  changed number[]
+  sent Move[]
+  flowsAt = 0
+  publishedTerrain = -1
+
+  constructor(initial World, lane number, mode number) {
+    this.initial = initial
+    this.lane = lane
+    this.mode = mode
+    this.world = shard(initial, lane)
+    this.flows = new Map()
+    this.oldHomes = new Map()
+    this.oldUnits = new Map()
+    this.changed = []
+    this.sent = []
+  }
+
+  run(job Job) Report {
+    const started = performance.now()
+    const world = this.world
+    const lane = this.lane
+    const patch = job.patch
+    const tick = job.tick
+    const sequence = job.sequence
+    const modified = patch.cells.length > 0 || patch.add != null || patch.remove >= 0
+    this.changed = []
+
+    if modified {
+      for let i = 0; i < patch.cells.length; i += 2 {
+        const pos = patch.cells[i]
+        if region(pos, world.size) == lane { this.changed.push(pos, patch.cells[i + 1]) }
+      }
+      const affected = patch.add ?? world.homes.find(home => home.id == patch.remove)
+      if this.changed.length > 0 || (affected != null && region(affected.pos, world.size) == lane) { world.areas[lane]++ }
+      for target, flow in this.flows {
+        let relevant = target == patch.remove
+        for let i = 0;!relevant && i < patch.cells.length; i += 2 {
+          const pos = patch.cells[i]
+          relevant = flow.pending > 0 || flow.settled[pos] != 0 ||
+          adjacent(pos, world.size).some(neighbor => flow.settled[neighbor] != 0)
+        }
+        if relevant { this.flows.delete(target) }
+      }
+      apply(world, patch)
+      this.flowsAt++
+    }
+
+    world.tick = tick
+    world.sequence = sequence
+    const intents Intent[] = []
+    const moves Move[] = []
+    const production Stock[] = []
+
+    if job.advance || modified {
+      const targets Map<number, Home> = new Map()
+      for home in world.homes { targets.set(home.id, home) }
+
+      for unit in world.units {
+        if!targets.has(unit.job) || (job.advance && finished(unit)) {
+          unit.job = choose(world.homes, unit, unit.cargo != 0)
+          unit.state = unit.job < 0 ? 5 : unit.cargo != 0 ? 3 : 1
+          unit.delay = 0
+        }
+        const home = targets.get(unit.job)
+        if home != null && !this.flows.has(home.id) {
+          this.flows.set(home.id, new Flow(home.pos, world.cells, world.size))
+        }
+      }
+
+      const flows = [...this.flows.values()].filter(flow => flow.pending > 0)
+      const quota = Math.floor(PATH_BUDGET / Math.max(1, flows.length))
+      for flow in flows { flow.work(quota) }
+      for unit in world.units {
+        const home = targets.get(unit.job)
+        unit.route = this.flowsAt
+        unit.next = -1
+        if!job.advance && finished(unit) { continue }
+        if home == null { continue }
+        if unit.pos == home.pos {
+          unit.state = unit.cargo != 0 ? 4 : 2
+          if job.advance { intents.push({ id: unit.id, home: home.id, cargo: unit.cargo }) }
+          continue
+        }
+
+        const flow = this.flows.get(home.id)
+        const next = flow?.step(unit.pos) ?? -2
+        if next < 0 {
+          unit.next = next
+          unit.state = 5
+          continue
+        }
+        unit.next = next
+        unit.state = unit.cargo != 0 ? 3 : 1
+        if!job.advance { continue }
+        if unit.delay > 0 {
+          unit.delay--
+          continue
+        }
+
+        unit.delay = Math.max(1, cost(world.cells[unit.pos], world.cells[next])) - 1
+        unit.pos = next
+        unit.next = flow?.step(next) ?? -2
+        const destination = region(next, world.size)
+        if destination != lane { moves.push({ id: tick * world.population + unit.id, lane: destination, unit }) }
+      }
+
+      if job.advance && tick % 4 == 0 {
+        for home in world.homes {
+          if home.type < 2 || region(home.pos, world.size) != lane { continue }
+          production.push({ id: home.id, wood: home.type == 2 ? 3 : 0, stone: home.type == 3 ? 3 : 0 })
+        }
+      }
+    }
+
+    this.sent = moves
+    return { tick, sequence, intents, moves, production, elapsed: performance.now() - started }
+  }
+
+  commit(job Job) Acknowledgement {
+    const world = this.world
+    const dropped = new Set(job.sent)
+    const accepted Map<number, number> = new Map()
+    const stocks Map<number, Stock> = new Map()
+    for award in job.accepted { accepted.set(award.id, award.cargo) }
+    for stock in job.stocks { stocks.set(stock.id, stock) }
+
+    if this.sent.some(move =>!dropped.has(move.id)) { throw error('transfer missing acknowledgement') }
+    const departing = new Set(this.sent.map(move => move.unit.id))
+    world.units = world.units.filter(unit =>!departing.has(unit.id))
+    const residents = new Set(world.units.map(unit => unit.id))
+    const received number[] = []
+
+    for move in job.moves {
+      const unit = move.unit
+      if residents.has(unit.id) || region(unit.pos, world.size) != this.lane || move.id != world.tick * world.population + unit.id {
+        throw error('duplicate or invalid transfer')
+      }
+      residents.add(unit.id)
+      received.push(move.id)
+      world.units.push(unit)
+    }
+
+    for unit in world.units {
+      const cargo = accepted.get(unit.id)
+      if cargo == null { continue }
+      unit.cargo = cargo
+      if cargo == 0 { unit.trips++ }
+      unit.next = -1
+    }
+
+    for home in world.homes {
+      const stock = stocks.get(home.id)
+      if stock != null {
+        home.wood = stock.wood
+        home.stone = stock.stone
+      }
+    }
+
+    if world.units.some(unit => region(unit.pos, world.size) != this.lane) { throw error('invalid region ownership') }
+    this.sent = []
+    const version = world.areas[this.lane]
+    const includeTerrain = this.mode == FULL || (this.mode == SHARED && version != this.publishedTerrain)
+    const message = packet(world, this.lane, this.mode, this.oldHomes, this.oldUnits, this.changed, includeTerrain)
+    this.publishedTerrain = version
+    return { message, received, residents: world.units.length }
+  }
+
+  reset() {
+    this.world = shard(this.initial, this.lane)
+    this.flows.clear()
+    this.oldHomes.clear()
+    this.oldUnits.clear()
+    this.flowsAt = 0
+    this.publishedTerrain = -1
+    this.changed = []
+    this.sent = []
+  }
+}

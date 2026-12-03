@@ -1,8 +1,8 @@
 // Канал передаёт значения между горутинами: ch <- v отправляет, <-ch получает
-async func square(id number, jobs <-chan number, results chan<- string) {
-    // for ... in по каналу получает значения, пока его не закроют
-    for n in jobs {
-        results <- `горутина ${id}: ${n}² = ${n * n}`
+async func square(id number, jobs <-chan number, results chan<-string) {
+  // for ... in по каналу получает значения, пока его не закроют
+  for n in jobs {
+    results <- `горутина ${id}: ${n}² = ${n * n}`
     }
 }
 
@@ -13,16 +13,16 @@ go square(1, jobs, results)
 go square(2, jobs, results)
 
 for let n = 1; n <= 6; n++ {
-    jobs <- n
+  jobs <-n
 }
 close(jobs)
 
 for let i = 0; i < 6; i++ {
-    console.log(<-results)
+  console.log(<-results)
 }
 // Все результаты получены: больше ничего не отправят
 close(results)
 
 // Закрытый пустой канал даёт нулевое значение, а ok это показывает
 const n, ok = <-jobs
-console.log("после close:", n, ok)
+console.log('после close:', n, ok)

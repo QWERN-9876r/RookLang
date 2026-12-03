@@ -1,6 +1,6 @@
-import type * as ast from '../ast.ts';
-import { LiteralParser } from './literals.ts';
-import { describe, cleanJsxText, isHandlerReference } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { LiteralParser } from './literals.ts'
+import { describe, cleanJsxText, isHandlerReference } from './syntax.ts'
 
 // Markup: elements, attributes, event handlers and `{...}` in markup.
 
@@ -8,21 +8,21 @@ export abstract class MarkupParser extends LiteralParser {
   /** `<tag attributes>children</tag>`, `<tag ... />` or a fragment `<>children</>`. */
   protected override parseJsxElement(): ast.ElementExpression {
     // The code in markup runs again in update functions, which are not async.
-    return this.withContext({ inAsync: false }, () => this.parseMarkup());
+    return this.withContext({ inAsync: false }, () => this.parseMarkup())
   }
 
   private parseMarkup(): ast.ElementExpression {
-    this.requireMarkup('markup is');
+    this.requireMarkup('markup is')
 
-    const start = this.expect('JsxTagOpen').start;
-    const tag = this.check('JsxTagEnd') ? null : this.parseJsxName('tag name');
-    const attributes: (ast.JsxAttribute | ast.JsxSpreadAttribute)[] = [];
+    const start = this.expect('JsxTagOpen').start
+    const tag = this.check('JsxTagEnd') ? null : this.parseJsxName('tag name')
+    const attributes: (ast.JsxAttribute | ast.JsxSpreadAttribute)[] = []
 
     while (tag && !this.check('JsxTagEnd') && !this.check('JsxSelfClose')) {
-      attributes.push(this.parseJsxAttribute());
+      attributes.push(this.parseJsxAttribute())
     }
 
-    const value = tag && this.tagValue(tag);
+    const value = tag && this.tagValue(tag)
 
     if (tag && this.accept('JsxSelfClose')) {
       return {
@@ -32,41 +32,41 @@ export abstract class MarkupParser extends LiteralParser {
         attributes,
         children: [],
         ...this.span(start),
-      };
+      }
     }
 
-    this.expect('JsxTagEnd', tag ? '">" or "/>"' : '">"');
+    this.expect('JsxTagEnd', tag ? '">" or "/>"' : '">"')
 
-    const children: ast.JsxChild[] = [];
+    const children: ast.JsxChild[] = []
 
     while (!this.check('JsxCloseTagOpen')) {
-      const token = this.peek();
+      const token = this.peek()
 
       if (token.kind === 'JsxText') {
-        this.next();
+        this.next()
 
-        const value = cleanJsxText(token.value);
+        const value = cleanJsxText(token.value)
 
         if (value !== '')
-          children.push({ kind: 'JsxText', value, start: token.start, end: token.end });
+          children.push({ kind: 'JsxText', value, start: token.start, end: token.end })
       } else if (token.kind === 'JsxTagOpen') {
-        children.push(this.parseJsxElement());
+        children.push(this.parseJsxElement())
       } else if (token.kind === '{') {
-        const container = this.parseJsxExpressionContainer();
+        const container = this.parseJsxExpressionContainer()
 
-        if (container) children.push(container);
+        if (container) children.push(container)
       } else {
-        this.fail(`expected element content or a closing tag, found ${describe(token)}`);
+        this.fail(`expected element content or a closing tag, found ${describe(token)}`)
       }
     }
 
     // The closing tag must match the opening one.
-    const closeStart = this.expect('JsxCloseTagOpen').start;
-    const closing = this.check('JsxName') ? this.next() : null;
+    const closeStart = this.expect('JsxCloseTagOpen').start
+    const closing = this.check('JsxName') ? this.next() : null
 
     if ((closing?.text ?? null) !== (tag?.name ?? null)) {
-      const openingName = tag?.name ?? '';
-      const closeNameAt = closing?.start ?? this.peek().start;
+      const openingName = tag?.name ?? ''
+      const closeNameAt = closing?.start ?? this.peek().start
 
       this.failAt(
         `expected </${openingName}> to close <${openingName}>`,
@@ -80,41 +80,41 @@ export abstract class MarkupParser extends LiteralParser {
             edit: { start: closeNameAt, end: closing?.end ?? closeNameAt, text: openingName },
           },
         },
-      );
+      )
     }
 
-    this.expect('JsxTagEnd');
+    this.expect('JsxTagEnd')
 
-    return { kind: 'ElementExpression', tag, value, attributes, children, ...this.span(start) };
+    return { kind: 'ElementExpression', tag, value, attributes, children, ...this.span(start) }
   }
 
   /** `<section.content />`: a tag with a dot is the value `section.content`. */
   private tagValue(tag: ast.Identifier): ast.Expression | null {
-    const parts = tag.name.split('.');
+    const parts = tag.name.split('.')
 
-    if (parts.length === 1) return null;
+    if (parts.length === 1) return null
     if (!parts.every((part) => /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u.test(part))) {
       this.error(
         `"${tag.name}" is not a value: a tag with a dot is written like <section.content />`,
         tag.start,
         tag.end,
-      );
+      )
 
-      return null;
+      return null
     }
 
-    let end = tag.start - 1;
+    let end = tag.start - 1
     const identifier = (name: string): ast.Identifier => {
-      const start = end + 1;
+      const start = end + 1
 
-      end = start + name.length;
+      end = start + name.length
 
-      return { kind: 'Identifier', name, start, end };
-    };
-    let value: ast.Expression = identifier(parts[0]!);
+      return { kind: 'Identifier', name, start, end }
+    }
+    let value: ast.Expression = identifier(parts[0]!)
 
     for (const part of parts.slice(1)) {
-      const property = identifier(part);
+      const property = identifier(part)
 
       value = {
         kind: 'MemberExpression',
@@ -123,42 +123,42 @@ export abstract class MarkupParser extends LiteralParser {
         optional: false,
         start: tag.start,
         end,
-      };
+      }
     }
 
-    return value;
+    return value
   }
 
   protected parseJsxName(what: string): ast.Identifier {
-    const token = this.peek();
+    const token = this.peek()
 
-    if (token.kind !== 'JsxName') this.fail(`expected ${what}, found ${describe(token)}`);
-    this.next();
+    if (token.kind !== 'JsxName') this.fail(`expected ${what}, found ${describe(token)}`)
+    this.next()
 
-    return { kind: 'Identifier', name: token.text, start: token.start, end: token.end };
+    return { kind: 'Identifier', name: token.text, start: token.start, end: token.end }
   }
 
   protected parseJsxAttribute(): ast.JsxAttribute | ast.JsxSpreadAttribute {
-    const start = this.peek().start;
+    const start = this.peek().start
 
     if (this.accept('{')) {
-      this.expect('...', '"..." (attributes in braces are spread: {...attrs})');
+      this.expect('...', '"..." (attributes in braces are spread: {...attrs})')
 
-      const argument = this.nested(() => this.parseExpression());
+      const argument = this.nested(() => this.parseExpression())
 
-      this.expect('}');
+      this.expect('}')
 
-      return { kind: 'JsxSpreadAttribute', argument, ...this.span(start) };
+      return { kind: 'JsxSpreadAttribute', argument, ...this.span(start) }
     }
 
-    const name = this.parseJsxName('attribute name');
-    let value: ast.JsxAttribute['value'] = null;
+    const name = this.parseJsxName('attribute name')
+    let value: ast.JsxAttribute['value'] = null
 
     if (this.accept('=')) {
-      const token = this.peek();
+      const token = this.peek()
 
       if (token.kind === 'JsxString') {
-        this.next();
+        this.next()
         // Attribute strings have no escapes, so the JS literal is built from the value.
         value = {
           kind: 'StringLiteral',
@@ -166,19 +166,19 @@ export abstract class MarkupParser extends LiteralParser {
           raw: JSON.stringify(token.value),
           start: token.start,
           end: token.end,
-        };
+        }
       } else if (token.kind === '{') {
-        this.next();
+        this.next()
         value = /^on[A-Z]/.test(name.name)
           ? this.parseEventHandler()
-          : this.nested(() => this.parseExpression());
-        this.expect('}');
+          : this.nested(() => this.parseExpression())
+        this.expect('}')
       } else {
-        this.fail(`expected "..." or {...} after "${name.name}=", found ${describe(token)}`);
+        this.fail(`expected "..." or {...} after "${name.name}=", found ${describe(token)}`)
       }
     }
 
-    return { kind: 'JsxAttribute', name, value, ...this.span(start) };
+    return { kind: 'JsxAttribute', name, value, ...this.span(start) }
   }
 
   /**
@@ -186,40 +186,40 @@ export abstract class MarkupParser extends LiteralParser {
    * statements to run on the event, e.g. `{count++}` or `{event.preventDefault(); send()}`.
    */
   protected parseEventHandler(): ast.Expression | ast.EventHandler {
-    const start = this.peek().start;
-    const body: ast.SimpleStatement[] = [];
+    const start = this.peek().start
+    const body: ast.SimpleStatement[] = []
 
     this.withContext(
       { noObjectLiteral: false, inFunction: true, inLoop: false, inBreakable: false, labels: [] },
       () => {
         do {
-          if (this.check('}')) break;
-          body.push(this.parseSimpleStatement());
-        } while (this.accept(';'));
+          if (this.check('}')) break
+          body.push(this.parseSimpleStatement())
+        } while (this.accept(';'))
       },
-    );
+    )
 
-    const [only] = body;
+    const [only] = body
 
     if (body.length === 1 && only?.kind === 'ExpressionStatement') {
-      if (isHandlerReference(only.expression)) return only.expression;
+      if (isHandlerReference(only.expression)) return only.expression
     }
 
     for (const statement of body) {
-      if (statement.kind !== 'ExpressionStatement') continue;
+      if (statement.kind !== 'ExpressionStatement') continue
 
-      const { expression } = statement;
+      const { expression } = statement
 
       if (expression.kind !== 'CallExpression' && expression.kind !== 'NewExpression') {
         this.error(
           'this expression does nothing: only function calls can be used as statements',
           expression.start,
           expression.end,
-        );
+        )
       }
     }
 
-    return { kind: 'EventHandler', body, ...this.span(start) };
+    return { kind: 'EventHandler', body, ...this.span(start) }
   }
 
   /**
@@ -228,33 +228,33 @@ export abstract class MarkupParser extends LiteralParser {
    */
   protected parseJsxExpressionContainer():
     ast.JsxExpressionContainer | ast.JsxStatementContainer | null {
-    const start = this.expect('{').start;
+    const start = this.expect('{').start
 
-    if (this.accept('}')) return null;
+    if (this.accept('}')) return null
     if (this.check('if') || this.check('for') || this.check('switch')) {
       // `{for todo in todos { <li>{todo.title}</li> }}`: the blocks hold markup.
       const statement = this.withContext({ inMarkup: true, noObjectLiteral: false }, () =>
         this.parseOrdinaryStatement(),
-      ) as ast.JsxStatementContainer['statement'];
+      ) as ast.JsxStatementContainer['statement']
 
-      this.accept(';');
-      this.expect('}');
+      this.accept(';')
+      this.expect('}')
 
-      return { kind: 'JsxStatementContainer', statement, ...this.span(start) };
+      return { kind: 'JsxStatementContainer', statement, ...this.span(start) }
     }
 
-    const expression = this.nested(() => this.parseExpression());
+    const expression = this.nested(() => this.parseExpression())
 
-    this.expect('}');
+    this.expect('}')
 
-    return { kind: 'JsxExpressionContainer', expression, ...this.span(start) };
+    return { kind: 'JsxExpressionContainer', expression, ...this.span(start) }
   }
 
   protected override parseStringLiteral(what = 'string'): ast.StringLiteral {
-    const token = this.peek();
+    const token = this.peek()
 
-    if (token.kind !== 'String') this.fail(`expected ${what}, found ${describe(token)}`);
-    this.next();
+    if (token.kind !== 'String') this.fail(`expected ${what}, found ${describe(token)}`)
+    this.next()
 
     return {
       kind: 'StringLiteral',
@@ -262,6 +262,6 @@ export abstract class MarkupParser extends LiteralParser {
       raw: token.text,
       start: token.start,
       end: token.end,
-    };
+    }
   }
 }

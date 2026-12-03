@@ -1,5 +1,5 @@
-import type * as ast from './ast.ts';
-import { forEachChild } from './walk.ts';
+import type * as ast from './ast.ts'
+import { forEachChild } from './walk.ts'
 
 // Iterators, as in Go 1.23: a function whose one parameter is `yield`, `func(yield func(T) bool)`.
 // It compiles to a JS generator: `yield(v)` yields `v`, and when the loop that goes over it stops,
@@ -8,7 +8,7 @@ import { forEachChild } from './walk.ts';
 
 /** Whether a function with these parameters is an iterator. */
 export function isIterator(params: readonly ast.Parameter[]): boolean {
-  return params.length === 1 && params[0]!.name.name === 'yield';
+  return params.length === 1 && params[0]!.name.name === 'yield'
 }
 
 /** `yield(v)` or `yield(k, v)`: a call of the parameter of an iterator. */
@@ -17,7 +17,7 @@ export function isYieldCall(node: ast.Node): node is ast.CallExpression {
     node.kind === 'CallExpression' &&
     node.callee.kind === 'Identifier' &&
     node.callee.name === 'yield'
-  );
+  )
 }
 
 /**
@@ -25,20 +25,20 @@ export function isYieldCall(node: ast.Node): node is ast.CallExpression {
  * has it; an iterator literal becomes a generator function, which needs it bound.
  */
 export function usesThis(node: ast.Node): boolean {
-  if (node.kind === 'ThisExpression') return true;
+  if (node.kind === 'ThisExpression') return true
   if (
     node.kind === 'FuncDeclaration' ||
     node.kind === 'ClassDeclaration' ||
     (node.kind === 'FuncExpression' && isIterator(node.params))
   ) {
-    return false;
+    return false
   }
 
-  let found = false;
+  let found = false
 
   forEachChild(node, (child) => {
-    found ||= usesThis(child);
-  });
+    found ||= usesThis(child)
+  })
 
-  return found;
+  return found
 }

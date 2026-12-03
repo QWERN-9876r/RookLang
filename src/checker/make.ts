@@ -1,14 +1,14 @@
-import type * as ast from '../ast.ts';
-import { forEachChild } from '../walk.ts';
-import { notDecoded } from './json.ts';
-import { makeValue, type Made, type MakeContext } from './make-values.ts';
-import { TopicChecker } from './topics.ts';
+import type * as ast from '../ast.ts'
+import { forEachChild } from '../walk.ts'
+import { notDecoded } from './json.ts'
+import { makeValue, type Made, type MakeContext } from './make-values.ts'
+import { TopicChecker } from './topics.ts'
 import {
   planTypeValues,
   type GenericCall,
   type TypeValues,
   type TypeValueUse,
-} from './type-values.ts';
+} from './type-values.ts'
 import {
   ANY,
   containsTypeParam,
@@ -20,7 +20,7 @@ import {
   type FunctionType,
   type Type,
   type TypeParam,
-} from './types.ts';
+} from './types.ts'
 
 // `make(File)`: the value of a type, computed when the program compiles (make-values.ts), and
 // `make(float64[], n)`, a typed array of n zeros. In a generic function, `make(T)` and
@@ -29,70 +29,74 @@ import {
 
 export abstract class MakeChecker extends TopicChecker {
   /** The `func` that declares each of its type parameters. */
-  private readonly owners = new Map<TypeParam, ast.FuncDeclaration>();
-  private funcsByParams: WeakMap<readonly ast.TypeParameter[], ast.FuncDeclaration> | null = null;
-  private readonly uses: TypeValueUse[] = [];
-  private readonly genericCalls = new Map<ast.CallExpression, GenericCall>();
-  private readonly givenTypes = new Map<ast.CallExpression, Type[]>();
+  private readonly owners = new Map<TypeParam, ast.FuncDeclaration>()
+  private funcsByParams: WeakMap<readonly ast.TypeParameter[], ast.FuncDeclaration> | null = null
+  private readonly uses: TypeValueUse[] = []
+  private readonly genericCalls = new Map<ast.CallExpression, GenericCall>()
+  private readonly givenTypes = new Map<ast.CallExpression, Type[]>()
   /** What the code generator writes for make(T) and decode<T>, once the module is checked. */
-  protected typeValues: TypeValues = { functions: new Map(), params: new Map(), calls: new Map() };
+  protected typeValues: TypeValues = { functions: new Map(), params: new Map(), calls: new Map() }
 
   protected override createTypeParams(nodes: readonly ast.TypeParameter[]): TypeParam[] {
-    const params = super.createTypeParams(nodes);
-    const owner = nodes.length > 0 ? this.functionOf(nodes) : undefined;
+    const params = super.createTypeParams(nodes)
+    const owner = nodes.length > 0 ? this.functionOf(nodes) : undefined
 
-    if (owner) for (const param of params) this.owners.set(param, owner);
+    if (owner) for (const param of params) this.owners.set(param, owner)
 
-    return params;
+    return params
   }
 
   /** The `func` whose type parameters these are, if they are of one. */
   private functionOf(nodes: readonly ast.TypeParameter[]): ast.FuncDeclaration | undefined {
     if (!this.funcsByParams) {
-      const functions = new WeakMap<readonly ast.TypeParameter[], ast.FuncDeclaration>();
+      const functions = new WeakMap<readonly ast.TypeParameter[], ast.FuncDeclaration>()
       const visit = (node: ast.Node): void => {
-        if (node.kind === 'FuncDeclaration') functions.set(node.typeParams, node);
-        forEachChild(node, visit);
-      };
+        if (node.kind === 'FuncDeclaration') functions.set(node.typeParams, node)
+        forEachChild(node, visit)
+      }
 
-      visit(this.program);
-      this.funcsByParams = functions;
+      visit(this.program)
+      this.funcsByParams = functions
     }
 
-    return this.funcsByParams.get(nodes);
+    return this.funcsByParams.get(nodes)
   }
 
   protected override checkMake(node: ast.MakeExpression): Type {
-    const type = this.resolveType(node.type);
+    const type = this.resolveType(node.type)
 
     if (this.lookupValue('make')) {
       this.error(
         'make(...) makes the value of a type, so the name "make" is taken; rename the value, e.g. makeItem',
         node,
-      );
+      )
     }
 
     if (node.length) {
-      this.expectAssignable(this.checkValue(node.length, NUMBER), NUMBER, node.length);
-      if (typedArrayOf(type) === null) {
+      this.expectAssignable(this.checkValue(node.length, NUMBER), NUMBER, node.length)
+
+      const structArray =
+        type.kind === 'array' && type.element.kind === 'class' && type.element.info.struct
+
+      if (typedArrayOf(type) === null && (node.shared || !structArray)) {
         this.error(
           `make makes a typed array, e.g. make(float64[], n), not ${typeToString(type)}; a list starts empty and grows, e.g. let names string[] = []`,
           node.type,
-        );
+        )
       }
 
-      return type;
+      return type
     }
 
-    const made = makeValue(type, this.makeContext());
+    const made = makeValue(type, this.makeContext())
 
     if ('error' in made) {
-      this.error(`cannot make ${typeToString(type)}: ${made.error}`, node.type);
+      this.error(`cannot make ${typeToString(type)}: ${made.error}`, node.type)
     } else if (this.hasOwnedParams(type)) {
-      this.uses.push({ kind: 'make', type });
+      this.uses.push({ kind: 'make', type })
     }
 
-    return type;
+    return type
   }
 
   /**
@@ -100,15 +104,15 @@ export abstract class MakeChecker extends TopicChecker {
    * types come from the calls, which are checked then.
    */
   protected decodedType(type: Type): Type {
-    if (!this.hasOwnedParams(type)) return type;
+    if (!this.hasOwnedParams(type)) return type
 
-    this.uses.push({ kind: 'decode', type });
+    this.uses.push({ kind: 'decode', type })
 
-    return substitute(type, new Map([...this.owners.keys()].map((param) => [param, ANY])));
+    return substitute(type, new Map([...this.owners.keys()].map((param) => [param, ANY])))
   }
 
   private hasOwnedParams(type: Type): boolean {
-    return this.owners.size > 0 && containsTypeParam(type, new Set(this.owners.keys()));
+    return this.owners.size > 0 && containsTypeParam(type, new Set(this.owners.keys()))
   }
 
   private makeContext(): MakeContext {
@@ -120,11 +124,11 @@ export abstract class MakeChecker extends TopicChecker {
               error: `${param.name} of a class or a method is not known when the program compiles; make(T) takes the type parameters of a func, e.g. func create<T>() T { return make(T) }`,
             },
       className: (info) => {
-        const value = this.lookupValue(info.name)?.type;
+        const value = this.lookupValue(info.name)?.type
 
-        return value?.kind === 'classValue' && value.info === info ? info.name : null;
+        return value?.kind === 'classValue' && value.info === info ? info.name : null
       },
-    };
+    }
   }
 
   /** `create<number>()` gives T; each call of a generic function is kept for type-values.ts. */
@@ -136,17 +140,17 @@ export abstract class MakeChecker extends TopicChecker {
     expected: Type | null = null,
   ): Type[] {
     const call =
-      'kind' in node && node.kind === 'CallExpression' ? (node as ast.CallExpression) : null;
+      'kind' in node && node.kind === 'CallExpression' ? (node as ast.CallExpression) : null
 
-    if (call?.typeArgs) this.giveTypeArgs(call, call.typeArgs, signature, inferred);
+    if (call?.typeArgs) this.giveTypeArgs(call, call.typeArgs, signature, inferred)
 
-    const results = super.checkArguments(signature, args, node, inferred, expected);
+    const results = super.checkArguments(signature, args, node, inferred, expected)
 
     if (call && signature.typeParams.length > 0) {
-      this.genericCalls.set(call, { node: call, signature, bindings: inferred });
+      this.genericCalls.set(call, { node: call, signature, bindings: inferred })
     }
 
-    return results;
+    return results
   }
 
   private giveTypeArgs(
@@ -156,11 +160,11 @@ export abstract class MakeChecker extends TopicChecker {
     inferred: Map<TypeParam, Type>,
   ): void {
     // Overloads check the arguments again: the types are resolved once.
-    let types = this.givenTypes.get(call);
+    let types = this.givenTypes.get(call)
 
     if (!types) {
-      types = nodes.map((each) => this.resolveType(each));
-      this.givenTypes.set(call, types);
+      types = nodes.map((each) => this.resolveType(each))
+      this.givenTypes.set(call, types)
     }
 
     if (types.length !== signature.typeParams.length) {
@@ -169,19 +173,19 @@ export abstract class MakeChecker extends TopicChecker {
           ? 'the function takes no type arguments; leave them out'
           : `wrong number of type arguments: expected ${signature.typeParams.length}, got ${types.length}`,
         nodes[0]!,
-      );
+      )
       // Not inferred instead: the error is enough.
-      for (const param of signature.typeParams) inferred.set(param, UNKNOWN);
+      for (const param of signature.typeParams) inferred.set(param, UNKNOWN)
 
-      return;
+      return
     }
 
-    signature.typeParams.forEach((param, i) => inferred.set(param, types[i]!));
+    signature.typeParams.forEach((param, i) => inferred.set(param, types[i]!))
   }
 
   /** Once the module is checked: what each generic function takes, and the errors of the calls. */
   protected checkTypeValues(): void {
-    const context = this.makeContext();
+    const context = this.makeContext()
 
     this.typeValues = planTypeValues({
       program: this.program,
@@ -200,13 +204,13 @@ export abstract class MakeChecker extends TopicChecker {
           code: 'unused-generic-function',
           tags: ['unnecessary'],
         }),
-    });
+    })
 
     // Other modules pass the values to the exported functions that take them.
     for (const [fn, plan] of this.typeValues.functions) {
-      const type = fn.exported ? this.lookupValue(fn.name.name)?.type : undefined;
+      const type = fn.exported ? this.lookupValue(fn.name.name)?.type : undefined
 
-      if (plan.mode === 'params' && type?.kind === 'function') type.typeValues = plan.values;
+      if (plan.mode === 'params' && type?.kind === 'function') type.typeValues = plan.values
     }
   }
 }

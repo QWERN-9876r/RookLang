@@ -1,63 +1,74 @@
 // The section "Goroutines" of the English guide; guide.rk lists the sections.
 
-import { Example } from "../../example.rk"
-import { GoNote } from "../../source-language.rk"
-import { GOROUTINES } from "../../stage/goroutines.rk"
-import { Stage } from "../../stage/stage.rk"
+import { Example } from '../../example.rk'
+import { GoNote } from '../../source-language.rk'
+import { GOROUTINES } from '../../stage/goroutines.rk'
+import { Stage } from '../../stage/stage.rk'
 
 export comp Goroutines() {
-    return <>
-        <p>
-            JavaScript runs a program in one thread: a long computation stops everything else, and a
-            worker takes a file of its own and messages written by hand. In Rook it is one
-            word, as in Go, and the compiler checks what goes to the other thread.
-        </p>
-        <p>
-            <code>go f(x)</code> calls a function as a goroutine, in another thread, and gives a
-            Promise of the result. Goroutines run at once on different processors: the threads are a
-            pool of workers, Web Workers in the browser and worker threads in Node, up to one per
-            processor. A goroutine shares no memory with the program: it gets copies of the
-            arguments and sends back a copy of the result, so they are data, and the function cannot
-            use the <code>let</code> variables of the module. The compiler checks both.
-        </p>
-        <GoNote message="Unlike Go, Rook goroutines do not share memory: arguments and results are copied across worker threads. Use channels to pass values between them." />
-        <Example name="goroutines" />
-        <p>
-            The board uses goroutines for background task work that keeps a processor busy. A worker
-            receives task data and returns its result; channels carry commands and results between
-            the worker and the rest of the app.
-        </p>
-        <p>
-            <code>{"go func(n number) { ... }(i)"}</code> runs a function literal as a goroutine: the
-            local names it uses are copied to it, like its arguments. <code>transfer(x)</code> moves
-            an <code>ArrayBuffer</code> or a typed array to the goroutine instead of copying it, and
-            leaves it empty here. <code>go</code> is for work that keeps a processor busy; to wait
-            for a timer or the network, call an async function without <code>await</code>: it runs
-            at once in the same thread.
-        </p>
-        <Example name="go-func" />
-        <p>
-            <code>{"go for i, v in items { ... }"}</code> is a parallel loop: the array is split into
-            parts, several per processor, each part runs as a goroutine in the first worker that is
-            free, and the loop waits for all of them. A worker gets only its part, so the body writes only its own element,
-            {" "}<code>items[i]</code>, and reads other elements from another array; the other names
-            it uses are copied to it, as to a function literal.
-        </p>
-        <Example name="go-for" />
-        <p>
-            A copy keeps the data of a value but not its class, so an instance of a class cannot go
-            to a goroutine, unless the class is a <code>data class</code>: its fields are data, and
-            its instances go to goroutines and back, and through channels, with their class, so the
-            other thread calls their methods. A subclass of one is marked too:
-            {" "}<code>data class Admin extends User</code>.
-        </p>
-        <Example name="data-classes" />
-        <p>
-            See an <a href="../../examples/primes/">example of a cancellable calculation</a> that runs on a worker thread.
-        </p>
-    </>
+  return <>
+    <p>
+      JavaScript runs a program in one thread: a long computation stops everything else, and a
+      worker takes a file of its own and messages written by hand. In Rook it is one
+      word, as in Go, and the compiler checks what goes to the other thread.
+    </p>
+    <p>
+      <code>go f(x)</code> calls a function as a goroutine, in another thread, and gives a
+      Promise of the result. Goroutines run at once on different processors: the threads are a
+      pool of workers, Web Workers in the browser and worker threads in Node, up to one per
+      processor. Ordinary arguments and results are copied. The compiler checks that the
+      code can run without the module's mutable bindings and passes supported shared values
+      through the runtime.
+    </p>
+    <GoNote message="Ordinary arguments and results are copied. Named structures use shared memory in supported calls." />
+    <Example name="goroutines" />
+    <p>
+      On Node, <code>rook run</code> reports deadlocks with wait sites in the source.
+      Add <code>--trace</code> to see any goroutines still alive at exit.
+    </p>
+    <p>
+      A goroutine can run CPU-bound work while the caller handles events. Wait for its result with <code>await go</code>, or use channels for intermediate values.
+    </p>
+    <p>
+      <code>{'go func(n number) { ... }(i)'}</code> runs a function literal as a goroutine: the
+      worker receives copies of ordinary local captures. Changes to an object in the worker
+      do not update the caller's closure. Use <code>struct</code> with <code>rwMutex</code>
+      for shared data and <code>chan</code> to send values or signal progress.
+      {' '}<code>transfer(x)</code> moves
+      an <code>ArrayBuffer</code> or a typed array to the goroutine instead of copying it, and
+      leaves it empty here. <code>go</code> is for work that keeps a processor busy; to wait
+      for a timer or the network, call an async function without <code>await</code>: it runs
+      at once in the same thread.
+    </p>
+    <Example name="go-func" />
+    <p>
+      <code>{'go for i, v in items { ... }'}</code> is a parallel loop: the array is split into
+      parts, several per processor, each part runs as a goroutine in the first worker that is
+      free, and the loop waits for all of them. A worker gets only its part, so the body writes only its own element,
+      {' '}<code>items[i]</code>, and reads other elements from another array; the other names
+      it uses are copied to it, as to a function literal.
+    </p>
+    <Example name="go-for" />
+    <p>
+      A copy keeps the data of a value but not its class, so an instance of a class cannot go
+      to a goroutine, unless the class is a <code>data class</code>: its fields are data, and
+      its instances go to goroutines and back, and through channels, with their class, so the
+      other thread calls their methods. A subclass of one is marked too:
+      {' '}<code>data class Admin extends User</code>.
+    </p>
+    <Example name="data-classes" />
+    <p>
+      A named structure becomes shared when it is sent to a goroutine.
+      After awaiting the result, the original reference sees the worker's changes.
+    </p>
+    <Example name="struct-snapshots" />
+    <p>
+      See an <a href="../../examples/primes/">example of a cancellable calculation</a> that runs on a worker thread.
+      See <a href="../structures/">structures</a> for explicit locking and <a href="../../examples/shared-progress/">a progress record shared by two workers</a>.
+    </p>
+  </>
 }
 
 export comp GoroutinesStage() {
-    return <Stage title="Goroutines" program={GOROUTINES} />
+  return <Stage title="Goroutines" program={GOROUTINES} />
 }

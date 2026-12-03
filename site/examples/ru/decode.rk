@@ -1,9 +1,9 @@
 // Типы стираются: decode сверяет JSON, пришедший извне, с типом во время работы программы
 interface Order {
-    id number
-    items string[]
-    status "new" | "paid"
-    note ?string // может отсутствовать
+  id number
+  items string[]
+  status 'new' | 'paid'
+  note ?string // может отсутствовать
 }
 
 const bodies = [
@@ -15,10 +15,10 @@ const bodies = [
 ]
 
 for body in bodies {
-    const order, err = decode<Order>(body)
-    if err != null {
-        console.log(err.message)
-        continue
-    }
-    console.log("заказ", order.id, "из", order.items.length, "позиций") // err равен null, значит order — это Order
+  const order, err = decode<Order>(body)
+  if err != null {
+    console.log(err.message)
+    continue
+  }
+  console.log('заказ', order.id, 'из', order.items.length, 'позиций') // err равен null, значит order — это Order
 }

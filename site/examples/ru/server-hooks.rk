@@ -1,25 +1,25 @@
-import { serve } from "rooklang/server"
+import { serve } from 'rooklang/server'
 
 async func loadTitle(id number) string {
-    return `Задача №${id}`
+  return `Задача №${id}`
 }
 
 hook useTask(id number) {
-    const title = await loadTitle(id)
-    defer console.log("завершён рендер задачи", id)
-    return { title }
+  const title = await loadTitle(id)
+  defer console.log('завершён рендер задачи', id)
+  return { title }
 }
 
 comp TaskRow(id number) {
-    const task = useTask(id)
-    return <li>{task.title}</li>
+  const task = useTask(id)
+  return <li>{task.title}</li>
 }
 
 comp App(request Request) {
-    return <main>
-        <h1>Задачи</h1>
-        <ul><TaskRow id={1} /><TaskRow id={2} /></ul>
-    </main>
+  return <main>
+    <h1>Задачи</h1>
+    <ul><TaskRow id={1} /><TaskRow id={2} /></ul>
+  </main>
 }
 
 serve(App, { port: 3000 })

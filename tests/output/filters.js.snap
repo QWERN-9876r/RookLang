@@ -4,15 +4,15 @@
 // among the workers, and each applies the same function to its part
 import { $$channels, $$goFor, $$goWorker, $$list, $$mount } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./filters.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./filters.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./filters.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -34,20 +34,20 @@ function diagonal(size) {
   return weights;
 }
 
-const FILTERS = [{ name: "Blur", size: 13, weights: box(13) }, { name: "Motion", size: 15, weights: diagonal(15) }, { name: "Sharpen", size: 3, weights: [0, -1, 0, -1, 5, -1, 0, -1, 0] }, { name: "Edges", size: 3, weights: [-1, -1, -1, -1, 8, -1, -1, -1, -1] }, { name: "Emboss", size: 3, weights: [-2, -1, 0, -1, 1, 1, 0, 1, 2] }];
+const FILTERS = [{ name: 'Blur', size: 13, weights: box(13) }, { name: 'Motion', size: 15, weights: diagonal(15) }, { name: 'Sharpen', size: 3, weights: [0, -1, 0, -1, 5, -1, 0, -1, 0] }, { name: 'Edges', size: 3, weights: [-1, -1, -1, -1, 8, -1, -1, -1, -1] }, { name: 'Emboss', size: 3, weights: [-2, -1, 0, -1, 1, 1, 0, 1, 2] }];
 
 // A picture to work on, drawn by a canvas: a sky, circles and big letters
 function picture() {
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext('2d');
   if (context == null) {
     return new Uint8ClampedArray(WIDTH * HEIGHT * 4);
   }
   const sky = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  sky.addColorStop(0, "#1d2b64");
-  sky.addColorStop(1, "#f8a35b");
+  sky.addColorStop(0, '#1d2b64');
+  sky.addColorStop(1, '#f8a35b');
   context.fillStyle = sky;
   context.fillRect(0, 0, WIDTH, HEIGHT);
   for (let i = 0; i < 40; i++) {
@@ -56,9 +56,9 @@ function picture() {
     context.arc(i * 211 % WIDTH, i * 137 % HEIGHT, 30 + i % 5 * 25, 0, Math.PI * 2);
     context.fill();
   }
-  context.fillStyle = "#fff";
-  context.font = "bold 300px sans-serif";
-  context.fillText("Rook", 380, 560);
+  context.fillStyle = '#fff';
+  context.font = 'bold 300px sans-serif';
+  context.fillText('Rook', 380, 560);
   return context.getImageData(0, 0, WIDTH, HEIGHT).data;
 }
 
@@ -102,7 +102,7 @@ let $$filters1, $$mountNode2;
 {
   const source = picture();
   let filter = FILTERS[0];
-  let report = "Choose a filter and where to apply it";
+  let report = 'Choose a filter and where to apply it';
   let busy = false;
   // Turns while the page is free: on one thread it stops until the filter is done
   let turn = 0;
@@ -112,20 +112,20 @@ let $$filters1, $$mountNode2;
   function draw(pixels) {
     const image = new ImageData(WIDTH, HEIGHT);
     image.data.set(pixels);
-    canvas.getContext("2d")?.putImageData(image, 0, 0);
+    canvas.getContext('2d')?.putImageData(image, 0, 0);
   }
 
   async function apply(all) {
     busy = true;
     $$updateBusy5();
-    report = "Working…";
+    report = 'Working…';
     $$updateReport4();
     await $$channels.receive($$channels.after(50), false, 0); // lets the page show it before one thread is busy
     const start = performance.now();
     const out = all ? await applyOnAll(source, filter) : applyOnOne(source, filter);
     const ms = Math.round(performance.now() - start);
     draw(out);
-    const where = all ? `on ${navigator.hardwareConcurrency} processors` : "on one thread";
+    const where = all ? `on ${navigator.hardwareConcurrency} processors` : 'on one thread';
     report = `${filter.name}: ${ms} ms ${where}`;
     $$updateReport4();
     busy = false;
@@ -137,7 +137,7 @@ let $$filters1, $$mountNode2;
     draw(source);
     const timer = setInterval(() => {
       turn = (turn + 1) % 8;
-      $$text23.data = "◐◓◑◒◐◓◑◒"[turn];
+      $$text23.data = '◐◓◑◒◐◓◑◒'[turn];
     }, 100);
     $$cleanups7.push(() => clearInterval(timer));
   }, $$cleanups7);
@@ -189,7 +189,7 @@ let $$filters1, $$mountNode2;
   $$button20.append("Original");
   $$p15.append($$button16, $$button18, $$button20);
   const $$p22 = document.createElement("p");
-  const $$text23 = document.createTextNode("◐◓◑◒◐◓◑◒"[turn]);
+  const $$text23 = document.createTextNode('◐◓◑◒◐◓◑◒'[turn]);
   const $$text24 = document.createTextNode(report);
   $$p22.append($$text23, " ", $$text24);
   $$div8.append(canvas, $$p9, $$p15, $$p22);

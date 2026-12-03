@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { mountWithDom } from './fake-dom.ts';
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { mountWithDom } from './fake-dom.ts'
 
 // Decorators at runtime: their code is inlined into each component they are applied to.
 
 /** Waits until the microtasks that run `mount` are done. */
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 const counter = `dec counter(start number = 0) {
     public state count = start
@@ -16,7 +16,7 @@ const counter = `dec counter(start number = 0) {
         clicks++
     }
 }
-`;
+`
 
 const logged = (name: string) => `dec ${name}() {
     mount {
@@ -24,7 +24,7 @@ const logged = (name: string) => `dec ${name}() {
         defer console.log("cleanup ${name}")
     }
 }
-`;
+`
 
 describe('generated code', () => {
   it('inlines the decorator with its names prefixed', () => {
@@ -33,9 +33,9 @@ comp Clicker() {
     return <button onClick={@counter.add()}>{@counter.count}</button>
 }
 document.body.append(<Clicker />)
-`);
+`)
 
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics).toEqual([])
     expect(code).toContain(`  const $$counter$start = 5;
   let $$counter$count = $$counter$start;
   let $$counter$clicks = 0;
@@ -45,11 +45,11 @@ document.body.append(<Clicker />)
     $$updateCounter$count2();
     $$counter$clicks++;
   }
-`);
-    expect(code).toContain('const $$text4 = document.createTextNode($$counter$count);');
-    expect(code).not.toContain('dec');
-  });
-});
+`)
+    expect(code).toContain('const $$text4 = document.createTextNode($$counter$count);')
+    expect(code).not.toContain('dec')
+  })
+})
 
 describe('running', () => {
   it('updates the markup that reads public state', () => {
@@ -58,12 +58,12 @@ comp Clicker(label string) {
     return <button onClick={@counter.add()}>{label}: {@counter.count}</button>
 }
 document.body.append(<Clicker label="a" />, <Clicker label="b" />)
-`);
+`)
 
-    body.find('button', 1).click();
-    body.find('button', 1).click();
-    expect(String(body)).toBe('<body><button>a: 5</button><button>b: 7</button></body>');
-  });
+    body.find('button', 1).click()
+    body.find('button', 1).click()
+    expect(String(body)).toBe('<body><button>a: 5</button><button>b: 7</button></body>')
+  })
 
   it('updates the markup that reads a public derived value', () => {
     const { body } = mountWithDom(`dec counted() {
@@ -79,11 +79,11 @@ comp Clicker() {
     return <button onClick={@counted.add()}>{@counted.double}</button>
 }
 document.body.append(<Clicker />)
-`);
+`)
 
-    body.find('button').click();
-    expect(String(body)).toBe('<body><button>4</button></body>');
-  });
+    body.find('button').click()
+    expect(String(body)).toBe('<body><button>4</button></body>')
+  })
 
   it('keeps the names of the decorator apart from the component', () => {
     const { body } = mountWithDom(`${counter}@counter
@@ -95,11 +95,11 @@ comp Clicker() {
     return <button onClick={add(); @counter.add()}>{count} {@counter.count}</button>
 }
 document.body.append(<Clicker />)
-`);
+`)
 
-    body.find('button').click();
-    expect(String(body)).toBe('<body><button>101 1</button></body>');
-  });
+    body.find('button').click()
+    expect(String(body)).toBe('<body><button>101 1</button></body>')
+  })
 
   it('mounts the component, then the decorators from the inside out', async () => {
     const { output, body } = mountWithDom(`${logged('outer')}${logged('inner')}@outer
@@ -121,13 +121,13 @@ comp App() {
     </div>
 }
 document.body.append(<App />)
-`);
+`)
 
-    await flush();
-    expect(output).toEqual(['mount box', 'mount inner', 'mount outer']);
-    body.find('button').click();
-    expect(output.slice(3)).toEqual(['cleanup outer', 'cleanup inner', 'cleanup box']);
-  });
+    await flush()
+    expect(output).toEqual(['mount box', 'mount inner', 'mount outer'])
+    body.find('button').click()
+    expect(output.slice(3)).toEqual(['cleanup outer', 'cleanup inner', 'cleanup box'])
+  })
 
   it('mounts the decorators whichever return the component takes', async () => {
     const { output } = mountWithDom(`${logged('watched')}@watched
@@ -138,11 +138,11 @@ comp Item(empty bool) {
     return <ul />
 }
 document.body.append(<Item empty={true} />, <Item empty={false} />)
-`);
+`)
 
-    await flush();
-    expect(output).toEqual(['mount watched', 'mount watched']);
-  });
+    await flush()
+    expect(output).toEqual(['mount watched', 'mount watched'])
+  })
 
   it('computes arguments again when the properties they read change', () => {
     const { body } = mountWithDom(`dec greeting(who string) {
@@ -162,12 +162,12 @@ comp App() {
     </div>
 }
 document.body.append(<App />)
-`);
+`)
 
-    expect(body.find('p').toString()).toBe('<p>Hi, Ann!</p>');
-    body.find('button').click();
-    expect(body.find('p').toString()).toBe('<p>Hi, Bob!</p>');
-  });
+    expect(body.find('p').toString()).toBe('<p>Hi, Ann!</p>')
+    body.find('button').click()
+    expect(body.find('p').toString()).toBe('<p>Hi, Bob!</p>')
+  })
 
   it('works with components that become functions', async () => {
     const { body, output } =
@@ -181,13 +181,13 @@ comp Tree(item Item) {
     </li>
 }
 document.body.append(<Tree item={{ name: "root", children: [{ name: "leaf", children: [] }] }} />)
-`);
+`)
 
-    await flush();
-    expect(output).toEqual(['mount watched', 'mount watched']);
-    body.find('li', 1).click();
-    expect(String(body)).toBe('<body><li>root 0<ul><li>leaf 1<ul></ul></li></ul></li></body>');
-  });
+    await flush()
+    expect(output).toEqual(['mount watched', 'mount watched'])
+    body.find('li', 1).click()
+    expect(String(body)).toBe('<body><li>root 0<ul><li>leaf 1<ul></ul></li></ul></li></body>')
+  })
 
   it('works with web components', () => {
     const { body } = mountWithDom(`${counter}@html-tag
@@ -196,10 +196,10 @@ comp clickBox() {
     return <button onClick={@counter.add()}>{@counter.count}</button>
 }
 document.body.append(<click-box />)
-`);
-    const button = body.find('click-box').shadowRoot!.find('button');
+`)
+    const button = body.find('click-box').shadowRoot!.find('button')
 
-    button.click();
-    expect(String(button)).toBe('<button>11</button>');
-  });
-});
+    button.click()
+    expect(String(button)).toBe('<button>11</button>')
+  })
+})

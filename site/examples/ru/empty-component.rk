@@ -1,0 +1,13 @@
+dec fallback() {
+  return (content ?Element) => <section>{content ?? <p>Нет результата</p>}</section>
+}
+
+@fallback
+comp Result(text ?string) {
+  if text == null {
+    return null
+  }
+  return <strong>{text}</strong>
+}
+
+document.body.append(<Result />, <Result text="Rook" />)

@@ -6,29 +6,29 @@ const STYLE = `
     .ripe { font-weight: bold }
 `
 
-@html-tag("fruit-badge")
+@html-tag('fruit-badge')
 comp FruitBadge(name string, count number = 1, ripe bool) {
-    return <>
-        <style>{STYLE}</style>
-        <span class={ripe ? "ripe" : ""}>{name}: {count}</span>
-    </>
+  return <>
+    <style>{STYLE}</style>
+    <span class={ripe ? 'ripe' : ''}>{name}: {count}</span>
+  </>
 }
 
 // Из JS это такой же элемент, как любой другой. Атрибуты — текст: count="3" становится
 // числом 3, а ripe равен true, потому что атрибут есть
-const badge = document.createElement("fruit-badge")
-badge.setAttribute("name", "Гуава")
-badge.setAttribute("count", "3")
-badge.setAttribute("ripe", "")
+const badge = document.createElement('fruit-badge')
+badge.setAttribute('name', 'Гуава')
+badge.setAttribute('count', '3')
+badge.setAttribute('ripe', '')
 document.body.append(badge)
 
 // Разметка задаёт свойства как есть, и элемент следует за состоянием
 comp Basket() {
-    state kiwis = 1
-    return <p>
-        <fruit-badge name="Киви" count={kiwis} />
-        <button onClick={kiwis++}>Ещё киви</button>
-    </p>
+  state kiwis = 1
+  return <p>
+    <fruit-badge name="Киви" count={kiwis} />
+    <button onClick={kiwis++}>Ещё киви</button>
+  </p>
 }
 
 document.body.append(<Basket />)

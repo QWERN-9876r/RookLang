@@ -1,12 +1,18 @@
 // Раздел «Инструменты» русского гайда; разделы перечислены в guide.rk.
 
-import { CodeBlock } from "../../../ui/code-block.rk"
-import { MARKETPLACE, OPEN_VSX, REPOSITORY, text } from "../../i18n.rk"
+import { CodeBlock } from '../../../ui/code-block.rk'
+import { MARKETPLACE, OPEN_VSX, REPOSITORY, text } from '../../i18n.rk'
 
 const COMMANDS = `npm install rooklang
+npx rook init my-app             # шаблон Vite, Vitest и VS Code
+npx rook fmt my-app/src         # форматирование .rk
+npx rook fmt --check my-app/src # проверка форматирования для CI
 npx rook build app.rk            # app.js рядом с исходником
 npx rook build src --out-dir dist   # все модули папки
 npx rook run app.rk              # скомпилировать и запустить
+npx rook run --trace app.rk      # состояние горутин при выходе (Node)
+npx rook build --explain app.rk  # причины отказа от встраивания
+npx rook build --css app.rk      # стили в отдельном файле
 npx rook run --watch app.rk      # и заново при каждом изменении
 npx rook build app.rk --markup   # с разметкой и компонентами`
 
@@ -14,57 +20,72 @@ const REPOSITORY_COMMANDS = `npm run site:dev         # этот сайт на �
 npm run vscode:install   # расширение VS Code из исходников`
 
 export comp Tools() {
-    return <>
-        <p>
-            Компилятор — npm-пакет <code>rooklang</code>, он работает в Node.js 24 и в Bun.
-            {" "}Скомпилированный код импортирует рантайм, <code>rooklang/runtime</code>, поэтому
-            {" "}пакет — зависимость проекта:
-        </p>
-        <CodeBlock
-            code={COMMANDS}
-            label={text().terminal}
-            copyLabel={text().copy}
-            copiedLabel={text().copied}
-        >
-            {COMMANDS}
-        </CodeBlock>
-        <p>
-            Этими командами мы собираем и запускаем доску по мере появления её модулей. С включённой
-            разметкой её можно проверять в браузере, а серверную версию запускать в Node или Bun.
-        </p>
-        <p>
-            Для проектов на Vite есть плагин <code>rooklang/vite</code>: с ним
-            {" "}<code>.rk</code>-модули импортируются как обычные, а ошибки типов показываются
-            поверх страницы. Этот сайт собран именно так; его <code>package.json</code> включает
-            разметку и компоненты.
-        </p>
-        <p>
-            В Bun строка <code>{'preload = ["rooklang/bun/register"]'}</code> в
-            {" "}<code>bunfig.toml</code> позволяет Bun самому загружать <code>.rk</code>-модули:
-            {" "}<code>bun app.rk</code>, импорты из TypeScript и <code>bun test</code>, с
-            горутинами.
-        </p>
-        <p>
-            Для VS Code есть расширение <a href={MARKETPLACE}>Rook Language</a>: подсветка, ошибки
-            прямо при наборе и автодополнение. VSCodium, Cursor и другие редакторы берут его из
-            {" "}<a href={OPEN_VSX}>Open VSX</a>.
-        </p>
-        <p>
-            Компилятор написан на TypeScript, исходный код — в
-            {" "}<a href={REPOSITORY}>репозитории на GitHub</a>. Спецификация языка с обоснованиями
-            решений — в <code>docs/spec.ru.md</code>, концепция компонентов — в
-            {" "}<code>docs/components.ru.md</code>. Эта страница тоже написана на Rook: её
-            код — в <code>site/src</code>, а сервер, написанный
-            {" "}<a href="../server-components/">серверными компонентами</a>, —
-            {" "}<code>site/server/main.rk</code>. Из корня репозитория:
-        </p>
-        <CodeBlock
-            code={REPOSITORY_COMMANDS}
-            label={text().terminal}
-            copyLabel={text().copy}
-            copiedLabel={text().copied}
-        >
-            {REPOSITORY_COMMANDS}
-        </CodeBlock>
-    </>
+  return <>
+    <p>
+      Компилятор — npm-пакет <code>rooklang</code>, он работает в Node.js 24 и в Bun.
+      {' '}Скомпилированный код импортирует рантайм, <code>rooklang/runtime</code>, поэтому
+      {' '}пакет — зависимость проекта:
+    </p>
+    <CodeBlock
+      code={COMMANDS}
+      label={text().terminal}
+      copyLabel={text().copy}
+      copiedLabel={text().copied}
+    >
+      {COMMANDS}
+    </CodeBlock>
+    <p>
+      CLI проверяет файлы, собирает JavaScript и запускает программы. Плагин Vite обрабатывает импорты <code>.rk</code> в приложении.
+    </p>
+    <p>
+      <code>rook build</code> записывает схемы <code>.fbs</code> для общих корневых структур.
+      Флаг <code>--strict-shared-access</code> в <code>rook check</code> и
+      <code>rook build</code> превращает предупреждения о блокировках в ошибки.
+    </p>
+    <p>
+      Для проектов на Vite есть плагин <code>rooklang/vite</code>: с ним
+      {' '}<code>.rk</code>-модули импортируются как обычные, а ошибки типов показываются
+      поверх страницы. Этот сайт собран именно так; его <code>package.json</code> включает
+      разметку и компоненты.
+    </p>
+    <p>
+      Плагин записывает рядом с <code>app.rk</code> декларацию <code>app.d.rk.ts</code>
+      и обновляет её при изменениях. В TypeScript включите
+      {' '}<code>allowArbitraryExtensions</code>. Шаблон <code>rook init</code> включает эту
+      настройку. Чтобы отключить генерацию, передайте плагину <code>{'rook({ declarations: false })'}</code>.
+    </p>
+    <p>
+      Шаблон <code>rook init</code> открывается со счётчиком. Команда <code>npm test</code>
+      запускает тесты на Rook из файлов <code>.test.rk</code> и <code>.spec.rk</code>.
+    </p>
+    <p>
+      В Bun строка <code>{'preload = ["rooklang/bun/register"]'}</code> в
+      {' '}<code>bunfig.toml</code> позволяет Bun самому загружать <code>.rk</code>-модули:
+      {' '}<code>bun app.rk</code>, импорты из TypeScript и <code>bun test</code>, с
+      горутинами.
+    </p>
+    <p>
+      Для VS Code есть расширение <a href={MARKETPLACE}>Rook Language</a>: подсветка, ошибки
+      при наборе, автодополнение, поиск использований, переименование, подсказка параметров
+      и форматирование. VSCodium, Cursor и другие редакторы берут его из
+      {' '}<a href={OPEN_VSX}>Open VSX</a>.
+    </p>
+    <p>
+      Компилятор написан на TypeScript, исходный код — в
+      {' '}<a href={REPOSITORY}>репозитории на GitHub</a>. Спецификация языка с обоснованиями
+      решений — в <code>docs/spec.ru.md</code>, концепция компонентов — в
+      {' '}<code>docs/components.ru.md</code>. Эта страница тоже написана на Rook: её
+      код — в <code>site/src</code>, а сервер, написанный
+      {' '}<a href="../server-components/">серверными компонентами</a>, —
+      {' '}<code>site/server/main.rk</code>. Из корня репозитория:
+    </p>
+    <CodeBlock
+      code={REPOSITORY_COMMANDS}
+      label={text().terminal}
+      copyLabel={text().copy}
+      copiedLabel={text().copied}
+    >
+      {REPOSITORY_COMMANDS}
+    </CodeBlock>
+  </>
 }

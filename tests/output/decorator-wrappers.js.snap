@@ -41,14 +41,14 @@ let $$product1;
     $$folded$open = !$$folded$open;
     $$updateFolded$open3();
   });
-  const $$text10 = document.createTextNode($$folded$open ? "▾" : "▸");
+  const $$text10 = document.createTextNode($$folded$open ? '▾' : '▸');
   const $$text11 = document.createTextNode($$folded$title);
   $$h39.append($$text10, " ", $$text11);
   const [$$content12, $$updateContent12] = $$content(() => $$folded$open ? $$folded$content : null);
   $$section8.append($$h39, $$content12);
 
   function $$updateFolded$open3() {
-    $$text10.data = $$folded$open ? "▾" : "▸";
+    $$text10.data = $$folded$open ? '▾' : '▸';
     $$updateContent12();
   }
 
@@ -93,14 +93,14 @@ let $$product13;
     $$folded$open = !$$folded$open;
     $$updateFolded$open15();
   });
-  const $$text22 = document.createTextNode($$folded$open ? "▾" : "▸");
+  const $$text22 = document.createTextNode($$folded$open ? '▾' : '▸');
   const $$text23 = document.createTextNode($$folded$title);
   $$h321.append($$text22, " ", $$text23);
   const [$$content24, $$updateContent24] = $$content(() => $$folded$open ? $$folded$content : null);
   $$section20.append($$h321, $$content24);
 
   function $$updateFolded$open15() {
-    $$text22.data = $$folded$open ? "▾" : "▸";
+    $$text22.data = $$folded$open ? '▾' : '▸';
     $$updateContent24();
   }
 

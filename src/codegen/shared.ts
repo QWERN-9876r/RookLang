@@ -1,7 +1,7 @@
-import type * as ast from '../ast.ts';
-import type { Type } from '../checker/types.ts';
-import { forEachChild } from '../walk.ts';
-import { rootName, writeTargets } from './mutations.ts';
+import type * as ast from '../ast.ts'
+import type { Type } from '../checker/types.ts'
+import { forEachChild } from '../walk.ts'
+import { rootName, writeTargets } from './mutations.ts'
 
 // State of a module, `state items Item[] = []` at its top level, which its components share. It
 // is a variable with the set of the updates of the components that read it, `$$listeners$items`:
@@ -10,16 +10,16 @@ import { rootName, writeTargets } from './mutations.ts';
 
 export interface SharedState {
   /** The sets of updates by the name of the state here: its own, and those it imports. */
-  readonly listeners: ReadonlyMap<string, string>;
+  readonly listeners: ReadonlyMap<string, string>
   /** The states of this module, which only it changes. */
-  readonly own: ReadonlySet<string>;
+  readonly own: ReadonlySet<string>
   /** Names that refer into the value of a state of this module: `for item in items`. */
-  readonly aliases: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly aliases: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 /** The set of updates of a state: `$$listeners$items`, or that of its local name for an import. */
 export function listenersName(name: string): string {
-  return `$$listeners$${name}`;
+  return `$$listeners$${name}`
 }
 
 /** The states of the program and those it imports, `local → name in its module`. */
@@ -27,19 +27,18 @@ export function sharedState(
   program: ast.Program,
   imported: ReadonlyMap<string, string> | undefined,
 ): SharedState {
-  const own = new Set<string>();
+  const own = new Set<string>()
 
   for (const statement of program.body) {
-    if (statement.kind !== 'VariableDeclaration' || statement.keyword !== 'state') continue;
-    for (const name of statement.names) if (name.name !== '_') own.add(name.name);
+    if (statement.kind !== 'VariableDeclaration' || statement.keyword !== 'state') continue
+    for (const name of statement.names) if (name.name !== '_') own.add(name.name)
   }
 
-  const listeners = new Map<string, string>();
+  const listeners = new Map<string, string>()
 
-  for (const name of [...own, ...(imported?.keys() ?? [])])
-    listeners.set(name, listenersName(name));
+  for (const name of [...own, ...(imported?.keys() ?? [])]) listeners.set(name, listenersName(name))
 
-  return { listeners, own, aliases: own.size > 0 ? aliasesOf(program, own) : new Map() };
+  return { listeners, own, aliases: own.size > 0 ? aliasesOf(program, own) : new Map() }
 }
 
 /**
@@ -52,25 +51,25 @@ export function sharedWrites(
   shared: SharedState,
   typeOf: (node: ast.Expression) => Type | undefined,
 ): string[] {
-  if (shared.own.size === 0) return [];
+  if (shared.own.size === 0) return []
 
-  const found = new Set<string>();
+  const found = new Set<string>()
 
   for (const target of writeTargets(node, typeOf)) {
-    for (const name of rootsOf(target, shared)) found.add(name);
+    for (const name of rootsOf(target, shared)) found.add(name)
   }
 
-  return [...found];
+  return [...found]
 }
 
 /** The states of this module whose value `node` refers into: `items`, `items[0]`, `item.tags`. */
 export function rootsOf(node: ast.Expression, shared: SharedState): ReadonlySet<string> {
-  const name = rootName(node);
+  const name = rootName(node)
 
-  if (name === null) return new Set();
-  if (shared.own.has(name)) return new Set([name]);
+  if (name === null) return new Set()
+  if (shared.own.has(name)) return new Set([name])
 
-  return shared.aliases.get(name) ?? new Set();
+  return shared.aliases.get(name) ?? new Set()
 }
 
 /**
@@ -79,47 +78,47 @@ export function rootsOf(node: ast.Expression, shared: SharedState): ReadonlySet<
  * until nothing changes, since an alias of an alias is one too.
  */
 function aliasesOf(program: ast.Program, own: ReadonlySet<string>): Map<string, Set<string>> {
-  const aliases = new Map<string, Set<string>>();
+  const aliases = new Map<string, Set<string>>()
   const roots = (node: ast.Expression): ReadonlySet<string> =>
-    rootsOf(node, { listeners: new Map(), own, aliases });
-  let changed = true;
+    rootsOf(node, { listeners: new Map(), own, aliases })
+  let changed = true
   const add = (name: string, states: ReadonlySet<string>) => {
-    if (name === '_' || own.has(name)) return;
+    if (name === '_' || own.has(name)) return
     for (const state of states) {
-      const set = aliases.get(name) ?? new Set();
+      const set = aliases.get(name) ?? new Set()
 
-      if (set.has(state)) continue;
-      set.add(state);
-      aliases.set(name, set);
-      changed = true;
+      if (set.has(state)) continue
+      set.add(state)
+      aliases.set(name, set)
+      changed = true
     }
-  };
+  }
   const visit = (node: ast.Node): void => {
-    if (node.kind === 'ForInStatement') add(node.value.name, roots(node.iterable));
+    if (node.kind === 'ForInStatement') add(node.value.name, roots(node.iterable))
     if (node.kind === 'VariableDeclaration' && node.keyword !== 'state') {
       node.names.forEach((name, i) => {
-        const value = node.values.length === node.names.length ? node.values[i] : node.values[0];
+        const value = node.values.length === node.names.length ? node.values[i] : node.values[0]
 
-        if (value) add(name.name, roots(value));
-      });
+        if (value) add(name.name, roots(value))
+      })
     }
 
     if (node.kind === 'CallExpression' && node.callee.kind === 'MemberExpression') {
-      const states = roots(node.callee.object);
+      const states = roots(node.callee.object)
 
       for (const arg of node.arguments) {
-        if (arg.kind !== 'ArrowFunction' && arg.kind !== 'FuncExpression') continue;
-        for (const param of arg.params) add(param.name.name, states);
+        if (arg.kind !== 'ArrowFunction' && arg.kind !== 'FuncExpression') continue
+        for (const param of arg.params) add(param.name.name, states)
       }
     }
 
-    forEachChild(node, visit);
-  };
-
-  while (changed) {
-    changed = false;
-    visit(program);
+    forEachChild(node, visit)
   }
 
-  return aliases;
+  while (changed) {
+    changed = false
+    visit(program)
+  }
+
+  return aliases
 }

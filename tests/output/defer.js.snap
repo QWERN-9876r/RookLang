@@ -2,15 +2,15 @@
 
 // defer runs a call when the function exits, even after return or an exception
 function report(title) {
-  console.log("start:", title);
+  console.log('start:', title);
   try {
-    console.log("working…");
+    console.log('working…');
   } finally {
-    console.log("end:", title);
+    console.log('end:', title);
   }
 }
 
-report("report");
+report('report');
 
 // try / catch catches exceptions from JS code
 function parseJson(text) {
@@ -21,9 +21,9 @@ function parseJson(text) {
   }
 }
 
-const [, err] = parseJson("{ not json }");
+const [, err] = parseJson('{ not json }');
 if (err != null) {
-  console.log("could not parse:", err.message);
+  console.log('could not parse:', err.message);
 }
 
 // defer.d.ts

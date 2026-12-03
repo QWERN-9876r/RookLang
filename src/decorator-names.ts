@@ -1,12 +1,12 @@
-import type * as ast from './ast.ts';
-import type { DecoratorSource } from './decorators.ts';
+import type * as ast from './ast.ts'
+import type { DecoratorSource } from './decorators.ts'
 
 // The names of the members of decorators in the components they are applied to, and the members
 // that a decorator gives with those of the decorators it includes.
 
 /** The JS name of a member or a parameter of a decorator, in the components it is applied to. */
 export function decoratedName(decorator: string, member: string): string {
-  return `$$${decorator}$${member}`;
+  return `$$${decorator}$${member}`
 }
 
 /**
@@ -18,34 +18,34 @@ export function publicMembers(
   decorators: ReadonlyMap<string, DecoratorSource>,
   seen: ReadonlySet<ast.DecoratorDeclaration> = new Set(),
 ): Map<string, boolean> {
-  const members = new Map<string, boolean>();
-  const inner = new Set([...seen, decorator]);
+  const members = new Map<string, boolean>()
+  const inner = new Set([...seen, decorator])
 
   for (const use of decorator.includes) {
-    const included = decorators.get(use.name.name);
+    const included = decorators.get(use.name.name)
 
-    if (!included || inner.has(included.node)) continue;
+    if (!included || inner.has(included.node)) continue
     for (const [name, changes] of publicMembers(included.node, decorators, inner)) {
-      members.set(name, changes);
+      members.set(name, changes)
     }
   }
 
   // `dec http(public request Request)`: it changes when its argument does, as a property does.
   for (const param of decorator.params) {
-    if (param.property) members.set(param.name.name, true);
+    if (param.property) members.set(param.name.name, true)
   }
 
   for (const statement of decorator.body.body) {
     if (statement.kind === 'FuncDeclaration' && statement.isPublic) {
-      members.set(statement.name.name, false);
+      members.set(statement.name.name, false)
     } else if (statement.kind === 'VariableDeclaration' && statement.isPublic) {
-      const changes = statement.keyword === 'state' || statement.keyword === 'derived';
+      const changes = statement.keyword === 'state' || statement.keyword === 'derived'
 
-      for (const name of statement.names) members.set(name.name, changes);
+      for (const name of statement.names) members.set(name.name, changes)
     }
   }
 
-  return members;
+  return members
 }
 
 /**
@@ -59,7 +59,7 @@ export function aliases(
   decorators: ReadonlyMap<string, DecoratorSource>,
   prefixes: ReadonlyMap<string, string> | undefined,
 ): ast.VariableDeclaration[] {
-  const from = prefixes?.get(included.node.name.name) ?? included.node.name.name;
+  const from = prefixes?.get(included.node.name.name) ?? included.node.name.name
 
   return [...publicMembers(included.node, decorators)].map(([member, changes]) => ({
     kind: 'VariableDeclaration',
@@ -76,5 +76,5 @@ export function aliases(
     body: null,
     start: use.start,
     end: use.end,
-  }));
+  }))
 }

@@ -4,15 +4,15 @@
 // the local names it uses are copied to it, like its arguments
 import { $$channels, $$goWorker, $$transfer } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./go-func.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./go-func.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./go-func.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -36,7 +36,7 @@ const numbers = [];
 for (let i = 1; i <= 100_000; i++) {
   numbers.push(i);
 }
-console.log("sum:", await sumInParts(numbers, 4));
+console.log('sum:', await sumInParts(numbers, 4));
 
 // transfer() moves a buffer to the goroutine instead of copying it
 function average(values) {
@@ -45,8 +45,8 @@ function average(values) {
 
 const values = new Float64Array(1_000_000).fill(2);
 const pending = $$go("average", [$$transfer(values)]);
-console.log("left here:", values.length);
-console.log("average:", await pending);
+console.log('left here:', values.length);
+console.log('average:', await pending);
 
 // go-func.worker.js
 

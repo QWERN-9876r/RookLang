@@ -1,6 +1,6 @@
 // server-hooks.js
 
-import { serve } from "rooklang/server";
+import { serve } from 'rooklang/server';
 import { $$html } from "rooklang/runtime";
 
 async function loadTitle(id) {
@@ -13,7 +13,7 @@ async function $$TaskRow({ id }, $$ctx) {
   try {
     return $$html`<li>${$$hook1$task$title}</li>`;
   } finally {
-    console.log("finished rendering task", $$hook1$task$id);
+    console.log('finished rendering task', $$hook1$task$id);
   }
 }
 

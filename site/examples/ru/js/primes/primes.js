@@ -3,9 +3,9 @@
 // terminate() и для следующего запуска создаёт новый, а числа
 // перерисовывает вручную
 
-const LIMIT = 50_000_000;
+const LIMIT = 50_000_000
 
-const style = document.createElement('style');
+const style = document.createElement('style')
 
 style.textContent = `
   .job { display: grid; gap: 16px; max-width: 460px; }
@@ -24,103 +24,103 @@ style.textContent = `
   .job .start { border-color: #f5a524; background: #f5a524; color: #000; }
   .report { margin: 0; color: #ffffffb3; }
   .job .free { justify-self: start; border-style: dashed; color: #ffffffb3; }
-`;
+`
 
 function element(tag, className, text = '') {
-  const node = document.createElement(tag);
+  const node = document.createElement(tag)
 
-  node.className = className;
-  node.textContent = text;
+  node.className = className
+  node.textContent = text
 
-  return node;
+  return node
 }
 
 function stat(label) {
-  const box = element('div', 'stat');
-  const value = element('b', '');
+  const box = element('div', 'stat')
+  const value = element('b', '')
 
-  box.append(value, element('span', '', label));
+  box.append(value, element('span', '', label))
 
-  return [box, value];
+  return [box, value]
 }
 
-const [foundBox, foundValue] = stat('простых найдено');
-const [percentBox, percentValue] = stat('проверено');
-const [secondsBox, secondsValue] = stat('прошло');
-const stats = element('div', 'stats');
-const track = element('div', 'track');
-const fill = element('div', 'fill');
-const buttons = element('div', 'buttons');
-const start = element('button', 'start', 'Старт');
-const stop = element('button', '', 'Отмена');
-const report = element('p', 'report', 'Посчитаем простые числа до 50 миллионов');
-const free = element('button', 'free');
-const root = element('div', 'job');
+const [foundBox, foundValue] = stat('простых найдено')
+const [percentBox, percentValue] = stat('проверено')
+const [secondsBox, secondsValue] = stat('прошло')
+const stats = element('div', 'stats')
+const track = element('div', 'track')
+const fill = element('div', 'fill')
+const buttons = element('div', 'buttons')
+const start = element('button', 'start', 'Старт')
+const stop = element('button', '', 'Отмена')
+const report = element('p', 'report', 'Посчитаем простые числа до 50 миллионов')
+const free = element('button', 'free')
+const root = element('div', 'job')
 
-stats.append(foundBox, percentBox, secondsBox);
-track.append(fill);
-buttons.append(start, stop);
-root.append(stats, track, buttons, report, free);
-document.body.append(style, root);
+stats.append(foundBox, percentBox, secondsBox)
+track.append(fill)
+buttons.append(start, stop)
+root.append(stats, track, buttons, report, free)
+document.body.append(style, root)
 
-let worker = null;
-let checked = 0;
-let found = 0;
-let seconds = 0;
-let clicks = 0;
+let worker = null
+let checked = 0
+let found = 0
+let seconds = 0
+let clicks = 0
 
 // То, за чем разметка компонента следит сама
 function render() {
-  const percent = Math.round((checked / LIMIT) * 100);
+  const percent = Math.round((checked / LIMIT) * 100)
 
-  foundValue.textContent = found.toLocaleString();
-  percentValue.textContent = `${percent}%`;
-  secondsValue.textContent = `${seconds.toFixed(1)} с`;
-  fill.style.width = `${percent}%`;
-  start.disabled = worker !== null;
-  stop.disabled = worker === null;
-  free.textContent = `Страница свободна, нажмите: ${clicks}`;
+  foundValue.textContent = found.toLocaleString()
+  percentValue.textContent = `${percent}%`
+  secondsValue.textContent = `${seconds.toFixed(1)} с`
+  fill.style.width = `${percent}%`
+  start.disabled = worker !== null
+  stop.disabled = worker === null
+  free.textContent = `Страница свободна, нажмите: ${clicks}`
 }
 
 function finish(text) {
-  worker.terminate();
-  worker = null;
-  report.textContent = text;
-  render();
+  worker.terminate()
+  worker = null
+  report.textContent = text
+  render()
 }
 
 start.addEventListener('click', () => {
-  const begin = performance.now();
+  const begin = performance.now()
 
   // Остановленный воркер нельзя запустить снова: каждый запуск создаёт свой
-  worker = new Worker(new URL('./primes.worker.js', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./primes.worker.js', import.meta.url), { type: 'module' })
   worker.onmessage = ({ data }) => {
-    seconds = (performance.now() - begin) / 1000;
+    seconds = (performance.now() - begin) / 1000
     if (data.type === 'done') {
-      finish(`Готово: ${data.found.toLocaleString()} простых`);
+      finish(`Готово: ${data.found.toLocaleString()} простых`)
 
-      return;
+      return
     }
 
-    checked = data.checked;
-    found = data.found;
-    render();
-  };
+    checked = data.checked
+    found = data.found
+    render()
+  }
 
-  worker.postMessage({ limit: LIMIT });
-  checked = 0;
-  found = 0;
-  report.textContent = 'Считаю на другом процессоре…';
-  render();
-});
+  worker.postMessage({ limit: LIMIT })
+  checked = 0
+  found = 0
+  report.textContent = 'Считаю на другом процессоре…'
+  render()
+})
 
 stop.addEventListener('click', () => {
-  finish(`Отменено на ${Math.round((checked / LIMIT) * 100)}%`);
-});
+  finish(`Отменено на ${Math.round((checked / LIMIT) * 100)}%`)
+})
 
 free.addEventListener('click', () => {
-  clicks++;
-  render();
-});
+  clicks++
+  render()
+})
 
-render();
+render()

@@ -38,12 +38,12 @@ let $$shop3;
   $$h36.append(title);
   const $$button7 = document.createElement("button");
   $$button7.addEventListener("click", () => {
-    cart.add("Mango");
+    cart.add('Mango');
   });
   $$button7.append("Add mango");
   const $$button8 = document.createElement("button");
   $$button8.addEventListener("click", () => {
-    cart.add("Guava");
+    cart.add('Guava');
   });
   $$button8.append("Add guava");
   // <CartContents>
@@ -53,11 +53,11 @@ let $$shop3;
     const cart = $$provided1$.cart;
 
     const $$p11 = document.createElement("p");
-    const $$text12 = document.createTextNode($$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`);
+    const $$text12 = document.createTextNode($$observed(0, cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(', ')}`);
     $$p11.append($$text12);
 
     function $$updateObserved10() {
-      $$text12.data = $$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`;
+      $$text12.data = $$observed(0, cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(', ')}`;
     }
 
     $$cartContents9 = $$p11;
@@ -79,12 +79,12 @@ let $$shop13;
   $$h316.append(title);
   const $$button17 = document.createElement("button");
   $$button17.addEventListener("click", () => {
-    cart.add("Mango");
+    cart.add('Mango');
   });
   $$button17.append("Add mango");
   const $$button18 = document.createElement("button");
   $$button18.addEventListener("click", () => {
-    cart.add("Guava");
+    cart.add('Guava');
   });
   $$button18.append("Add guava");
   // <CartContents>
@@ -94,11 +94,11 @@ let $$shop13;
     const cart = $$provided3$.cart;
 
     const $$p21 = document.createElement("p");
-    const $$text22 = document.createTextNode($$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`);
+    const $$text22 = document.createTextNode($$observed(0, cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(', ')}`);
     $$p21.append($$text22);
 
     function $$updateObserved20() {
-      $$text22.data = $$observed(0, cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(", ")}`;
+      $$text22.data = $$observed(0, cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, cart).count}): ${$$observed(2, cart).items.join(', ')}`;
     }
 
     $$cartContents19 = $$p21;

@@ -31,20 +31,20 @@ class Stats {
 
 function divide(a, b) {
   if (b === 0) {
-    return [0, new Error("division by zero")];
+    return [0, new Error('division by zero')];
   }
   return [a / b, null];
 }
 
 function quadrant(p) {
   if (p.x >= 0 && p.y >= 0) {
-    return "I";
+    return 'I';
   } else if (p.x < 0 && p.y >= 0) {
-    return "II";
+    return 'II';
   } else if (p.x < 0) {
-    return "III";
+    return 'III';
   } else {
-    return "IV";
+    return 'IV';
   }
 }
 
@@ -67,7 +67,7 @@ function section(title, body) {
   }
 }
 
-section("divide", () => {
+section('divide', () => {
   for (const d of [4, 0]) {
     const [q, err] = divide(10, d);
     if (err != null) {
@@ -78,7 +78,7 @@ section("divide", () => {
   }
 });
 
-section("stats", () => {
+section('stats', () => {
   const stats = new Stats();
   for (const v of [3, 1, 4, 1, 5, 9, 2, 6]) {
     stats.add(v);
@@ -87,7 +87,7 @@ section("stats", () => {
   console.log(`min = ${lo}, max = ${hi}, total = ${stats.total()}`);
 });
 
-section("points", () => {
+section('points', () => {
   const points = [{ x: 1, y: 2 }, { x: -3, y: 4 }, { x: -1, y: -1 }];
   for (let i = 0; i < points.length; i++) {
     const p = points[i];

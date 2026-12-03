@@ -4,7 +4,7 @@
 // uploaders that take files from one queue, each the next one only
 // when it is done with its own. A try that takes longer than 2 s is
 // aborted, and a file is tried up to three times
-import { $$channels, $$list, $$mount, $$style } from "rooklang/runtime";
+import { $$channels, $$list, $$mount, $$selectPlan, $$style } from "rooklang/runtime";
 
 const $$styles = [];
 
@@ -102,7 +102,7 @@ button:disabled.rook-uploads-1bdxs0j {
 }`);
 
 // KB
-const FILES = [{ name: "beach.jpg", size: 1200 }, { name: "notes.pdf", size: 300 }, { name: "cat.png", size: 800 }, { name: "song.mp3", size: 1500 }, { name: "plan.docx", size: 400 }, { name: "forest.jpg", size: 1100 }, { name: "budget.xlsx", size: 250 }, { name: "talk.mp4", size: 1400 }, { name: "logo.svg", size: 150 }, { name: "city.jpg", size: 900 }];
+const FILES = [{ name: 'beach.jpg', size: 1200 }, { name: 'notes.pdf', size: 300 }, { name: 'cat.png', size: 800 }, { name: 'song.mp3', size: 1500 }, { name: 'plan.docx', size: 400 }, { name: 'forest.jpg', size: 1100 }, { name: 'budget.xlsx', size: 250 }, { name: 'talk.mp4', size: 1400 }, { name: 'logo.svg', size: 150 }, { name: 'city.jpg', size: 900 }];
 
 const TRIES = 3;
 const TIMEOUT = 2000;
@@ -112,25 +112,25 @@ const TIMEOUT = 2000;
 async function upload(file, signal) {
   const fate = Math.random();
   {
-    const [$$case, $$received, $$ok] = await $$channels.select([{ channel: $$channels.after(fate < 1 / 6 ? 60_000 : file.size), zero: 0 }, { channel: $$channels.done(signal) }], false);
+    const [$$case, $$received, $$ok] = await $$selectPlan("rr", [$$channels.after(fate < 1 / 6 ? 60_000 : file.size), 0, $$channels.done(signal), null], false);
     switch ($$case) {
       case 0: {
         break;
       }
       case 1: {
-        return new Error("timed out");
+        return new Error('timed out');
       }
     }
   }
   if (fate > 0.75) {
-    return new Error("server error");
+    return new Error('server error');
   }
   return null;
 }
 
 // the uploader that took it, 0 before
 function queued(file) {
-  return { file, status: "queued", note: "", by: 0 };
+  return { file, status: 'queued', note: '', by: 0 };
 }
 
 // <Uploads>
@@ -138,8 +138,8 @@ let $$uploads1, $$mountNode2;
 {
   let rows = FILES.map(queued);
   let running = false;
-  let sent = rows.filter((row) => row.status === "done").length;
-  let failed = rows.filter((row) => row.status === "failed").length;
+  let sent = rows.filter((row) => row.status === 'done').length;
+  let failed = rows.filter((row) => row.status === 'failed').length;
 
   function set(i, by, status, note) {
     rows = rows.map((row, j) => j === i ? { file: row.file, status, note, by } : row);
@@ -149,7 +149,7 @@ let $$uploads1, $$mountNode2;
   // The file that an uploader is busy with now, if any
   function busy(by) {
     for (const row of rows) {
-      if (row.by === by && (row.status === "uploading" || row.status === "retrying")) {
+      if (row.by === by && (row.status === 'uploading' || row.status === 'retrying')) {
         return row;
       }
     }
@@ -159,17 +159,17 @@ let $$uploads1, $$mountNode2;
   // Tries a file until it goes, at most TRIES times
   async function deliver(i, by) {
     for (let attempt = 1; attempt <= TRIES; attempt++) {
-      set(i, by, "uploading", attempt === 1 ? "" : `try ${attempt}`);
+      set(i, by, 'uploading', attempt === 1 ? '' : `try ${attempt}`);
       const start = performance.now();
       // The signal aborts when after() gives its value
       const err = await upload(FILES[i], $$channels.abortSignal($$channels.after(TIMEOUT)));
       if (err == null) {
         const ms = `${Math.round(performance.now() - start)} ms`;
-        set(i, by, "done", attempt === 1 ? ms : `try ${attempt}, ${ms}`);
+        set(i, by, 'done', attempt === 1 ? ms : `try ${attempt}, ${ms}`);
         return;
       }
       const last = attempt === TRIES;
-      set(i, by, last ? "failed" : "retrying", err.message);
+      set(i, by, last ? 'failed' : 'retrying', err.message);
       if (!last) {
         await $$channels.receive($$channels.after(300 * attempt), false, 0); // longer after each failure
       }
@@ -236,13 +236,13 @@ let $$uploads1, $$mountNode2;
     $$b17.append("Uploader ", by);
     const $$span18 = document.createElement("span");
     $$span18.className = "rook-uploads-1bdxs0j";
-    const $$text19 = document.createTextNode(row != null ? row.file.name : running ? "taking the next" : "done");
+    const $$text19 = document.createTextNode(row != null ? row.file.name : running ? 'taking the next' : 'done');
     $$span18.append($$text19);
     $$div15.append($$b17, $$span18);
     $$block14.append($$div15);
     return [$$block14, () => {
       row = busy(by);
-      $$text19.data = row != null ? row.file.name : running ? "taking the next" : "done";
+      $$text19.data = row != null ? row.file.name : running ? 'taking the next' : 'done';
     }];
   });
   $$div12.append($$for13);
@@ -267,7 +267,7 @@ let $$uploads1, $$mountNode2;
     const $$span30 = document.createElement("span");
     $$span30.className = "status rook-uploads-1bdxs0j";
     const $$text31 = document.createTextNode(row.status);
-    const $$text32 = document.createTextNode(row.note === "" ? "" : ` · ${row.note}`);
+    const $$text32 = document.createTextNode(row.note === '' ? '' : ` · ${row.note}`);
     $$span30.append($$text31, $$text32);
     $$li23.append($$span26, $$span28, $$span30);
     $$block22.append($$li23);
@@ -277,15 +277,15 @@ let $$uploads1, $$mountNode2;
       $$text27.data = row.file.name;
       $$text29.data = row.file.size;
       $$text31.data = row.status;
-      $$text32.data = row.note === "" ? "" : ` · ${row.note}`;
+      $$text32.data = row.note === '' ? '' : ` · ${row.note}`;
     }];
   });
   $$ul20.append($$for21);
   $$div5.append($$div6, $$div12, $$ul20);
 
   function $$updateRows3() {
-    sent = rows.filter((row) => row.status === "done").length;
-    failed = rows.filter((row) => row.status === "failed").length;
+    sent = rows.filter((row) => row.status === 'done').length;
+    failed = rows.filter((row) => row.status === 'failed').length;
     if (!$$uploads1) return;
     $$text10.data = sent;
     $$text11.data = failed;

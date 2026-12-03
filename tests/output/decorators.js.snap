@@ -5,7 +5,7 @@
 import { $$mount } from "rooklang/runtime";
 
 // The same logic in another component; the argument makes it tick faster
-const FRAMES = ["◐", "◓", "◑", "◒"];
+const FRAMES = ['◐', '◓', '◑', '◒'];
 
 // <Stopwatch>
 let $$stopwatch1, $$mountNode2;
@@ -39,13 +39,13 @@ let $$stopwatch1, $$mountNode2;
   $$button8.addEventListener("click", () => {
     $$ticker$toggle();
   });
-  const $$text9 = document.createTextNode($$ticker$running ? "Pause" : "Go on");
+  const $$text9 = document.createTextNode($$ticker$running ? 'Pause' : 'Go on');
   $$button8.append($$text9);
   $$p6.append(label, ": ", $$text7, " s", $$button8);
 
   function $$updateTicker$running4() {
     if (!$$stopwatch1) return;
-    $$text9.data = $$ticker$running ? "Pause" : "Go on";
+    $$text9.data = $$ticker$running ? 'Pause' : 'Go on';
   }
 
   $$stopwatch1 = $$p6;
@@ -82,13 +82,13 @@ let $$stopwatch10, $$mountNode11;
   $$button17.addEventListener("click", () => {
     $$ticker$toggle();
   });
-  const $$text18 = document.createTextNode($$ticker$running ? "Pause" : "Go on");
+  const $$text18 = document.createTextNode($$ticker$running ? 'Pause' : 'Go on');
   $$button17.append($$text18);
   $$p15.append(label, ": ", $$text16, " s", $$button17);
 
   function $$updateTicker$running13() {
     if (!$$stopwatch10) return;
-    $$text18.data = $$ticker$running ? "Pause" : "Go on";
+    $$text18.data = $$ticker$running ? 'Pause' : 'Go on';
   }
 
   $$stopwatch10 = $$p15;

@@ -1,6 +1,6 @@
 // control.js
 
-const fruits = ["guava", "papaya", "lychee"];
+const fruits = ['guava', 'papaya', 'lychee'];
 
 // for x in xs gives values, for i, x in xs gives indexes and values
 for (let i = 0; i < fruits.length; i++) {
@@ -10,7 +10,7 @@ for (let i = 0; i < fruits.length; i++) {
 
 // A Map gives keys and values, as a map in Go; one variable gets the values
 const prices = new Map();
-prices.set("guava", 3).set("lychee", 7);
+prices.set('guava', 3).set('lychee', 7);
 for (const [name, price] of prices.entries()) {
   console.log(name, price);
 }
@@ -21,20 +21,20 @@ while (left > 0) {
   left--;
 }
 for (let i = 0; i < 2; i++) {
-  console.log("step", i);
+  console.log('step', i);
 }
 for (let i = 10; i > 0; i -= 5) {
-  console.log("down", i);
+  console.log('down', i);
 }
 
 // switch has no break; without an expression it works like a chain of ifs
 function grade(score) {
   if (score >= 90) {
-    return "excellent";
+    return 'excellent';
   } else if (score >= 60) {
-    return "pass";
+    return 'pass';
   } else {
-    return "fail";
+    return 'fail';
   }
 }
 

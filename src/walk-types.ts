@@ -1,75 +1,87 @@
-import type * as ast from './ast.ts';
+import type * as ast from './ast.ts'
 
 // The children of types and of the members of object types, for forEachChild (walk.ts).
 
-type TypeChildNode = ast.TypeNode | ast.TypeMember | ast.TypeParameter;
+type TypeChildNode =
+  ast.TypeNode | ast.TypeMember | ast.TypeParameter | ast.ClassDeclaration | ast.StructExpression
 
 export function forEachTypeChild(node: TypeChildNode, visit: (child: ast.Node) => void): void {
   const each = (nodes: readonly ast.Node[]) => {
-    for (const child of nodes) visit(child);
-  };
+    for (const child of nodes) visit(child)
+  }
   const optional = (child: ast.Node | null) => {
-    if (child) visit(child);
-  };
+    if (child) visit(child)
+  }
 
   switch (node.kind) {
+    case 'ClassDeclaration':
+      visit(node.name)
+      optional(node.superClass)
+      each(node.implements)
+      each(node.members)
+      break
+
+    case 'StructExpression':
+      each(node.members)
+      break
+
     case 'TypeReference':
-      visit(node.name);
-      each(node.typeArgs);
-      break;
+      visit(node.name)
+      each(node.typeArgs)
+      break
 
     case 'TypeParameter':
-      visit(node.name);
-      optional(node.constraint);
-      break;
+      visit(node.name)
+      optional(node.constraint)
+      break
 
     case 'ArrayType':
     case 'ChanType':
     case 'QueueType':
     case 'TopicType':
-      visit(node.element);
-      break;
+      visit(node.element)
+      break
 
     case 'NullableType':
-      visit(node.type);
-      break;
+      visit(node.type)
+      break
 
     case 'FuncType':
-      each(node.params);
-      each(node.results);
-      break;
+      each(node.params)
+      each(node.results)
+      break
 
     case 'ComponentType':
-      each(node.params);
-      if (node.result) visit(node.result);
-      break;
+      each(node.params)
+      if (node.result) visit(node.result)
+      break
 
     case 'ObjectType':
-      each(node.members);
-      break;
+      each(node.members)
+      break
 
     case 'UnionType':
-      each(node.types);
-      break;
+      each(node.types)
+      break
 
     case 'LiteralType':
-      visit(node.value);
-      break;
+      visit(node.value)
+      break
 
     case 'PropertySignature':
-      visit(node.name);
-      visit(node.type);
-      break;
+      visit(node.name)
+      visit(node.type)
+      break
 
     case 'IndexSignature':
-      visit(node.key);
-      visit(node.type);
-      break;
+      visit(node.key)
+      visit(node.type)
+      break
 
     case 'MethodSignature':
-      visit(node.name);
-      each(node.params);
-      each(node.results);
-      break;
+      visit(node.name)
+      each(node.params)
+      each(node.results)
+      break
   }
 }

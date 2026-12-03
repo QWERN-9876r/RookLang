@@ -1,42 +1,42 @@
-import type * as ast from '../ast.ts';
-import { isWrappedContent } from '../decorators.ts';
-import { BrowserContextEmitter } from './browser-context.ts';
-import type { Live, Reactive } from './reactive.ts';
-import { effectReads } from './mutations.ts';
-import { Block, updatesOf } from './reactive.ts';
-import { ARROW, indentMore } from './syntax.ts';
-import { inlinesUpdate, needed } from './updates.ts';
-import { type EarlyReturns, type Ending, LISTEN, SETTERS } from './component-helpers.ts';
+import type * as ast from '../ast.ts'
+import { isWrappedContent } from '../decorators.ts'
+import { BrowserContextEmitter } from './browser-context.ts'
+import type { Live, Reactive } from './reactive.ts'
+import { effectReads } from './mutations.ts'
+import { Block, updatesOf } from './reactive.ts'
+import { ARROW, indentMore } from './syntax.ts'
+import { inlinesUpdate, needed } from './updates.ts'
+import { type EarlyReturns, type Ending, LISTEN, SETTERS } from './component-helpers.ts'
 
 /** The markup a component returns, with early returns, update functions and setters of properties. */
 
 /** `effect { ... }` of the component being written: its function and the list of its cleanups. */
 interface Effect {
-  name: string;
-  node: ast.EffectStatement;
-  cleanups: string | null;
+  name: string
+  node: ast.EffectStatement
+  cleanups: string | null
 }
 
 export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
   /** The CSS variables of the component's style, once its markup exists; by StyleEmitter. */
-  protected abstract setStyleValues(result: string): void;
+  protected abstract setStyleValues(result: string): void
 
   /** Their updates, with those of the effects. */
-  protected abstract registerStyleValues(): void;
+  protected abstract registerStyleValues(): void
 
   /**
    * The effects of the component being written. One after an early return may not be created, so
    * it does not run again on changes, like the markup there.
    */
-  private effects: (Effect & { live: boolean; registered: boolean })[] = [];
+  private effects: (Effect & { live: boolean; registered: boolean })[] = []
   /** Whether an early return of the component has been written. */
-  protected returnedEarly = false;
+  protected returnedEarly = false
 
   /**
    * The updates of the markup a component gives to the wrappers of its decorators, after an early
    * return: they go into the view of the `return` that follows, with the wrappers' markup.
    */
-  private wrapped: Block | null = null;
+  private wrapped: Block | null = null
 
   /** Writes the code of a component with its own reactivity, apart from the enclosing one. */
   protected inComponent<T>(reactive: Reactive, mountNode: string | null, emit: () => T): T {
@@ -51,36 +51,36 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
       wrapped: this.wrapped,
       effects: this.effects,
       returnedEarly: this.returnedEarly,
-    };
+    }
 
-    this.reactive = reactive.sources.size > 0 ? reactive : null;
-    this.inHandler = 0;
-    this.rendering = 0;
-    this.observing = false;
-    this.observationOwner = null;
-    this.earlyReturns = null;
-    this.mountNode = mountNode;
-    this.wrapped = null;
-    this.effects = [];
-    this.returnedEarly = false;
+    this.reactive = reactive.sources.size > 0 ? reactive : null
+    this.inHandler = 0
+    this.rendering = 0
+    this.observing = false
+    this.observationOwner = null
+    this.earlyReturns = null
+    this.mountNode = mountNode
+    this.wrapped = null
+    this.effects = []
+    this.returnedEarly = false
     try {
-      return emit();
+      return emit()
     } finally {
-      this.reactive = saved.reactive;
-      this.inHandler = saved.inHandler;
-      this.rendering = saved.rendering;
-      this.observing = saved.observing;
-      this.observationOwner = saved.observationOwner;
-      this.earlyReturns = saved.earlyReturns;
-      this.mountNode = saved.mountNode;
-      this.wrapped = saved.wrapped;
-      this.effects = saved.effects;
-      this.returnedEarly = saved.returnedEarly;
+      this.reactive = saved.reactive
+      this.inHandler = saved.inHandler
+      this.rendering = saved.rendering
+      this.observing = saved.observing
+      this.observationOwner = saved.observationOwner
+      this.earlyReturns = saved.earlyReturns
+      this.mountNode = saved.mountNode
+      this.wrapped = saved.wrapped
+      this.effects = saved.effects
+      this.returnedEarly = saved.returnedEarly
     }
   }
 
   protected addEffect(effect: Effect): void {
-    this.effects.push({ ...effect, live: !this.returnedEarly, registered: false });
+    this.effects.push({ ...effect, live: !this.returnedEarly, registered: false })
   }
 
   /**
@@ -88,26 +88,26 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
    * the update functions are not written yet.
    */
   protected registerEffects(): void {
-    const { reactive } = this;
+    const { reactive } = this
 
-    if (!reactive) return;
-    this.registerStyleValues();
+    if (!reactive) return
+    this.registerStyleValues()
     for (const effect of this.effects) {
-      if (effect.registered || !effect.live) continue;
-      effect.registered = true;
-      reactive.depend(reactive.dependencies(effect.node.body, effectReads), `${effect.name}();`);
+      if (effect.registered || !effect.live) continue
+      effect.registered = true
+      reactive.depend(reactive.dependencies(effect.node.body, effectReads), `${effect.name}();`)
     }
   }
 
   /** Markup for a wrapper is live like returned markup, also where the body may have returned. */
   protected override declaredLive(node: ast.ElementExpression): Live | null {
-    const early = this.earlyReturns;
+    const early = this.earlyReturns
 
     if (!early || !this.reactive || !isWrappedContent(node) || this.reactive.topLevel.has(node)) {
-      return super.declaredLive(node);
+      return super.declaredLive(node)
     }
 
-    return (this.wrapped ??= new Block(early.reactive));
+    return (this.wrapped ??= new Block(early.reactive))
   }
 
   /**
@@ -121,23 +121,23 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
     if (this.mountNode) {
       this.line(
         `${this.mountNode} = ${result}?.nodeType === 11 ? ${result}.firstChild : ${result};`,
-      );
+      )
     }
 
-    this.setStyleValues(result);
+    this.setStyleValues(result)
 
     for (const effect of this.effects) {
-      this.line(`${effect.name}();`);
-      if (effect.cleanups === null) continue;
-      this.line(`$$onRemove(() => $$runDeferred(${effect.cleanups}.splice(0)));`);
+      this.line(`${effect.name}();`)
+      if (effect.cleanups === null) continue
+      this.line(`$$onRemove(() => $$runDeferred(${effect.cleanups}.splice(0)));`)
     }
 
     for (const source of this.reactive?.sources.values() ?? []) {
-      if (source.kind !== 'shared' || source === this.reactive?.observer) continue;
+      if (source.kind !== 'shared' || source === this.reactive?.observer) continue
 
-      const listeners = this.shared.listeners.get(source.name)!;
+      const listeners = this.shared.listeners.get(source.name)!
 
-      this.line(`${LISTEN}${source.id}${LISTEN}$$watch(${listeners}, ${source.update});`);
+      this.line(`${LISTEN}${source.id}${LISTEN}$$watch(${listeners}, ${source.update});`)
     }
   }
 
@@ -149,158 +149,168 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
     label: string | null,
     component: ast.ComponentDeclaration,
   ): EarlyReturns {
-    const id = this.nextId();
-    const view = `$$view${id}`;
-    let exit = `break ${label};`;
-    let setter: string | null = null;
+    const id = this.nextId()
+    const view = `$$view${id}`
+    let exit = `break ${label};`
+    let setter: string | null = null
 
     if (ending.kind === 'function') {
-      setter = ending.props.length > 0 ? `$$set${component.name.name}${id}` : null;
-      exit = `return [${result}${setter ? `, ${setter}` : ''}];`;
+      setter = ending.props.length > 0 ? `$$set${component.name.name}${id}` : null
+      exit = `return [${result}${setter ? `, ${setter}` : ''}];`
     } else if (ending.setters.size > 0) {
-      this.line(`${SETTERS}${result}${SETTERS}`);
+      this.line(`${SETTERS}${result}${SETTERS}`)
     }
 
-    if (reactive.sources.size > 0) this.line(`let ${view};`);
+    if (reactive.sources.size > 0) this.line(`let ${view};`)
 
-    return { fn: this.fn, result, reactive, view, exit, setter };
+    return { fn: this.fn, result, reactive, view, exit, setter }
+  }
+
+  private browserReturn(value: ast.Expression): string {
+    if (value.kind === 'NullLiteral') return 'document.createDocumentFragment()'
+
+    const type = this.typeOf(value)
+
+    if (type && type.kind !== 'null' && type.kind !== 'nullable') {
+      return this.expression(value, ARROW)
+    }
+
+    return `(${this.expression(value, ARROW + 1)}) ?? document.createDocumentFragment()`
   }
 
   /** The markup of one `return`: a block with its own update, which `view` keeps. */
   protected returnedMarkup(value: ast.Expression, early: EarlyReturns): void {
-    const { result, reactive, view } = early;
+    const { result, reactive, view } = early
 
     if (reactive.sources.size === 0) {
       if (value.kind === 'ElementExpression' && this.isElement(value)) {
-        this.build(value, result, null);
+        this.build(value, result, null)
       } else {
-        this.line(`${result} = ${this.expression(value, ARROW)};`);
+        this.line(`${result} = ${this.browserReturn(value)};`)
       }
 
-      this.markupCreated(result);
+      this.markupCreated(result)
 
-      return;
+      return
     }
 
     // A wrapper returns once, so what was given to it updates in this view.
-    const block = this.wrapped ?? new Block(reactive);
+    const block = this.wrapped ?? new Block(reactive)
 
-    this.wrapped = null;
+    this.wrapped = null
 
     const root =
-      value.kind === 'ElementExpression'
-        ? this.create(value, block)
-        : this.expression(value, ARROW);
+      value.kind === 'ElementExpression' ? this.create(value, block) : this.browserReturn(value)
 
-    this.registerEffects();
+    this.registerEffects()
 
     if (block.statements.length > 0) {
       const body = this.block(() => {
-        for (const statement of block.statements) this.line(indentMore(statement));
-      });
+        for (const statement of block.statements) this.line(indentMore(statement))
+      })
 
-      this.line(`${view} = () => ${body};`);
-      reactive.depend(block.sources, `${view}?.();`);
+      this.line(`${view} = () => ${body};`)
+      reactive.depend(block.sources, `${view}?.();`)
     }
 
-    this.line(`${result} = ${root};`);
-    this.markupCreated(result);
+    this.line(`${result} = ${root};`)
+    this.markupCreated(result)
   }
 
   /** The last `return` of a component with early returns, then the updates and the setters. */
   protected lastReturn(value: ast.Expression, ending: Ending, early: EarlyReturns): void {
-    const { result, reactive } = early;
+    const { result, reactive } = early
 
-    this.returnedMarkup(value, early);
+    this.returnedMarkup(value, early)
 
-    const functions = this.updateFunctions(result, reactive);
+    const functions = this.updateFunctions(result, reactive)
 
     if (ending.kind === 'inline') {
       // An early return leaves the block, so the setters are assigned at its top.
       const texts = [...ending.setters].map(
         ([prop, setter]) => `${setter} = ($$${prop}) => ${this.setterBody([prop], reactive)};`,
-      );
+      )
 
-      if (texts.length > 0) this.pendingSetters.set(result, texts);
+      if (texts.length > 0) this.pendingSetters.set(result, texts)
 
-      return;
+      return
     }
 
     if (early.setter) {
-      this.blankLine();
+      this.blankLine()
 
-      const params = this.parameters(ending.props, '$$');
-      const names = ending.props.map((param) => param.name.name);
+      const params = this.parameters(ending.props, '$$')
+      const names = ending.props.map((param) => param.name.name)
 
-      this.line(`function ${early.setter}(${params}) ${this.setterBody(names, reactive)}`);
+      this.line(`function ${early.setter}(${params}) ${this.setterBody(names, reactive)}`)
     } else if (functions > 0) {
-      this.blankLine();
+      this.blankLine()
     }
 
-    this.line(early.exit);
+    this.line(early.exit)
   }
 
   /** Puts the setters of an inlined component with early returns at the top of its block. */
   protected placeSetters(code: string, result: string): string {
-    const texts = this.pendingSetters.get(result);
-    const marker = `${SETTERS}${result}${SETTERS}`;
+    const texts = this.pendingSetters.get(result)
+    const marker = `${SETTERS}${result}${SETTERS}`
 
-    if (!code.includes(marker)) return code;
-    this.pendingSetters.delete(result);
+    if (!code.includes(marker)) return code
+    this.pendingSetters.delete(result)
 
     return code.replace(
       new RegExp(`^([ \\t]*)${marker.replace(/\$/g, '\\$')}\n`, 'm'),
       (_, indent: string) => (texts ?? []).map((text) => `${indent}${text}\n`).join(''),
-    );
+    )
   }
 
   /** Functions that update the markup after changes of state; returns how many were written. */
   protected updateFunctions(result: string | null, reactive: Reactive): number {
-    let functions = 0;
+    let functions = 0
 
     for (const source of reactive.sources.values()) {
-      const called = source.writes.some((write) => needed(source, write).length > 0);
+      const called = source.writes.some((write) => needed(source, write).length > 0)
       // State of the module: the changes are elsewhere, and they run the update it listens with.
-      const listened = source.kind === 'shared' && updatesOf(source).length > 0;
+      const listened = source.kind === 'shared' && updatesOf(source).length > 0
 
       if (
         !listened &&
         (source.kind !== 'state' || !called || inlinesUpdate(source, this.options.trace))
       ) {
-        continue;
+        continue
       }
 
       const body = this.block(() => {
         // Derived values are computed again even before the markup exists, which a function of
         // the body may change the state before.
-        for (const computation of source.computations) this.line(indentMore(computation));
+        for (const computation of source.computations) this.line(indentMore(computation))
         // The parent gets the value of a bound property even before the markup exists.
-        if (source.bound) this.line(source.bound);
+        if (source.bound) this.line(source.bound)
         if (result !== null && source.writes.some((write) => write.early))
-          this.line(`if (!${result}) return;`);
+          this.line(`if (!${result}) return;`)
         if (this.options.trace && source.kind !== 'shared') {
           this.line(
             `$$traceReactive({ kind: "state", name: ${JSON.stringify(source.name)}, value: ${this.name(source.name)} });`,
-          );
+          )
         }
 
         for (const [target, dependent] of source.dependents.entries()) {
           if (this.options.trace) {
             this.line(
               `$$traceReactive({ kind: "update", name: ${JSON.stringify(source.name)}, target: ${target} });`,
-            );
+            )
           }
 
-          this.line(indentMore(dependent));
+          this.line(indentMore(dependent))
         }
-      });
+      })
 
-      this.blankLine();
-      this.line(`function ${source.update}() ${body}`);
-      functions++;
+      this.blankLine()
+      this.line(`function ${source.update}() ${body}`)
+      functions++
     }
 
-    return functions;
+    return functions
   }
 
   /** The markup a component returns, then the functions that update it. */
@@ -312,44 +322,42 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
   ): void {
     if (reactive.sources.size === 0) {
       if (value.kind === 'ElementExpression' && this.isElement(value)) {
-        this.build(value, result, null);
+        this.build(value, result, null)
       } else {
-        this.line(`${result} = ${this.expression(value, ARROW)};`);
+        this.line(`${result} = ${this.browserReturn(value)};`)
       }
 
-      this.markupCreated(result);
-      if (ending.kind === 'function') this.line(`return [${result}];`);
+      this.markupCreated(result)
+      if (ending.kind === 'function') this.line(`return [${result}];`)
 
-      return;
+      return
     }
 
     const root =
-      value.kind === 'ElementExpression'
-        ? this.create(value, reactive)
-        : this.expression(value, ARROW);
+      value.kind === 'ElementExpression' ? this.create(value, reactive) : this.browserReturn(value)
 
-    this.registerEffects();
+    this.registerEffects()
 
-    let functions = 0;
-    const setters = ending.kind === 'inline' ? ending.setters : new Map<string, string>();
+    let functions = 0
+    const setters = ending.kind === 'inline' ? ending.setters : new Map<string, string>()
 
     for (const [prop, setter] of setters) {
-      const source = reactive.sources.get(prop)!;
-      const param = `$$${prop}`;
+      const source = reactive.sources.get(prop)!
+      const param = `$$${prop}`
       const body = this.block(() => {
-        this.line(`${this.name(prop)} = ${param};`);
-        for (const dependent of updatesOf(source)) this.line(indentMore(dependent));
-      });
+        this.line(`${this.name(prop)} = ${param};`)
+        for (const dependent of updatesOf(source)) this.line(indentMore(dependent))
+      })
 
-      this.blankLine();
-      this.line(`${setter} = (${param}) => ${body};`);
-      functions++;
+      this.blankLine()
+      this.line(`${setter} = (${param}) => ${body};`)
+      functions++
     }
 
-    functions += this.updateFunctions(result, reactive);
-    if (functions > 0) this.blankLine();
-    this.line(`${result} = ${root};`);
-    this.markupCreated(result);
-    if (ending.kind === 'function') this.functionResult(result, reactive, ending.props);
+    functions += this.updateFunctions(result, reactive)
+    if (functions > 0) this.blankLine()
+    this.line(`${result} = ${root};`)
+    this.markupCreated(result)
+    if (ending.kind === 'function') this.functionResult(result, reactive, ending.props)
   }
 }

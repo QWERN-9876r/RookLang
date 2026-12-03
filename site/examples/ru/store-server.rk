@@ -1,81 +1,81 @@
 interface CartSnapshot {
-    items string[]
+  items string[]
 }
 
 // null загружает корзину, снимок заменяет её содержимое.
 type SyncCart func(?CartSnapshot) Promise<Response>
 
 store RemoteCart(request SyncCart) {
-    public state items string[] = []
-    public state pending = false
-    public state ready = false
-    public state problem = ""
+  public state items string[] = []
+  public state pending = false
+  public state ready = false
+  public state problem = ''
 
-    public async func add(name string) {
-        if ready {
-            await sync({ items: [...items, name] })
-        }
+  public async func add(name string) {
+    if ready {
+      await sync({ items:[...items, name] })
+    }
+  }
+
+  public async func sync(next ?CartSnapshot) {
+    if pending {
+      return
+    }
+    pending = true
+    problem = ''
+    defer {
+      pending = false
     }
 
-    public async func sync(next ?CartSnapshot) {
-        if pending {
-            return
-        }
-        pending = true
-        problem = ""
-        defer {
-            pending = false
-        }
-
-        const response, networkError = try await request(next)
-        if networkError != null {
-            problem = "Не удалось связаться с сервером."
-            return
-        }
-        if !response.ok {
-            problem = `Сервер вернул HTTP ${response.status}.`
-            return
-        }
-
-        const body, readError = try await response.text()
-        if readError != null {
-            problem = "Не удалось прочитать ответ."
-            return
-        }
-        const json string = body
-        const snapshot, invalid = decode<CartSnapshot>(json)
-        if invalid != null {
-            problem = "Некорректные данные корзины."
-            return
-        }
-
-        items = snapshot.items
-        ready = true
+    const response, networkError = try await request(next)
+    if networkError != null {
+      problem = 'Не удалось связаться с сервером.'
+      return
     }
+    if!response.ok {
+      problem = `Сервер вернул HTTP ${response.status}.`
+            return
+    }
+
+    const body, readError = try await response.text()
+    if readError != null {
+      problem = 'Не удалось прочитать ответ.'
+      return
+    }
+    const json string = body
+    const snapshot, invalid = decode<CartSnapshot>(json)
+    if invalid != null {
+      problem = 'Некорректные данные корзины.'
+      return
+    }
+
+    items = snapshot.items
+    ready = true
+  }
 }
 
 // В примере сервер хранит данные в памяти и возвращает тот же формат ответа.
-let saved CartSnapshot = { items: ["Манго", "Гуава"] }
+let saved CartSnapshot = { items:['Манго', 'Гуава'] }
 async func demoRequest(next ?CartSnapshot) Response {
-    <-after(250)
-    if next != null {
-        saved = next
-    }
-    return new Response(JSON.stringify(saved))
+  <-after(250)
+  if next != null {
+    saved = next
+  }
+  return new Response(JSON.stringify(saved))
 }
 
 comp SyncPanel(cart RemoteCart) {
-    mount {
-        cart.sync(null)
-    }
+  mount {
+    cart.sync(null)
+  }
 
-    return <section>
-        <p>{cart.ready ? (cart.items.length == 0 ? "Корзина пуста" : cart.items.join(", ")) : "Корзина ещё не загружена"}</p>
-        <button disabled={cart.pending} onClick={cart.sync(null)}>Загрузить снова</button>
-        <button disabled={cart.pending || !cart.ready} onClick={cart.add("Манго")}>Добавить манго</button>
-        <button disabled={cart.pending || !cart.ready} onClick={cart.add("Гуава")}>Добавить гуаву</button>
-        <p aria-live="polite">{cart.pending ? "Синхронизация…" : cart.problem}</p>
-    </section>
+  return <section>
+    <p>{cart.ready ? (cart.items.length == 0 ? 'Корзина пуста' : cart.items.join(', ')) : 'Корзина ещё не загружена'}</p>
+    <button disabled={cart.pending} onClick={cart.sync(null)}>Загрузить снова</button>
+    <button disabled={cart.pending || !cart.ready} onClick={cart.add('Манго')}>Добавить манго</button>
+    <button disabled={cart.pending || !cart.ready} onClick={cart.add('Гуава')}>Добавить гуаву</button>
+    <p aria-live="polite">{cart.pending ? 'Синхронизация…' : cart.problem}</p>
+  </section>
 }
 
 document.body.append(<SyncPanel cart={RemoteCart(demoRequest)} />)

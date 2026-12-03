@@ -1,68 +1,68 @@
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { errors as syntaxErrors, expr, sx } from './parser-helpers.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { errors as syntaxErrors, expr, sx } from './parser-helpers.ts'
+import { moduleProject } from './project.ts'
 
 // `go work(x)`: the call of a function in a worker of the module's pool, with copies of the
 // arguments; a Promise of what the function returns.
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 function compiled(source: string): { code: string; worker: string | undefined } {
-  const { code, worker, diagnostics } = compile(source);
+  const { code, worker, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return { code, worker };
+  return { code, worker }
 }
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Runs a program with `rook run`, or builds it and runs the `.js`; returns its output. */
 function run(source: string, how: 'run' | 'build'): { stdout: string; stderr: string } {
-  const dir = moduleProject('rook-go-');
+  const dir = moduleProject('rook-go-')
 
-  writeFileSync(join(dir, 'main.rk'), source);
+  writeFileSync(join(dir, 'main.rk'), source)
 
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
 
   if (how === 'build') {
-    const built = spawnSync(process.execPath, [cli, 'build', 'main.rk'], options);
+    const built = spawnSync(process.execPath, [cli, 'build', 'main.rk'], options)
 
-    expect(built.stderr).toBe('');
-    expect(readFileSync(join(dir, 'main.worker.js'), 'utf8')).toContain('$$serve($$goroutines);');
+    expect(built.stderr).toBe('')
+    expect(readFileSync(join(dir, 'main.worker.js'), 'utf8')).toContain('$$serve($$goroutines);')
 
-    return spawnSync(process.execPath, ['main.js'], options);
+    return spawnSync(process.execPath, ['main.js'], options)
   }
 
-  return spawnSync(process.execPath, [cli, 'run', 'main.rk'], options);
+  return spawnSync(process.execPath, [cli, 'run', 'main.rk'], options)
 }
 
 const work = `func square(n number) number {
     return n * n
 }
-`;
+`
 
 describe('parsing', () => {
   it('reads go before a call, as an expression and as a statement', () => {
-    expect(sx(expr('go f(1, x)'))).toBe('(go (call f 1 x))');
-    expect(sx(expr('await go f()'))).toBe('(await (go (call f)))');
-    expect(syntaxErrors('go f()\nconst a, b = await go g()')).toEqual([]);
-  });
+    expect(sx(expr('go f(1, x)'))).toBe('(go (call f 1 x))')
+    expect(sx(expr('await go f()'))).toBe('(await (go (call f)))')
+    expect(syntaxErrors('go f()\nconst a, b = await go g()')).toEqual([])
+  })
 
   it.each([
     ['go f', '"go" needs a call of a function, e.g. "go work(x)"'],
     ['go f?.()', '"go" needs a call of a function'],
     ['go 1 + 2', '"go" needs a call of a function'],
   ])('reports %j', (source, message) => {
-    expect(syntaxErrors(`x = ${source}`)).toEqual([expect.stringContaining(message)]);
-  });
-});
+    expect(syntaxErrors(`x = ${source}`)).toEqual([expect.stringContaining(message)])
+  })
+})
 
 describe('types', () => {
   it('gives a Promise of what the function returns, also of an async one', () => {
@@ -76,12 +76,12 @@ const t string = s
 await go nothing()
 go square(3)
 const p number = go square(2)`),
-    ).toEqual(['cannot use Promise<number> as number']);
-  });
+    ).toEqual(['cannot use Promise<number> as number'])
+  })
 
   it('calls only functions of the top level of the module and imports', () => {
     const message =
-      '"go" calls a function declared at the top level of a module or imported, or a function literal: a worker has only those, e.g. "go work(x)" or "go func() { ... }()"';
+      '"go" calls a function declared at the top level of a module or imported, or a function literal: a worker has only those, e.g. "go work(x)" or "go func() { ... }()"'
 
     expect(
       errors(`${work}const f = (n number) => n
@@ -93,8 +93,8 @@ func outer() {
 go f(1)
 go new A().m()
 go Math.max(1, 2)`),
-    ).toEqual([message, message, message, message]);
-  });
+    ).toEqual([message, message, message, message])
+  })
 
   it('checks that the arguments and the result can be copied', () => {
     expect(
@@ -119,8 +119,8 @@ go take(document.body)`),
       '"box" runs in a worker, which gets a copy of argument 1, but a copy of Box would lose its class and methods: mark it to keep them, e.g. data class Box',
       '"makeBox" runs in a worker, which sends back a copy of its result, but a copy of Box would lose its class and methods: mark it to keep them, e.g. data class Box',
       '"take" runs in a worker, which gets a copy of argument 1, but a copy of HTMLElement would lose its methods',
-    ]);
-  });
+    ])
+  })
 
   it('reports the variables and the markup of the module that the code reaches', () => {
     expect(
@@ -139,21 +139,21 @@ go render()`),
     ).toEqual([
       '"add" runs in a worker, which does not share the variables of the module, but its code uses "total"; pass the value as an argument, or make it a const',
       '"render" runs in a worker, which has no document, but its code uses the markup in "render"',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('code generation', () => {
   it('calls the function in the pool of the program, which starts the worker module', () => {
-    const { code } = compiled(`${work}const n = await go square(2)`);
+    const { code } = compiled(`${work}const n = await go square(2)`)
 
-    expect(code).toContain('const n = await $$go("square", [2]);');
+    expect(code).toContain('const n = await $$go("square", [2]);')
     expect(code).toContain(
-      'return new Worker(new URL("./main.worker.js", import.meta.url), { type: "module" });',
-    );
-    expect(code).toContain('const $$go = (name, args) => $$goWorker($$startWorker, name, args);');
-    expect(code).toContain('import { $$goWorker } from "rooklang/runtime";');
-  });
+      'return new Worker(new URL("./main.worker.js", import.meta.url), { type: "module", name });',
+    )
+    expect(code).toContain('const $$go = (name, args) => $$goWorker($$startWorker, name, args);')
+    expect(code).toContain('import { $$goWorker } from "rooklang/runtime";')
+  })
 
   it('puts into the worker module what the functions reach, and not the rest of the module', () => {
     const { worker } = compiled(`import { readFileSync } from "node:fs"
@@ -172,24 +172,24 @@ export func work(path string) number {
 }
 func helper(path string) {}
 console.log("main")
-go work(".")`);
+go work(".")`)
 
-    expect(worker).toContain('import { readFileSync } from "node:fs";');
-    expect(worker).toContain('import { join } from "node:path";');
-    expect(worker).toContain('const LIMIT = 10;');
-    expect(worker).toContain('class Counter {');
-    expect(worker).toContain('function work(path) {');
-    expect(worker).not.toContain('export');
-    expect(worker).not.toContain('UNUSED');
-    expect(worker).not.toContain('console.log("main")');
-    expect(worker).toContain('const $$go = (fn, args) => $$goHere($$goroutines, fn, args);');
-    expect(worker).toContain('const $$goroutines = { helper, work };');
-  });
+    expect(worker).toContain('import { readFileSync } from "node:fs";')
+    expect(worker).toContain('import { join } from "node:path";')
+    expect(worker).toContain('const LIMIT = 10;')
+    expect(worker).toContain('class Counter {')
+    expect(worker).toContain('function work(path) {')
+    expect(worker).not.toContain('export')
+    expect(worker).not.toContain('UNUSED')
+    expect(worker).not.toContain('console.log("main")')
+    expect(worker).toContain('const $$go = (fn, args) => $$goHere($$goroutines, fn, args);')
+    expect(worker).toContain('const $$goroutines = { helper, work };')
+  })
 
   it('writes no worker module without go', () => {
-    expect(compiled(work).worker).toBeUndefined();
-  });
-});
+    expect(compiled(work).worker).toBeUndefined()
+  })
+})
 
 // Processes with workers take seconds while the other tests run too.
 describe('runtime', { timeout: 30_000 }, () => {
@@ -225,23 +225,23 @@ try {
     console.log("caught:", e.message)
 }
 go square(1)
-`;
-  const output = 'main\n1 4 9 16 25\n0 division by zero\n10\ncaught: boom\n';
+`
+  const output = 'main\n1 4 9 16 25\n0 division by zero\n10\ncaught: boom\n'
 
   it.each(['build', 'run'] as const)(
     'runs the functions in workers and gives back results and errors (%s)',
     (how) => {
-      const { stdout, stderr } = run(program, how);
+      const { stdout, stderr } = run(program, how)
 
-      expect(stderr).toBe('');
-      expect(stdout).toBe(output);
+      expect(stderr).toBe('')
+      expect(stdout).toBe(output)
     },
-  );
+  )
 
   it('fails the program when a goroutine that nothing waits for throws', () => {
-    const { stdout, stderr } = run(`func fail() { throw new Error("boom") }\ngo fail()`, 'build');
+    const { stdout, stderr } = run(`func fail() { throw new Error("boom") }\ngo fail()`, 'build')
 
-    expect(stdout).toBe('');
-    expect(stderr).toContain('boom');
-  });
-});
+    expect(stdout).toBe('')
+    expect(stderr).toContain('boom')
+  })
+})

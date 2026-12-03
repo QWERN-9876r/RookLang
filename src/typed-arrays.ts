@@ -14,7 +14,7 @@ export const TYPED_ELEMENTS: ReadonlyMap<string, string> = new Map([
   ['float64', 'Float64Array'],
   ['int64', 'BigInt64Array'],
   ['uint64', 'BigUint64Array'],
-]);
+])
 
 /** The typed arrays, by the size of an element in bytes. */
 export const TYPED_ARRAYS: ReadonlyMap<string, number> = new Map([
@@ -29,18 +29,18 @@ export const TYPED_ARRAYS: ReadonlyMap<string, number> = new Map([
   ['Float64Array', 8],
   ['BigInt64Array', 8],
   ['BigUint64Array', 8],
-]);
+])
 
 /** Whether the elements of a typed array are bigints. */
 export function holdsBigInts(name: string): boolean {
-  return name === 'BigInt64Array' || name === 'BigUint64Array';
+  return name === 'BigInt64Array' || name === 'BigUint64Array'
 }
 
 /** How a typed array is written: `float64[]`, or its own name if Go has none (Uint8ClampedArray). */
 export function typedArrayName(name: string): string {
-  if (name === 'Uint8Array') return 'byte[]';
+  if (name === 'Uint8Array') return 'byte[]'
 
-  for (const [element, array] of TYPED_ELEMENTS) if (array === name) return `${element}[]`;
+  for (const [element, array] of TYPED_ELEMENTS) if (array === name) return `${element}[]`
 
-  return name;
+  return name
 }

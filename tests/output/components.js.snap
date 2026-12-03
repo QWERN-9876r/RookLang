@@ -1,6 +1,6 @@
 // components.js
 
-const tasks = [{ id: 1, title: "Write the task model", done: true, priority: "normal" }, { id: 2, title: "Build the task board", done: false, priority: "high" }];
+const tasks = [{ id: 1, title: 'Write the task model', done: true, priority: 'normal' }, { id: 2, title: 'Build the task board', done: false, priority: 'high' }];
 
 const $$ul1 = document.createElement("ul");
 for (const task of tasks) {

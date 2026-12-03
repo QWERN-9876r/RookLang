@@ -1,36 +1,34 @@
 // The section "select" of the English guide; guide.rk lists the sections.
 
-import { Example } from "../../example.rk"
-import { GoNote } from "../../source-language.rk"
-import { ConcurrencyStage } from "../../stage/concurrency.rk"
+import { Example } from '../../example.rk'
+import { GoNote } from '../../source-language.rk'
+import { ConcurrencyStage } from '../../stage/concurrency.rk'
 
 export comp Select() {
-    return <>
-        <p>
-            <code>select</code> waits for the first of several operations on channels and runs its
-            case, as in Go: <code>{"case text = <-fast:"}</code> receives into a new variable of
-            the case, <code>{"case out <- v:"}</code> sends, and <code>default</code> runs when
-            nothing is ready at once. <code>after(ms)</code> is a channel that gets the time once,
-            after <code>ms</code>, so it makes a timeout, and a case whose channel is
-            {" "}<code>null</code> never goes on.
-        </p>
-        <GoNote message="Rook keeps Go's `select` shape, but it runs inside an async function; channel operations in its cases are awaited by the compiler." />
-        <Example name="select" />
-        <p>
-            The board's worker can use <code>select</code> to choose between its next task command
-            and a timeout. It can respond to work as soon as a command arrives, but still wake
-            periodically when the queue stays quiet.
-        </p>
-        <p>
-            <code>tick(ms)</code> gets the time every <code>ms</code> until
-            {" "}<code>close(ticks)</code>. <code>cancel(task)</code> stops a goroutine, given the
-            Promise of <code>go</code>: it stops at once, even in the middle of a loop, and
-            the Promise fails with "goroutine cancelled".
-        </p>
-        <Example name="timers" />
-    </>
+  return <>
+    <p>
+      <code>select</code> waits for the first of several operations on channels and runs its
+      case, as in Go: <code>{'case text = <-fast:'}</code> receives into a new variable of
+      the case, <code>{'case out <- v:'}</code> sends, and <code>default</code> runs when
+      nothing is ready at once. <code>after(ms)</code> is a channel that gets the time once,
+      after <code>ms</code>, so it makes a timeout, and a case whose channel is
+      {' '}<code>null</code> never goes on.
+    </p>
+    <GoNote message="Rook keeps Go's `select` shape, but it runs inside an async function; channel operations in its cases are awaited by the compiler." />
+    <Example name="select" />
+    <p>
+      Combine a channel operation with a timer in <code>select</code> to take the next message or handle a timeout.
+    </p>
+    <p>
+      <code>tick(ms)</code> gets the time every <code>ms</code> until
+      {' '}<code>close(ticks)</code>. <code>cancel(task)</code> stops a goroutine, given the
+      Promise of <code>go</code>: it stops at once, even in the middle of a loop, and
+      the Promise fails with "goroutine cancelled".
+    </p>
+    <Example name="timers" />
+  </>
 }
 
 export comp SelectStage() {
-    return <ConcurrencyStage name="select" title="select" />
+  return <ConcurrencyStage name="select" title="select" />
 }

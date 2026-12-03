@@ -1,17 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { parse } from '../src/parser/parser.ts';
-import { first, inFunction, sx } from './parser-helpers.ts';
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { parse } from '../src/parser/parser.ts'
+import { first, inFunction, sx } from './parser-helpers.ts'
 
 // Decorators: `dec name(...) { ... }`, applied as `@name(...)` before `comp`; the component reads
 // their public state with `@name.member` and calls their public functions as `@name.f()`.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 const counter = `dec counter(start number = 0) {
@@ -25,14 +25,14 @@ const counter = `dec counter(start number = 0) {
         clicks++
     }
 }
-`;
+`
 
 describe('syntax', () => {
   it('parses a declaration with public members', () => {
-    const node = first(counter, 'DecoratorDeclaration');
+    const node = first(counter, 'DecoratorDeclaration')
 
-    expect(node.name.name).toBe('counter');
-    expect(node.params.map((param) => param.defaultValue !== null)).toEqual([true]);
+    expect(node.name.name).toBe('counter')
+    expect(node.params.map((param) => param.defaultValue !== null)).toEqual([true])
 
     const members = node.body.body.map((statement) =>
       statement.kind === 'VariableDeclaration'
@@ -40,7 +40,7 @@ describe('syntax', () => {
         : statement.kind === 'FuncDeclaration'
           ? `${statement.isPublic ? 'public ' : ''}func ${statement.name.name}`
           : statement.kind,
-    );
+    )
 
     expect(members).toEqual([
       'public state count',
@@ -48,39 +48,39 @@ describe('syntax', () => {
       'public state items',
       'let clicks',
       'public func add',
-    ]);
-  });
+    ])
+  })
 
   it('parses decorators before a component, with @html-tag first', () => {
     const node = first(
       '@html-tag("app-box")\n@visible("300px", true)\n@counter export comp Box() {\n    return <p />\n}',
       'ComponentDeclaration',
-    );
+    )
 
-    expect(node.exported).toBe(true);
-    expect(node.htmlTag?.name?.value).toBe('app-box');
+    expect(node.exported).toBe(true)
+    expect(node.htmlTag?.name?.value).toBe('app-box')
     expect(node.decorators.map((use) => [use.name.name, use.arguments.map(sx)])).toEqual([
       ['visible', ['"300px"', 'true']],
       ['counter', []],
-    ]);
-  });
+    ])
+  })
 
   it('parses reading and calling members', () => {
-    const [declaration, call] = inFunction('const n = @counter.count.toFixed()\n@counter.add()');
+    const [declaration, call] = inFunction('const n = @counter.count.toFixed()\n@counter.add()')
 
     expect(declaration?.kind === 'VariableDeclaration' && sx(declaration.values[0]!)).toBe(
       '(call (. @counter.count toFixed))',
-    );
-    expect(call?.kind === 'ExpressionStatement' && sx(call.expression)).toBe('(call @counter.add)');
-  });
+    )
+    expect(call?.kind === 'ExpressionStatement' && sx(call.expression)).toBe('(call @counter.add)')
+  })
 
   it('keeps dec, public and get ordinary names elsewhere', () => {
     expect(
       errors(
         'const dec = 1\nconst public = dec\nfunc get(x number) number {\n    return x\n}\nconst n = get(public)',
       ),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     [
@@ -101,13 +101,13 @@ describe('syntax', () => {
       'decorators are written before a component, as in @a comp MainPage() { ... }',
     ],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('types', () => {
   const use = (body: string, decorators = '@counter(1)') =>
-    errors(`${counter}${decorators}\ncomp Clicker(label string) {\n${body}\n    return <p />\n}`);
+    errors(`${counter}${decorators}\ncomp Clicker(label string) {\n${body}\n    return <p />\n}`)
 
   it('gives members of applied decorators their types', () => {
     expect(
@@ -115,37 +115,37 @@ describe('types', () => {
     const total number = @counter.items.length
     const add func() = @counter.add
     @counter.add()`),
-    ).toEqual([]);
-    expect(use('    const s string = @counter.count')).toEqual(['cannot use number as string']);
-  });
+    ).toEqual([])
+    expect(use('    const s string = @counter.count')).toEqual(['cannot use number as string'])
+  })
 
   it('checks the arguments like those of a function', () => {
-    expect(use('', '@counter')).toEqual([]);
-    expect(use('', '@counter(label.length)')).toEqual([]);
+    expect(use('', '@counter')).toEqual([])
+    expect(use('', '@counter(label.length)')).toEqual([])
     expect(use('', '@counter("one")')).toEqual([
       'cannot use string as number for "start" of @counter',
-    ]);
-    expect(use('', '@counter(1, 2)')).toEqual(['@counter takes 1 argument']);
+    ])
+    expect(use('', '@counter(1, 2)')).toEqual(['@counter takes 1 argument'])
     expect(errors(`dec a(x number) {\n}\n@a\ncomp B() {\n    return <p />\n}`)).toEqual([
       '@a needs the argument "x"',
-    ]);
+    ])
     expect(errors(`dec a(x number = 1, y number) {\n}`)).toEqual([
       '"y" needs a default value: the arguments are positional, so parameters with default values go last',
-    ]);
-  });
+    ])
+  })
 
   it('reports wrong uses of decorators', () => {
-    expect(use('', '@counter @counter')).toEqual(['@counter is applied twice: apply it once']);
-    expect(use('', '@missing')).toEqual(['unknown decorator @missing']);
-    expect(use('    const x = @other.count')).toEqual(['unknown decorator @other']);
-    expect(use('    const x = @counter.count', '')).toEqual([]);
+    expect(use('', '@counter @counter')).toEqual(['@counter is applied twice: apply it once'])
+    expect(use('', '@missing')).toEqual(['unknown decorator @missing'])
+    expect(use('    const x = @other.count')).toEqual(['unknown decorator @other'])
+    expect(use('    const x = @counter.count', '')).toEqual([])
     expect(errors(`${counter}func f() {\n    @counter.add()\n}`)).toEqual([
       '@counter.add can only be used in a component that @counter is applied to',
-    ]);
+    ])
     expect(errors(`${counter}dec counter() {\n}`)).toEqual([
       'the decorator @counter is already declared',
-    ]);
-  });
+    ])
+  })
 
   it('makes a parameter with "public" a member, read-only outside', () => {
     const titled = `dec titled(public title string, public size number = 1) {
@@ -153,41 +153,41 @@ describe('types', () => {
 }
 @titled("hi")
 comp Card() {
-`;
+`
 
     expect(
       errors(`${titled}    const t string = @titled.title + @titled.upper
     const n number = @titled.size
     return <p />
 }`),
-    ).toEqual([]);
+    ).toEqual([])
     expect(errors(`${titled}    @titled.title = "x"\n    return <p />\n}`)).toEqual([
       '"title" of @titled is read-only outside it; give @titled a public function that changes it',
-    ]);
+    ])
     expect(errors('dec a(private x string, readonly y string, public z string) {\n}')).toEqual([
       'a parameter of a decorator is a public member with "public" alone, e.g. dec http(public request Request)',
       'a parameter of a decorator is a public member with "public" alone, e.g. dec http(public request Request)',
-    ]);
-  });
+    ])
+  })
 
   it('reads state and constants and calls functions', () => {
     expect(
       use('    const x = @counter.count\n    @counter.add()\n    const f = @counter.add'),
-    ).toEqual([]);
+    ).toEqual([])
     expect(use('    const x = @counter.clicks')).toEqual([
       '"clicks" of @counter is not public: write "public" before its declaration',
-    ]);
+    ])
     expect(use('    const x = @counter.start')).toEqual([
       '"start" of @counter is not public: write "public" before its declaration',
-    ]);
-    expect(use('    const x = @counter.size')).toEqual(['@counter has no member "size"']);
+    ])
+    expect(use('    const x = @counter.size')).toEqual(['@counter has no member "size"'])
     expect(use('    const x = counter.count')).toEqual([
       '"counter" is not defined; to read public state of @counter write @counter.count',
-    ]);
+    ])
     expect(use('    counter.add()')).toEqual([
       '"counter" is not defined; to call a function of @counter write @counter.add()',
-    ]);
-  });
+    ])
+  })
 
   it('reads public derived values, and keeps them read-only', () => {
     const counted = (body: string) =>
@@ -203,65 +203,65 @@ comp Card() {
 comp A() {
 ${body}
     return <p />
-}`);
+}`)
 
-    expect(counted('    const n number = @counted.double')).toEqual([]);
+    expect(counted('    const n number = @counted.double')).toEqual([])
     expect(counted('    @counted.double = 1')).toEqual([
       '"double" of @counted is read-only outside it; change it with one of its public functions, e.g. @counted.add()',
-    ]);
-  });
+    ])
+  })
 
   it('keeps members read-only outside the decorator', () => {
     const readOnly =
-      '"count" of @counter is read-only outside it; change it with one of its public functions, e.g. @counter.add()';
+      '"count" of @counter is read-only outside it; change it with one of its public functions, e.g. @counter.add()'
 
-    expect(use('    @counter.count = 2')).toEqual([readOnly]);
-    expect(use('    @counter.count++')).toEqual([readOnly]);
-    expect(use('    @counter.items.push(1)')).toEqual([readOnly.replace('"count"', '"items"')]);
-    expect(use('    @counter.items[0] = 1')).toEqual([readOnly.replace('"count"', '"items"')]);
-    expect(use('    const copy = @counter.items.slice()\n    copy.push(1)')).toEqual([]);
+    expect(use('    @counter.count = 2')).toEqual([readOnly])
+    expect(use('    @counter.count++')).toEqual([readOnly])
+    expect(use('    @counter.items.push(1)')).toEqual([readOnly.replace('"count"', '"items"')])
+    expect(use('    @counter.items[0] = 1')).toEqual([readOnly.replace('"count"', '"items"')])
+    expect(use('    const copy = @counter.items.slice()\n    copy.push(1)')).toEqual([])
     expect(errors('dec a(x number) {\n    func f() {\n        x = 2\n    }\n}')).toEqual([
       'cannot assign to "x": parameters of a decorator are read-only',
-    ]);
-  });
+    ])
+  })
 
   it('checks the body of a decorator once, by itself', () => {
     expect(errors('dec a() {\n    const n number = "one"\n}')).toEqual([
       'cannot use string as number',
-    ]);
+    ])
     expect(errors(`${counter}dec a() {\n    func f() {\n        @counter.add()\n    }\n}`)).toEqual(
       [],
-    );
+    )
     expect(errors('dec a() {\n    defer console.log(1)\n}')).toEqual([
       'defer is not supported in decorators yet',
-    ]);
+    ])
     expect(errors('dec a() {\n    mount {\n        return 1\n    }\n}')).toEqual([
       'mount returns nothing; clean up with defer, e.g. defer clearInterval(timer)',
-    ]);
-  });
+    ])
+  })
 
   it('does not let the component hide the names the decorator uses', () => {
-    const logger = 'func log(text string) {\n}\ndec logged(text string) {\n    log(text)\n}\n';
+    const logger = 'func log(text string) {\n}\ndec logged(text string) {\n    log(text)\n}\n'
 
     expect(
       errors(`${logger}@logged("a")\ncomp A() {\n    const log = 1\n    return <p />\n}`),
     ).toEqual([
       '@logged uses "log" of the module, but A declares its own "log": rename one of them',
-    ]);
+    ])
     expect(
       errors(
         `const title = "t"\n${logger}@logged(title)\ncomp A() {\n    const title = 2\n    return <p />\n}`,
       ),
     ).toEqual([
       'the arguments of @logged use "title" of the module, but A declares its own "title": rename one of them',
-    ]);
+    ])
     // Names of nested functions are out of the decorator's way.
     expect(
       errors(
         `${logger}@logged("a")\ncomp A() {\n    func f() {\n        const log = 1\n    }\n    return <p />\n}`,
       ),
-    ).toEqual([]);
+    ).toEqual([])
     // The decorator's own names are renamed, so they cannot clash with the component's.
-    expect(use('    const count = 2\n    const add = 3')).toEqual([]);
-  });
-});
+    expect(use('    const count = 2\n    const add = 3')).toEqual([])
+  })
+})

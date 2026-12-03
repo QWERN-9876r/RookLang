@@ -2,128 +2,130 @@
 // component in a file of its own in guide/, which the page shows with <section.content />; the
 // examples are files in site/examples/ru.
 
-import { Section, SectionStage } from "../i18n.rk"
-import { Intro } from "./guide/intro.rk"
-import { Variables } from "./guide/variables.rk"
-import { Numbers } from "./guide/numbers.rk"
-import { Queues } from "./guide/queues.rk"
-import { NullSafety } from "./guide/null-safety.rk"
-import { Functions } from "./guide/functions.rk"
-import { Errors } from "./guide/errors.rk"
-import { Control } from "./guide/control.rk"
-import { Iterators } from "./guide/iterators.rk"
-import { Classes } from "./guide/classes.rk"
-import { Generics } from "./guide/generics.rk"
-import { Make } from "./guide/make.rk"
-import { Modules } from "./guide/modules.rk"
-import { Async, AsyncStage } from "./guide/async.rk"
-import { Goroutines, GoroutinesStage } from "./guide/goroutines.rk"
-import { Channels, ChannelsStage } from "./guide/channels.rk"
-import { Select, SelectStage } from "./guide/select.rk"
-import { Streams, StreamsStage } from "./guide/streams.rk"
-import { Topics, TopicsStage } from "./guide/topics.rk"
-import { ChannelObjects, ChannelObjectsStage } from "./guide/channel-objects.rk"
-import { Try } from "./guide/try.rk"
-import { Decode } from "./guide/decode.rk"
-import { AsyncIterables } from "./guide/async-iterables.rk"
-import { Signals, SignalsStage } from "./guide/signals.rk"
-import { PulseStage } from "../stage/pulse.rk"
-import { Markup } from "./guide/markup.rk"
-import { Components } from "./guide/components.rk"
-import { Reactivity } from "./guide/reactivity.rk"
-import { Mounting } from "./guide/mounting.rk"
-import { Refs } from "./guide/refs.rk"
-import { Styles } from "./guide/styles.rk"
-import { WebComponents } from "./guide/web-components.rk"
-import { Hooks } from "./guide/hooks.rk"
-import { Decorators } from "./guide/decorators.rk"
-import { Needs } from "./guide/needs.rk"
-import { Stores } from "./guide/stores.rk"
-import { ServerComponents } from "./guide/server-components.rk"
-import { Tools } from "./guide/tools.rk"
-import { Adoption } from "./guide/adoption.rk"
+import { Section, SectionStage } from '../i18n.rk'
+import { Intro } from './guide/intro.rk'
+import { Variables } from './guide/variables.rk'
+import { Numbers } from './guide/numbers.rk'
+import { Queues } from './guide/queues.rk'
+import { NullSafety } from './guide/null-safety.rk'
+import { Functions } from './guide/functions.rk'
+import { Errors } from './guide/errors.rk'
+import { Control } from './guide/control.rk'
+import { Iterators } from './guide/iterators.rk'
+import { Classes } from './guide/classes.rk'
+import { Structures } from './guide/structures.rk'
+import { Generics } from './guide/generics.rk'
+import { Make } from './guide/make.rk'
+import { Modules } from './guide/modules.rk'
+import { Async, AsyncStage } from './guide/async.rk'
+import { Goroutines, GoroutinesStage } from './guide/goroutines.rk'
+import { Channels, ChannelsStage } from './guide/channels.rk'
+import { Select, SelectStage } from './guide/select.rk'
+import { Streams, StreamsStage } from './guide/streams.rk'
+import { Topics, TopicsStage } from './guide/topics.rk'
+import { ChannelObjects, ChannelObjectsStage } from './guide/channel-objects.rk'
+import { Try } from './guide/try.rk'
+import { Decode } from './guide/decode.rk'
+import { AsyncIterables } from './guide/async-iterables.rk'
+import { Signals, SignalsStage } from './guide/signals.rk'
+import { PulseStage } from '../stage/pulse.rk'
+import { Markup } from './guide/markup.rk'
+import { Components } from './guide/components.rk'
+import { Reactivity } from './guide/reactivity.rk'
+import { Mounting } from './guide/mounting.rk'
+import { Refs } from './guide/refs.rk'
+import { Styles } from './guide/styles.rk'
+import { WebComponents } from './guide/web-components.rk'
+import { Hooks } from './guide/hooks.rk'
+import { Decorators } from './guide/decorators.rk'
+import { Needs } from './guide/needs.rk'
+import { Stores } from './guide/stores.rk'
+import { ServerComponents } from './guide/server-components.rk'
+import { Tools } from './guide/tools.rk'
+import { Adoption } from './guide/adoption.rk'
 
 export const SECTIONS Section[] = [
-    { id: "intro", title: "Что такое Rook", group: "Язык", content: Intro },
-    { id: "variables", title: "Переменные и типы", group: "Язык", content: Variables },
-    { id: "bigint", title: "bigint и типизированные массивы", group: "Язык", content: Numbers },
-    { id: "queues", title: "Очереди", group: "Язык", content: Queues },
-    { id: "null", title: "null, union и сужение", group: "Язык", content: NullSafety },
-    { id: "functions", title: "Функции", group: "Язык", content: Functions },
-    { id: "errors", title: "Ошибки и defer", group: "Язык", content: Errors },
-    { id: "control", title: "Условия и циклы", group: "Язык", content: Control },
-    { id: "iterators", title: "Итераторы", group: "Язык", content: Iterators },
-    { id: "classes", title: "Классы и интерфейсы", group: "Язык", content: Classes },
-    { id: "generics", title: "Дженерики", group: "Язык", content: Generics },
-    { id: "make", title: "make", group: "Язык", content: Make },
-    { id: "modules", title: "Модули", group: "Язык", content: Modules },
-    { id: "async", title: "Асинхронные функции", group: "Горутины и каналы", content: Async },
-    {
-        id: "goroutines", title: "Горутины", group: "Горутины и каналы",
-        description: "Запускайте конкурентный код с помощью горутин Rook. Переносите тяжёлые вычисления в рабочие потоки и передавайте данные по каналам.",
-        content: Goroutines,
-    },
-    { id: "channels", title: "Каналы", group: "Горутины и каналы", content: Channels },
-    { id: "select", title: "select", group: "Горутины и каналы", content: Select },
-    { id: "streams", title: "Потоки", group: "Горутины и каналы", content: Streams },
-    { id: "topics", title: "Топики", group: "Горутины и каналы", content: Topics },
-    { id: "channel-objects", title: "Channel и Topic", group: "Горутины и каналы", content: ChannelObjects },
-    { id: "try", title: "try", group: "Сервер", content: Try },
-    { id: "decode", title: "decode", group: "Сервер", content: Decode },
-    { id: "async-iterables", title: "for по потокам", group: "Сервер", content: AsyncIterables },
-    { id: "signals", title: "Сигналы и отмена", group: "Сервер", content: Signals },
-    {
-        id: "markup", title: "Разметка", group: "Разметка и компоненты",
-        description: "Пишите разметку в стиле HTML на Rook. Добавляйте атрибуты, обработчики и выражения, которые компилируются в вызовы DOM.",
-        content: Markup,
-    },
-    {
-        id: "components", title: "Компоненты", group: "Разметка и компоненты",
-        description: "Создавайте браузерные компоненты на Rook. Передавайте типизированные свойства и дочернюю разметку, обрабатывайте события и подключайте декораторы.",
-        content: Components,
-    },
-    {
-        id: "state", title: "Состояние", group: "Разметка и компоненты",
-        description: "Обновляйте разметку через state и derived. Соберите корзину, привяжите поля ввода к состоянию и используйте общие данные в нескольких компонентах.",
-        content: Reactivity,
-    },
-    {
-        id: "mount", title: "Монтирование", group: "Разметка и компоненты",
-        description: "Запускайте код через mount после вставки компонента в DOM. Настраивайте таймеры и обработчики событий и отключайте их через defer.",
-        content: Mounting,
-    },
-    { id: "ref", title: "Ссылки на элементы", group: "Разметка и компоненты", content: Refs },
-    { id: "styles", title: "Стили", group: "Разметка и компоненты", content: Styles },
-    { id: "web-components", title: "Веб-компоненты", group: "Разметка и компоненты", content: WebComponents },
-    { id: "decorators", title: "Декораторы", group: "Разметка и компоненты", content: Decorators },
-    { id: "needs", title: "Явный needs", group: "Разметка и компоненты", content: Needs },
-    {
-        id: "stores", title: "Сторы и контекст", group: "Разметка и компоненты",
-        description: "Передавайте реактивное состояние через сторы и контекст декораторов. Синхронизируйте корзину с сервером, сохраняйте её локально и читайте из хуков.",
-        content: Stores,
-    },
-    {
-        id: "hooks", title: "Хуки", group: "Разметка и компоненты",
-        description: "Выносите общую логику в хуки Rook. Используйте состояние, вычисляемые значения и код жизненного цикла в браузерных и серверных компонентах.",
-        content: Hooks,
-    },
-    { id: "server-components", title: "Компоненты на сервере", group: "Разметка и компоненты", content: ServerComponents },
-    { id: "tools", title: "Инструменты", group: "Ещё", content: Tools },
-    { id: "adoption", title: "Rook в существующем проекте", group: "Ещё", content: Adoption },
+  { id: 'intro', title: 'Что такое Rook', group: 'Язык', content: Intro },
+  { id: 'variables', title: 'Переменные и типы', group: 'Язык', content: Variables },
+  { id: 'bigint', title: 'bigint и типизированные массивы', group: 'Язык', content: Numbers },
+  { id: 'queues', title: 'Очереди', group: 'Язык', content: Queues },
+  { id: 'null', title: 'null, union и сужение', group: 'Язык', content: NullSafety },
+  { id: 'functions', title: 'Функции', group: 'Язык', content: Functions },
+  { id: 'errors', title: 'Ошибки и defer', group: 'Язык', content: Errors },
+  { id: 'control', title: 'Условия и циклы', group: 'Язык', content: Control },
+  { id: 'iterators', title: 'Итераторы', group: 'Язык', content: Iterators },
+  { id: 'classes', title: 'Классы и интерфейсы', group: 'Язык', content: Classes },
+  { id: 'generics', title: 'Дженерики', group: 'Язык', content: Generics },
+  { id: 'make', title: 'make', group: 'Язык', content: Make },
+  { id: 'modules', title: 'Модули', group: 'Язык', content: Modules },
+  { id: 'async', title: 'Асинхронные функции', group: 'Горутины и каналы', content: Async },
+  {
+    id: 'goroutines', title: 'Горутины', group: 'Горутины и каналы',
+    description: 'Запускайте конкурентный код с помощью горутин Rook. Переносите тяжёлые вычисления в рабочие потоки и передавайте данные по каналам.',
+    content: Goroutines,
+  },
+  { id: 'structures', title: 'Структуры', group: 'Горутины и каналы', content: Structures },
+  { id: 'channels', title: 'Каналы', group: 'Горутины и каналы', content: Channels },
+  { id: 'select', title: 'select', group: 'Горутины и каналы', content: Select },
+  { id: 'streams', title: 'Потоки', group: 'Горутины и каналы', content: Streams },
+  { id: 'topics', title: 'Топики', group: 'Горутины и каналы', content: Topics },
+  { id: 'channel-objects', title: 'Channel и Topic', group: 'Горутины и каналы', content: ChannelObjects },
+  { id: 'try', title: 'try', group: 'Сервер', content: Try },
+  { id: 'decode', title: 'decode', group: 'Сервер', content: Decode },
+  { id: 'async-iterables', title: 'for по потокам', group: 'Сервер', content: AsyncIterables },
+  { id: 'signals', title: 'Сигналы и отмена', group: 'Сервер', content: Signals },
+  {
+    id: 'markup', title: 'Разметка', group: 'Разметка и компоненты',
+    description: 'Пишите разметку в стиле HTML на Rook. Добавляйте атрибуты, обработчики и выражения, которые компилируются в вызовы DOM.',
+    content: Markup,
+  },
+  {
+    id: 'components', title: 'Компоненты', group: 'Разметка и компоненты',
+    description: 'Создавайте браузерные компоненты на Rook. Передавайте типизированные свойства и дочернюю разметку, обрабатывайте события и подключайте декораторы.',
+    content: Components,
+  },
+  {
+    id: 'state', title: 'Состояние', group: 'Разметка и компоненты',
+    description: 'Обновляйте разметку через state и derived. Соберите корзину, привяжите поля ввода к состоянию и используйте общие данные в нескольких компонентах.',
+    content: Reactivity,
+  },
+  {
+    id: 'mount', title: 'Монтирование', group: 'Разметка и компоненты',
+    description: 'Запускайте код через mount после вставки компонента в DOM. Настраивайте таймеры и обработчики событий и отключайте их через defer.',
+    content: Mounting,
+  },
+  { id: 'ref', title: 'Ссылки на элементы', group: 'Разметка и компоненты', content: Refs },
+  { id: 'styles', title: 'Стили', group: 'Разметка и компоненты', content: Styles },
+  { id: 'web-components', title: 'Веб-компоненты', group: 'Разметка и компоненты', content: WebComponents },
+  { id: 'decorators', title: 'Декораторы', group: 'Разметка и компоненты', content: Decorators },
+  { id: 'needs', title: 'Явный needs', group: 'Разметка и компоненты', content: Needs },
+  {
+    id: 'stores', title: 'Сторы и контекст', group: 'Разметка и компоненты',
+    description: 'Передавайте реактивное состояние через сторы и контекст декораторов. Синхронизируйте корзину с сервером, сохраняйте её локально и читайте из хуков.',
+    content: Stores,
+  },
+  {
+    id: 'hooks', title: 'Хуки', group: 'Разметка и компоненты',
+    description: 'Выносите общую логику в хуки Rook. Используйте состояние, вычисляемые значения и код жизненного цикла в браузерных и серверных компонентах.',
+    content: Hooks,
+  },
+  { id: 'server-components', title: 'Компоненты на сервере', group: 'Разметка и компоненты', content: ServerComponents },
+  { id: 'tools', title: 'Инструменты', group: 'Ещё', content: Tools },
+  { id: 'adoption', title: 'Rook в существующем проекте', group: 'Ещё', content: Adoption },
 ]
 
 /** Разделы, которые открываются сценой, над их текстом. */
 export const STAGES SectionStage[] = [
-    { id: "async", content: AsyncStage },
-    { id: "goroutines", content: GoroutinesStage },
-    { id: "channels", content: ChannelsStage },
-    { id: "select", content: SelectStage },
-    { id: "streams", content: StreamsStage },
-    { id: "topics", content: TopicsStage },
-    { id: "channel-objects", content: ChannelObjectsStage },
-    { id: "signals", content: SignalsStage },
-    { id: "markup", content: PulseStage },
-    { id: "components", content: PulseStage },
-    { id: "state", content: PulseStage },
-    { id: "mount", content: PulseStage },
+  { id: 'async', content: AsyncStage },
+  { id: 'goroutines', content: GoroutinesStage },
+  { id: 'channels', content: ChannelsStage },
+  { id: 'select', content: SelectStage },
+  { id: 'streams', content: StreamsStage },
+  { id: 'topics', content: TopicsStage },
+  { id: 'channel-objects', content: ChannelObjectsStage },
+  { id: 'signals', content: SignalsStage },
+  { id: 'markup', content: PulseStage },
+  { id: 'components', content: PulseStage },
+  { id: 'state', content: PulseStage },
+  { id: 'mount', content: PulseStage },
 ]

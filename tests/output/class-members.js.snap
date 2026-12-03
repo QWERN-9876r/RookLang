@@ -14,7 +14,7 @@ class Shape {
 
 class Circle extends Shape {
   constructor(r) {
-    super("circle");
+    super('circle');
     this.r = r;
   }
 

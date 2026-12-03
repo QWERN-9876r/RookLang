@@ -1,0 +1,18 @@
+// Both references see the goroutine’s updates.
+struct Vec3 {
+    x, y, z int
+
+    total() number {
+        return x + y + z
+    }
+}
+
+func move(point Vec3) Vec3 {
+    point.x = (point.x + 10) as int
+    return point
+}
+
+const point = Vec3{x: 1, y: 2, z: 3}
+const moved = await go move(point)
+
+console.log(point.total(), moved.total())

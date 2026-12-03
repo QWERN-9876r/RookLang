@@ -1,26 +1,26 @@
-import { describe, expect, it } from 'vitest';
-import type * as ast from '../src/ast.ts';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
-import { mountWithDom, runWithDom } from './fake-dom.ts';
+import { describe, expect, it } from 'vitest'
+import type * as ast from '../src/ast.ts'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
+import { mountJsWithDom, mountWithDom, runWithDom } from './fake-dom.ts'
 
 // Components: `comp Card(...) { return <section>...</section> }`, inlined where they are used.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code.trimEnd();
+  return code.trimEnd()
 }
 
 const card = `comp Card(title string, kind string = "info", children Content) {
@@ -30,23 +30,23 @@ const card = `comp Card(title string, kind string = "info", children Content) {
         {children}
     </section>
 }
-`;
+`
 
 describe('parser', () => {
   it('parses components with default values', () => {
-    const { program, diagnostics } = parse(card);
+    const { program, diagnostics } = parse(card)
 
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics).toEqual([])
 
-    const node = program.body[0] as ast.ComponentDeclaration;
+    const node = program.body[0] as ast.ComponentDeclaration
 
-    expect(node.kind).toBe('ComponentDeclaration');
+    expect(node.kind).toBe('ComponentDeclaration')
     expect(node.params.map((p) => [p.name.name, p.defaultValue?.kind ?? null])).toEqual([
       ['title', null],
       ['kind', 'StringLiteral'],
       ['children', null],
-    ]);
-  });
+    ])
+  })
 
   it.each([
     [
@@ -62,9 +62,9 @@ describe('parser', () => {
       '"b" comes after a parameter with a default value, so it needs one too, e.g. b = ...',
     ],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('types', () => {
   it.each([
@@ -93,8 +93,8 @@ describe('types', () => {
       `comp Item(text string) {\n    return <li>{text}</li>\n}\nconst li HTMLLIElement = <Item text="a" />`,
     ],
   ])('accepts %s', (_, source) => {
-    expect(errors(source)).toEqual([]);
-  });
+    expect(errors(source)).toEqual([])
+  })
 
   it.each([
     [`${card}const c = <Card />`, '<Card> needs the property "title"'],
@@ -125,32 +125,32 @@ describe('types', () => {
     [`comp A() {\n    const x = 1\n}`, 'a component ends with "return <markup>"'],
     [
       `comp A(ok bool) {\n    if ok {\n        return 1\n    }\n    return <i />\n}`,
-      'a component returns markup, not number',
+      'a component returns markup or null, not number',
     ],
     [
       `comp A(ok bool) {\n    if ok {\n        return\n    }\n    return <i />\n}`,
-      'a component returns its markup: "return <markup>"',
+      'a component returns markup or null: "return <markup>"',
     ],
-    [`comp A() {\n    return 1\n}`, 'a component returns markup, not number'],
+    [`comp A() {\n    return 1\n}`, 'a component returns markup or null, not number'],
     [
       `comp A(onCount number) {\n    return <p>{onCount}</p>\n}\nlet x = 0\nconst a = <A onCount={x++} />`,
       '"onCount" of <A> is not a function, so it needs a value',
     ],
   ])('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('gives a string attribute the literal type a property expects', () => {
     const button = (use: string) =>
-      `type Kind "primary" | "ghost"\ncomp B(kind Kind = "primary") {\n    return <b title={kind}>{kind}</b>\n}\nconst b = ${use}`;
+      `type Kind "primary" | "ghost"\ncomp B(kind Kind = "primary") {\n    return <b title={kind}>{kind}</b>\n}\nconst b = ${use}`
 
-    expect(errors(button('<B kind="ghost" />'))).toEqual([]);
-    expect(errors(button('<B kind={"ghost"} />'))).toEqual([]);
+    expect(errors(button('<B kind="ghost" />'))).toEqual([])
+    expect(errors(button('<B kind={"ghost"} />'))).toEqual([])
     expect(errors(button('<B kind="other" />'))).toEqual([
       'cannot use "other" as Kind for "kind" of <B>',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('code generation', () => {
   it('inlines a component and leaves no trace of the declaration', () => {
@@ -177,8 +177,8 @@ let $$card3;
   $$card3.append($$h25, children);
 }
 document.body.append($$card3);`,
-    );
-  });
+    )
+  })
 
   it('computes a value first when the component declares the same name', () => {
     expect(
@@ -196,8 +196,8 @@ let $$badge1;
   $$badge1.append(count);
 }
 const b = $$badge1;`,
-    );
-  });
+    )
+  })
 
   it('inlines a component in a branch only when the branch runs', () => {
     expect(
@@ -216,9 +216,9 @@ const b = $$badge1;`,
     return $$dot1;
   })() : null;
 }`,
-    );
-  });
-});
+    )
+  })
+})
 
 describe('runtime behavior', () => {
   it('renders components with children and nested components', () => {
@@ -233,8 +233,8 @@ const page = <main>
 console.log(page)`),
     ).toEqual([
       '<main><section className=info><h2>i Почта</h2><p>Новых: <b className=badge>3</b></p></section><section className=warning><h2>! Ошибка</h2></section></main>',
-    ]);
-  });
+    ])
+  })
 
   it('runs code given to callback properties', () => {
     expect(
@@ -246,9 +246,9 @@ const button = <Button label="+1" onPress={clicks++} />
 button.click()
 button.click()
 console.log(clicks)`),
-    ).toEqual(['2']);
-  });
-});
+    ).toEqual(['2'])
+  })
+})
 
 describe('early returns', () => {
   it('accepts them and gives the use the common type of the returned elements', () => {
@@ -261,8 +261,8 @@ describe('early returns', () => {
 }
 const element HTMLElement = <A ok />
 const text = element.textContent`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('makes recursion after an early return conditional', () => {
     expect(
@@ -273,8 +273,8 @@ const text = element.textContent`),
     state count = 0
     return <li>{name} {count}<button onClick={count++}>+</button><Fruit name={name} index={index + 1} /></li>
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('chooses the markup once, when the component is created', () => {
     const { body } = mountWithDom(`comp Badge(count number, label string) {
@@ -291,18 +291,18 @@ comp Cart(start number) {
         <Badge count={items} label="товары" />
     </p>
 }
-document.body.append(<Cart start={0} />, <Cart start={5} />)`);
-    const [empty, full] = body.findAll('p');
+document.body.append(<Cart start={0} />, <Cart start={5} />)`)
+    const [empty, full] = body.findAll('p')
 
-    expect(String(empty)).toBe('<p><button>+</button><i>товары: пусто</i></p>');
-    expect(String(full)).toBe('<p><button>+</button><b>товары: 5</b></p>');
-    empty!.find('i').click();
-    empty!.find('button').click();
-    full!.find('button').click();
+    expect(String(empty)).toBe('<p><button>+</button><i>товары: пусто</i></p>')
+    expect(String(full)).toBe('<p><button>+</button><b>товары: 5</b></p>')
+    empty!.find('i').click()
+    empty!.find('button').click()
+    full!.find('button').click()
     // The empty badge stays an <i> but keeps working; the full one follows the count.
-    expect(String(empty)).toBe('<p><button>+</button><i>товары: закрыто</i></p>');
-    expect(String(full)).toBe('<p><button>+</button><b>товары: 6</b></p>');
-  });
+    expect(String(empty)).toBe('<p><button>+</button><i>товары: закрыто</i></p>')
+    expect(String(full)).toBe('<p><button>+</button><b>товары: 6</b></p>')
+  })
 
   it('ends recursion with an early return in a function component', () => {
     const { body } = mountWithDom(`comp Fruit(name string, index number = 0) {
@@ -312,16 +312,48 @@ document.body.append(<Cart start={0} />, <Cart start={5} />)`);
     state count = 0
     return <li>{name}{index}: {count}<button onClick={count++}>+</button><ul><Fruit name={name} index={index + 1} /></ul></li>
 }
-document.body.append(<ul><Fruit name="гуава" /></ul>)`);
+document.body.append(<ul><Fruit name="гуава" /></ul>)`)
 
     expect(String(body)).toBe(
       '<body><ul><li>гуава0: 0<button>+</button><ul><li>гуава1: 0<button>+</button><ul><span>.</span></ul></li></ul></li></ul></body>',
-    );
-    body.find('button', 1).click();
-    body.find('button', 1).click();
-    body.find('button').click();
+    )
+    body.find('button', 1).click()
+    body.find('button', 1).click()
+    body.find('button').click()
     expect(String(body)).toBe(
       '<body><ul><li>гуава0: 1<button>+</button><ul><li>гуава1: 2<button>+</button><ul><span>.</span></ul></li></ul></li></ul></body>',
-    );
-  });
-});
+    )
+  })
+})
+
+it('passes plain state to JavaScript and refreshes the DOM after a Rook write', () => {
+  const { code, diagnostics } = compile(
+    `import { mutate } from "./external.js"
+comp Counter() {
+    state value = { count: 1 }
+    return <div>
+        <span>{value.count}</span>
+        <button onClick={mutate(value)}>Mutate in JS</button>
+        <button onClick={value = { count: value.count + 1 }}>Replace in Rook</button>
+    </div>
+}
+document.body.append(<Counter />)`,
+    { markup: true, runtime: 'inline' },
+  )
+
+  expect(diagnostics).toEqual([])
+  expect(code).toContain('import { mutate } from "./external.js";')
+
+  const javascript = code.replace(
+    'import { mutate } from "./external.js";',
+    'function mutate(value) { value.count += 1; }',
+  )
+  const { body } = mountJsWithDom(javascript)
+  const label = body.find('span')
+
+  expect(String(label)).toBe('<span>1</span>')
+  body.find('button').click()
+  expect(String(label)).toBe('<span>1</span>')
+  body.find('button', 1).click()
+  expect(String(label)).toBe('<span>3</span>')
+})

@@ -1,56 +1,56 @@
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { build } from '../src/build.ts';
-import { compile } from '../src/index.ts';
-import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { build } from '../src/build.ts'
+import { compile } from '../src/index.ts'
+import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts'
+import { moduleProject } from './project.ts'
 
 // Topics: `topic T`, `topic<T>(name)`, `t <- v` that waits for nobody, `<-t`, `for v in t` and
 // `close(t)`, over a BroadcastChannel. Another tab is a BroadcastChannel of the same name that the
 // program makes itself: in one thread it is another object, so they hear each other.
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code;
+  return code
 }
 
 /** Runs a program in the main thread only; returns what it printed. */
 async function run(source: string): Promise<string[]> {
-  const output: string[] = [];
-  const log = (...args: unknown[]) => output.push(args.map(String).join(' '));
-  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown };
+  const output: string[] = []
+  const log = (...args: unknown[]) => output.push(args.map(String).join(' '))
+  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown }
   const AsyncFunction = prototype.constructor as new (
     ...args: string[]
-  ) => (console: unknown) => Promise<void>;
+  ) => (console: unknown) => Promise<void>
 
-  await new AsyncFunction('console', js(source))({ log });
+  await new AsyncFunction('console', js(source))({ log })
 
-  return output;
+  return output
 }
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Builds a program with `rook build` and runs it with Node, with workers. */
 function runBuilt(source: string): { stdout: string; stderr: string; status: number | null } {
-  const dir = moduleProject('rook-topic-');
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
+  const dir = moduleProject('rook-topic-')
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
 
-  writeFileSync(join(dir, 'main.rk'), source);
+  writeFileSync(join(dir, 'main.rk'), source)
   // Warnings, such as of channels that are never closed, do not stop the build.
   expect(spawnSync(process.execPath, [cli, 'build', 'main.rk'], options).stderr).not.toContain(
     'error:',
-  );
+  )
 
-  return spawnSync(process.execPath, ['main.js'], options);
+  return spawnSync(process.execPath, ['main.js'], options)
 }
 
 /** A tab of the same site: a BroadcastChannel that prints what it hears, and `send` to the program. */
@@ -59,31 +59,31 @@ tab.addEventListener("message", (e any) => { console.log("tab heard", JSON.strin
 func send(value any) {
     tab.postMessage(value)
 }
-`;
+`
 
-const tab = (name: string) => TAB.replace('NAME', JSON.stringify(name));
+const tab = (name: string) => TAB.replace('NAME', JSON.stringify(name))
 
 describe('parsing', () => {
   it('reads topic types, making topics, and keeps topic a name elsewhere', () => {
     const declaration = first(
       'let t topic number[] = topic<number[]>("numbers")',
       'VariableDeclaration',
-    );
+    )
 
-    expect(ty(declaration.type!)).toBe('topic number[]');
-    expect(sx(declaration.values[0]!)).toBe('(topic number[] "numbers")');
-    expect(sx(expr('topic < n'))).toBe('(< topic n)');
-    expect(sx(expr('topic.length'))).toBe('(. topic length)');
-    expect(syntaxErrors('func f(t topic string) { t <- "hi" }')).toEqual([]);
-  });
+    expect(ty(declaration.type!)).toBe('topic number[]')
+    expect(sx(declaration.values[0]!)).toBe('(topic number[] "numbers")')
+    expect(sx(expr('topic < n'))).toBe('(< topic n)')
+    expect(sx(expr('topic.length'))).toBe('(. topic length)')
+    expect(syntaxErrors('func f(t topic string) { t <- "hi" }')).toEqual([])
+  })
 
   it.each([
     ['const t = topic<number>()', 'a topic takes its name, the same in every tab'],
     ['const t = topic<number>("a", "b")', '")": a topic takes only its name'],
   ])('reports %j', (source, message) => {
-    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)]);
-  });
-});
+    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)])
+  })
+})
 
 describe('types', () => {
   it('types receiving: the zero value after close, or null where the type has none', () => {
@@ -104,8 +104,8 @@ async func f() {
     ).toEqual([
       'cannot use ?Point as Point: it may be null, check it first',
       'cannot use number as string',
-    ]);
-  });
+    ])
+  })
 
   it('sends anywhere, since a send waits for nobody, and receives where "await" is', () => {
     expect(
@@ -127,11 +127,11 @@ async func g() {
       expect.stringContaining('"<-" is allowed only in async functions'),
       expect.stringContaining('"for ... in" a topic waits for its values'),
       expect.stringContaining('"<-" is not allowed inside "defer"'),
-    ]);
+    ])
     expect(syntaxErrors('func f(t topic number) { <-t }')).toEqual([
       expect.stringContaining('"<-" is allowed only in async functions'),
-    ]);
-  });
+    ])
+  })
 
   it('keeps the type of the values exactly, and has Topic.EMPTY as its zero value', () => {
     expect(
@@ -151,8 +151,8 @@ let g topic<number> = a`),
       'cannot use number as string',
       expect.stringContaining('cannot use ?topic number as chan any | topic any'),
       expect.stringContaining('a topic type is written with the type of its values after it'),
-    ]);
-  });
+    ])
+  })
 
   it('takes only values that another tab can get', () => {
     expect(
@@ -165,8 +165,8 @@ const d = topic<{ items queue number; when Date; inner topic string }>("d")`),
       'the values of a topic go to other tabs as copies: a function cannot be copied',
       'the values of a topic go to other tabs as copies: a copy of Box would lose its class and methods',
       'the values of a topic go to other tabs as copies: chan string cannot go to another tab: a channel works only within one',
-    ]);
-  });
+    ])
+  })
 
   it('reports a send to a topic in select, and await of a topic', () => {
     expect(
@@ -185,9 +185,9 @@ for i, v in t {}`),
       ),
       expect.stringContaining('"await" does not wait for a topic'),
       'a topic has no keys: write "for value in t"',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('code', () => {
   it('compiles making, sending, receiving and closing', () => {
@@ -200,31 +200,29 @@ for x in t {}
 select {
 case y = <-t:
 }
-close(t)`);
+close(t)`)
 
-    expect(code).toContain('const t = $$topics.make("n", 0);');
-    expect(code).toContain('$$topics.publish(t, 1);');
-    expect(code).toContain(
-      'const [v, ok] = await $$channels.receive($$topics.listen(t), true, 0);',
-    );
-    expect(code).toContain('for await (const x of $$channels.range($$topics.listen(t)))');
-    expect(code).toContain('$$channels.select([{ channel: $$topics.listen(t), zero: 0 }], false)');
-    expect(code).toContain('$$topics.close(t);');
-  });
+    expect(code).toContain('const t = $$topics.make("n", 0);')
+    expect(code).toContain('$$topics.publish(t, 1);')
+    expect(code).toContain('const [v, ok] = await $$channels.receive($$topics.listen(t), true, 0);')
+    expect(code).toContain('for await (const x of $$channels.range($$topics.listen(t)))')
+    expect(code).toContain('$$selectPlan("r", [$$topics.listen(t), 0], false)')
+    expect(code).toContain('$$topics.close(t);')
+  })
 
   it('describes a topic in .d.ts by its name', () => {
-    const dir = moduleProject('rook-topic-dts-');
+    const dir = moduleProject('rook-topic-dts-')
 
-    writeFileSync(join(dir, 'cart.rk'), 'export func listen(t topic number) {}\n');
+    writeFileSync(join(dir, 'cart.rk'), 'export func listen(t topic number) {}\n')
 
-    const { outputs, errors: failures } = build([join(dir, 'cart.rk')]);
+    const { outputs, errors: failures } = build([join(dir, 'cart.rk')])
 
-    expect(failures).toEqual([]);
+    expect(failures).toEqual([])
     expect(outputs[0]!.declarations!.code).toContain(
       'export declare function listen(t: { readonly $$topic: string }): void;',
-    );
-  });
-});
+    )
+  })
+})
 
 describe('running', () => {
   it('gets what other tabs send, not what it sends itself', async () => {
@@ -246,8 +244,8 @@ send({ kind: "theirs" })
 close(cart)
 <-after(10)
 tab.close()`),
-    ).toEqual(['tab heard {"kind":"mine"}', 'got theirs', 'closed']);
-  });
+    ).toEqual(['tab heard {"kind":"mine"}', 'got theirs', 'closed'])
+  })
 
   it('gives each topic of the name its own copy, and listens from the first receive on', async () => {
     expect(
@@ -272,8 +270,8 @@ send({ items: queue<number>([1]) })
 close(a)
 close(b)
 tab.close()`),
-    ).toEqual(['a 1,1', 'bb 1,2']);
-  });
+    ).toEqual(['a 1,1', 'bb 1,2'])
+  })
 
   it('gives the zero value after close, and fails a send to a closed topic', async () => {
     expect(
@@ -291,8 +289,8 @@ try {
 } catch e {
     console.log(e.message)
 }`),
-    ).toEqual(['0 false', 'send on a closed topic', 'close of a closed topic']);
-  });
+    ).toEqual(['0 false', 'send on a closed topic', 'close of a closed topic'])
+  })
 
   it('hears goroutines, and keeps Node running only while it listens', () => {
     const { stdout, status } = runBuilt(`const progress = topic<number>("progress")
@@ -315,17 +313,17 @@ console.log("done", await go work(progress, 3))
 <-after(100)
 close(progress)
 topic<number>("sent") <- 1
-`);
+`)
 
-    const output = stdout.trimEnd().split('\n');
+    const output = stdout.trimEnd().split('\n')
 
     expect(output.filter((line) => line.startsWith('progress '))).toEqual([
       'progress 1',
       'progress 2',
       'progress 3',
-    ]);
-    expect(output).toContain('done 3');
-    expect(output).toHaveLength(4);
-    expect(status).toBe(0);
-  });
-});
+    ])
+    expect(output).toContain('done 3')
+    expect(output).toHaveLength(4)
+    expect(status).toBe(0)
+  })
+})

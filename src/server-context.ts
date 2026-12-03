@@ -1,4 +1,4 @@
-import type * as ast from './ast.ts';
+import type * as ast from './ast.ts'
 
 // The context of a request on the server (docs/server.md, "Context"): a component gives the public
 // members of the decorators applied to it to the components below, and takes those it needs from
@@ -9,20 +9,20 @@ export function appliedDecorators(
   component: ast.ComponentDeclaration,
   decorators: ReadonlyMap<string, ast.DecoratorDeclaration>,
 ): ast.DecoratorDeclaration[] {
-  const found: ast.DecoratorDeclaration[] = [];
-  const seen = new Set<ast.DecoratorDeclaration>();
+  const found: ast.DecoratorDeclaration[] = []
+  const seen = new Set<ast.DecoratorDeclaration>()
   const add = (name: string): void => {
-    const decorator = decorators.get(name);
+    const decorator = decorators.get(name)
 
-    if (!decorator || seen.has(decorator)) return;
-    seen.add(decorator);
-    for (const use of decorator.includes) add(use.name.name);
-    found.push(decorator);
-  };
+    if (!decorator || seen.has(decorator)) return
+    seen.add(decorator)
+    for (const use of decorator.includes) add(use.name.name)
+    found.push(decorator)
+  }
 
-  for (const use of component.decorators) add(use.name.name);
+  for (const use of component.decorators) add(use.name.name)
 
-  return found;
+  return found
 }
 
 /**
@@ -33,11 +33,11 @@ export function neededDecorators(
   component: ast.ComponentDeclaration,
   decorators: ReadonlyMap<string, ast.DecoratorDeclaration>,
 ): string[] {
-  const applied = appliedDecorators(component, decorators);
-  const own = new Set(applied.map((each) => each.name.name));
-  const names = [...(component.needs ?? []), ...applied.flatMap((each) => each.needs)];
+  const applied = appliedDecorators(component, decorators)
+  const own = new Set(applied.map((each) => each.name.name))
+  const names = [...(component.needs ?? []), ...applied.flatMap((each) => each.needs)]
 
-  return [...new Set(names.map((name) => name.name))].filter((name) => !own.has(name));
+  return [...new Set(names.map((name) => name.name))].filter((name) => !own.has(name))
 }
 
 /** What a component gives the components below it, and takes from above: the context it sees. */
@@ -48,5 +48,5 @@ export function contextOf(
   return new Set([
     ...appliedDecorators(component, decorators).map((each) => each.name.name),
     ...neededDecorators(component, decorators),
-  ]);
+  ])
 }

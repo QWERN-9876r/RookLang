@@ -1,48 +1,48 @@
 // Раздел «Модули» русского гайда; разделы перечислены в guide.rk.
 
-import { Example } from "../../example.rk"
-import { Callout } from "../../../ui/callout.rk"
+import { Example } from '../../example.rk'
+import { Callout } from '../../../ui/callout.rk'
 
 export comp Modules() {
-    return <>
-        <p>
-            Модули — это ES-модули: <code>import</code> и <code>export</code> как в JS. Импорт
-            {" "}<code>.rk</code>-модуля проверяется: компилятор читает его экспорты и знает их
-            типы.
-            По мере роста доски описание задачи, операции с коллекцией и точка входа могут жить в
-            разных <code>.rk</code>-модулях; проверяемые импорты передают между ними экспортируемые
-            типы.
-        </p>
-        <p>
-            Компилятор по умолчанию берёт типы стандартной библиотеки и DOM из объявлений
-            TypeScript. Например, <code>Math.imul(2, 3)</code> принимает два числа и возвращает
-            {" "}<code>number</code>.
-        </p>
-        <p>
-            Типы npm-пакетов, <code>.ts</code>-файлов и модулей Node (<code>node:fs</code>) берутся
-            из объявлений TypeScript: <code>readFileSync(path, "utf8")</code> — это
-            {" "}<code>string</code>, а <code>request.url</code> у <code>IncomingMessage</code> —
-            {" "}<code>?string</code>. Модуль без объявлений имеет тип <code>any</code>. Песочница
-            работает без компилятора TypeScript, поэтому здесь такие импорты — <code>any</code>.
-        </p>
-        <p>
-            <code>rook build</code> компилирует файл вместе со всеми <code>.rk</code>-модулями,
-            которые он импортирует, и заменяет в путях <code>.rk</code> на <code>.js</code>.
-            Рядом с каждым <code>.js</code> он пишет <code>.d.ts</code>, так что модуль можно
-            импортировать из TypeScript с типами, и source map, <code>.js.map</code>, чтобы
-            стектрейсы и отладчики показывали строки <code>.rk</code>-файла; <code>rook run</code>
-            показывает их тоже.
-        </p>
-        <p>
-            Модуль, который собирает API папки, передаёт дальше имена других:
-            {" "}<code>{'export { Rows } from "./rows.rk"'}</code> и
-            {" "}<code>{'export * from "./rows.rk"'}</code>. Кроме относительных путей, импорты
-            могут использовать алиасы из <code>package.json</code>, <code>#ui/button.rk</code>, и
-            из <code>tsconfig.json</code>, <code>@/ui/button.rk</code>: они тоже типизированы.
-        </p>
-        <Callout kind="note">
-            Песочница на этой странице модулей не загружает, поэтому пример ниже не запускается.
-        </Callout>
-        <Example name="modules" />
-    </>
+  return <>
+    <p>
+      Модули — это ES-модули: <code>import</code> и <code>export</code> как в JS. Импорт
+      {' '}<code>.rk</code>-модуля проверяется: компилятор читает его экспорты и знает их
+      типы.
+      Импорт, используемый только как тип, может исчезнуть из сгенерированного JavaScript.
+    </p>
+    <p>
+      Компилятор по умолчанию берёт типы стандартной библиотеки и DOM из объявлений
+      TypeScript. Например, <code>Math.imul(2, 3)</code> принимает два числа и возвращает
+      {' '}<code>number</code>.
+    </p>
+    <p>
+      Типы npm-пакетов, <code>.ts</code>-файлов и модулей Node (<code>node:fs</code>) берутся
+      из объявлений TypeScript: <code>readFileSync(path, "utf8")</code> — это
+      {' '}<code>string</code>, а <code>request.url</code> у <code>IncomingMessage</code> —
+      {' '}<code>?string</code>. Модуль без объявлений имеет тип <code>any</code>. Песочница
+      работает без компилятора TypeScript, поэтому здесь такие импорты — <code>any</code>. Стандартные
+      API, например <code>document</code> и <code>fetch</code>, используют типы,
+      сгенерированные заранее.
+    </p>
+    <p>
+      <code>rook build</code> компилирует файл вместе со всеми <code>.rk</code>-модулями,
+      которые он импортирует, и заменяет в путях <code>.rk</code> на <code>.js</code>.
+      Рядом с каждым <code>.js</code> он пишет <code>.d.ts</code>, так что модуль можно
+      импортировать из TypeScript с типами, и source map, <code>.js.map</code>, чтобы
+      стектрейсы и отладчики показывали строки <code>.rk</code>-файла; <code>rook run</code>
+      показывает их тоже.
+    </p>
+    <p>
+      Модуль, который собирает API папки, передаёт дальше имена других:
+      {' '}<code>{'export { Rows } from "./rows.rk"'}</code> и
+      {' '}<code>{'export * from "./rows.rk"'}</code>. Кроме относительных путей, импорты
+      могут использовать алиасы из <code>package.json</code>, <code>#ui/button.rk</code>, и
+      из <code>tsconfig.json</code>, <code>@/ui/button.rk</code>: они тоже типизированы.
+    </p>
+    <Callout kind="note">
+      Песочница на этой странице модулей не загружает, поэтому пример ниже не запускается.
+    </Callout>
+    <Example name="modules" />
+  </>
 }

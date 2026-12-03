@@ -1,4 +1,4 @@
-import type * as ast from '../ast.ts';
+import type * as ast from '../ast.ts'
 
 // What the updates of live markup are made of: the sources it depends on, and where the
 // statements that bring it up to date go.
@@ -6,38 +6,38 @@ import type * as ast from '../ast.ts';
 /** What markup can depend on: a `state` variable, or a property that gets the parent's state. */
 export interface Source {
   /** Unique in the module; marks the places that change the source in the generated code. */
-  readonly id: number;
-  readonly name: string;
+  readonly id: number
+  readonly name: string
   /** `shared` is state of the module, which the component reads and listens to. */
-  readonly kind: 'state' | 'prop' | 'shared';
+  readonly kind: 'state' | 'prop' | 'shared'
   /** The function that brings dependent nodes up to date, e.g. `$$updateCount3`. */
-  readonly update: string;
+  readonly update: string
   /**
    * Statements that compute again the `derived` values that read it: `double = count * 2`. They
    * run first, also before the markup exists, so that the values are right whenever they are read.
    */
-  readonly computations: string[];
+  readonly computations: string[]
   /** Statements that bring the nodes depending on it up to date. */
-  readonly dependents: string[];
+  readonly dependents: string[]
   /** Places that change it. */
-  readonly writes: Write[];
+  readonly writes: Write[]
   /**
    * A bound property, `bind active string`: the call that gives the parent its new value,
    * `$$bindActive?.(active);`. Places that change it make the call; the parent setting it does not.
    */
-  bound: string | null;
+  bound: string | null
 }
 
 export interface Write {
   /** Whether it may run before the markup exists: in a function of the body, not in a handler. */
-  early: boolean;
+  early: boolean
   /** A dependent it does not need: `bind:` does not update its own element. */
-  skip: number | null;
+  skip: number | null
 }
 
 /** Everything a change of the source runs: the computations, then the updates of the nodes. */
 export function updatesOf(source: Source): string[] {
-  return [...source.computations, ...source.dependents];
+  return [...source.computations, ...source.dependents]
 }
 
 /**
@@ -46,11 +46,11 @@ export function updatesOf(source: Source): string[] {
  */
 export interface Live {
   /** Sources whose values an expression reads. */
-  dependencies(node: ast.Node): Set<Source>;
+  dependencies(node: ast.Node): Set<Source>
   /** Adds a statement that brings a part of the markup up to date when the sources change. */
-  depend(sources: ReadonlySet<Source>, statement: string): void;
+  depend(sources: ReadonlySet<Source>, statement: string): void
   /** The index that the next statement for a source gets, for `bind:` to skip its own update. */
-  ownIndex(source: Source): number | null;
+  ownIndex(source: Source): number | null
 }
 
 /**
@@ -59,25 +59,25 @@ export interface Live {
  * which runs when any source that the block reads changes.
  */
 export class Block implements Live {
-  readonly statements: string[] = [];
+  readonly statements: string[] = []
   /** Sources that any statement depends on. */
-  readonly sources = new Set<Source>();
-  private readonly parent: Live;
+  readonly sources = new Set<Source>()
+  private readonly parent: Live
 
   constructor(parent: Live) {
-    this.parent = parent;
+    this.parent = parent
   }
 
   dependencies(node: ast.Node): Set<Source> {
-    return this.parent.dependencies(node);
+    return this.parent.dependencies(node)
   }
 
   depend(sources: ReadonlySet<Source>, statement: string): void {
-    this.statements.push(statement);
-    for (const source of sources) this.sources.add(source);
+    this.statements.push(statement)
+    for (const source of sources) this.sources.add(source)
   }
 
   ownIndex(): null {
-    return null;
+    return null
   }
 }

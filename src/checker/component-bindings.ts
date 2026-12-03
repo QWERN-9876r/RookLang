@@ -1,10 +1,10 @@
-import type * as ast from '../ast.ts';
-import { attrsParam } from '../attrs.ts';
-import { ARRAY_MUTATORS } from '../methods.ts';
-import type { ComponentInfo } from './context.ts';
-import { ForwardingChecker } from './forwarding.ts';
-import { isUntyped } from './helpers.ts';
-import { isAssignable, nonNull, typeToString, UNKNOWN, type Type } from './types.ts';
+import type * as ast from '../ast.ts'
+import { attrsParam } from '../attrs.ts'
+import { ARRAY_MUTATORS } from '../methods.ts'
+import type { ComponentInfo } from './context.ts'
+import { ForwardingChecker } from './forwarding.ts'
+import { isUntyped } from './helpers.ts'
+import { isAssignable, nonNull, typeToString, UNKNOWN, type Type } from './types.ts'
 
 // Bound properties: `comp Tabs(bind active string)` may change `active`, and
 // `<Tabs bind:active={tab} />` writes those changes into the parent's `tab`, as `bind:value` of an
@@ -18,56 +18,56 @@ export abstract class ComponentBindingChecker extends ForwardingChecker {
     component: string,
     given: Set<string>,
   ): void {
-    const name = attribute.name.name.slice('bind:'.length);
-    const prop = info.props.get(name);
-    const { value } = attribute;
+    const name = attribute.name.name.slice('bind:'.length)
+    const prop = info.props.get(name)
+    const { value } = attribute
 
-    if (given.has(name)) this.error(`duplicate property "${name}"`, attribute.name);
-    given.add(name);
+    if (given.has(name)) this.error(`duplicate property "${name}"`, attribute.name)
+    given.add(name)
     if (!prop) {
       this.error(
         attrsParam(info.node)
           ? `${attribute.name.name} does not go through the attributes of <${component}>`
           : `<${component}> has no property "${name}" to bind`,
         attribute.name,
-      );
+      )
     } else if (!prop.bind) {
       this.error(
         `"${name}" of <${component}> is not bound: the component declares it with bind to change it, e.g. comp ${component}(bind ${name} ...)`,
         attribute.name,
-      );
+      )
     }
 
     if (value === null || value.kind === 'StringLiteral' || value.kind === 'EventHandler') {
       this.error(
         `"bind:${name}" needs a variable in braces, e.g. bind:${name}={${name}}`,
         attribute,
-      );
+      )
 
-      return;
+      return
     }
 
     const bindable =
       (value.kind === 'Identifier' && value.name !== '_') ||
-      ((value.kind === 'MemberExpression' || value.kind === 'IndexExpression') && !value.optional);
+      ((value.kind === 'MemberExpression' || value.kind === 'IndexExpression') && !value.optional)
 
     if (!bindable) {
-      this.checkValue(value);
-      this.error(`"bind:${name}" needs a variable or a field to write to`, value);
+      this.checkValue(value)
+      this.error(`"bind:${name}" needs a variable or a field to write to`, value)
 
-      return;
+      return
     }
 
-    const type = this.bindTarget(value, name);
+    const type = this.bindTarget(value, name)
 
-    this.checkedTypes.set(value, type);
-    if (!prop?.bind || isUntyped(type) || isUntyped(prop.type)) return;
+    this.checkedTypes.set(value, type)
+    if (!prop?.bind || isUntyped(type) || isUntyped(prop.type)) return
     // The parent gives its value, and the component writes its own back.
     if (!isAssignable(type, prop.type) || !isAssignable(prop.type, type)) {
       this.error(
         `cannot bind ${typeToString(type)} to "${name}" of <${component}>, which is ${typeToString(prop.type)}`,
         value,
-      );
+      )
     }
   }
 
@@ -76,23 +76,23 @@ export abstract class ComponentBindingChecker extends ForwardingChecker {
    * changes it in place, and a new value replaces it in `rows`, which must be a variable or a field.
    */
   private bindTarget(value: ast.Expression, name: string): Type {
-    const binding = value.kind === 'Identifier' ? this.lookupValue(value.name) : undefined;
+    const binding = value.kind === 'Identifier' ? this.lookupValue(value.name) : undefined
 
-    if (binding?.kind !== 'loop' || value.kind !== 'Identifier') return this.checkTarget(value);
+    if (binding?.kind !== 'loop' || value.kind !== 'Identifier') return this.checkTarget(value)
 
-    const list = binding.iterable;
+    const list = binding.iterable
 
     if (list?.kind !== 'Identifier' && list?.kind !== 'MemberExpression') {
       this.error(
         `"bind:${name}" of "${value.name}" needs a loop over a list in a variable or a field, e.g. for ${value.name} in items`,
         value,
-      );
+      )
 
-      return this.checkValue(value);
+      return this.checkValue(value)
     }
 
     // Written as `rows[i] = value`, so `rows` must be one that can be changed here.
-    const at = { start: value.start, end: value.end };
+    const at = { start: value.start, end: value.end }
 
     this.checkTarget({
       kind: 'IndexExpression',
@@ -101,9 +101,9 @@ export abstract class ComponentBindingChecker extends ForwardingChecker {
       optional: false,
       start: value.start,
       end: value.end,
-    });
+    })
 
-    return this.checkValue(value);
+    return this.checkValue(value)
   }
 
   /**
@@ -112,7 +112,7 @@ export abstract class ComponentBindingChecker extends ForwardingChecker {
    */
   protected override checkPropWrite(target: ast.Expression): void {
     if (target.kind === 'MemberExpression' || target.kind === 'IndexExpression') {
-      this.propChanged(target.object, target);
+      this.propChanged(target.object, target)
     }
   }
 
@@ -121,33 +121,33 @@ export abstract class ComponentBindingChecker extends ForwardingChecker {
    * reported: a method of a class or a function in a field may change nothing.
    */
   protected checkPropMutation(node: ast.CallExpression): void {
-    const { callee } = node;
+    const { callee } = node
 
-    if (callee.kind !== 'MemberExpression') return;
+    if (callee.kind !== 'MemberExpression') return
 
-    const object = nonNull(this.typeOfChecked(callee.object) ?? UNKNOWN);
-    const name = callee.property.name;
+    const object = nonNull(this.typeOfChecked(callee.object) ?? UNKNOWN)
+    const name = callee.property.name
     const collection =
-      object.kind === 'object' ? (object.instanceOf?.template.name ?? object.name) : null;
+      object.kind === 'object' ? (object.instanceOf?.template.name ?? object.name) : null
     const changes =
       object.kind === 'array'
         ? ARRAY_MUTATORS.has(name)
-        : (collection === 'Map' || collection === 'Set') && COLLECTION_MUTATORS.has(name);
+        : (collection === 'Map' || collection === 'Set') && COLLECTION_MUTATORS.has(name)
 
-    if (changes) this.propChanged(callee.object, node);
+    if (changes) this.propChanged(callee.object, node)
   }
 
   private propChanged(object: ast.Expression, node: ast.NodeBase): void {
-    let root = object;
+    let root = object
 
-    while (root.kind === 'MemberExpression' || root.kind === 'IndexExpression') root = root.object;
-    if (root.kind !== 'Identifier' || !this.component || this.decorator) return;
-    if (this.lookupValue(root.name)?.kind !== 'prop') return;
+    while (root.kind === 'MemberExpression' || root.kind === 'IndexExpression') root = root.object
+    if (root.kind !== 'Identifier' || !this.component || this.decorator) return
+    if (this.lookupValue(root.name)?.kind !== 'prop') return
     this.error(
       `"${root.name}" is a property: changing it in place would not update the parent; declare it bound, e.g. comp ${this.component.node.name.name}(bind ${root.name} ...), and pass bind:${root.name}={...}`,
       node,
-    );
+    )
   }
 }
 
-const COLLECTION_MUTATORS: ReadonlySet<string> = new Set(['set', 'add', 'delete', 'clear']);
+const COLLECTION_MUTATORS: ReadonlySet<string> = new Set(['set', 'add', 'delete', 'clear'])

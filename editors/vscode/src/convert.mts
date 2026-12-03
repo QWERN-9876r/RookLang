@@ -7,15 +7,15 @@ import {
   type CompletionItem,
   type Diagnostic,
   type TextEdit,
-} from 'vscode-languageserver/node';
-import type { TextDocument } from 'vscode-languageserver-textdocument';
+} from 'vscode-languageserver/node'
+import type { TextDocument } from 'vscode-languageserver-textdocument'
 import type {
   CompileResult,
   Completion,
   CompletionList,
   ImportFix,
   TextEdit as CompilerTextEdit,
-} from '../../../src/index.ts';
+} from '../../../src/index.ts'
 
 // What the compiler gives, as the language server protocol wants it: offsets become positions.
 
@@ -44,12 +44,12 @@ export function toDiagnostics(document: TextDocument, result: CompileResult): Di
       })),
     }),
     ...(fix && { data: { version: document.version, fix } }),
-  });
+  })
 
   return [
     ...result.diagnostics.map((each) => convert(each, DiagnosticSeverity.Error)),
     ...result.warnings.map((each) => convert(each, DiagnosticSeverity.Warning)),
-  ];
+  ]
 }
 
 const KINDS: Record<Completion['kind'], CompletionItemKind> = {
@@ -65,20 +65,20 @@ const KINDS: Record<Completion['kind'], CompletionItemKind> = {
   tag: CompletionItemKind.Property,
   attribute: CompletionItemKind.Value,
   literal: CompletionItemKind.Value,
-};
+}
 
 export function toCompletionItems(document: TextDocument, list: CompletionList): CompletionItem[] {
   const range = {
     start: document.positionAt(list.start),
     end: document.positionAt(list.replaceEnd ?? list.end),
-  };
+  }
 
   // The compiler lists the nearest names first; VS Code keeps that order among equal matches.
   return list.items.map((item, index) => {
-    const { name, detail, import: imported } = item;
-    const edit = imported?.edit;
+    const { name, detail, import: imported } = item
+    const edit = imported?.edit
     // At the first name of a file, the import and the completion would start at the same place.
-    const prefix = edit?.start === list.start && edit.end === list.start ? edit.text : '';
+    const prefix = edit?.start === list.start && edit.end === list.start ? edit.text : ''
 
     return {
       label: name,
@@ -91,15 +91,15 @@ export function toCompletionItems(document: TextDocument, list: CompletionList):
       }),
       sortText: String(index).padStart(5, '0'),
       textEdit: { range, newText: prefix + (item.insertText ?? name) },
-    };
-  });
+    }
+  })
 }
 
 export function toTextEdit(document: TextDocument, edit: CompilerTextEdit): TextEdit {
   return {
     range: { start: document.positionAt(edit.start), end: document.positionAt(edit.end) },
     newText: edit.text,
-  };
+  }
 }
 
 /** Turns compiler edits into quick fixes, preferred when there is only one choice. */
@@ -115,14 +115,14 @@ export function toQuickFixes(
     // Only one module exports the name: VS Code may apply the fix by itself (Auto Fix).
     isPreferred: fixes.length === 1,
     edit: { changes: { [document.uri]: [toTextEdit(document, fix.edit)] } },
-  }));
+  }))
 }
 
 /** Applies a compiler-provided edit only to the document version it was computed for. */
 export function diagnosticActions(document: TextDocument, diagnostic: Diagnostic): CodeAction[] {
-  const data = diagnostic.data as { version?: number; fix?: ImportFix } | undefined;
+  const data = diagnostic.data as { version?: number; fix?: ImportFix } | undefined
 
   return data?.version === document.version && data.fix
     ? toQuickFixes(document, diagnostic, [data.fix])
-    : [];
+    : []
 }

@@ -2,75 +2,97 @@
 // next to it the code of the one chosen beside its result. Each example has an address of its own,
 // `examples/search/`, and the links of the list change it without loading the page again.
 
-import "../../ui/theme.rk"
-import { SitePageData, sitePage } from "../i18n.rk"
-import { sectionIn, sectionLinks, withSections } from "../sections.rk"
-import { SiteHeader } from "../layout/header.rk"
-import { previewArea } from "../sandbox.rk"
-import { CaseView } from "./case-view.rk"
-import styles from "./page.module.css"
+import '../../ui/theme.rk'
+import { SitePageData, sitePage } from '../i18n.rk'
+import { sectionIn, sectionLinks, withSections } from '../sections.rk'
+import { SiteHeader } from '../layout/header.rk'
+import { clearProgram, previewArea } from '../sandbox.rk'
+import { CaseView } from './case-view.rk'
+import { attachMapEditor } from '../map-editor/lazy.js'
+import styles from './page.module.css'
 
 /** An example: its anchor, title and a line about it, and its program in site/examples. */
 export interface Case {
-    id string
-    title string
-    description string
-    example string
+  id string
+  title string
+  description string
+  example string
+}
+
+comp MapEditorCase(preview HTMLElement, russian bool) {
+  ref host
+
+  mount {
+    clearProgram(preview)
+    const detach = attachMapEditor(host, russian)
+    defer detach()
+  }
+
+  return <div ref={host} class="island-editor" aria-busy="true">
+    <div class={styles.mapLoading} role="status" data-island-loading="">
+      <span class={styles.mapSpinner} aria-hidden="true"></span>
+      <span>{russian ? 'Загрузка острова…' : 'Loading the island…'}</span>
+    </div>
+  </div>
 }
 
 @sitePage(page)
 comp ExamplesPage(page SitePageData, cases Case[]) {
-    const t = page.strings
-    const ids = cases.map(each => each.id)
-    state current = Math.max(0, sectionIn(ids, location.pathname))
-    // One area for all the examples: running one stops the one shown before.
-    const preview = previewArea()
+  const t = page.strings
+  const ids = cases.map(each => each.id)
+  state current = Math.max(0, sectionIn(ids, location.pathname))
+  // One area for all the examples: running one stops the one shown before.
+  const preview = previewArea()
 
-    func update() {
-        current = Math.max(0, sectionIn(ids, location.pathname))
-        document.title = `${cases[current].title} — ${t.examplesTitle}`
+  func update() {
+    current = Math.max(0, sectionIn(ids, location.pathname))
+    document.title = `${cases[current].title} — ${t.examplesTitle}`
     }
 
-    mount {
-        update()
-        const stop = sectionLinks(ids, update)
-        defer stop()
-    }
+  mount {
+    update()
+    const stop = sectionLinks(ids, update)
+    defer stop()
+  }
 
-    return <>
-        <SiteHeader wide={true} />
-        <main class={styles.layout}>
-            <nav class={styles.sidebar} aria-label={t.examplesPage}>
-                <p class={styles.heading}>{t.examplesPage}</p>
-                <ul class={styles.list}>
-                    {for i, each in cases {
-                        <li>
-                            <a
-                                class={styles.item}
-                                href={`../${each.id}/`}
-                                aria-current={i == current ? "page" : null}
-                            >
-                                <strong>{each.title}</strong>
-                                <span>{each.description}</span>
-                            </a>
-                        </li>
-                    }}
-                </ul>
-            </nav>
-            <div class={styles.frame}>
-                <h1 class={styles.title}>{cases[current].title}</h1>
-                {for i, each in cases {
-                    if i == current {
-                        <CaseView name={each.example} preview={preview} />
-                    }
-                }}
-            </div>
-        </main>
-    </>
+  return <>
+    <SiteHeader wide={true} />
+    <main class={styles.layout}>
+      <nav class={styles.sidebar} aria-label={t.examplesPage}>
+        <p class={styles.heading}>{t.examplesPage}</p>
+        <ul class={styles.list}>
+          {for i, each in cases {
+              <li>
+                <a
+                  class={styles.item}
+                  href={`../${each.id}/`}
+                  aria-current={i == current ? 'page' : null}
+                >
+                  <strong>{each.title}</strong>
+                  <span>{each.description}</span>
+                </a>
+              </li>
+            }}
+        </ul>
+      </nav>
+      <div class={styles.frame}>
+        <h1 class={styles.title}>{cases[current].title}</h1>
+        {for i, each in cases {
+            if i == current {
+              if each.id == 'map-editor' {
+                <MapEditorCase preview={preview} russian={t.otherLanguageCode == 'en'} />
+              } else {
+                <CaseView name={each.example} preview={preview} />
+              }
+            }
+          }}
+      </div>
+    </main>
+  </>
 }
 
 /** Draws the page, again if the build drew it for search engines; see renderDocs(). */
 export func renderExamples(page SitePageData, cases Case[]) {
-    withSections(cases.map(each => each.id))
-    document.body.replaceChildren(<ExamplesPage page={page} cases={cases} />)
+  withSections(cases.map(each => each.id))
+  document.body.replaceChildren(<ExamplesPage page={page} cases={cases} />)
 }

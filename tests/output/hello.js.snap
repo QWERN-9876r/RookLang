@@ -5,7 +5,7 @@ function greet(name) {
   return `Hello, ${name}!`;
 }
 
-console.log(greet("Rook"));
+console.log(greet('Rook'));
 
 // hello.d.ts
 

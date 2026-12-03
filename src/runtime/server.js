@@ -3,23 +3,23 @@
 // the request; handler() makes of it a function of the web standard, Request to Response, which
 // Bun, Deno and Workers serve, and serve() runs it on node:http.
 
-import { $$answer, $$safeHtml } from './html.js';
+import { $$answer, $$safeHtml } from './html.js'
 
 /** A string known to be HTML, put into markup as it is: the only way around escaping. */
 export function html(text) {
-  return new $$safeHtml(String(text));
+  return new $$safeHtml(String(text))
 }
 
 /** The response for a value, with the status and the headers of `init`. */
 export function reply(value, init = {}) {
-  if (value instanceof Response) return value;
+  if (value instanceof Response) return value
 
-  const headers = new Headers(init.headers);
-  const [body, type] = bodyOf(value);
+  const headers = new Headers(init.headers)
+  const [body, type] = bodyOf(value)
 
-  if (type !== null && !headers.has('content-type')) headers.set('content-type', type);
+  if (type !== null && !headers.has('content-type')) headers.set('content-type', type)
 
-  return new Response(body, { status: init.status ?? (body === null ? 404 : 200), headers });
+  return new Response(body, { status: init.status ?? (body === null ? 404 : 200), headers })
 }
 
 /**
@@ -31,19 +31,19 @@ export function reply(value, init = {}) {
 export function handler(root, props = {}) {
   return async (request, ...context) => {
     try {
-      const own = typeof props === 'function' ? await props(request, ...context) : props;
+      const own = typeof props === 'function' ? await props(request, ...context) : props
 
-      return reply(await root({ ...own, request }, {}));
+      return reply(await root({ ...own, request }, {}))
     } catch (error) {
-      if (error instanceof $$answer) return error.response;
-      console.error(error);
+      if (error instanceof $$answer) return error.response
+      console.error(error)
 
       return new Response('Internal Server Error', {
         status: 500,
         headers: { 'content-type': 'text/plain; charset=utf-8' },
-      });
+      })
     }
-  };
+  }
 }
 
 /**
@@ -52,22 +52,22 @@ export function handler(root, props = {}) {
  * address of the client.
  */
 export function serve(root, options = {}) {
-  const fetch = handler(root, options.props);
+  const fetch = handler(root, options.props)
   // Not imported, so that this module loads where there is no node:http, e.g. in Workers.
-  const http = process.getBuiltinModule('node:http');
+  const http = process.getBuiltinModule('node:http')
   const server = http.createServer((incoming, outgoing) => {
     fetch(requestOf(incoming), incoming).then(
       (response) => send(response, outgoing),
       (error) => {
-        console.error(error);
-        outgoing.writeHead(500).end();
+        console.error(error)
+        outgoing.writeHead(500).end()
       },
-    );
-  });
+    )
+  })
 
-  server.listen(options.port ?? 3000, options.hostname);
+  server.listen(options.port ?? 3000, options.hostname)
 
-  return server;
+  return server
 }
 
 /**
@@ -76,88 +76,88 @@ export function serve(root, options = {}) {
  * segments do not count, so "/users/7/" is "/users/7".
  */
 export function route(path, page) {
-  const parts = segments(path);
+  const parts = segments(path)
 
   return {
     path,
     match(pathname) {
-      const given = segments(pathname);
+      const given = segments(pathname)
 
-      if (given.length !== parts.length) return null;
+      if (given.length !== parts.length) return null
 
-      const params = {};
+      const params = {}
 
       for (const [i, part] of parts.entries()) {
         if (part.startsWith(':')) {
-          const value = decoded(given[i]);
+          const value = decoded(given[i])
 
-          if (value === null) return null;
-          params[part.slice(1)] = value;
+          if (value === null) return null
+          params[part.slice(1)] = value
         } else if (part !== given[i]) {
-          return null;
+          return null
         }
       }
 
-      return (props, context) => page({ ...props, ...params }, context);
+      return (props, context) => page({ ...props, ...params }, context)
     },
-  };
+  }
 }
 
 function segments(path) {
-  return path.split('/').filter((segment) => segment !== '');
+  return path.split('/').filter((segment) => segment !== '')
 }
 
 /** The value of a parameter; a malformed escape, "%E0%A4%A", matches nothing. */
 function decoded(segment) {
   try {
-    return decodeURIComponent(segment);
+    return decodeURIComponent(segment)
   } catch {
-    return null;
+    return null
   }
 }
 
 function bodyOf(value) {
-  if (value === null || value === undefined) return [null, null];
-  if (value instanceof $$safeHtml) return [value.text, 'text/html; charset=utf-8'];
-  if (typeof value === 'string') return [value, 'text/plain; charset=utf-8'];
+  if (value === null || value === undefined) return [null, null]
+  if (value instanceof $$safeHtml) return [value.text, 'text/html; charset=utf-8']
+  if (typeof value === 'string') return [value, 'text/plain; charset=utf-8']
 
-  return [JSON.stringify(value), 'application/json'];
+  return [JSON.stringify(value), 'application/json']
 }
 
 /** The Request of an IncomingMessage of node:http. */
 function requestOf(incoming) {
-  const headers = new Headers();
+  const headers = new Headers()
 
   for (const [name, value] of Object.entries(incoming.headers)) {
-    for (const each of Array.isArray(value) ? value : [value ?? '']) headers.append(name, each);
+    for (const each of Array.isArray(value) ? value : [value ?? '']) headers.append(name, each)
   }
 
-  const url = `http://${incoming.headers.host ?? 'localhost'}${incoming.url ?? '/'}`;
-  const hasBody = incoming.method !== 'GET' && incoming.method !== 'HEAD';
-  const { Readable } = process.getBuiltinModule('node:stream');
+  const url = `http://${incoming.headers.host ?? 'localhost'}${incoming.url ?? '/'}`
+  const hasBody = incoming.method !== 'GET' && incoming.method !== 'HEAD'
+  const { Readable } = process.getBuiltinModule('node:stream')
 
   return new Request(url, {
     method: incoming.method,
     headers,
     ...(hasBody ? { body: Readable.toWeb(incoming), duplex: 'half' } : {}),
-  });
+  })
 }
 
 /** Writes a Response to the ServerResponse of node:http. */
 async function send(response, outgoing) {
-  const headers = {};
+  const headers = {}
 
   response.headers.forEach((value, name) => {
-    if (name !== 'set-cookie') headers[name] = value;
-  });
+    if (name !== 'set-cookie') headers[name] = value
+  })
 
-  const cookies = response.headers.getSetCookie();
+  const cookies = response.headers.getSetCookie()
 
-  if (cookies.length > 0) headers['set-cookie'] = cookies;
-  outgoing.writeHead(response.status, headers);
+  if (cookies.length > 0) headers['set-cookie'] = cookies
+  outgoing.writeHead(response.status, headers)
   if (response.body) {
-    for await (const chunk of response.body) outgoing.write(chunk);
+    for await (const chunk of response.body) outgoing.write(chunk)
   }
 
-  outgoing.end();
+  outgoing.end()
 }

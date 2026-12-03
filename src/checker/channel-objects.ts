@@ -1,5 +1,5 @@
-import { chanOf } from './channel.ts';
-import { PROMISE } from './promise.ts';
+import { chanOf } from './channel.ts'
+import { PROMISE } from './promise.ts'
 import {
   ANY,
   arrayOf,
@@ -18,21 +18,21 @@ import {
   type ObjectType,
   type Type,
   type TypeParam,
-} from './types.ts';
+} from './types.ts'
 
 // `Channel` and `Topic`: what `<-`, `close` and the rest compile to, by name, for code that needs
 // them as functions. `Channel.EMPTY` and `Topic.EMPTY` are the zero values of their types: closed,
 // and a `chan any` and a `topic any`, so that they go where a channel or topic of any values is
 // expected (src/runtime/channel.js, src/runtime/topic.js).
 
-const T: TypeParam = { kind: 'param', name: 'T' };
+const T: TypeParam = { kind: 'param', name: 'T' }
 
 function generic(params: Type[], results: Type[]): Member {
-  return method(func(params, results, { typeParams: [T] }));
+  return method(func(params, results, { typeParams: [T] }))
 }
 
 function object(name: string, members: Record<string, Member>): ObjectType {
-  return { kind: 'object', name, members: new Map(Object.entries(members)), call: null };
+  return { kind: 'object', name, members: new Map(Object.entries(members)), call: null }
 }
 
 export const CHANNEL_OBJECT: ObjectType = object('Channel', {
@@ -53,7 +53,7 @@ export const CHANNEL_OBJECT: ObjectType = object('Channel', {
   signal: method(func([], [chanOf(STRING)], { rest: STRING })),
   done: method(func([ANY], [chanOf(ANY, 'receive')])),
   abortSignal: method(func([chanOf(ANY, 'receive')], [ANY])),
-});
+})
 
 export const TOPIC_OBJECT: ObjectType = object('Topic', {
   EMPTY: property(topicOf(ANY)),
@@ -61,4 +61,4 @@ export const TOPIC_OBJECT: ObjectType = object('Topic', {
   publish: generic([topicOf(T), T], []),
   listen: generic([topicOf(T)], [chanOf(T, 'receive')]),
   close: method(func([topicOf(ANY)], [])),
-});
+})

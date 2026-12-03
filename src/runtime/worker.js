@@ -8,100 +8,149 @@ import {
   $$post,
   $$reclassed,
   $$registry,
-} from './threads.js';
-import { $$tracer } from './trace.js';
+} from './threads.js'
+import { $$tracer, $$idleResources } from './trace.js'
 
 export async function $$serve(functions) {
   // Traced in one thread, the functions run where `go` is called (trace.js).
-  const inline = $$tracer()?.inline;
+  const inline = $$tracer()?.inline
 
-  if (inline) return void Object.assign(inline, functions);
+  if (inline) return void Object.assign(inline, functions)
 
-  const threads = 'node:worker_threads';
+  const threads = 'node:worker_threads'
   const port =
     typeof postMessage === 'function'
       ? globalThis
-      : (await import(/* @vite-ignore */ threads)).parentPort;
-  const registry = $$registry();
-  const traceKey = Symbol.for('rook.trace');
-  let actor;
-  let traceId;
-  let nested = 0;
-  const children = new Set();
-  const childWaiters = [];
+      : (await import(/* webpackIgnore: true */ /* @vite-ignore */ threads)).parentPort
+  const registry = $$registry()
+  const traceKey = Symbol.for('rook.trace')
+  let context
+  let actor
+  let traceId
+  let nested = 0
+  let turns = 0
+  const children = new Set()
+  const childWaiters = []
+  const current = () => context?.getStore() ?? actor
   const trace = {
-    actor: () => actor,
+    actor: current,
     get id() {
-      return traceId;
+      return traceId
     },
     emit(event, id = traceId) {
       if (event.kind === 'end' && children.delete(event.actor) && children.size === 0) {
-        childWaiters.splice(0).forEach((resolve) => resolve());
+        childWaiters.splice(0).forEach((resolve) => resolve())
       }
 
-      port.postMessage({ trace: event, traceId: id });
+      port.postMessage({ trace: event, traceId: id })
     },
     go(name, line, args) {
-      const task = `${actor}/${name}-${++nested}`;
+      const actor = current()
+      const task = `${actor}/${name}-${++nested}`
 
-      children.add(task);
-      trace.emit({ kind: 'go', actor, task, line, args });
+      if (!context) children.add(task)
+      trace.emit({ kind: 'go', actor, task, line, ...(context ? {} : { args }) })
 
-      return task;
+      return task
     },
-    run: (_actor, run) => run(),
-  };
+    run: (who, run) => (context ? context.run(who, run) : run()),
+  }
+  const cliTrace = {
+    diagnostic: true,
+    actor: current,
+    get id() {
+      return traceId
+    },
+    emit(event) {
+      if (['chan', 'end', 'go', 'turn'].includes(event.kind)) trace.emit(event)
+    },
+    go: trace.go,
+    run: trace.run,
+    turn(line, op = 'await', channel) {
+      const task = ++turns
+
+      this.emit({ kind: 'turn', actor: current(), task, phase: 'wait', line, op, channel })
+
+      return task
+    },
+    resume(task, line) {
+      this.emit({ kind: 'turn', actor: current(), task, phase: 'resume', line })
+    },
+  }
   const waitForChildren = () =>
-    children.size === 0 ? Promise.resolve() : new Promise((resolve) => childWaiters.push(resolve));
+    children.size === 0 ? Promise.resolve() : new Promise((resolve) => childWaiters.push(resolve))
 
   // The port to the main thread keeps the worker running.
-  registry.idle = (key) => key !== registry.main && registry.ports.get(key)?.unref?.();
-  port.postMessage({ hello: registry.key });
+  registry.idle = (key) => key !== registry.main && registry.ports.get(key)?.unref?.()
+  port.postMessage({ hello: registry.key })
 
-  const free = () => port.postMessage({ free: true, owns: registry.states.size > 0 });
+  const free = () => port.postMessage({ free: true, owns: registry.states.size > 0 })
   const receive = async (data) => {
-    if ('route' in data || 'op' in data || 'answer' in data) return $$incoming(registry.main, data);
+    if ('route' in data || 'op' in data || 'answer' in data) return $$incoming(registry.main, data)
+    if ('rookProbe' in data) {
+      const id = data.rookProbe
+      const pool = globalThis[Symbol.for('rook.goroutines')]
+      const idle = $$idleResources() && (!pool || (await pool.probe(id)))
+
+      port.postMessage({ rookProbe: id, idle })
+
+      return
+    }
+
     if ('init' in data) {
-      registry.main = data.init;
+      registry.main = data.init
 
-      return $$connect(data.init, port, false);
+      return $$connect(data.init, port, false)
     }
 
-    if ('port' in data) return $$connect(data.port, data.through, true);
-    if ('gone' in data) return $$gone(data.gone);
-    if (data.actor !== undefined) {
-      actor = data.actor;
-      traceId = data.traceId;
-      globalThis[traceKey] = trace;
+    if ('port' in data) return $$connect(data.port, data.through, true)
+    if ('gone' in data) return $$gone(data.gone)
+    actor = data.actor
+    traceId = data.traceId
+
+    const diagnostic = typeof traceId === 'string' && traceId.startsWith('cli:')
+
+    if (diagnostic && !context) {
+      const hooks = 'node:async_hooks'
+      const { AsyncLocalStorage } = await import(/* webpackIgnore: true */ /* @vite-ignore */ hooks)
+
+      context ??= new AsyncLocalStorage()
     }
 
-    setTimeout(free);
-    $$adopt(data.args);
-    $$reclassed(data);
+    if (actor !== undefined) globalThis[traceKey] = diagnostic ? cliTrace : trace
 
-    const { main } = registry;
+    setTimeout(free)
+    $$adopt(data.args)
+    $$reclassed(data)
 
-    try {
-      const value = await functions[data.name](...data.args);
+    const { main } = registry
 
-      if (data.actor !== undefined) await waitForChildren();
+    const execute = async () => {
+      const actor = data.actor
 
-      if (data.actor !== undefined) {
-        trace.emit({ kind: 'return', actor, value });
-        trace.emit({ kind: 'end', actor });
-      }
-
-      $$post(main, { returned: data.call, value, owns: registry.states.size > 0 }, false);
-    } catch (error) {
-      if (data.actor !== undefined) trace.emit({ kind: 'end', actor });
       try {
-        $$post(main, { returned: data.call, error, owns: registry.states.size > 0 }, false);
-      } catch {
-        $$post(main, { returned: data.call, error: new Error(String(error)), owns: true }, false);
+        const value = await functions[data.name](...data.args)
+
+        if (actor !== undefined && !diagnostic) await waitForChildren()
+        if (actor !== undefined) {
+          if (!diagnostic) trace.emit({ kind: 'return', actor, value })
+          trace.emit({ kind: 'end', actor })
+        }
+
+        $$post(main, { returned: data.call, value, owns: registry.states.size > 0 }, false)
+      } catch (error) {
+        if (actor !== undefined) trace.emit({ kind: 'end', actor })
+        try {
+          $$post(main, { returned: data.call, error, owns: registry.states.size > 0 }, false)
+        } catch {
+          $$post(main, { returned: data.call, error: new Error(String(error)), owns: true }, false)
+        }
       }
     }
-  };
 
-  if (port.on) port.on('message', receive);
-  else port.onmessage = (event) => receive(event.data);
+    return diagnostic ? context.run(data.actor, execute) : execute()
+  }
+
+  if (port.on) port.on('message', receive)
+  else port.onmessage = (event) => receive(event.data)
 }

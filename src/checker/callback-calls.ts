@@ -1,7 +1,7 @@
-import type * as ast from '../ast.ts';
-import { forEachChild } from '../walk.ts';
-import { callSignature, givenToCallback } from './helpers.ts';
-import { MemberChecker } from './members.ts';
+import type * as ast from '../ast.ts'
+import { forEachChild } from '../walk.ts'
+import { callSignature, givenToCallback } from './helpers.ts'
+import { MemberChecker } from './members.ts'
 import {
   containsTypeParam,
   inferTypeParams,
@@ -13,13 +13,13 @@ import {
   type FunctionType,
   type Type,
   type TypeParam,
-} from './types.ts';
+} from './types.ts'
 
 /** A stand-in for a type parameter while its callback is checked, and what the calls gave it. */
 interface Collector {
-  readonly types: Type[];
+  readonly types: Type[]
   /** The type it stands for once the callback is checked. */
-  done: Type | null;
+  done: Type | null
 }
 
 /**
@@ -31,7 +31,7 @@ interface Collector {
  * is, and it is its default, or void.
  */
 export abstract class CallbackCallChecker extends MemberChecker {
-  private readonly collectors = new Map<TypeParam, Collector>();
+  private readonly collectors = new Map<TypeParam, Collector>()
 
   /**
    * Gives the type parameters that the arrow function `arg` alone can tell their stand-ins, or
@@ -44,37 +44,37 @@ export abstract class CallbackCallChecker extends MemberChecker {
     signature: FunctionType,
     inferred: Map<TypeParam, Type>,
   ): Map<TypeParam, TypeParam> {
-    const open = givenToCallback(param, signature, inferred);
-    const stands = new Map<TypeParam, TypeParam>();
-    const callback = callSignature(nonNull(param));
+    const open = givenToCallback(param, signature, inferred)
+    const stands = new Map<TypeParam, TypeParam>()
+    const callback = callSignature(nonNull(param))
 
-    if (open.length === 0 || !callback) return stands;
+    if (open.length === 0 || !callback) return stands
 
     // The parameters of the arrow function that get functions with these type parameters.
-    const names = new Set<string>();
+    const names = new Set<string>()
 
     arg.params.forEach((each, i) => {
-      const type = callback.params[i];
+      const type = callback.params[i]
 
-      if (!each.rest && type && containsTypeParam(type, new Set(open))) names.add(each.name.name);
-    });
+      if (!each.rest && type && containsTypeParam(type, new Set(open))) names.add(each.name.name)
+    })
 
-    const called = onlyCalled(arg.body, names);
+    const called = onlyCalled(arg.body, names)
 
     for (const each of open) {
       if (!called) {
-        inferred.set(each, each.default ?? VOID);
-        continue;
+        inferred.set(each, each.default ?? VOID)
+        continue
       }
 
-      const stand: TypeParam = { ...each };
+      const stand: TypeParam = { ...each }
 
-      this.collectors.set(stand, { types: [], done: null });
-      stands.set(each, stand);
-      inferred.set(each, stand);
+      this.collectors.set(stand, { types: [], done: null })
+      stands.set(each, stand)
+      inferred.set(each, stand)
     }
 
-    return stands;
+    return stands
   }
 
   /** The type parameters get what the calls gave them; the type of the arrow function too. */
@@ -84,24 +84,24 @@ export abstract class CallbackCallChecker extends MemberChecker {
     stands: ReadonlyMap<TypeParam, TypeParam>,
     inferred: Map<TypeParam, Type>,
   ): Type {
-    if (stands.size === 0) return type;
+    if (stands.size === 0) return type
 
-    const bindings = new Map<TypeParam, Type>();
+    const bindings = new Map<TypeParam, Type>()
 
     for (const [param, stand] of stands) {
-      const collector = this.collectors.get(stand)!;
-      const result = collector.types.length > 0 ? union(collector.types) : (param.default ?? VOID);
+      const collector = this.collectors.get(stand)!
+      const result = collector.types.length > 0 ? union(collector.types) : (param.default ?? VOID)
 
-      collector.done = result;
-      bindings.set(stand, result);
-      inferred.set(param, result);
+      collector.done = result
+      bindings.set(stand, result)
+      inferred.set(param, result)
     }
 
-    const closed = substitute(type, bindings);
+    const closed = substitute(type, bindings)
 
-    this.checkedTypes.set(arg, closed);
+    this.checkedTypes.set(arg, closed)
 
-    return closed;
+    return closed
   }
 
   /**
@@ -109,36 +109,36 @@ export abstract class CallbackCallChecker extends MemberChecker {
    * argument is checked against the parameter with it. Gives false for other arguments.
    */
   protected collectArgument(arg: ast.Expression, param: Type, index: number): boolean {
-    if (this.collectors.size === 0) return false;
+    if (this.collectors.size === 0) return false
 
     const stands = [...this.collectors.keys()].filter((stand) =>
       containsTypeParam(param, new Set([stand])),
-    );
+    )
 
-    if (stands.length === 0) return false;
+    if (stands.length === 0) return false
 
-    const type = this.checkValue(arg, arg.kind === 'ArrowFunction' ? param : null);
-    const found = new Map<TypeParam, Type>();
+    const type = this.checkValue(arg, arg.kind === 'ArrowFunction' ? param : null)
+    const found = new Map<TypeParam, Type>()
 
-    inferTypeParams(param, type, found);
+    inferTypeParams(param, type, found)
 
-    const bindings = new Map<TypeParam, Type>();
+    const bindings = new Map<TypeParam, Type>()
 
     for (const stand of stands) {
-      const collector = this.collectors.get(stand)!;
-      const given = found.get(stand);
+      const collector = this.collectors.get(stand)!
+      const given = found.get(stand)
 
       // A body that is checked later, after the callback, is checked against what T became.
-      if (collector.done) bindings.set(stand, collector.done);
+      if (collector.done) bindings.set(stand, collector.done)
       else if (given) {
-        collector.types.push(widenLiterals(given));
-        bindings.set(stand, given);
+        collector.types.push(widenLiterals(given))
+        bindings.set(stand, given)
       }
     }
 
-    this.expectAssignable(type, substitute(param, bindings), arg, ` in argument ${index + 1}`);
+    this.expectAssignable(type, substitute(param, bindings), arg, ` in argument ${index + 1}`)
 
-    return true;
+    return true
   }
 }
 
@@ -147,31 +147,31 @@ export abstract class CallbackCallChecker extends MemberChecker {
  * `setTimeout(resolve, 5)`. A property of the same name, `promise.resolve`, is not a use.
  */
 function onlyCalled(node: ast.Node, names: ReadonlySet<string>): boolean {
-  let only = true;
+  let only = true
   const visit = (child: ast.Node): void => {
-    if (!only) return;
+    if (!only) return
     if (child.kind === 'Identifier') {
-      if (names.has(child.name)) only = false;
+      if (names.has(child.name)) only = false
 
-      return;
+      return
     }
 
     if (child.kind === 'CallExpression' && child.callee.kind === 'Identifier') {
-      child.arguments.forEach(visit);
+      child.arguments.forEach(visit)
 
-      return;
+      return
     }
 
     if (child.kind === 'MemberExpression') {
-      visit(child.object);
+      visit(child.object)
 
-      return;
+      return
     }
 
-    forEachChild(child, visit);
-  };
+    forEachChild(child, visit)
+  }
 
-  visit(node);
+  visit(node)
 
-  return only;
+  return only
 }

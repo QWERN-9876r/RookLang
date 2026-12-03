@@ -1,34 +1,34 @@
-import { spawnSync } from 'node:child_process';
-import { appendFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { moduleProject } from './project.ts'
 
 // What channels keep: a `select` that has gone on leaves the queues of its other channels, and a
 // channel that no value holds any more, in any thread, is forgotten by the registry.
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** What the registry has for each channel after a program runs in the main thread. */
 async function queues(source: string): Promise<{ receivers: number; senders: number }[]> {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
-  const key = Symbol.for('rook.threads');
-  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown };
-  const AsyncFunction = prototype.constructor as new (...args: string[]) => () => Promise<void>;
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
+  const key = Symbol.for('rook.threads')
+  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown }
+  const AsyncFunction = prototype.constructor as new (...args: string[]) => () => Promise<void>
 
-  expect(diagnostics).toEqual([]);
-  Reflect.deleteProperty(globalThis, key);
-  await new AsyncFunction(code)();
+  expect(diagnostics).toEqual([])
+  Reflect.deleteProperty(globalThis, key)
+  await new AsyncFunction(code)()
 
   const registry = Reflect.get(globalThis, key) as {
-    states: Map<string, { receivers: unknown[]; senders: unknown[] }>;
-  };
+    states: Map<string, { receivers: unknown[]; senders: unknown[] }>
+  }
 
   return [...registry.states.values()].map(({ receivers, senders }) => ({
     receivers: receivers.length,
     senders: senders.length,
-  }));
+  }))
 }
 
 /**
@@ -36,15 +36,15 @@ async function queues(source: string): Promise<{ receivers: number; senders: num
  * channels the registry has left.
  */
 function channelsLeft(source: string): { stdout: string; stderr: string } {
-  const dir = moduleProject('rook-hold-');
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
+  const dir = moduleProject('rook-hold-')
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
 
-  writeFileSync(join(dir, 'main.rk'), source);
+  writeFileSync(join(dir, 'main.rk'), source)
   // Warnings, such as of channels that are never closed, do not stop the build.
   expect(spawnSync(process.execPath, [cli, 'build', 'main.rk'], options).stderr).not.toContain(
     'error:',
-  );
-  appendFileSync(join(dir, 'main.worker.js'), 'setInterval(() => globalThis.gc(), 10).unref();\n');
+  )
+  appendFileSync(join(dir, 'main.worker.js'), 'setInterval(() => globalThis.gc(), 10).unref();\n')
   appendFileSync(
     join(dir, 'main.js'),
     `for (let i = 0; i < 10; i++) {
@@ -53,9 +53,9 @@ function channelsLeft(source: string): { stdout: string; stderr: string } {
 }
 console.log(globalThis[Symbol.for("rook.threads")].states.size);
 `,
-  );
+  )
 
-  return spawnSync(process.execPath, ['--expose-gc', 'main.js'], options);
+  return spawnSync(process.execPath, ['--expose-gc', 'main.js'], options)
 }
 
 describe('select', () => {
@@ -75,14 +75,14 @@ for let i = 0; i < 100; i++ {
     case <-quit:
     case quit <- true:
     }
-}`);
+}`)
 
     expect(left).toEqual([
       { receivers: 0, senders: 0 },
       { receivers: 0, senders: 0 },
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('the registry', { timeout: 30_000 }, () => {
   it('forgets channels that no thread holds', () => {
@@ -112,9 +112,9 @@ async func run() {
 }
 const kept = chan<number>(1)
 await run()
-`);
+`)
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('1\n');
-  });
-});
+    expect(stderr).toBe('')
+    expect(stdout).toBe('1\n')
+  })
+})

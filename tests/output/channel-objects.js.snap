@@ -6,30 +6,30 @@ import { $$channels, $$topics } from "rooklang/runtime";
 
 let none = $$channels.EMPTY; // Channel.EMPTY
 const [n, ok] = await $$channels.receive(none, true, 0); // at once: 0, false
-console.log("from EMPTY:", n, ok);
+console.log('from EMPTY:', n, ok);
 
-const lines = $$channels.make(3, ""); // chan<string>(3)
-await $$channels.send(lines, "one"); // lines <- "one"
-await $$channels.send(lines, "two");
-console.log("received:", await $$channels.receive(lines)); // a ?string
+const lines = $$channels.make(3, ''); // chan<string>(3)
+await $$channels.send(lines, 'one'); // lines <- "one"
+await $$channels.send(lines, 'two');
+console.log('received:', await $$channels.receive(lines)); // a ?string
 
 // The functions are values: close every channel of a list
 const channels = [lines, $$channels.make(1, "")];
 channels.forEach($$channels.close);
 for await (const line of $$channels.range(lines)) {
-  console.log("left after close:", line);
+  console.log('left after close:', line);
 }
 
 // A topic without a value is Topic.EMPTY: what is sent to it goes nowhere
 let quiet = $$topics.EMPTY;
-$$topics.publish(quiet, "nobody hears this");
+$$topics.publish(quiet, 'nobody hears this');
 
-const cart = $$topics.make("guide-objects", 0); // topic<number>("guide-objects")
+const cart = $$topics.make('guide-objects', 0); // topic<number>("guide-objects")
 $$topics.publish(cart, 1); // cart <- 1
 const values = $$topics.listen(cart); // a <-chan number, from now on
 $$topics.close(cart);
 const [last, open] = await $$channels.receive(values, true, 0);
-console.log("after Topic.close:", last, open);
+console.log('after Topic.close:', last, open);
 
 // channel-objects.d.ts
 

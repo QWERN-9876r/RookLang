@@ -5,8 +5,8 @@
 > Статус: реализованы разметка как HTML, серверные компоненты, их результаты, всплытие `Response`,
 > `Content<T>`, компоненты-значения с результатом, декораторы с guard, обёртками, которые получают
 > тело, и контекстом запроса, маршруты, а также `rooklang/server`; на них написан сервер сайта, `site/server/main.rk`, и о них есть раздел
-> гайда. Решения собраны в конце документа, там же — то, что ещё не решено. Каждый раздел
-> **экспериментальный**: он может измениться в любом релизе до 1.0.
+> гайда. Решения собраны в конце документа, там же — то, что ещё не решено. Серверная разметка,
+> компоненты и `rooklang/server` остаются **экспериментальными** в 1.x и могут меняться между релизами.
 
 > Документ опирается на [components.ru.md](components.ru.md): компоненты, декораторы, контекст,
 > компоненты как значения. Здесь описано только то, что на сервере иначе.
@@ -50,7 +50,7 @@ const link = <a href="/users?sort=name" class="nav">Hello, {name}</a>   // Html
 ```
 
 ```js
-const link = $$html`<a href="/users?sort=name" class="nav">Hello, ${name}</a>`;
+const link = $$html`<a href="/users?sort=name" class="nav">Hello, ${name}</a>`
 ```
 
 - **Тип разметки — `Html`,** HTML, про который известно, что он безопасен. Это отдельный тип:
@@ -377,16 +377,20 @@ serve(App, { port: PORT })
   `handler`, здесь из `.d.ts` Bun; в других местах их пишут, `(request Request, server Server)` с
   `import { Server } from "bun"`. `serve` передаёт функции `IncomingMessage` из `node:http`, у
   которого в `socket` адрес клиента, и возвращает `Server`. Ошибка функции — ошибка запроса, 500.
+  Свойства, переданные в `handler` или `serve`, проверяются по типу корневого компонента.
+  Пропуск обязательного свойства или несовместимый тип — ошибка компиляции. Свойство `request`
+  заполняет рантайм, а колбэк свойств получает запрос и типизированные значения платформы.
+
 - **Результат становится ответом:**
 
-  | Результат        | Ответ                                       |
-  | ---------------- | ------------------------------------------- |
-  | `Response`       | как есть                                    |
-  | `Html`           | `200`, `text/html; charset=utf-8`           |
-  | `string`         | `200`, `text/plain; charset=utf-8`          |
-  | `null`           | `404`                                       |
-  | любое другое     | `200`, `application/json`, `JSON.stringify` |
-  | брошенная ошибка | `500`, ошибка в логе, а не в теле ответа    |
+| Результат        | Ответ                                       |
+| ---------------- | ------------------------------------------- |
+| `Response`       | как есть                                    |
+| `Html`           | `200`, `text/html; charset=utf-8`           |
+| `string`         | `200`, `text/plain; charset=utf-8`          |
+| `null`           | `404`                                       |
+| любое другое     | `200`, `application/json`, `JSON.stringify` |
+| брошенная ошибка | `500`, ошибка в логе, а не в теле ответа    |
 
 - **`reply(value, { status, headers })`** задаёт статус и заголовки любому из них:
   `reply(<NotFound />, { status: 404 })`,
@@ -529,12 +533,12 @@ comp Page(title string) {
 
 ```js
 async function $$Header($$props, $$ctx) {
-  const { user: $$session$user } = $$need($$ctx, "session", "Header");
-  return $$html`<header>${$$session$user?.name ?? "Guest"}</header>`;
+  const { user: $$session$user } = $$need($$ctx, 'session', 'Header')
+  return $$html`<header>${$$session$user?.name ?? 'Guest'}</header>`
 }
 
 async function $$Page({ title }, $$ctx) {
-  return await $$html`<main>${$$Header({}, $$ctx)}<h1>${title}</h1>${$$Feed({}, $$ctx)}</main>`;
+  return await $$html`<main>${$$Header({}, $$ctx)}<h1>${title}</h1>${$$Feed({}, $$ctx)}</main>`
 }
 ```
 

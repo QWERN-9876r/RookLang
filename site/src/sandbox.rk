@@ -2,17 +2,19 @@
 // builds it for the browser from src/browser.ts. It does not check imports: there are no modules
 // on disk here.
 
-import { loadCompiler } from "./compiler.ts"
-import { markupOf } from "./server-programs.ts"
-import { liveStalemate } from "./stage/live-trace.rk"
-import { text } from "./i18n.rk"
-import styles from "./sandbox.module.css"
+import { RookError } from 'rooklang/runtime'
+import { loadCompiler } from './compiler.ts'
+import { markupOf } from './server-programs.ts'
+import { liveStalemate } from './stage/live-trace.rk'
+import { text } from './i18n.rk'
+import styles from './sandbox.module.css'
+import './benchmark.css'
 
 export interface Compiled {
-    code string
-    errors string[]
-    /** The worker module of `go`; empty without `go`. */
-    worker string
+  code string
+  errors string[]
+  /** The worker module of `go`; empty without `go`. */
+  worker string
 }
 
 /**
@@ -22,96 +24,96 @@ export interface Compiled {
  */
 type Compile func(string, string, bool, bool) Compiled
 
-// The compiler is loaded on the first run, when a JavaScript tab is opened and when the playground
-// comes into view; null until then. Compilations asked for while it loads wait in `waiting`.
+// The compiler is loaded on the first run or when editable code needs JavaScript output.
+// Compilations asked for while it loads wait in `waiting`.
 let compiler ?Compile = null
-let waiting (func(?Compile))[] = []
+let waiting(func(?Compile))[] = []
 
 /** Compiles `source` once the compiler is loaded: right away if it already is. */
 export func compileRook(source string, done func(Compiled)) {
-    withCompiler(compile => {
-        if compile == null {
-            done({ code: "", errors: [text().compilerFailed], worker: "" })
-        } else {
-            done(compile(source, "", false, false))
-        }
+  withCompiler(compile => {
+      if compile == null {
+        done({ code: '', errors:[text().compilerFailed], worker: '' })
+      } else {
+        done(compile(source, '', false, false))
+      }
     })
 }
 
 /** Calls `use` with the compiler, or with null if it could not be loaded. */
 func withCompiler(use func(?Compile)) {
-    if compiler != null {
-        use(compiler)
-        return
-    }
-    waiting.push(use)
-    if waiting.length > 1 {
-        return
-    }
-    loadCompiler().then(
-        module => {
-            compiler = (source, workerUrl, inline, trace) => {
-                // The page is the DOM: its programs have markup and components, but for those of
-                // a server, whose markup is HTML.
-                const url = workerUrl == "" ? null : workerUrl
-                const runtime "import" | "inline" = inline ? "inline" : "import"
-                const result = module.compile(source, url, { markup: markupOf(source), runtime: runtime, trace: trace })
-                return {
-                    code: result.code,
-                    errors: result.diagnostics.map(d => `${text().position(d.line, d.column)}: ${d.message}`),
-                    worker: result.worker ?? "",
-                }
-            }
-            resolveWaiting(compiler)
-        },
-        // Without the compiler the waiting ones get an error, and the next compilation tries again.
-        () => resolveWaiting(null),
-    )
+  if compiler != null {
+    use(compiler)
+    return
+  }
+  waiting.push(use)
+  if waiting.length > 1 {
+    return
+  }
+  loadCompiler().then(
+    module => {
+      compiler = (source, workerUrl, inline, trace) => {
+        // The page is the DOM: its programs have markup and components, but for those of
+        // a server, whose markup is HTML.
+        const url = workerUrl == '' ? null : workerUrl
+        const runtime 'import' | 'inline' = inline ? 'inline' : 'import'
+        const result = module.compile(source, url, { markup: markupOf(source), runtime: runtime, trace: trace })
+        return {
+          code: result.code,
+          errors: result.diagnostics.map(d => `${text().position(d.line, d.column)}: ${d.message}`),
+          worker: result.worker ?? '',
+        }
+      }
+      resolveWaiting(compiler)
+    },
+    // Without the compiler the waiting ones get an error, and the next compilation tries again.
+    () => resolveWaiting(null),
+  )
 }
 
 func resolveWaiting(compile ?Compile) {
-    const callbacks = waiting
-    waiting = []
-    for use in callbacks {
-        use(compile)
-    }
+  const callbacks = waiting
+  waiting = []
+  for use in callbacks {
+    use(compile)
+  }
 }
 
 interface Owner {
-    removed bool
-    cleanups (func())[]
+  removed bool
+  cleanups(func())[]
 }
 
 // The program runs as the owner of its components, with the same key as {if} and {for} in
 // compiled code ($$owned in src/runtime/markup.js). Before the next run, what the mount of the
 // previous one returned runs, so its timers stop.
-const OWNER = Symbol.for("rook.owner")
+const OWNER = Symbol.for ('rook.owner')
 let owners Map<HTMLElement, Owner> = new Map()
 
 func disposeOwner(owner Owner) {
-    if owner.removed {
-        return
-    }
-    owner.removed = true
-    for let i = owner.cleanups.length - 1; i >= 0; i-- {
-        owner.cleanups[i]()
-    }
+  if owner.removed {
+    return
+  }
+  owner.removed = true
+  for let i = owner.cleanups.length - 1; i >= 0; i-- {
+    owner.cleanups[i]()
+  }
 }
 
 func runOwned(preview HTMLElement, run func(Owner)) {
-    const previous = owners.get(preview)
-    if previous != null {
-        disposeOwner(previous)
-    }
-    const owner Owner = { removed: false, cleanups: [] }
-    owners.set(preview, owner)
-    const global any = globalThis
-    const parent = global[OWNER]
-    global[OWNER] = owner
-    defer {
-        global[OWNER] = parent
-    }
-    run(owner)
+  const previous = owners.get(preview)
+  if previous != null {
+    disposeOwner(previous)
+  }
+  const owner Owner = { removed: false, cleanups:[] }
+  owners.set(preview, owner)
+  const global any = globalThis
+  const parent = global[OWNER]
+  global[OWNER] = owner
+  defer {
+    global[OWNER] = parent
+  }
+  run(owner)
 }
 
 // The number of the last run in each result area: output of earlier runs is dropped.
@@ -127,34 +129,34 @@ let traceIds = 0
  * after the run and then with every new line. Compile errors and exceptions are lines too.
  */
 export func runProgram(source string, preview HTMLElement, output func(string[]), onTrace ?func(any) = null) {
-    const run = (runs.get(preview) ?? 0) + 1
-    runs.set(preview, run)
-    stopProgram(preview)
-    withCompiler(compile => {
-        if runs.get(preview) != run {
-            return
-        }
-        if compile == null {
-            output([text().compilerFailed])
-            return
-        }
-        const tracing = onTrace != null
-        const compiled = compile(source, "", true, tracing)
-        if compiled.errors.length > 0 {
-            output(compiled.errors)
-        } else if source.includes("import ") {
-            output([text().noImports])
-        } else if compiled.worker == "" {
-            runCompiled(compiled.code, null, preview, output, onTrace, run)
-        } else {
-            // `go` runs functions in workers whose module is a Blob: the program is compiled again
-            // with its URL. What the workers print comes back through a channel of the run.
-            channels++
-            const channel = `rooklang-sandbox-${channels}`
+  const run = (runs.get(preview) ?? 0) + 1
+  runs.set(preview, run)
+  stopProgram(preview)
+  withCompiler(compile => {
+      if runs.get(preview) != run {
+        return
+      }
+      if compile == null {
+        output([text().compilerFailed])
+        return
+      }
+      const tracing = onTrace != null
+      const compiled = compile(source, '', true, tracing)
+      if compiled.errors.length > 0 {
+        output(compiled.errors)
+      } else if source.includes('import ') {
+        output([text().noImports])
+      } else if compiled.worker == '' {
+        runCompiled(compiled.code, null, preview, output, onTrace, run)
+      } else {
+        // `go` runs functions in workers whose module is a Blob: the program is compiled again
+        // with its URL. What the workers print comes back through a channel of the run.
+        channels++
+        const channel = `rooklang-sandbox-${channels}`
             const worker = workerConsole(channel) + compiled.worker
-            const url = URL.createObjectURL(new Blob([worker], { type: "text/javascript" }))
-            runCompiled(compile(source, url, true, tracing).code, channel, preview, output, onTrace, run)
-        }
+        const url = URL.createObjectURL(new Blob([worker], { type: 'text/javascript' }))
+        runCompiled(compile(source, url, true, tracing).code, channel, preview, output, onTrace, run)
+      }
     })
 }
 
@@ -165,30 +167,31 @@ let workerChannels Map<HTMLElement, BroadcastChannel> = new Map()
 
 /** Stops a run and restores the tracer it replaced. */
 func stopProgram(preview HTMLElement) {
-    const owner = owners.get(preview)
-    if owner != null {
-        disposeOwner(owner)
-        owners.delete(preview)
-    }
-    workerChannels.get(preview)?.close()
-    workerChannels.delete(preview)
-    preview.replaceChildren()
+  const owner = owners.get(preview)
+  if owner != null {
+    disposeOwner(owner)
+    owners.delete(preview)
+  }
+  workerChannels.get(preview)?.close()
+  workerChannels.delete(preview)
+  preview.replaceChildren()
 }
 
 /** Removes a run and prevents a pending compilation from starting it afterwards. */
 export func clearProgram(preview HTMLElement) {
-    runs.set(preview, (runs.get(preview) ?? 0) + 1)
-    stopProgram(preview)
+  runs.set(preview,(runs.get(preview) ?? 0) + 1)
+  stopProgram(preview)
 }
 
 /** The `console` of the worker module: its lines go to the channel, formatted as by show(). */
 func workerConsole(channel string) string {
-    return `const console = (() => {
+  return `const console = (() => {
     const output = new BroadcastChannel(${JSON.stringify(channel)});
     const bigints = (key, value) => (typeof value === "bigint" ? \`\${value}n\` : value);
     const show = (value) =>
         typeof value === "string"
             ? value
+            : value instanceof Error ? String(value)
             : typeof value === "bigint" ? \`\${value}n\` : JSON.stringify(value, bigints);
     const log = (...values) => output.postMessage(values.map(show).join(" "));
     return { log, info: log, warn: log, error: log };
@@ -197,169 +200,172 @@ func workerConsole(channel string) string {
 }
 
 func runCompiled(
-    code string,
-    channel ?string,
-    preview HTMLElement,
-    output func(string[]),
-    onTrace ?func(any),
-    run number,
+  code string,
+  channel ?string,
+  preview HTMLElement,
+  output func(string[]),
+  onTrace ?func(any),
+  run number,
 ) {
-    const lines string[] = []
-    // Output after the run, from mount and timers, is shown right away, line by line.
-    let finished = false
-    const addLine = (line string) => {
-        if runs.get(preview) != run {
-            return
-        }
-        lines.push(line)
-        if finished {
-            output(lines.slice())
-        }
+  const lines string[] = []
+  // Output after the run, from mount and timers, is shown right away, line by line.
+  let finished = false
+  const addLine = (line string) => {
+    if runs.get(preview) != run {
+      return
     }
-    // The language has no ...rest parameters yet, so extra arguments of console.log are dropped.
-    const print = func(a any, b any, c any, d any, e any, f any) {
-        const values any[] = [a, b, c, d, e, f]
-        let count = values.length
-        for count > 0 && typeof values[count - 1] == "undefined" {
-            count--
-        }
-        addLine(values.slice(0, count).map(show).join(" "))
+    lines.push(line)
+    if finished {
+      output(lines.slice())
     }
-    workerChannels.get(preview)?.close()
-    workerChannels.delete(preview)
-    if channel != null {
-        const listener = new BroadcastChannel(channel)
-        listener.onmessage = func(event MessageEvent) {
-            addLine(event.data)
-        }
-        workerChannels.set(preview, listener)
+  }
+  // The language has no ...rest parameters yet, so extra arguments of console.log are dropped.
+  const print = func(a any, b any, c any, d any, e any, f any) {
+    const values any[] = [a, b, c, d, e, f]
+    let count = values.length
+    for count > 0 && typeof values[count - 1] == 'undefined' {
+      count--
     }
-    const sandboxConsole = { log: print, info: print, warn: print, error: print }
-    allRuns++
-    const suffix = `-${allRuns}`
-    const pageTag = (tag string) => tag.includes("-") ? tag + suffix : tag
-    const sandboxElements = {
-        define: (tag string, element any) => customElements.define(pageTag(tag), element),
-        get: (tag string) => customElements.get(pageTag(tag)),
+    addLine(values.slice(0, count).map(show).join(' '))
+  }
+  workerChannels.get(preview)?.close()
+  workerChannels.delete(preview)
+  if channel != null {
+    const listener = new BroadcastChannel(channel)
+    listener.onmessage = func(event MessageEvent) {
+      addLine(event.data)
     }
-    // The styles of the program go into the result area too: the next run removes them with it.
-    const sandboxDocument = {
-        body: preview,
-        head: preview,
-        getElementById: (id string) => preview.querySelector(`[id="${id}"]`),
-        createElement: (tag string) => document.createElement(pageTag(tag)),
-        createElementNS: (namespace string, tag string) => document.createElementNS(namespace, tag),
-        createTextNode: (text string) => document.createTextNode(text),
-        createDocumentFragment: () => document.createDocumentFragment(),
-        querySelector: (selector string) => preview.querySelector(selector),
-    }
+    workerChannels.set(preview, listener)
+  }
+  const sandboxConsole = { log: print, info: print, warn: print, error: print }
+  allRuns++
+  const suffix = `-${allRuns}`
+    const pageTag = (tag string) => tag.includes('-') ? tag + suffix : tag
+  const sandboxElements = {
+    define:(tag string, element any) => customElements.define(pageTag(tag), element),
+    get:(tag string) => customElements.get(pageTag(tag)),
+  }
+  // The styles of the program go into the result area too: the next run removes them with it.
+  const sandboxDocument = {
+    body: preview,
+    head: preview,
+    getElementById:(id string) => preview.querySelector(`[id="${id}"]`),
+    createElement:(tag string) => document.createElement(pageTag(tag)),
+    createElementNS:(namespace string, tag string) => document.createElementNS(namespace, tag),
+    createTextNode:(text string) => document.createTextNode(text),
+    createDocumentFragment:() => document.createDocumentFragment(),
+    querySelector:(selector string) => preview.querySelector(selector),
+  }
 
-    // An exception of the program: thrown right away, or later, after an await.
-    const fail = (e any) => addLine(`${text().exception}: ${e.message}`)
+  // An exception of the program: thrown right away, or later, after an await.
+  const fail = (e any) => addLine(e instanceof RookError ? String(e) : `${text().exception}: ${e.message}`)
 
-    preview.replaceChildren()
-    try {
-        // An async function, so that the program may await at the top level, as a module can.
-        const AsyncFunction = globalThis.Object.getPrototypeOf(async func() {}).constructor
-        const program = new AsyncFunction("console", "document", "customElements", code)
-        const traceKey = Symbol.for("rook.trace")
-        const global any = globalThis
-        let parent any = null
-        let nextActor = 0
-        let nextTurn = 0
-        let stalemate = false
-        const traceEvents any[] = []
-        const tasks Map<any, string> = new Map()
-        traceIds++
-        let trace any = null
-        trace = {
-            id: traceIds,
-            actor: () => "main",
-            emit: (event any, traceId ?number) => {
-                if traceId != null && traceId != trace.id {
-                    parent?.emit(event, traceId)
-                    return
-                }
-                traceEvents.push(event)
-                if runs.get(preview) == run {
-                    onTrace?.(event)
-                    if onTrace != null && !stalemate && (event.kind == "wait" || event.kind == "end") && liveStalemate(traceEvents) {
-                        stalemate = true
-                        onTrace({ kind: "stalemate" })
-                    }
-                }
-            },
-            reactive: (event any) => {
-                traceEvents.push(event)
-                if runs.get(preview) == run {
-                    onTrace?.(event)
-                }
-            },
-            go: (name string, line number, args any[]) => {
-                nextActor++
-                const actor = `${name}-${nextActor}`
-                trace.emit({ kind: "go", actor: "main", task: actor, line: line, args: args })
-                return actor
-            },
-            turn: (line number) => {
-                nextTurn++
-                trace.emit({ kind: "turn", actor: "main", task: nextTurn, phase: "wait", line: line })
-                return nextTurn
-            },
-            resume: (task number, line number) => {
-                trace.emit({ kind: "turn", actor: "main", task: task, phase: "resume", line: line })
-            },
-            track: (task any, actor string) => {
-                tasks.set(task, actor)
-            },
-            cancel: (task any, line number) => {
-                const actor = tasks.get(task)
-                if actor != null {
-                    trace.emit({ kind: "cancel", actor: "main", task: actor, line: line })
-                }
-            },
-            run: (_actor string, run func()) => run(),
+  preview.replaceChildren()
+  try {
+    // An async function, so that the program may await at the top level, as a module can.
+    const AsyncFunction = globalThis.Object.getPrototypeOf(async func() {}).constructor
+    const program = new AsyncFunction('console', 'document', 'customElements', code)
+    const traceKey = Symbol.for ('rook.trace')
+    const global any = globalThis
+    let parent any = null
+    let nextActor = 0
+    let nextTurn = 0
+    let stalemate = false
+    const traceEvents any[] = []
+    const tasks Map<any, string> = new Map()
+    traceIds++
+    let trace any = null
+    trace = {
+      id: traceIds,
+      actor:() => 'main',
+      emit:(event any, traceId ?number) => {
+        if traceId != null && traceId != trace.id {
+          parent?.emit(event, traceId)
+          return
         }
-        runOwned(preview, owner => {
-            if onTrace != null {
-                parent = global[traceKey]
-                owner.cleanups.push(() => {
-                    if global[traceKey] == trace {
-                        global[traceKey] = parent
-                    }
-                })
-                global[traceKey] = trace
-            }
-            program(sandboxConsole, sandboxDocument, sandboxElements).then(
-                () => trace.emit({ kind: "end", actor: "main" }),
-                error => {
-                    fail(error)
-                    trace.emit({ kind: "end", actor: "main" })
-                },
-            )
-        })
-    } catch e {
-        fail(e)
+        traceEvents.push(event)
+        if runs.get(preview) == run {
+          onTrace?.(event)
+          if onTrace != null && !stalemate && (event.kind == 'wait' || event.kind == 'end') && liveStalemate(traceEvents) {
+            stalemate = true
+            onTrace({ kind: 'stalemate' })
+          }
+        }
+      },
+      reactive:(event any) => {
+        traceEvents.push(event)
+        if runs.get(preview) == run {
+          onTrace?.(event)
+        }
+      },
+      go:(name string, line number, args any[]) => {
+        nextActor++
+        const actor = `${name}-${nextActor}`
+                trace.emit({ kind: 'go', actor: 'main', task: actor, line: line, args: args })
+        return actor
+      },
+      turn:(line number) => {
+        nextTurn++
+        trace.emit({ kind: 'turn', actor: 'main', task: nextTurn, phase: 'wait', line: line })
+        return nextTurn
+      },
+      resume:(task number, line number) => {
+        trace.emit({ kind: 'turn', actor: 'main', task: task, phase: 'resume', line: line })
+      },
+      track:(task any, actor string) => {
+        tasks.set(task, actor)
+      },
+      cancel:(task any, line number) => {
+        const actor = tasks.get(task)
+        if actor != null {
+          trace.emit({ kind: 'cancel', actor: 'main', task: actor, line: line })
+        }
+      },
+      run:(_actor string, run func()) => run(),
     }
-    finished = true
-    output(lines.slice())
+    runOwned(preview, owner => {
+        if onTrace != null {
+          parent = global[traceKey]
+          owner.cleanups.push(() => {
+              if global[traceKey] == trace {
+                global[traceKey] = parent
+              }
+            })
+          global[traceKey] = trace
+        }
+        program(sandboxConsole, sandboxDocument, sandboxElements).then(
+          () => trace.emit({ kind: 'end', actor: 'main' }),
+          error => {
+            fail(error)
+            trace.emit({ kind: 'end', actor: 'main' })
+          },
+        )
+      })
+  } catch e {
+    fail(e)
+  }
+  finished = true
+  output(lines.slice())
 }
 
 func show(value any) string {
-    if typeof value == "string" {
-        return value
+  if typeof value == 'string' {
+    return value
+  }
+  if value instanceof Error {
+    return String(value)
+  }
+  if value != null && typeof value == 'object' && typeof value.nodeName == 'string' {
+    return `<${value.nodeName.toLowerCase()}>`
     }
-    if value != null && typeof value == "object" && typeof value.nodeName == "string" {
-        return `<${value.nodeName.toLowerCase()}>`
+  // JSON has no bigints: they are written as Node writes them, 10n.
+  if typeof value == 'bigint' {
+    return `${value}n`
     }
-    // JSON has no bigints: they are written as Node writes them, 10n.
-    if typeof value == "bigint" {
-        return `${value}n`
-    }
-    return JSON.stringify(value, (key, item) => typeof item == "bigint" ? `${item}n` : item)
+  return JSON.stringify(value,(key, item) => typeof item == 'bigint' ? `${item}n` : item)
 }
 
 /** The area where a program shows what it adds to `document.body`. */
 export func previewArea() HTMLDivElement {
-    return <div class={styles.preview} data-empty={text().emptyPreview} />
+  return <div class={styles.preview} data-empty={text().emptyPreview} />
 }

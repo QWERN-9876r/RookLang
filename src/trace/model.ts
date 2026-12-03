@@ -4,15 +4,15 @@
 
 /** A goroutine; the first one of a trace is the program itself, `main`. */
 export interface Actor {
-  id: string;
-  label: string;
+  id: string
+  label: string
 }
 
 /** A channel and the room in its buffer; 0 is a channel without a buffer. */
 export interface Channel {
-  id: string;
-  label: string;
-  size: number;
+  id: string
+  label: string
+  size: number
 }
 
 /** `line` is the line of the operation in the source, from 1. */
@@ -36,22 +36,22 @@ export type TraceEvent =
    * (`to` is null) or out of it (`from` is null).
    */
   | {
-      kind: 'pass';
-      actor: string;
-      channel: string;
-      from: string | null;
-      to: string | null;
-      value: string;
-      line: number;
+      kind: 'pass'
+      actor: string
+      channel: string
+      from: string | null
+      to: string | null
+      value: string
+      line: number
     }
   | { kind: 'close'; actor: string; channel: string; line: number }
   /** The goroutine has finished. */
   | { kind: 'end'; actor: string }
   /** `main` waits and nothing can happen any more: the program hangs. */
-  | { kind: 'stalemate' };
+  | { kind: 'stalemate' }
 
 export interface Trace {
-  actors: Actor[];
-  channels: Channel[];
-  events: TraceEvent[];
+  actors: Actor[]
+  channels: Channel[]
+  events: TraceEvent[]
 }

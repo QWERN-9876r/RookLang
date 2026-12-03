@@ -1,43 +1,43 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { tokenize } from '../src/lexer/lexer.ts';
-import type { Token } from '../src/lexer/token.ts';
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { tokenize } from '../src/lexer/lexer.ts'
+import type { Token } from '../src/lexer/token.ts'
 
 /** Token texts, with automatic semicolons shown as "⏎" and EOF dropped. Fails on diagnostics. */
 function texts(source: string): string[] {
-  const { tokens, diagnostics } = tokenize(source);
+  const { tokens, diagnostics } = tokenize(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
   return tokens
     .filter((t) => t.kind !== 'EOF')
-    .map((t) => (t.kind === ';' && t.text === '' ? '⏎' : t.text));
+    .map((t) => (t.kind === ';' && t.text === '' ? '⏎' : t.text))
 }
 
 function kinds(source: string): string[] {
-  const { tokens, diagnostics } = tokenize(source);
+  const { tokens, diagnostics } = tokenize(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return tokens.map((t) => t.kind);
+  return tokens.map((t) => t.kind)
 }
 
 function errors(source: string): string[] {
-  return tokenize(source).diagnostics.map((d) => d.message);
+  return tokenize(source).diagnostics.map((d) => d.message)
 }
 
 /** The first token of a one-token source. */
 function single(source: string): Token {
-  const { tokens, diagnostics } = tokenize(source);
+  const { tokens, diagnostics } = tokenize(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return tokens[0]!;
+  return tokens[0]!
 }
 
 describe('identifiers and keywords', () => {
   it('distinguishes keywords from identifiers', () => {
-    expect(kinds('func main')).toEqual(['func', 'Identifier', ';', 'EOF']);
+    expect(kinds('func main')).toEqual(['func', 'Identifier', ';', 'EOF'])
     expect(kinds('typeof x instanceof Y')).toEqual([
       'typeof',
       'Identifier',
@@ -45,25 +45,25 @@ describe('identifiers and keywords', () => {
       'Identifier',
       ';',
       'EOF',
-    ]);
-  });
+    ])
+  })
 
   it('treats predeclared types and contextual words as identifiers', () => {
-    const words = ['number', 'string', 'bool', 'any', 'error', 'static', 'private', 'from'];
+    const words = ['number', 'string', 'bool', 'any', 'error', 'static', 'private', 'from']
 
-    expect(kinds(words.join(' '))).toEqual([...words.map(() => 'Identifier'), ';', 'EOF']);
-  });
+    expect(kinds(words.join(' '))).toEqual([...words.map(() => 'Identifier'), ';', 'EOF'])
+  })
 
   it('supports unicode, $ and _ in identifiers', () => {
-    expect(texts('let имя = $el + _x1')).toEqual(['let', 'имя', '=', '$el', '+', '_x1', '⏎']);
-  });
+    expect(texts('let имя = $el + _x1')).toEqual(['let', 'имя', '=', '$el', '+', '_x1', '⏎'])
+  })
 
   it('reserves names starting with $$ for generated code', () => {
     expect(errors('let $$defer = 1')).toEqual([
       'names starting with "$$" are reserved for generated code',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('numbers', () => {
   it.each([
@@ -78,12 +78,12 @@ describe('numbers', () => {
     ['0o17', 15],
     ['1_000_000', 1_000_000],
   ])('%s', (source, value) => {
-    expect(single(source)).toMatchObject({ kind: 'Number', text: source, value });
-  });
+    expect(single(source)).toMatchObject({ kind: 'Number', text: source, value })
+  })
 
   it('does not treat a dot without digits as part of the number', () => {
-    expect(texts('1.toFixed(2)')).toEqual(['1', '.', 'toFixed', '(', '2', ')', '⏎']);
-  });
+    expect(texts('1.toFixed(2)')).toEqual(['1', '.', 'toFixed', '(', '2', ')', '⏎'])
+  })
 
   it.each([
     ['1__0', '"_" can only appear between digits'],
@@ -94,20 +94,20 @@ describe('numbers', () => {
     ['007', 'leading zeros are not allowed'],
     ['123abc', 'identifier cannot start immediately after a number'],
   ])('reports %s', (source, message) => {
-    expect(errors(source)).toEqual([expect.stringContaining(message)]);
-  });
-});
+    expect(errors(source)).toEqual([expect.stringContaining(message)])
+  })
+})
 
 describe('strings', () => {
   it('accepts both quote styles', () => {
-    expect(single('"hi"')).toMatchObject({ kind: 'String', value: 'hi' });
-    expect(single("'hi'")).toMatchObject({ kind: 'String', value: 'hi' });
-  });
+    expect(single('"hi"')).toMatchObject({ kind: 'String', value: 'hi' })
+    expect(single("'hi'")).toMatchObject({ kind: 'String', value: 'hi' })
+  })
 
   it('decodes escape sequences', () => {
-    expect(single(String.raw`"a\n\t\"\\\'"`)).toMatchObject({ value: 'a\n\t"\\\'' });
-    expect(single(String.raw`"\x41B\u{265C}"`)).toMatchObject({ value: 'AB♜' });
-  });
+    expect(single(String.raw`"a\n\t\"\\\'"`)).toMatchObject({ value: 'a\n\t"\\\'' })
+    expect(single(String.raw`"\x41B\u{265C}"`)).toMatchObject({ value: 'AB♜' })
+  })
 
   it.each([
     ['"abc', 'unterminated string literal'],
@@ -116,17 +116,17 @@ describe('strings', () => {
     [String.raw`"\x4"`, 'expected two hex digits after "\\x"'],
     [String.raw`"\u{110000}"`, 'expected "\\uXXXX" or "\\u{X...}"'],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([expect.stringContaining(message)]);
-  });
-});
+    expect(errors(source)).toEqual([expect.stringContaining(message)])
+  })
+})
 
 describe('template literals', () => {
   it('lexes a template without substitutions as one token', () => {
-    expect(single('`a\nb`')).toMatchObject({ kind: 'Template', value: 'a\nb' });
-  });
+    expect(single('`a\nb`')).toMatchObject({ kind: 'Template', value: 'a\nb' })
+  })
 
   it('splits a template around substitutions', () => {
-    const { tokens } = tokenize('`a${x}b${y}c`');
+    const { tokens } = tokenize('`a${x}b${y}c`')
 
     expect(tokens.map((t) => [t.kind, 'value' in t ? t.value : t.text])).toEqual([
       ['TemplateHead', 'a'],
@@ -136,8 +136,8 @@ describe('template literals', () => {
       ['TemplateTail', 'c'],
       [';', ''],
       ['EOF', ''],
-    ]);
-  });
+    ])
+  })
 
   it('tracks braces inside substitutions', () => {
     expect(kinds('`${ {a: 1}.a }`')).toEqual([
@@ -152,8 +152,8 @@ describe('template literals', () => {
       'TemplateTail',
       ';',
       'EOF',
-    ]);
-  });
+    ])
+  })
 
   it('supports nested templates', () => {
     expect(kinds('`a${`b${c}`}d`')).toEqual([
@@ -164,13 +164,13 @@ describe('template literals', () => {
       'TemplateTail',
       ';',
       'EOF',
-    ]);
-  });
+    ])
+  })
 
   it.each(['`abc', '`a${x', '`a${x}b'])('reports unterminated %j', (source) => {
-    expect(errors(source)).toEqual(['unterminated template literal']);
-  });
-});
+    expect(errors(source)).toEqual(['unterminated template literal'])
+  })
+})
 
 describe('punctuators', () => {
   it('uses the longest match', () => {
@@ -185,33 +185,33 @@ describe('punctuators', () => {
       '...',
       'e',
       '⏎',
-    ]);
-  });
+    ])
+  })
 
   it.each(['@', '?.', '>>>='])(
     'keeps token and EOF offsets inside the source after %s',
     (source) => {
-      const { tokens, diagnostics } = tokenize(source);
+      const { tokens, diagnostics } = tokenize(source)
 
-      expect(diagnostics).toEqual([]);
-      expect(tokens[0]).toMatchObject({ kind: source, start: 0, end: source.length });
+      expect(diagnostics).toEqual([])
+      expect(tokens[0]).toMatchObject({ kind: source, start: 0, end: source.length })
       expect(tokens.at(-1)).toMatchObject({
         kind: 'EOF',
         start: source.length,
         end: source.length,
-      });
+      })
     },
-  );
+  )
 
   it('distinguishes optional chaining from a conditional with a fraction', () => {
-    expect(texts('a?.b')).toEqual(['a', '?.', 'b', '⏎']);
-    expect(texts('a?.5:1')).toEqual(['a', '?', '.5', ':', '1', '⏎']);
-  });
+    expect(texts('a?.b')).toEqual(['a', '?.', 'b', '⏎'])
+    expect(texts('a?.5:1')).toEqual(['a', '?', '.5', ':', '1', '⏎'])
+  })
 
   it('suggests == instead of ===', () => {
-    const { tokens, diagnostics } = tokenize('a === b');
+    const { tokens, diagnostics } = tokenize('a === b')
 
-    expect(tokens[1]).toMatchObject({ kind: '==', text: '===' });
+    expect(tokens[1]).toMatchObject({ kind: '==', text: '===' })
     expect(diagnostics).toEqual([
       {
         message: '"===" is not needed: "==" is already strict',
@@ -220,39 +220,39 @@ describe('punctuators', () => {
         code: 'strict-comparison',
         fix: { title: 'Replace "===" with "=="', edit: { start: 2, end: 5, text: '==' } },
       },
-    ]);
-  });
+    ])
+  })
 
   it('reports unknown characters', () => {
-    expect(errors('a # b')).toEqual(['unexpected character "#"']);
-  });
-});
+    expect(errors('a # b')).toEqual(['unexpected character "#"'])
+  })
+})
 
 describe('comments', () => {
   it('skips line and block comments', () => {
-    expect(texts('a // note\nb /* inline */ c')).toEqual(['a', '⏎', 'b', 'c', '⏎']);
-  });
+    expect(texts('a // note\nb /* inline */ c')).toEqual(['a', '⏎', 'b', 'c', '⏎'])
+  })
 
   it('treats a multi-line block comment as a line break', () => {
-    expect(texts('a /* one\ntwo */ b')).toEqual(['a', '⏎', 'b', '⏎']);
-  });
+    expect(texts('a /* one\ntwo */ b')).toEqual(['a', '⏎', 'b', '⏎'])
+  })
 
   it('records comment ranges without treating literal and markup text as code comments', () => {
     const source =
-      'const a = "// text"; /* saved */ const b = <p>/* text */{ /* inside */ a }</p>\n// end';
-    const { comments } = tokenize(source);
+      'const a = "// text"; /* saved */ const b = <p>/* text */{ /* inside */ a }</p>\n// end'
+    const { comments } = tokenize(source)
 
     expect(comments.map(({ start, end }) => source.slice(start, end))).toEqual([
       '/* saved */',
       '/* inside */',
       '// end',
-    ]);
-  });
+    ])
+  })
 
   it('reports an unterminated block comment', () => {
-    expect(errors('a /* oops')).toEqual(['unterminated block comment']);
-  });
-});
+    expect(errors('a /* oops')).toEqual(['unterminated block comment'])
+  })
+})
 
 describe('automatic semicolons', () => {
   it.each([
@@ -274,52 +274,52 @@ describe('automatic semicolons', () => {
     'a[0]',
     '{}',
   ])('inserts a semicolon after %j at the end of a line', (line) => {
-    expect(texts(`${line}\nnext`).slice(-3)).toEqual(['⏎', 'next', '⏎']);
-  });
+    expect(texts(`${line}\nnext`).slice(-3)).toEqual(['⏎', 'next', '⏎'])
+  })
 
   it.each(['a +', 'a =', 'a,', 'a.', 'f(', 'xs[', 'if x {', 'func', '() =>'])(
     'does not insert one after %j',
     (line) => {
-      const result = texts(`${line}\nb`);
+      const result = texts(`${line}\nb`)
 
-      expect(result[result.indexOf('b') - 1]).not.toBe('⏎');
+      expect(result[result.indexOf('b') - 1]).not.toBe('⏎')
     },
-  );
+  )
 
   it('inserts a single semicolon for several blank lines', () => {
-    expect(texts('a\n\n\nb')).toEqual(['a', '⏎', 'b', '⏎']);
-  });
+    expect(texts('a\n\n\nb')).toEqual(['a', '⏎', 'b', '⏎'])
+  })
 
   it('inserts a semicolon at the end of input', () => {
-    expect(texts('a')).toEqual(['a', '⏎']);
-  });
+    expect(texts('a')).toEqual(['a', '⏎'])
+  })
 
   it('does not duplicate an explicit semicolon', () => {
-    expect(texts('a;\nb')).toEqual(['a', ';', 'b', '⏎']);
-  });
+    expect(texts('a;\nb')).toEqual(['a', ';', 'b', '⏎'])
+  })
 
   it('continues a method chain on the next line', () => {
-    const source = 'users\n  .filter(f)\n  // only names\n  ?.map(g)\nnext';
+    const source = 'users\n  .filter(f)\n  // only names\n  ?.map(g)\nnext'
 
     expect(texts(source)).toEqual([
       ...['users', '.', 'filter', '(', 'f', ')', '?.', 'map', '(', 'g', ')', '⏎'],
       ...['next', '⏎'],
-    ]);
-  });
+    ])
+  })
 
   it('does not insert one before a closing bracket', () => {
-    expect(texts('f(\n  a,\n  b\n)')).toEqual(['f', '(', 'a', ',', 'b', ')', '⏎']);
-    expect(texts('[\n  1\n]')).toEqual(['[', '1', ']', '⏎']);
-    expect(texts('{\n  x: 1\n}')).toEqual(['{', 'x', ':', '1', '}', '⏎']);
-  });
+    expect(texts('f(\n  a,\n  b\n)')).toEqual(['f', '(', 'a', ',', 'b', ')', '⏎'])
+    expect(texts('[\n  1\n]')).toEqual(['[', '1', ']', '⏎'])
+    expect(texts('{\n  x: 1\n}')).toEqual(['{', 'x', ':', '1', '}', '⏎'])
+  })
 
   it('places the semicolon right after the previous token', () => {
-    expect(tokenize('ab\ncd').tokens[1]).toEqual({ kind: ';', text: '', start: 2, end: 2 });
-  });
-});
+    expect(tokenize('ab\ncd').tokens[1]).toEqual({ kind: ';', text: '', start: 2, end: 2 })
+  })
+})
 
 it('records token offsets', () => {
-  const offsets = tokenize('let x = 10').tokens.map((t) => [t.start, t.end]);
+  const offsets = tokenize('let x = 10').tokens.map((t) => [t.start, t.end])
 
   expect(offsets).toEqual([
     [0, 3],
@@ -328,11 +328,11 @@ it('records token offsets', () => {
     [8, 10],
     [10, 10],
     [10, 10],
-  ]);
-});
+  ])
+})
 
 it('tokenizes examples/hello.rk without errors', () => {
-  const source = readFileSync(new URL('../examples/hello.rk', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../examples/hello.rk', import.meta.url), 'utf8')
 
-  expect(tokenize(source).diagnostics).toEqual([]);
-});
+  expect(tokenize(source).diagnostics).toEqual([])
+})

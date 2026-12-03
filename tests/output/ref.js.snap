@@ -2,17 +2,18 @@
 
 // ref names an element inside the markup: it exists from the start of the body, with the
 // attributes written as strings, and the markup fills it in
-import { $$list, $$mount } from "rooklang/runtime";
+import { $$collectRef, $$list, $$mount, $$sortRefs } from "rooklang/runtime";
 
 // <Chat>
 let $$chat1, $$mountNode2;
 {
-  let messages = ["Hi! Write something"];
-  let draft = "";
+  let messages = ['Hi! Write something'];
+  let draft = '';
   const log = document.createElement("ul");
   log.className = "log";
   const input = document.createElement("input");
   input.placeholder = "Message";
+  const rows = [];
 
   // Runs again after every new message: scrolls the list to the end
   const $$effect5 = () => {
@@ -29,10 +30,10 @@ let $$chat1, $$mountNode2;
   function send() {
     {
       const trimmed = draft.trim();
-      if (trimmed !== "") {
+      if (trimmed !== '') {
         messages.push(trimmed);
         $$updateMessages3();
-        draft = "";
+        draft = '';
         $$updateDraft4();
       }
     }
@@ -47,14 +48,20 @@ let $$chat1, $$mountNode2;
     const $$li9 = document.createElement("li");
     const $$text10 = document.createTextNode(message);
     $$li9.append($$text10);
+    $$collectRef($$li9, rows);
     $$block8.append($$li9);
     return [$$block8, () => {
       $$text10.data = message;
     }];
   });
   log.append($$for7);
-  const $$form11 = document.createElement("form");
-  $$form11.addEventListener("submit", (event) => {
+  const $$button11 = document.createElement("button");
+  $$button11.addEventListener("click", () => {
+    rows.at(-1)?.scrollIntoView();
+  });
+  $$button11.append("Jump to latest message");
+  const $$form12 = document.createElement("form");
+  $$form12.addEventListener("submit", (event) => {
     event.preventDefault();
     send();
   });
@@ -62,14 +69,14 @@ let $$chat1, $$mountNode2;
   input.addEventListener("input", () => {
     draft = input.value;
   });
-  const $$button12 = document.createElement("button");
-  $$button12.append("Send");
-  $$form11.append(input, $$button12);
-  $$section6.append(log, $$form11);
+  const $$button13 = document.createElement("button");
+  $$button13.append("Send");
+  $$form12.append(input, $$button13);
+  $$section6.append(log, $$button11, $$form12);
 
   function $$updateMessages3() {
     if (!$$chat1) return;
-    $$updateFor7();
+    $$updateFor7(); $$sortRefs(rows);
     $$effect5();
   }
 

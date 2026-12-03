@@ -1,0 +1,134 @@
+import { highlight } from '../highlight.rk'
+import { exampleCode, text } from '../i18n.rk'
+import { clearProgram, runProgram } from '../sandbox.rk'
+import { BatchTransfer, REPORT_TRAVEL, progressScene } from '../stage/small-progress.rk'
+import { Feature } from './feature.rk'
+import { SharedBenchmark } from './shared-benchmark.rk'
+import { SmallBoard } from './small-board.rk'
+import styles from './shared-progress.module.css'
+
+const BATCH_COUNT = 2
+const FIRST_PAUSE = 450
+const BATCH_PAUSE = 250
+const RESULT_PAUSE = 2200
+
+interface Counts {
+  checked number
+  rejected number
+  batches number
+}
+
+const EMPTY Counts = { checked: 0, rejected: 0, batches: 0 }
+
+export comp SharedProgress() {
+  const h = text().home
+  const preview = <div />
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  state mode = ''
+  state counts = EMPTY
+  ref board
+  let reports Counts[] = []
+  let transfer ?BatchTransfer = null
+  let onScreen = false
+  let started = false
+  let timer = 0
+  const scene = progressScene(() => transfer)
+
+  derived source = [
+    'struct Progress {',
+        `    reports BatchReport[]  // ${counts.batches}`,
+        `    checked: ${counts.checked}`,
+        `    rejected: ${counts.rejected}`,
+    '    private mu rwMutex',
+    '}',
+  ].join('\n')
+
+  func playBatch(index number) {
+    const next = reports[index]
+    transfer = { batch: index + 1, count: next.checked - counts.checked, started: performance.now() }
+    timer = setTimeout(() => {
+        transfer = null
+        counts = next
+        timer = index + 1 == reports.length
+        ? setTimeout(playRound, RESULT_PAUSE)
+        : setTimeout(() => playBatch(index + 1), BATCH_PAUSE)
+      }, REPORT_TRAVEL)
+  }
+
+  func playRound() {
+    counts = EMPTY
+    timer = setTimeout(() => playBatch(0), FIRST_PAUSE)
+  }
+
+  func stopPlayback() {
+    clearTimeout(timer)
+    timer = 0
+    transfer = null
+  }
+
+  // Keep the worker results and replay them without compiling or launching workers again.
+  func loadReports() {
+    started = true
+    runProgram(exampleCode('shared-progress'), preview, lines => {
+        // The example logs its result after writing both reports. The initial log is empty.
+        if lines.length == 0 {
+          return
+        }
+        const rows = preview.querySelectorAll('li[data-batches]')
+        if rows.length == BATCH_COUNT {
+          for row in rows {
+            reports.push({
+                checked: Number(row.getAttribute('data-checked')),
+                rejected: Number(row.getAttribute('data-rejected')),
+                batches: Number(row.getAttribute('data-batches')),
+              })
+          }
+          mode = preview.querySelector('[data-mode]')?.textContent ?? ''
+        }
+        clearProgram(preview)
+        syncPlayback()
+      })
+  }
+
+  func syncPlayback() {
+    if!onScreen || document.hidden {
+      stopPlayback()
+    } else if!started {
+      loadReports()
+    } else if reports.length == BATCH_COUNT && timer == 0 {
+      if still {
+        counts = reports[BATCH_COUNT - 1]
+      } else {
+        playRound()
+      }
+    }
+  }
+
+  mount {
+    const observer = new IntersectionObserver(entries => {
+        onScreen = entries[0].isIntersecting
+        syncPlayback()
+      })
+    observer.observe(board)
+    document.addEventListener('visibilitychange', syncPlayback)
+    defer {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', syncPlayback)
+      stopPlayback()
+      clearProgram(preview)
+    }
+  }
+
+  return <Feature
+    id="shared-structures"
+    title={h.structuresTitle}
+    body={h.structuresText}
+    icon="layers"
+    span="row"
+  >
+    <SmallBoard className={styles.board} canvasClassName={styles.canvas} scene={scene} wide ref={board}>
+      <pre class={styles.structure}><code>{highlight(source, 'rook')}</code></pre>
+    </SmallBoard>
+    <SharedBenchmark />
+  </Feature>
+}

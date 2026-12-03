@@ -1,39 +1,39 @@
-const fruits = ["guava", "papaya", "lychee"]
+const fruits = ['guava', 'papaya', 'lychee']
 
 // for x in xs gives values, for i, x in xs gives indexes and values
 for i, fruit in fruits {
-    console.log(i + 1, fruit)
+  console.log(i + 1, fruit)
 }
 
 // A Map gives keys and values, as a map in Go; one variable gets the values
 const prices = new Map()
-prices.set("guava", 3).set("lychee", 7)
+prices.set('guava', 3).set('lychee', 7)
 for name, price in prices {
-    console.log(name, price)
+  console.log(name, price)
 }
 
 // There is one loop, for: it is also while, a range and the loop with three parts
 let left = 3
 for left > 0 {
-    left--
+  left--
 }
 for i in 0..2 {
-    console.log("step", i)
+  console.log('step', i)
 }
 for let i = 10; i > 0; i -= 5 {
-    console.log("down", i)
+  console.log('down', i)
 }
 
 // switch has no break; without an expression it works like a chain of ifs
 func grade(score number) string {
-    switch {
-    case score >= 90:
-        return "excellent"
-    case score >= 60:
-        return "pass"
-    default:
-        return "fail"
-    }
+  switch {
+  case score >= 90:
+    return 'excellent'
+  case score >= 60:
+    return 'pass'
+  default:
+    return 'fail'
+  }
 }
 
 console.log(grade(95), grade(70), grade(10))

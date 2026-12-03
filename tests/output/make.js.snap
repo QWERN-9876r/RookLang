@@ -17,7 +17,7 @@ function fill($$Tmake, n) {
 
 const drafts = fill(() => ({ title: "", seconds: 0, tags: [] }), 2);
 const zeros = fill(() => 0, 3);
-drafts[0].title = "Intro";
+drafts[0].title = 'Intro';
 console.log(blank, songs, pause);
 console.log(drafts, zeros);
 // Called with two types, fill takes a function that makes the value: fill(() => 0, 3)

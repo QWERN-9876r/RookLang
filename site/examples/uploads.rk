@@ -4,21 +4,21 @@
 // aborted, and a file is tried up to three times
 
 interface File {
-    name string
-    size number                     // KB
+  name string
+  size number // KB
 }
 
 const FILES File[] = [
-    { name: "beach.jpg", size: 1200 },
-    { name: "notes.pdf", size: 300 },
-    { name: "cat.png", size: 800 },
-    { name: "song.mp3", size: 1500 },
-    { name: "plan.docx", size: 400 },
-    { name: "forest.jpg", size: 1100 },
-    { name: "budget.xlsx", size: 250 },
-    { name: "talk.mp4", size: 1400 },
-    { name: "logo.svg", size: 150 },
-    { name: "city.jpg", size: 900 },
+  { name: 'beach.jpg', size: 1200 },
+  { name: 'notes.pdf', size: 300 },
+  { name: 'cat.png', size: 800 },
+  { name: 'song.mp3', size: 1500 },
+  { name: 'plan.docx', size: 400 },
+  { name: 'forest.jpg', size: 1100 },
+  { name: 'budget.xlsx', size: 250 },
+  { name: 'talk.mp4', size: 1400 },
+  { name: 'logo.svg', size: 150 },
+  { name: 'city.jpg', size: 900 },
 ]
 
 const TRIES = 3
@@ -27,97 +27,97 @@ const TIMEOUT = 2000
 // A pretend server that takes 1 ms per KB: one try in four fails, and
 // one in six hangs. In a real app it is fetch(url, { body, signal })
 async func upload(file File, signal AbortSignal) error {
-    const fate = Math.random()
-    select {
-    case <-after(fate < 1 / 6 ? 60_000 : file.size):
-    case <-done(signal):
-        return error("timed out")
-    }
-    if fate > 0.75 {
-        return error("server error")
-    }
-    return null
+  const fate = Math.random()
+  select {
+  case <-after(fate < 1 / 6 ? 60_000 : file.size):
+  case <-done(signal):
+    return error('timed out')
+  }
+  if fate > 0.75 {
+    return error('server error')
+  }
+  return null
 }
 
-type Status "queued" | "uploading" | "retrying" | "done" | "failed"
+type Status 'queued' | 'uploading' | 'retrying' | 'done' | 'failed'
 
 interface Row {
-    file File
-    status Status
-    note string
-    by number                       // the uploader that took it, 0 before
+  file File
+  status Status
+  note string
+  by number // the uploader that took it, 0 before
 }
 
 func queued(file File) Row {
-    return { file, status: "queued", note: "", by: 0 }
+  return { file, status: 'queued', note: '', by: 0 }
 }
 
 comp Uploads() {
-    state rows = FILES.map(queued)
-    state running = false
-    derived sent = rows.filter(row => row.status == "done").length
-    derived failed = rows.filter(row => row.status == "failed").length
+  state rows = FILES.map(queued)
+  state running = false
+  derived sent = rows.filter(row => row.status == 'done').length
+  derived failed = rows.filter(row => row.status == 'failed').length
 
-    func set(i number, by number, status Status, note string) {
-        rows = rows.map((row, j) => j == i ? { file: row.file, status, note, by } : row)
+  func set(i number, by number, status Status, note string) {
+    rows = rows.map((row, j) => j == i ? { file: row.file, status, note, by } : row)
+  }
+
+  // The file that an uploader is busy with now, if any
+  func busy(by number) ?Row {
+    for row in rows {
+      if row.by == by && (row.status == 'uploading' || row.status == 'retrying') {
+        return row
+      }
     }
+    return null
+  }
 
-    // The file that an uploader is busy with now, if any
-    func busy(by number) ?Row {
-        for row in rows {
-            if row.by == by && (row.status == "uploading" || row.status == "retrying") {
-                return row
-            }
-        }
-        return null
+  // Tries a file until it goes, at most TRIES times
+  async func deliver(i number, by number) {
+    for let attempt = 1; attempt <= TRIES; attempt++ {
+      set(i, by, 'uploading', attempt == 1 ? '' : `try ${attempt}`)
+      const start = performance.now()
+      // The signal aborts when after() gives its value
+      const err = await upload(FILES[i], abortSignal(after(TIMEOUT)))
+      if err == null {
+        const ms = `${Math.round(performance.now() - start)} ms`
+                set(i, by, 'done', attempt == 1 ? ms : `try ${attempt}, ${ms}`)
+        return
+      }
+      const last = attempt == TRIES
+      set(i, by, last ? 'failed' : 'retrying', err.message)
+      if!last {
+        <-after(300 * attempt) // longer after each failure
+      }
     }
+  }
 
-    // Tries a file until it goes, at most TRIES times
-    async func deliver(i number, by number) {
-        for let attempt = 1; attempt <= TRIES; attempt++ {
-            set(i, by, "uploading", attempt == 1 ? "" : `try ${attempt}`)
-            const start = performance.now()
-            // The signal aborts when after() gives its value
-            const err = await upload(FILES[i], abortSignal(after(TIMEOUT)))
-            if err == null {
-                const ms = `${Math.round(performance.now() - start)} ms`
-                set(i, by, "done", attempt == 1 ? ms : `try ${attempt}, ${ms}`)
-                return
-            }
-            const last = attempt == TRIES
-            set(i, by, last ? "failed" : "retrying", err.message)
-            if !last {
-                <-after(300 * attempt)  // longer after each failure
-            }
-        }
+  // An uploader takes a file from the queue and does not take the
+  // next one until this one is sent or has failed
+  async func uploader(by number, queue <-chan number) {
+    for i in queue {
+      await deliver(i, by)
     }
+  }
 
-    // An uploader takes a file from the queue and does not take the
-    // next one until this one is sent or has failed
-    async func uploader(by number, queue <-chan number) {
-        for i in queue {
-            await deliver(i, by)
-        }
+  async func start() {
+    running = true
+    rows = FILES.map(queued)
+    const queue = chan<number>(FILES.length)
+    for i, _ in FILES {
+      queue <-i
     }
+    close(queue) // the uploaders stop when it is empty
+    // Three uploaders, so three files at a time: that is all the limit
+    await Promise.all([uploader(1, queue), uploader(2, queue), uploader(3, queue)])
+    running = false
+  }
 
-    async func start() {
-        running = true
-        rows = FILES.map(queued)
-        const queue = chan<number>(FILES.length)
-        for i, _ in FILES {
-            queue <- i
-        }
-        close(queue)                // the uploaders stop when it is empty
-        // Three uploaders, so three files at a time: that is all the limit
-        await Promise.all([uploader(1, queue), uploader(2, queue), uploader(3, queue)])
-        running = false
-    }
+  mount {
+    start()
+  }
 
-    mount {
-        start()
-    }
-
-    style {
+  style {
         .uploads { display: grid; gap: 12px; max-width: 480px; }
         .top { display: flex; align-items: center; gap: 12px; }
         .summary { color: #ffffffb3; font-size: 0.9em; }
@@ -165,32 +165,32 @@ comp Uploads() {
         [data-status="failed"] .status { color: #ff7a7a; }
     }
 
-    return <div class="uploads">
-        <div class="top">
-            <button disabled={running} onClick={start()}>Upload again</button>
-            <span class="summary">{sent} sent · {failed} failed</span>
-        </div>
-        <div class="lanes">
-            {for by in [1, 2, 3] {
-                const row = busy(by)
-                <div class="lane" data-by={by}>
-                    <b>Uploader {by}</b>
-                    <span>{row != null ? row.file.name : running ? "taking the next" : "done"}</span>
-                </div>
-            }}
-        </div>
-        <ul class="files">
-            {for row in rows {
-                <li data-status={row.status} data-by={row.by}>
-                    <span>{row.file.name}</span>
-                    <span class="size">{row.file.size} KB</span>
-                    <span class="status">
-                        {row.status}{row.note == "" ? "" : ` · ${row.note}`}
-                    </span>
-                </li>
-            }}
-        </ul>
+  return <div class="uploads">
+    <div class="top">
+      <button disabled={running} onClick={start()}>Upload again</button>
+      <span class="summary">{sent} sent · {failed} failed</span>
     </div>
+    <div class="lanes">
+      {for by in[1, 2, 3] {
+          const row = busy(by)
+          <div class="lane" data-by={by}>
+            <b>Uploader {by}</b>
+            <span>{row != null ? row.file.name : running ? 'taking the next' : 'done'}</span>
+          </div>
+        }}
+    </div>
+    <ul class="files">
+      {for row in rows {
+          <li data-status={row.status} data-by={row.by}>
+            <span>{row.file.name}</span>
+            <span class="size">{row.file.size} KB</span>
+            <span class="status">
+              {row.status}{row.note == '' ? '' : ` · ${row.note}`}
+            </span>
+          </li>
+        }}
+    </ul>
+  </div>
 }
 
 document.body.append(<Uploads />)

@@ -1,4 +1,4 @@
-import type { TokenKind } from './token.ts';
+import type { TokenKind } from './token.ts'
 
 // Tables of the lexer: which tokens end a statement or a value, entities, escapes, modes.
 
@@ -28,7 +28,7 @@ export const ENDS_STATEMENT: ReadonlySet<TokenKind> = new Set<TokenKind>([
   '}',
   'JsxTagEnd',
   'JsxSelfClose',
-]);
+])
 
 /**
  * Tokens that end a value: after them `<` means "less than", elsewhere it starts markup. The
@@ -54,10 +54,10 @@ export const ENDS_VALUE: ReadonlySet<TokenKind> = new Set<TokenKind>([
   '}',
   'JsxTagEnd',
   'JsxSelfClose',
-]);
+])
 
 /** Tag and attribute names: `div`, `my-widget`, `aria-label`, `bind:value`. */
-export const JSX_NAME = /[\p{ID_Start}$_][\p{ID_Continue}$\-:.]*/uy;
+export const JSX_NAME = /[\p{ID_Start}$_][\p{ID_Continue}$\-:.]*/uy
 
 export const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
@@ -74,22 +74,22 @@ export const ENTITIES: Readonly<Record<string, string>> = {
   ndash: '–',
   laquo: '«',
   raquo: '»',
-};
+}
 
 /** Decodes HTML entities in markup text: `&amp;`, `&#169;`, `&#xA9;`. */
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (entity, name: string) => {
     if (name.startsWith('#')) {
-      const code = name[1] === 'x' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+      const code = name[1] === 'x' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
 
-      return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+      return code <= 0x10ffff ? String.fromCodePoint(code) : entity
     }
 
-    return Object.hasOwn(ENTITIES, name) ? ENTITIES[name]! : entity;
-  });
+    return Object.hasOwn(ENTITIES, name) ? ENTITIES[name]! : entity
+  })
 }
 
-export const IDENTIFIER = /[\p{ID_Start}$_][\p{ID_Continue}$‌‍]*/uy;
+export const IDENTIFIER = /[\p{ID_Start}$_][\p{ID_Continue}$‌‍]*/uy
 
 export const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   n: '\n',
@@ -104,14 +104,14 @@ export const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   '"': '"',
   '`': '`',
   $: '$',
-};
+}
 
-export type CharTest = (c: string | undefined) => boolean;
+export type CharTest = (c: string | undefined) => boolean
 
-export const isDigit: CharTest = (c) => c !== undefined && c >= '0' && c <= '9';
-export const isHexDigit: CharTest = (c) => c !== undefined && /^[0-9a-fA-F]$/.test(c);
-export const isOctalDigit: CharTest = (c) => c !== undefined && c >= '0' && c <= '7';
-export const isBinaryDigit: CharTest = (c) => c === '0' || c === '1';
+export const isDigit: CharTest = (c) => c !== undefined && c >= '0' && c <= '9'
+export const isHexDigit: CharTest = (c) => c !== undefined && /^[0-9a-fA-F]$/.test(c)
+export const isOctalDigit: CharTest = (c) => c !== undefined && c >= '0' && c <= '7'
+export const isBinaryDigit: CharTest = (c) => c === '0' || c === '1'
 
 /**
  * What the lexer is inside of, innermost last. `start` is where the template or element begins,
@@ -127,10 +127,10 @@ export type Mode =
   | { kind: 'closingTag'; start: number }
   // `style { ... }`: CSS. `depth` counts open blocks inside it; `item` is the text of the current
   // rule or declaration so far, to tell a value from code `{x}` from a nested rule.
-  | { kind: 'css'; start: number; depth: number; item: string };
+  | { kind: 'css'; start: number; depth: number; item: string }
 
-export type MarkupMode = Extract<Mode, { kind: 'tag' | 'content' | 'closingTag' }>;
+export type MarkupMode = Extract<Mode, { kind: 'tag' | 'content' | 'closingTag' }>
 
 export function isMarkup(mode: Mode | undefined): mode is MarkupMode {
-  return mode?.kind === 'tag' || mode?.kind === 'content' || mode?.kind === 'closingTag';
+  return mode?.kind === 'tag' || mode?.kind === 'content' || mode?.kind === 'closingTag'
 }

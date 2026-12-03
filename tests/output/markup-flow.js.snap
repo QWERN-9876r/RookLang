@@ -1,6 +1,6 @@
 // markup-flow.js
 
-const fruits = ["guava", "papaya", "lychee", "passion fruit"];
+const fruits = ['guava', 'papaya', 'lychee', 'passion fruit'];
 
 // if, for and switch inside {...}: the elements in their blocks become the content
 const $$ul1 = document.createElement("ul");

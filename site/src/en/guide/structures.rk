@@ -1,0 +1,57 @@
+import { Example } from '../../example.rk'
+
+export comp Structures() {
+  return <>
+    <p>
+      Use <code>struct</code> when goroutines need to update the same data. In this example,
+      two workers contribute to one accumulator. Each receives the same structure as a direct
+      argument to <code>go</code>. The caller reads a count of four and a sum of one hundred
+      from its original instance after both workers finish.
+    </p>
+    <p>
+      Local and shared structures, mutexes and snapshots are stable in 1.x. The generated
+      FlatBuffers schemas, memory layout and worker protocol can change between releases.
+    </p>
+    <Example name="structs" />
+    <h2>Read and write locks</h2>
+    <p>
+      The write lock covers both counter updates. The read lock covers the entire snapshot.
+      <code>mu.read</code> and <code>mu.write</code> share one <code>rwMutex</code>.
+      Both views use <code>mute()</code> and <code>unmute()</code>.
+      Use <code>make(rMutex)</code> for an independent read lock and <code>make(wMutex)</code>
+      for an independent exclusive lock.
+    </p>
+    <h2>Shared array elements in go for</h2>
+    <p>
+      Each iteration calibrates a different reading. A reference taken before the loop sees
+      the new field value because that element has been promoted to shared memory.
+    </p>
+    <Example name="structs-go-for" />
+    <h2>Shared structures in channels</h2>
+    <p>
+      Pass a typed channel to a goroutine and send a structure through it. The receiver
+      updates the same structure with its methods and mutex. The sender reads 25 from
+      its original reference after the worker finishes.
+    </p>
+    <Example name="struct-channels" />
+    <p>
+      A local anonymous structure can also be captured by <code>go</code> or <code>go for</code>.
+      Its fields are shared. Ordinary variables referenced by its methods are copied when
+      the goroutine starts, so updates to those captures stay in the receiving thread.
+    </p>
+    <h2>Fields, snapshots, and JavaScript factories</h2>
+    <p>
+      Give <code>private</code> fields a default. Access is checked at compile time, and both
+      <code>Struct.toObject(value)</code> and <code>Struct.toString(value)</code> include the data while omitting mutexes
+      and methods. Ordinary lookup takes precedence over implicit <code>this</code>.
+      Add <code>export</code> to expose the same-named JavaScript factory.
+    </p>
+    <p>
+      A browser without cross-origin isolation warns and runs these calls in the owning thread.
+      See the <a href="../../reference/shared-memory/">shared memory reference</a> for supported
+      field types, memory limits, and localhost settings.
+      The <a href="../../examples/shared-progress/">import progress example</a> shows how
+      the caller reads results while two independent batches complete.
+    </p>
+  </>
+}

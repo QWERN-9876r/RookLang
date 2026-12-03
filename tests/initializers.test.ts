@@ -1,23 +1,23 @@
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { parse } from '../src/parser/parser.ts';
-import { runWithDom } from './fake-dom.ts';
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { parse } from '../src/parser/parser.ts'
+import { runWithDom } from './fake-dom.ts'
 
 // A variable used in its own initializer: in functions there, which run after it, as in JS; not
 // directly, before it has a value.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 // A timer without the standard library: its type is known only from `every`.
 const TIMER = `interface Timer { stop func() }
 func every(ms number, tick func()) Timer { return { stop: () => {} } }
-`;
+`
 
 describe('variables in their own initializer', () => {
   it.each([
@@ -80,14 +80,14 @@ describe('variables in their own initializer', () => {
 }`,
     ],
   ])('accepts %s', (_, source) => {
-    expect(errors(source)).toEqual([]);
-  });
+    expect(errors(source)).toEqual([])
+  })
 
   it('checks the body of a callback with the type of the variable', () => {
     expect(errors(`${TIMER}const timer = every(10, () => timer.start())`)).toEqual([
       'Timer has no member "start"',
-    ]);
-  });
+    ])
+  })
 
   it.each([
     ['const x number = x + 1', '"x" is used in its own initializer, before it has a value'],
@@ -108,8 +108,8 @@ describe('variables in their own initializer', () => {
       '"xs" is used in its own initializer: write its type after the name',
     ],
   ])('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('runs recursive function literals', () => {
     expect(
@@ -118,9 +118,9 @@ describe('variables in their own initializer', () => {
 }
 const fib func(number) number = n => n < 2 ? n : fib(n - 1) + fib(n - 2)
 console.log(fact(5), fib(10))`),
-    ).toEqual(['120 55']);
-  });
-});
+    ).toEqual(['120 55'])
+  })
+})
 
 describe('event handlers in the initializer of their element', () => {
   it.each([
@@ -138,20 +138,20 @@ describe('event handlers in the initializer of their element', () => {
 const box = <div><Close onPress={box.remove()} /></div>`,
     ],
   ])('accepts %s', (_, source) => {
-    expect(errors(source)).toEqual([]);
-  });
+    expect(errors(source)).toEqual([])
+  })
 
   it('checks the handler with the type of the element', () => {
     expect(errors('const button = <button onClick={button.nope()}>x</button>')).toEqual([
       'HTMLButtonElement has no member "nope"',
-    ]);
-  });
+    ])
+  })
 
   it('rejects the element in an attribute: it is read right away', () => {
     expect(errors('const button = <button title={button.title}>x</button>')).toEqual([
       '"button" is used in its own initializer, before it has a value',
-    ]);
-  });
+    ])
+  })
 
   it('runs a handler that removes its own element', () => {
     expect(
@@ -160,6 +160,6 @@ const close = <button onClick={close.remove()}>×</button>
 list.append(close)
 close.click()
 console.log(list)`),
-    ).toEqual(['<ul><li>a</li></ul>']);
-  });
-});
+    ).toEqual(['<ul><li>a</li></ul>'])
+  })
+})

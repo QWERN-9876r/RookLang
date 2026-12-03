@@ -2,10 +2,10 @@
 
 // The server renders the same task model as HTML or JSON; the package
 // has "rook": { "markup": "html" } in its package.json.
-import { reply, serve } from "rooklang/server";
+import { reply, serve } from 'rooklang/server';
 import { $$attr, $$html } from "rooklang/runtime";
 
-const TASKS = [{ id: "model", title: "Define the task model", done: true, priority: "normal" }, { id: "board", title: "Render the task board", done: false, priority: "high" }];
+const TASKS = [{ id: 'model', title: 'Define the task model', done: true, priority: 'normal' }, { id: 'board', title: 'Render the task board', done: false, priority: 'high' }];
 
 async function loadTasks() {
   return TASKS;
@@ -32,13 +32,13 @@ async function $$TaskPage($$props, $$ctx) {
 
 async function $$App({ request }, $$ctx) {
   const path = new URL(request.url).pathname;
-  if (path === "/api/tasks") {
+  if (path === '/api/tasks') {
     return await loadTasks();
   }
-  if (path === "/") {
+  if (path === '/') {
     return await $$TaskPage({}, $$ctx);
   }
-  return reply("Not found", { status: 404 });
+  return reply('Not found', { status: 404 });
 }
 
 serve($$App, { port: 3000 });

@@ -1,20 +1,20 @@
-import type { BrowserProvider } from '../browser-context.ts';
-import type { Expression, FuncExpression, Identifier, StringLiteral } from './expressions.ts';
-import type { TypeMember, TypeNode, TypeReference } from './markup.ts';
-import type { BlockStatement, Statement } from './statements.ts';
+import type { BrowserProvider } from '../browser-context.ts'
+import type { Expression, FuncExpression, Identifier, StringLiteral } from './expressions.ts'
+import type { TypeMember, TypeNode, TypeReference } from './markup.ts'
+import type { BlockStatement, Statement } from './statements.ts'
 
 // Nodes of the program, imports and declarations.
 
 export interface NodeBase {
-  start: number;
-  end: number;
+  start: number
+  end: number
 }
 
 // ─── Program and modules ─────────────────────────────────────────────────────────────────────────
 
 export interface Program extends NodeBase {
-  kind: 'Program';
-  body: Statement[];
+  kind: 'Program'
+  body: Statement[]
 }
 
 /**
@@ -22,18 +22,18 @@ export interface Program extends NodeBase {
  * `import x, { a } from "mod"` and `import "mod"`.
  */
 export interface ImportDeclaration extends NodeBase {
-  kind: 'ImportDeclaration';
-  defaultImport: Identifier | null;
-  namespaceImport: Identifier | null;
-  namedImports: ImportSpecifier[];
-  source: StringLiteral;
+  kind: 'ImportDeclaration'
+  defaultImport: Identifier | null
+  namespaceImport: Identifier | null
+  namedImports: ImportSpecifier[]
+  source: StringLiteral
 }
 
 /** `a` or `a as b` inside `import { ... }`. Without `as`, `imported` and `local` are the same node. */
 export interface ImportSpecifier extends NodeBase {
-  kind: 'ImportSpecifier';
-  imported: Identifier;
-  local: Identifier;
+  kind: 'ImportSpecifier'
+  imported: Identifier
+  local: Identifier
 }
 
 /**
@@ -41,56 +41,56 @@ export interface ImportSpecifier extends NodeBase {
  * which this one exports but does not see itself, as in JS.
  */
 export interface ExportFromDeclaration extends NodeBase {
-  kind: 'ExportFromDeclaration';
+  kind: 'ExportFromDeclaration'
   /** `null` for `export *`; `imported` is the name there, `local` the one it is exported under. */
-  specifiers: ImportSpecifier[] | null;
-  source: StringLiteral;
+  specifiers: ImportSpecifier[] | null
+  source: StringLiteral
 }
 
 // ─── Declarations ───────────────────────────────────────────────────────────────────────────────
 
 /** `func divide(a, b number) (number, error) { ... }` */
 export interface FuncDeclaration extends NodeBase {
-  kind: 'FuncDeclaration';
-  exported: boolean;
+  kind: 'FuncDeclaration'
+  exported: boolean
   /** `public func` in a decorator: the component calls it as `@name.f()`. */
-  isPublic: boolean;
+  isPublic: boolean
   /**
    * `async func load() User`: the results are those of the Promise it returns, so its type is
    * `func() Promise<User>`.
    */
-  async?: true;
-  name: Identifier;
+  async?: true
+  name: Identifier
   /** `[T any, U Shape]` after the name; empty for ordinary functions. */
-  typeParams: TypeParameter[];
-  params: Parameter[];
+  typeParams: TypeParameter[]
+  params: Parameter[]
   /** Result types: `[]` for no result, `[T]` for one, `[T1, T2]` for `(T1, T2)`. */
-  results: TypeNode[];
-  body: BlockStatement;
+  results: TypeNode[]
+  body: BlockStatement
 }
 
 /** `name number`. The type is `null` only for arrow function parameters inferred from context. */
 export interface Parameter extends NodeBase {
-  kind: 'Parameter';
-  name: Identifier;
-  type: TypeNode | null;
+  kind: 'Parameter'
+  name: Identifier
+  type: TypeNode | null
   /** `kind string = "info"`: only properties of components and decorators have default values. */
-  defaultValue: Expression | null;
+  defaultValue: Expression | null
   /**
    * `...attrs`, the last property of a component: the attributes of a use that are not its
    * properties, which `{...attrs}` puts on one of its elements.
    */
-  rest?: true;
+  rest?: true
   /**
    * `bind active string`: a property of a component that it may change. `bind:active={tab}`
    * writes the changes into the parent's `tab`; without it the property is the component's state.
    */
-  bind?: true;
+  bind?: true
   /**
    * `constructor(private name string)`: the parameter is a property too, which the constructor
    * assigns, as in TypeScript.
    */
-  property?: { visibility: Visibility; readonly?: true };
+  property?: { visibility: Visibility; readonly?: true }
 }
 
 /**
@@ -98,29 +98,29 @@ export interface Parameter extends NodeBase {
  * exist only at compile time: each use is replaced by the component's code.
  */
 export interface ComponentDeclaration extends NodeBase {
-  kind: 'ComponentDeclaration';
-  exported: boolean;
-  name: Identifier;
+  kind: 'ComponentDeclaration'
+  exported: boolean
+  name: Identifier
   /** `comp Logger<T>(children Content<T>) T`: on the server, inferred from the children. */
-  typeParams?: TypeParameter[];
-  params: Parameter[];
+  typeParams?: TypeParameter[]
+  params: Parameter[]
   /** `comp Users() User[]`: on the server a component may give any value (docs/server.md). */
-  result?: TypeNode;
+  result?: TypeNode
   /** `needs session`: decorators that a component above it applies. */
-  needs?: Identifier[];
+  needs?: Identifier[]
   /** Public names attached by decorator expansion. */
-  providers?: BrowserProvider[];
-  body: BlockStatement;
+  providers?: BrowserProvider[]
+  body: BlockStatement
   /** `@html-tag` before `comp`: the component is also a web component. */
-  htmlTag: HtmlTag | null;
+  htmlTag: HtmlTag | null
   /** `@visible("300px")` before `comp`, in the order they are written. */
-  decorators: DecoratorUse[];
+  decorators: DecoratorUse[]
 }
 
 /** `@html-tag` or `@html-tag("app-page")`; without a name the tag comes from the component's name. */
 export interface HtmlTag extends NodeBase {
-  kind: 'HtmlTag';
-  name: StringLiteral | null;
+  kind: 'HtmlTag'
+  name: StringLiteral | null
 }
 
 /**
@@ -128,42 +128,42 @@ export interface HtmlTag extends NodeBase {
  * Like a component, it exists only at compile time: its code is inlined into each of them.
  */
 export interface DecoratorDeclaration extends NodeBase {
-  kind: 'DecoratorDeclaration';
-  exported: boolean;
-  name: Identifier;
-  params: Parameter[];
+  kind: 'DecoratorDeclaration'
+  exported: boolean
+  name: Identifier
+  params: Parameter[]
   /** `needs cart, auth`: the decorators whose public members it uses; they are applied above it. */
-  needs: Identifier[];
+  needs: Identifier[]
   /**
    * `includes visible(margin), cart`: decorators applied with it, above its own body, whose
    * arguments see its parameters. Their public members are its own for the component, `@shop.count`.
    */
-  includes: DecoratorUse[];
-  body: BlockStatement;
+  includes: DecoratorUse[]
+  body: BlockStatement
 }
 
 /** A factory of reactive state with public fields and methods. */
 export interface StoreDeclaration extends NodeBase {
-  kind: 'StoreDeclaration';
-  exported: boolean;
-  name: Identifier;
-  params: Parameter[];
-  body: BlockStatement;
+  kind: 'StoreDeclaration'
+  exported: boolean
+  name: Identifier
+  params: Parameter[]
+  body: BlockStatement
 }
 
 /** Component logic inlined at a local call site. */
 export interface HookDeclaration extends NodeBase {
-  kind: 'HookDeclaration';
-  name: Identifier;
-  params: Parameter[];
-  body: BlockStatement;
+  kind: 'HookDeclaration'
+  name: Identifier
+  params: Parameter[]
+  body: BlockStatement
 }
 
 /** `@visible("300px")` or `@visible` before `comp`; the arguments are positional. */
 export interface DecoratorUse extends NodeBase {
-  kind: 'DecoratorUse';
-  name: Identifier;
-  arguments: Expression[];
+  kind: 'DecoratorUse'
+  name: Identifier
+  arguments: Expression[]
 }
 
 /**
@@ -175,111 +175,113 @@ export interface DecoratorUse extends NodeBase {
  * call that returns several values.
  */
 export interface VariableDeclaration extends NodeBase {
-  kind: 'VariableDeclaration';
-  exported: boolean;
-  keyword: 'let' | 'const' | 'state' | 'derived' | 'ref';
+  kind: 'VariableDeclaration'
+  exported: boolean
+  keyword: 'let' | 'const' | 'state' | 'derived' | 'ref'
   /**
    * `public state`, `public derived` or `public const` in a decorator: the component reads it as
    * `@name.x`.
    */
-  isPublic: boolean;
+  isPublic: boolean
   /** `_` is an ordinary identifier here; the checker treats it as "skip this value". */
-  names: Identifier[];
-  type: TypeNode | null;
-  values: Expression[];
+  names: Identifier[]
+  type: TypeNode | null
+  values: Expression[]
   /**
    * `derived summary string { ...; return text }`: the block that computes a derived value, a
    * function without parameters, so that what looks for the `return`s, `defer`s and `break`s of a
    * component stops at it, as at other functions. Its result type is `type`; `values` is empty.
    */
-  body: FuncExpression | null;
+  body: FuncExpression | null
   /**
    * `const { name, size: bytes, ...rest } = file`: the key of the field that each name takes, in
    * the order of `names`; with `rest`, the last name gets the other fields.
    */
-  pattern?: { keys: (Identifier | StringLiteral)[]; rest: boolean };
+  pattern?: { keys: (Identifier | StringLiteral)[]; rest: boolean }
 }
 
 /** `class Admin extends User implements Shape { ... }` */
 export interface ClassDeclaration extends NodeBase {
-  kind: 'ClassDeclaration';
-  exported: boolean;
+  kind: 'ClassDeclaration'
+  exported: boolean
   /** `data class Point`: its fields are data, and its instances go to goroutines with the class. */
-  data: boolean;
+  data: boolean
+  /** A struct shares instance member syntax and checking with classes. */
+  struct?: true
   /** `abstract class Shape`: it has no instances of its own, only those of its subclasses. */
-  abstract?: true;
-  name: Identifier;
-  typeParams: TypeParameter[];
+  abstract?: true
+  name: Identifier
+  typeParams: TypeParameter[]
   /** An expression, as in JS, so that classes from JS modules can be extended. */
-  superClass: Expression | null;
-  implements: TypeReference[];
-  members: ClassMember[];
+  superClass: Expression | null
+  implements: TypeReference[]
+  members: ClassMember[]
 }
 
-export type ClassMember = FieldDeclaration | ConstructorDeclaration | MethodDeclaration;
+export type ClassMember = FieldDeclaration | ConstructorDeclaration | MethodDeclaration
 
-export type Visibility = 'public' | 'protected' | 'private';
+export type Visibility = 'public' | 'protected' | 'private'
 
 /** `private age number`, `static count = 0`, `name = "circle"`. */
 export interface FieldDeclaration extends NodeBase {
-  kind: 'FieldDeclaration';
+  kind: 'FieldDeclaration'
   /** `public` when no modifier is written. */
-  visibility: Visibility;
-  isStatic: boolean;
+  visibility: Visibility
+  isStatic: boolean
   /** `readonly id string`: assigned only by its value or in the constructor of its class. */
-  readonly?: true;
-  name: Identifier;
-  type: TypeNode | null;
-  value: Expression | null;
+  readonly?: true
+  name: Identifier
+  type: TypeNode | null
+  value: Expression | null
 }
 
 /** `constructor(name string, age number) { ... }` */
 export interface ConstructorDeclaration extends NodeBase {
-  kind: 'ConstructorDeclaration';
-  visibility: Visibility;
-  params: Parameter[];
-  body: BlockStatement;
+  kind: 'ConstructorDeclaration'
+  visibility: Visibility
+  params: Parameter[]
+  body: BlockStatement
 }
 
 /** `greet() string { ... }`. Methods are written without `func`, as in JS classes. */
 export interface MethodDeclaration extends NodeBase {
-  kind: 'MethodDeclaration';
-  visibility: Visibility;
-  isStatic: boolean;
+  kind: 'MethodDeclaration'
+  visibility: Visibility
+  isStatic: boolean
   /** `async load() User`, like `async func`. */
-  async?: true;
+  async?: true
   /** `get area() number { ... }` and `set area(v number) { ... }`, as in JS. */
-  accessor?: 'get' | 'set';
+  accessor?: 'get' | 'set'
   /** `abstract area() number`: no body, each subclass that is not abstract implements it. */
-  abstract?: true;
-  name: Identifier;
-  params: Parameter[];
-  results: TypeNode[];
+  abstract?: true
+  name: Identifier
+  params: Parameter[]
+  results: TypeNode[]
   /** `null` for an abstract method. */
-  body: BlockStatement | null;
+  body: BlockStatement | null
 }
 
 /** `interface Shape { name string; area() number }` */
 export interface InterfaceDeclaration extends NodeBase {
-  kind: 'InterfaceDeclaration';
-  exported: boolean;
-  name: Identifier;
-  typeParams: TypeParameter[];
-  members: TypeMember[];
+  kind: 'InterfaceDeclaration'
+  exported: boolean
+  name: Identifier
+  typeParams: TypeParameter[]
+  members: TypeMember[]
 }
 
 /** `type ID string`, `type Handler func(string) bool`, `type Pair<A, B any> { ... }`. */
 export interface TypeAliasDeclaration extends NodeBase {
-  kind: 'TypeAliasDeclaration';
-  exported: boolean;
-  name: Identifier;
-  typeParams: TypeParameter[];
-  type: TypeNode;
+  kind: 'TypeAliasDeclaration'
+  exported: boolean
+  name: Identifier
+  typeParams: TypeParameter[]
+  type: TypeNode
 }
 
 /** `T any` or `T Shape` in `[T any, U Shape]`; the constraint is `null` when it is left out. */
 export interface TypeParameter extends NodeBase {
-  kind: 'TypeParameter';
-  name: Identifier;
-  constraint: TypeNode | null;
+  kind: 'TypeParameter'
+  name: Identifier
+  constraint: TypeNode | null
 }

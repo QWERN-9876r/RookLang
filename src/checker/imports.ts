@@ -1,8 +1,10 @@
-import type * as ast from '../ast.ts';
-import { CheckerBase } from './base.ts';
-import type { DecoratorInfo, ModuleExports } from './context.ts';
-import { SERVER_MODULE, serverExports } from './server.ts';
-import { ANY, LazyMap, memberNames, UNKNOWN, type Member, type Type } from './types.ts';
+import type * as ast from '../ast.ts'
+import { CheckerBase } from './base.ts'
+import type { DecoratorInfo, ModuleExports } from './context.ts'
+import { GLOBAL_TYPES } from './builtins.ts'
+import { PROMISE } from './promise.ts'
+import { SERVER_MODULE, serverExports } from './server.ts'
+import { ANY, OPAQUE, LazyMap, memberNames, UNKNOWN, type Member, type Type } from './types.ts'
 
 // Imports: the names of other modules, typed by their exports (`importModule` for `.rk` modules,
 // `importDeclarations` for the rest), or untyped when nothing is known about them.
@@ -15,37 +17,37 @@ export abstract class ImportChecker extends CheckerBase {
     decorators: new Map(),
     components: new Map(),
     shared: new Set(),
-  };
+  }
 
   /** The exports of the module that an import or an `export ... from` names. */
   private exportsOf(source: ast.StringLiteral): ModuleExports | null {
-    const specifier = source.value;
+    const specifier = source.value
 
     if (specifier === SERVER_MODULE) {
-      const http = this.options.importDeclarations?.('node:http');
-      const types = http && 'exports' in http ? http.exports.types : null;
+      const http = this.options.importDeclarations?.('node:http')
+      const types = http && 'exports' in http ? http.exports.types : null
 
       return serverExports({
         request: this.libraryType('Request'),
         response: this.libraryType('Response'),
-        promise: this.options.library?.type('Promise'),
-        incoming: types?.get('IncomingMessage') ?? ANY,
-        server: types?.get('Server') ?? ANY,
-      });
+        promise: this.options.library?.type('Promise') ?? PROMISE,
+        incoming: types?.get('IncomingMessage') ?? OPAQUE,
+        server: types?.get('Server') ?? OPAQUE,
+      })
     }
 
     const result = specifier.endsWith('.rk')
       ? this.options.importModule?.(specifier)
-      : this.options.importDeclarations?.(specifier);
+      : this.options.importDeclarations?.(specifier)
 
-    if (result && 'error' in result) this.error(result.error, source);
+    if (result && 'error' in result) this.error(result.error, source)
 
-    return result && 'exports' in result ? result.exports : null;
+    return result && 'exports' in result ? result.exports : null
   }
 
-  /** A type of the library, e.g. Response, or any without it. */
+  /** A type of the library, with the browser checker's fallback when it has no lib.dom. */
   private libraryType(name: string): Type {
-    return this.options.library?.type(name) ?? ANY;
+    return this.options.library?.type(name) ?? GLOBAL_TYPES.get(name) ?? OPAQUE
   }
 
   /**
@@ -53,9 +55,9 @@ export abstract class ImportChecker extends CheckerBase {
    * what a component or a decorator brings. Without types of the module, nothing is known of them.
    */
   protected declareExportFrom(node: ast.ExportFromDeclaration): void {
-    const exports = this.exportsOf(node.source);
+    const exports = this.exportsOf(node.source)
 
-    if (!exports) return;
+    if (!exports) return
 
     const specifiers =
       node.specifiers ??
@@ -67,7 +69,7 @@ export abstract class ImportChecker extends CheckerBase {
           ...(exports.components?.keys() ?? []),
         ]),
       ].map((name): ast.ImportSpecifier => {
-        const id: ast.Identifier = { kind: 'Identifier', name, start: node.start, end: node.start };
+        const id: ast.Identifier = { kind: 'Identifier', name, start: node.start, end: node.start }
 
         return {
           kind: 'ImportSpecifier',
@@ -75,20 +77,20 @@ export abstract class ImportChecker extends CheckerBase {
           local: id,
           start: node.start,
           end: node.start,
-        };
-      });
-    const into = this.reexported;
+        }
+      })
+    const into = this.reexported
 
     for (const { imported, local } of specifiers) {
-      const name = imported.name;
-      const value = exports.values.get(name);
-      const type = exports.types.get(name);
-      const decorator = exports.decorators?.get(name);
-      const component = exports.components?.get(name);
+      const name = imported.name
+      const value = exports.values.get(name)
+      const type = exports.types.get(name)
+      const decorator = exports.decorators?.get(name)
+      const component = exports.components?.get(name)
 
       if ([value, type, decorator, component].every((each) => each === undefined)) {
-        this.error(`"${name}" is not exported by "${node.source.value}"`, imported);
-        continue;
+        this.error(`"${name}" is not exported by "${node.source.value}"`, imported)
+        continue
       }
 
       // Their code and the hidden names it uses keep the name they have in their module.
@@ -96,105 +98,105 @@ export abstract class ImportChecker extends CheckerBase {
         this.error(
           `renaming ${component ? 'components' : 'decorators'} is not supported yet: export { ${name} }`,
           local,
-        );
-        continue;
+        )
+        continue
       }
 
-      if (value !== undefined) into.values.set(local.name, value);
-      if (type !== undefined) into.types.set(local.name, type);
-      if (decorator) into.decorators!.set(name, decorator);
-      if (component) into.components!.set(name, component);
-      if (exports.shared?.has(name)) into.shared!.add(local.name);
+      if (value !== undefined) into.values.set(local.name, value)
+      if (type !== undefined) into.types.set(local.name, type)
+      if (decorator) into.decorators!.set(name, decorator)
+      if (component) into.components!.set(name, component)
+      if (exports.shared?.has(name)) into.shared!.add(local.name)
     }
   }
 
   protected declareImport(node: ast.ImportDeclaration): void {
-    const specifier = node.source.value;
-    const isRook = specifier.endsWith('.rk');
-    const exports = this.exportsOf(node.source);
+    const specifier = node.source.value
+    const isRook = specifier.endsWith('.rk')
+    const exports = this.exportsOf(node.source)
 
     if (node.defaultImport && exports && !isRook) {
       // `import fs from "node:fs"`: the default export of a module with types.
-      const value = exports.values.get('default');
-      const type = exports.types.get('default');
+      const value = exports.values.get('default')
+      const type = exports.types.get('default')
 
       if (value === undefined && type === undefined) {
-        this.error(`"${specifier}" has no default export`, node.defaultImport);
+        this.error(`"${specifier}" has no default export`, node.defaultImport)
       }
 
-      this.declareValue(node.defaultImport, 'import', value ?? UNKNOWN);
-      if (type !== undefined) this.declareType(node.defaultImport, type);
+      this.declareValue(node.defaultImport, 'import', value ?? UNKNOWN)
+      if (type !== undefined) this.declareType(node.defaultImport, type)
     } else if (node.defaultImport) {
       if (exports) {
-        this.error('Rook modules have no default export: use import { ... }', node.defaultImport);
+        this.error('Rook modules have no default export: use import { ... }', node.defaultImport)
       }
 
-      this.declareValue(node.defaultImport, 'import', exports ? UNKNOWN : ANY);
-      this.scope.types.set(node.defaultImport.name, ANY);
+      this.declareValue(node.defaultImport, 'import', exports ? UNKNOWN : ANY)
+      this.scope.types.set(node.defaultImport.name, ANY)
     }
 
     if (node.namespaceImport) {
-      const values = exports?.values;
+      const values = exports?.values
       const members = new LazyMap<Member>(
         () => (values ? memberNames(values) : []),
         (name) => {
-          const type = values?.get(name);
+          const type = values?.get(name)
 
-          return type && { type, method: false, visibility: 'public', owner: null };
+          return type && { type, method: false, visibility: 'public', owner: null }
         },
-      );
-      const type: Type = exports ? { kind: 'object', name: specifier, members, call: null } : ANY;
+      )
+      const type: Type = exports ? { kind: 'object', name: specifier, members, call: null } : ANY
 
-      this.declareValue(node.namespaceImport, 'import', type);
+      this.declareValue(node.namespaceImport, 'import', type)
     }
 
     for (const specifierNode of node.namedImports) {
-      const name = specifierNode.imported.name;
+      const name = specifierNode.imported.name
 
       if (!exports) {
-        this.declareValue(specifierNode.local, 'import', ANY);
-        this.scope.types.set(specifierNode.local.name, ANY);
-        continue;
+        this.declareValue(specifierNode.local, 'import', ANY)
+        this.scope.types.set(specifierNode.local.name, ANY)
+        continue
       }
 
-      const value = exports.values.get(name);
-      const type = exports.types.get(name);
-      const decorator = exports.decorators?.get(name);
-      const component = exports.components?.get(name);
-      const found = [value, type, decorator, component].some((each) => each !== undefined);
+      const value = exports.values.get(name)
+      const type = exports.types.get(name)
+      const decorator = exports.decorators?.get(name)
+      const component = exports.components?.get(name)
+      const found = [value, type, decorator, component].some((each) => each !== undefined)
 
       if (!found) {
-        this.error(`"${name}" is not exported by "${specifier}"`, specifierNode.imported);
+        this.error(`"${name}" is not exported by "${specifier}"`, specifierNode.imported)
       }
 
       if (value !== undefined) {
-        const binding = this.declareValue(specifierNode.local, 'import', value);
+        const binding = this.declareValue(specifierNode.local, 'import', value)
 
-        if (exports.shared?.has(name)) binding.shared = specifier;
+        if (exports.shared?.has(name)) binding.shared = specifier
       }
 
-      if (type !== undefined) this.declareType(specifierNode.local, type);
-      if (decorator !== undefined) this.importDecorator(specifierNode, decorator);
+      if (type !== undefined) this.declareType(specifierNode.local, type)
+      if (decorator !== undefined) this.importDecorator(specifierNode, decorator)
       if (component !== undefined) {
-        this.declareValue(specifierNode.local, 'component', UNKNOWN).component = component;
+        this.declareValue(specifierNode.local, 'component', UNKNOWN).component = component
       }
     }
   }
 
   /** `import { visible } from "./visible.rk"`: decorators have a namespace of their own. */
   private importDecorator(node: ast.ImportSpecifier, info: DecoratorInfo): void {
-    const { imported, local } = node;
+    const { imported, local } = node
 
     // After the error the decorator keeps its name, so its uses are not reported again.
     if (local.name !== imported.name) {
-      this.error(`renaming decorators is not supported yet: import { ${imported.name} }`, local);
+      this.error(`renaming decorators is not supported yet: import { ${imported.name} }`, local)
     }
 
     if (this.decorators.has(imported.name)) {
-      this.error(`the decorator @${imported.name} is already declared`, local);
+      this.error(`the decorator @${imported.name} is already declared`, local)
     } else {
-      this.decorators.set(imported.name, info);
-      this.importedDecorators.add(info);
+      this.decorators.set(imported.name, info)
+      this.importedDecorators.add(info)
     }
   }
 }

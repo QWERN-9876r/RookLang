@@ -1,0 +1,92 @@
+// structs-go-for.js
+
+import { $$checkInteger, $$goFor, $$goWorker, $$struct, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$sharedParts } from "rooklang/runtime/flatbuffers";
+
+async function $$startWorker(name) {
+  if (typeof Worker === "function") {
+    return new Worker(new URL("./structs-go-for.worker.js", import.meta.url), { type: "module", name });
+  }
+  const threads = "node:worker_threads";
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
+  const url = new URL(/* @vite-ignore */ "./structs-go-for.worker.js", import.meta.url);
+  const code = `import ${JSON.stringify(url.href)};`;
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+}
+
+const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+
+class $$struct$0 {
+  sensor = "";
+  raw = 0;
+  calibrated = 0;
+
+  calibrate(offset) {
+    this.calibrated = $$checkInteger(this.raw + offset, "int32");
+  }
+}
+function Reading($$fields = {}) {
+  const $$value = new $$struct$0();
+  if (Object.hasOwn($$fields, "sensor")) $$value["sensor"] = $$fields["sensor"];
+  if (Object.hasOwn($$fields, "raw")) $$value["raw"] = $$fields["raw"];
+  if (Object.hasOwn($$fields, "calibrated")) $$value["calibrated"] = $$fields["calibrated"];
+  return $$value;
+}
+Reading.prototype = $$struct$0.prototype;
+$$structType(Reading);
+
+const readings = [Reading({ sensor: 'north', raw: 21 }), Reading({ sensor: 'south', raw: 18 })];
+const north = readings[0];
+
+await $$goFor($$sharedParts($$go, $$flatLayout([["sensor", "string", 4], ["raw", "int32", 6], ["calibrated", "int32", 8]], 16, 4, [4,8,12]), Reading, async (readings, $$from) => {
+  for (let $$i = 0; $$i < readings.length; $$i++) {
+    const reading = readings[$$i];
+    reading.calibrate(2);
+  }
+}), "$$goroutine0", readings);
+
+console.log($$struct.toObject(north));
+
+// structs-go-for.worker.js
+
+import { $$checkInteger, $$serve, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$structLoop } from "rooklang/runtime/flatbuffers";
+
+class $$struct$0 {
+  sensor = "";
+  raw = 0;
+  calibrated = 0;
+
+  calibrate(offset) {
+    this.calibrated = $$checkInteger(this.raw + offset, "int32");
+  }
+}
+function Reading($$fields = {}) {
+  const $$value = new $$struct$0();
+  if (Object.hasOwn($$fields, "sensor")) $$value["sensor"] = $$fields["sensor"];
+  if (Object.hasOwn($$fields, "raw")) $$value["raw"] = $$fields["raw"];
+  if (Object.hasOwn($$fields, "calibrated")) $$value["calibrated"] = $$fields["calibrated"];
+  return $$value;
+}
+Reading.prototype = $$struct$0.prototype;
+$$structType(Reading);
+
+async function $$goroutine0(readings, $$from) {
+  for (let $$i = 0; $$i < readings.length; $$i++) {
+    const reading = readings[$$i];
+    reading.calibrate(2);
+  }
+}
+
+const $$goroutines = { $$goroutine0: $$structLoop($$goroutine0, $$flatLayout([["sensor", "string", 4], ["raw", "int32", 6], ["calibrated", "int32", 8]], 16, 4, [4,8,12]), Reading) };
+$$serve($$goroutines);
+
+// structs-go-for.d.ts
+
+interface Reading {
+    sensor: string;
+    raw: number;
+    calibrated: number;
+    calibrate(offset: number): void;
+}
+export {};

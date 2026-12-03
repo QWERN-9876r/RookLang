@@ -1,8 +1,8 @@
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { get, runOnServer, serverErrors, serverJs, serverProject } from './server.ts';
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { get, runOnServer, serverErrors, serverJs, serverProject } from './server.ts'
 
 describe('server component hooks', () => {
   const hooks = `
@@ -31,16 +31,16 @@ comp Profile(id number) {
 
 console.log(<Profile id={1} />)
 console.log(<Profile id={3} />)
-`;
+`
 
   it('inlines async hooks into the component function', () => {
-    const code = serverJs(hooks);
+    const code = serverJs(hooks)
 
-    expect(code).toContain('async function $$Profile');
-    expect(code).toMatch(/const \$\$hook[\w$]+\$id = id;/);
-    expect(code).toMatch(/await load\(\$\$hook[\w$]+\$id\)/);
-    expect(code).not.toMatch(/function (useUser|useProfile)\(/);
-  });
+    expect(code).toContain('async function $$Profile')
+    expect(code).toMatch(/const \$\$hook[\w$]+\$id = id;/)
+    expect(code).toMatch(/await load\(\$\$hook[\w$]+\$id\)/)
+    expect(code).not.toMatch(/function (useUser|useProfile)\(/)
+  })
 
   it('keeps locals per invocation and cleans up in the component defer stack', async () => {
     expect(await runOnServer(hooks)).toEqual([
@@ -50,8 +50,8 @@ console.log(<Profile id={3} />)
       'closed user 4',
       'closed user 3',
       '<p>user 3: 1, user 4: 0</p>',
-    ]);
-  });
+    ])
+  })
 
   it('renders Content returned by a hook at the point where the component uses it', async () => {
     expect(
@@ -67,11 +67,11 @@ comp Panel(children Content) {
 
 console.log(<Panel><em>child</em></Panel>)
 `),
-    ).toEqual(['<article><em>child</em></article>']);
-  });
+    ).toEqual(['<article><em>child</em></article>'])
+  })
 
   it('runs a server component with a local hook when imported by another module', async () => {
-    const dir = serverProject();
+    const dir = serverProject()
     const routes = {
       row: `
 async func load() string {
@@ -98,26 +98,26 @@ comp App(request Request) {
 
 export const handle = handler(App)
 `,
-    };
+    }
 
     for (const [name, source] of Object.entries(routes)) {
-      const filename = join(dir, `${name}.rk`);
+      const filename = join(dir, `${name}.rk`)
 
-      writeFileSync(filename, source);
+      writeFileSync(filename, source)
 
-      const { code, diagnostics } = compile(source, { filename });
+      const { code, diagnostics } = compile(source, { filename })
 
-      expect(diagnostics).toEqual([]);
-      writeFileSync(join(dir, `${name}.js`), code);
+      expect(diagnostics).toEqual([])
+      writeFileSync(join(dir, `${name}.js`), code)
     }
 
     const { handle } = (await import(join(dir, 'app.js'))) as {
-      handle: (request: Request) => Promise<Response>;
-    };
-    const response = await handle(get('/'));
+      handle: (request: Request) => Promise<Response>
+    }
+    const response = await handle(get('/'))
 
-    expect(await response.text()).toBe('<main><p>from a hook</p></main>');
-  });
+    expect(await response.text()).toBe('<main><p>from a hook</p></main>')
+  })
 
   it('cleans up on error and skips hooks after an early return', async () => {
     expect(
@@ -147,8 +147,8 @@ try {
     console.log(err.message)
 }
 `),
-    ).toEqual(['<p>skipped</p>', 'cleanup', 'failed']);
-  });
+    ).toEqual(['<p>skipped</p>', 'cleanup', 'failed'])
+  })
 
   it.each([
     ['state count = 0', 'state'],
@@ -157,10 +157,10 @@ try {
     ['mount {}', 'mount'],
     ['effect {}', 'effect'],
   ])('checks browser-specific declarations in unused hooks: %s', (statement, keyword) => {
-    const messages = serverErrors(`hook usePage() {\n    ${statement}\n    return {}\n}`);
+    const messages = serverErrors(`hook usePage() {\n    ${statement}\n    return {}\n}`)
 
     expect(messages).toContainEqual(
       expect.stringContaining(`"${keyword}" has no meaning on the server`),
-    );
-  });
-});
+    )
+  })
+})

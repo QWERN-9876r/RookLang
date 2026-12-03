@@ -1,34 +1,27 @@
-import { execFileSync } from 'node:child_process';
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
 
 // The npm package ships dist/, built from src/ by `npm run build`, and the runtime of compiled code,
 // src/runtime, as it is: every entry point of package.json has to name a file that the build makes
 // or one that ships, or the published package breaks.
 
-const root = new URL('..', import.meta.url).pathname;
+const root = new URL('..', import.meta.url).pathname
 
 interface PackageJson {
-  bin: Record<string, string>;
-  exports: Record<string, string | { types: string; default: string }>;
+  bin: Record<string, string>
+  exports: Record<string, string | { types: string; default: string }>
 }
 
-const pkg = JSON.parse(readFileSync(`${root}package.json`, 'utf8')) as PackageJson;
+const pkg = JSON.parse(readFileSync(`${root}package.json`, 'utf8')) as PackageJson
 
 /** The source file in src/ that the build turns into the given file of dist/, or the file itself. */
 function sourceOf(target: string): string {
-  if (!target.startsWith('./dist/')) return target.slice('./'.length);
+  if (!target.startsWith('./dist/')) return target.slice('./'.length)
 
-  return target.replace(/^\.\/dist\//, 'src/').replace(/\.d\.ts$|\.js$/, '.ts');
+  return target.replace(/^\.\/dist\//, 'src/').replace(/\.d\.ts$|\.js$/, '.ts')
 }
 
 describe('package', () => {
@@ -40,23 +33,23 @@ describe('package', () => {
         .flatMap(([, target]) =>
           typeof target === 'string' ? [target] : [target.types, target.default],
         ),
-    ];
-    const missing = targets.filter((target) => !existsSync(root + sourceOf(target)));
+    ]
+    const missing = targets.filter((target) => !existsSync(root + sourceOf(target)))
 
-    expect(missing).toEqual([]);
-  });
+    expect(missing).toEqual([])
+  })
 
   it('starts the binary with a shebang', () => {
     for (const target of Object.values(pkg.bin)) {
-      expect(readFileSync(root + sourceOf(target), 'utf8')).toMatch(/^#!\/usr\/bin\/env node\n/);
+      expect(readFileSync(root + sourceOf(target), 'utf8')).toMatch(/^#!\/usr\/bin\/env node\n/)
     }
-  });
+  })
 
   // Files that the code finds by URL, not by import, keep the extension written in src/: the
   // package has only .js files, so `rook run` is tried on a build like the published one.
   it('runs a program with the built CLI', { timeout: 30_000 }, () => {
-    const dir = mkdtempSync(join(tmpdir(), 'rook-package-'));
-    const tsc = join(root, 'node_modules/typescript/bin/tsc');
+    const dir = mkdtempSync(join(tmpdir(), 'rook-package-'))
+    const tsc = join(root, 'node_modules/typescript/bin/tsc')
 
     execFileSync(process.execPath, [
       tsc,
@@ -64,22 +57,22 @@ describe('package', () => {
       `${root}tsconfig.build.json`,
       '--outDir',
       join(dir, 'dist'),
-    ]);
-    copyFileSync(`${root}package.json`, join(dir, 'package.json'));
+    ])
+    copyFileSync(`${root}package.json`, join(dir, 'package.json'))
     cpSync(`${root}src/runtime`, join(dir, 'src/runtime'), {
       recursive: true,
       filter: (source) => !source.endsWith('.ts'),
-    });
+    })
     writeFileSync(
       join(dir, 'main.rk'),
       'func square(x number) number {\n    return x * x\n}\n\nconsole.log(await go square(7))\n',
-    );
+    )
 
     const output = execFileSync(process.execPath, [join(dir, 'dist/cli.js'), 'run', 'main.rk'], {
       cwd: dir,
       encoding: 'utf8',
-    });
+    })
 
-    expect(output).toBe('49\n');
-  });
-});
+    expect(output).toBe('49\n')
+  })
+})

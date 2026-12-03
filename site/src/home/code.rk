@@ -1,7 +1,7 @@
 // The code that the home page shows. The JavaScript is what the compiler gives for the Rook next
 // to it (the runtime it imports aside), and the error is its message for TYPE_ERROR_CODE.
 
-export const INSTALL = "npm install rooklang"
+export const INSTALL = 'npm install rooklang'
 
 export const GO_FOR = `func isPrime(n number) bool {
     for let d = 2; d * d <= n; d++ {
@@ -37,7 +37,7 @@ export const GO_FOR_LOOP = `go ${FOR_LOOP}`
 export const ONE_THREAD_MS = 1325
 export const GO_FOR_MS = 164
 
-export const GOROUTINE = "const n = await go countPrimes(0, N)"
+export const GOROUTINE = 'const n = await go countPrimes(0, N)'
 
 /** The two cases of the select that the card of channels shows inside `select { }`. */
 export const SELECT_CASES = [
@@ -67,41 +67,41 @@ export const SERVER = `comp Page(request Request) {
 
 serve(Page, { port: 3000 })`
 
-export type Topic "goroutines" | "components" | "errors"
+export type Topic 'goroutines' | 'components' | 'errors'
 
 /** The tabs of "Rook → JavaScript": the code of each and what it compiles to. */
 export interface Comparison {
-    id Topic
-    rook string
-    js string
+  id Topic
+  rook string
+  js string
 }
 
 export const COMPARISONS Comparison[] = [
-    {
-        id: "goroutines",
-        rook: `func fib(n number) number {
+  {
+    id: 'goroutines',
+    rook: `func fib(n number) number {
     return n < 2 ? n : fib(n - 1) + fib(n - 2)
 }
 
 const results = await Promise.all([go fib(40), go fib(41)])
 console.log(results)`,
-        js: `function fib(n) {
+    js: `function fib(n) {
   return n < 2 ? n : fib(n - 1) + fib(n - 2);
 }
 
 // fib runs in app.worker.js, in a pool of workers
 const results = await Promise.all([$$go("fib", [40]), $$go("fib", [41])]);
 console.log(results);`,
-    },
-    {
-        id: "components",
-        rook: `comp Counter() {
+  },
+  {
+    id: 'components',
+    rook: `comp Counter() {
     state count = 0
     return <button onClick={count++}>
         Clicked {count} times
     </button>
 }`,
-        js: `let count = 0;
+    js: `let count = 0;
 const $$button = document.createElement("button");
 $$button.addEventListener("click", () => {
   count++;
@@ -109,10 +109,10 @@ $$button.addEventListener("click", () => {
 });
 const $$text = document.createTextNode(count);
 $$button.append("Clicked ", $$text, " times");`,
-    },
-    {
-        id: "errors",
-        rook: `func divide(a, b number) (number, error) {
+  },
+  {
+    id: 'errors',
+    rook: `func divide(a, b number) (number, error) {
     if b == 0 {
         return 0, error("division by zero")
     }
@@ -123,7 +123,7 @@ const result, err = divide(1, 0)
 if err != null {
     console.log(err.message)
 }`,
-        js: `function divide(a, b) {
+    js: `function divide(a, b) {
   if (b === 0) {
     return [0, new Error("division by zero")];
   }
@@ -134,7 +134,7 @@ const [result, err] = divide(1, 0);
 if (err != null) {
   console.log(err.message);
 }`,
-    },
+  },
 ]
 
-export const RUN = "npx rook run hello.rk"
+export const RUN = 'npx rook run hello.rk'

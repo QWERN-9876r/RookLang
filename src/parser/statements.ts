@@ -1,128 +1,128 @@
-import type * as ast from '../ast.ts';
-import { SimpleStatementParser } from './simple-statements.ts';
-import { FOREIGN_KEYWORDS, FUNCTION_BODY, describe } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { SimpleStatementParser } from './simple-statements.ts'
+import { FOREIGN_KEYWORDS, FUNCTION_BODY, describe } from './syntax.ts'
 
 // Statements: blocks, `mount`, and which statement a token starts.
 
 export abstract class StatementParser extends SimpleStatementParser {
   protected parseStatements(isEnd: () => boolean): ast.Statement[] {
-    const body: ast.Statement[] = [];
+    const body: ast.Statement[] = []
 
     this.parseSeparated(isEnd, () => {
-      body.push(this.parseStatement());
-    });
+      body.push(this.parseStatement())
+    })
 
-    return body;
+    return body
   }
 
   protected parseStatement(): ast.Statement {
-    if (!this.context.inMarkup) return this.parseOrdinaryStatement();
+    if (!this.context.inMarkup) return this.parseOrdinaryStatement()
 
-    const start = this.peek().start;
+    const start = this.peek().start
 
     if (this.check('JsxTagOpen')) {
-      const element = this.parseJsxElement();
+      const element = this.parseJsxElement()
 
-      this.endStatement();
+      this.endStatement()
 
-      return { kind: 'JsxElementStatement', element, ...this.span(start) };
+      return { kind: 'JsxElementStatement', element, ...this.span(start) }
     }
 
-    const statement = this.parseOrdinaryStatement();
+    const statement = this.parseOrdinaryStatement()
     const allowed =
       statement.kind === 'IfStatement' ||
       statement.kind === 'ForStatement' ||
       (statement.kind === 'ForInStatement' && !statement.go) ||
       statement.kind === 'SwitchStatement' ||
-      (statement.kind === 'VariableDeclaration' && statement.keyword === 'const');
+      (statement.kind === 'VariableDeclaration' && statement.keyword === 'const')
 
     if (statement.kind === 'BreakStatement' || statement.kind === 'ContinueStatement') {
-      const word = statement.kind === 'BreakStatement' ? 'break' : 'continue';
+      const word = statement.kind === 'BreakStatement' ? 'break' : 'continue'
 
       this.error(
         `"${word}" cannot be used inside markup: put the content in an if instead`,
         statement.start,
         statement.end,
-      );
+      )
     } else if (!allowed) {
       this.error(
         'inside markup only elements, if, for, switch and const can be written',
         statement.start,
         statement.end,
-      );
+      )
     }
 
-    return statement;
+    return statement
   }
 
   protected parseOrdinaryStatement(): ast.Statement {
-    const token = this.peek();
-    const declaration = this.parseDeclaration(token.start, false);
+    const token = this.peek()
+    const declaration = this.parseDeclaration(token.start, false)
 
-    if (declaration) return declaration;
+    if (declaration) return declaration
 
     switch (token.kind) {
       case 'import':
-        return this.parseImport();
+        return this.parseImport()
 
       case 'export':
-        return this.parseExport();
+        return this.parseExport()
 
       case '{':
-        return this.parseBlock();
+        return this.parseBlock()
 
       case 'return':
-        return this.parseReturn();
+        return this.parseReturn()
 
       case 'if':
-        return this.parseIf();
+        return this.parseIf()
 
       case 'for':
-        return this.parseFor();
+        return this.parseFor()
 
       case 'go':
-        if (this.peek(1).kind === 'for') return this.parseGoFor();
-        break;
+        if (this.peek(1).kind === 'for') return this.parseGoFor()
+        break
 
       case 'switch':
-        return this.parseSwitch();
+        return this.parseSwitch()
 
       case 'break':
       case 'continue':
-        return this.parseBreakOrContinue();
+        return this.parseBreakOrContinue()
 
       case 'throw':
-        return this.parseThrow();
+        return this.parseThrow()
 
       // `try f()` without a block is an expression.
       case 'try':
-        if (this.peek(1).kind === '{') return this.parseTry();
-        break;
+        if (this.peek(1).kind === '{') return this.parseTry()
+        break
 
       case 'defer':
-        return this.parseDefer();
+        return this.parseDefer()
 
       default:
-        break;
+        break
     }
 
     // `outer: for`; `x := 1` is reported as Go's declaration.
     if (token.kind === 'Identifier' && this.peek(1).kind === ':' && this.peek(2).kind !== '=') {
-      return this.parseLabeled();
+      return this.parseLabeled()
     }
 
-    const hint = token.kind === 'Identifier' ? FOREIGN_KEYWORDS.get(token.text) : undefined;
+    const hint = token.kind === 'Identifier' ? FOREIGN_KEYWORDS.get(token.text) : undefined
 
     if (hint !== undefined && this.peek(1).kind === 'Identifier') {
-      this.fail(`"${token.text}" is not a Rook keyword: ${hint}`);
+      this.fail(`"${token.text}" is not a Rook keyword: ${hint}`)
     }
 
     // `select` is a keyword only before `{`: elsewhere it is a name, such as a function's.
-    if (this.checkWord('select') && this.peek(1).kind === '{') return this.parseSelect();
+    if (this.checkWord('select') && this.peek(1).kind === '{') return this.parseSelect()
 
     if (this.isStyleBlock()) {
       // The lexer has read the block as CSS, so it is parsed as one to report a single error.
-      const style = this.parseStyle();
+      const style = this.parseStyle()
 
       this.error(
         this.context.inComponent
@@ -130,10 +130,10 @@ export abstract class StatementParser extends SimpleStatementParser {
           : 'style can only be declared inside a component',
         style.start,
         style.start + 'style'.length,
-      );
-      this.endStatement();
+      )
+      this.endStatement()
 
-      return style;
+      return style
     }
 
     const misplaced =
@@ -143,7 +143,7 @@ export abstract class StatementParser extends SimpleStatementParser {
           ? 'mount'
           : this.isEffectDeclaration()
             ? 'effect'
-            : null;
+            : null
 
     if (misplaced !== null) {
       this.fail(
@@ -152,41 +152,41 @@ export abstract class StatementParser extends SimpleStatementParser {
           : misplaced === 'state'
             ? 'state can only be declared inside a component or at the top level of a module'
             : `${misplaced} can only be declared inside a component`,
-      );
+      )
     }
 
-    const statement = this.parseSimpleStatement();
+    const statement = this.parseSimpleStatement()
 
     if (statement.kind === 'ExpressionStatement') {
-      const { expression } = statement;
+      const { expression } = statement
 
       // `await save()` and `<-done` wait for something.
       const awaited =
         expression.kind === 'UnaryExpression' &&
-        (expression.operator === 'await' || expression.operator === '<-');
+        (expression.operator === 'await' || expression.operator === '<-')
       const call =
         expression.kind === 'CallExpression' ||
         expression.kind === 'NewExpression' ||
-        expression.kind === 'GoExpression';
+        expression.kind === 'GoExpression'
 
       if (expression.kind === 'TryExpression') {
         this.error(
           'try gives the error, which is dropped here: keep it, e.g. "const err = try save()", or catch it with try { } catch e { }',
           expression.start,
           expression.end,
-        );
+        )
       } else if (!call && !awaited) {
         this.error(
           'this expression does nothing: only function calls can be used as statements',
           expression.start,
           expression.end,
-        );
+        )
       }
     }
 
-    this.endStatement();
+    this.endStatement()
 
-    return statement;
+    return statement
   }
 
   /** Parses a declaration if the current token starts one, otherwise returns `undefined`. */
@@ -194,67 +194,69 @@ export abstract class StatementParser extends SimpleStatementParser {
     switch (this.peek().kind) {
       case 'func':
         // `func(...)` without a name is a function literal, e.g. one that is called right away.
-        if (this.peek(1).kind !== 'Identifier') return undefined;
+        if (this.peek(1).kind !== 'Identifier') return undefined
 
-        return this.parseFuncDeclaration(start, exported);
+        return this.parseFuncDeclaration(start, exported)
 
       case 'async':
         if (this.peek(1).kind === 'comp') {
-          this.fail('a component cannot be async: load the data in mount or in an async func');
+          this.fail('a component cannot be async: load the data in mount or in an async func')
         }
 
-        if (this.peek(1).kind !== 'func' || this.peek(2).kind !== 'Identifier') return undefined;
+        if (this.peek(1).kind !== 'func' || this.peek(2).kind !== 'Identifier') return undefined
 
-        return this.parseFuncDeclaration(start, exported);
+        return this.parseFuncDeclaration(start, exported)
 
       case 'let':
       case 'const': {
-        const declaration = this.parseVariableDeclaration(start, exported);
+        const declaration = this.parseVariableDeclaration(start, exported)
 
-        this.endStatement();
+        this.endStatement()
 
-        return declaration;
+        return declaration
       }
 
       case 'class':
-        return this.parseClass(start, exported);
+        return this.parseClass(start, exported)
 
       case 'comp':
-        return this.parseComponent(start, exported);
+        return this.parseComponent(start, exported)
 
       case '@':
         // `@visible.show()` is a call; `@html-tag comp Page() {...}` and
         // `@visible("300px") export comp Page() {...}` are components with decorators.
-        if (this.isDecoratorMember()) return undefined;
+        if (this.isDecoratorMember()) return undefined
 
-        return this.parseDecorated(start, exported);
+        return this.parseDecorated(start, exported)
 
       case 'interface':
-        return this.parseInterface(start, exported);
+        return this.parseInterface(start, exported)
 
       default: {
+        if (this.checkWord('struct') && this.peek(1).kind === 'Identifier')
+          return this.parseStruct(start, exported)
         if (this.checkWord('hook') && this.peek(1).kind === 'Identifier')
-          return this.parseHook(start, exported);
+          return this.parseHook(start, exported)
         if (this.checkWord('store') && this.peek(1).kind === 'Identifier')
-          return this.parseStore(start, exported);
-        if (this.isDecoratorDeclaration()) return this.parseDecoratorDeclaration(start, exported);
+          return this.parseStore(start, exported)
+        if (this.isDecoratorDeclaration()) return this.parseDecoratorDeclaration(start, exported)
         // `type` is a keyword only before the name of a type: `const type = blob.type` is a name.
         if (this.checkWord('type') && this.peek(1).kind === 'Identifier') {
-          const declaration = this.parseTypeAlias(start, exported);
+          const declaration = this.parseTypeAlias(start, exported)
 
-          this.endStatement();
+          this.endStatement()
 
-          return declaration;
+          return declaration
         }
 
         // `data` and `abstract` are keywords only before `class`: elsewhere they are names.
-        let words = this.checkWord('abstract') ? 1 : 0;
+        let words = this.checkWord('abstract') ? 1 : 0
 
-        if (this.peek(words).text === 'data') words++;
+        if (this.peek(words).text === 'data') words++
 
         return words > 0 && this.peek(words).kind === 'class'
           ? this.parseClass(start, exported)
-          : undefined;
+          : undefined
       }
     }
   }
@@ -262,16 +264,16 @@ export abstract class StatementParser extends SimpleStatementParser {
   /** A statement ends with a newline or `;`, or right before the `}` that closes its block. */
   protected endStatement(): void {
     if (this.accept(';') || this.check('}') || this.check('EOF') || this.afterTypeArguments()) {
-      return;
+      return
     }
 
-    const token = this.peek();
+    const token = this.peek()
 
     if (token.kind === '++' || token.kind === '--') {
-      this.fail(`"${token.kind}" is a statement and cannot be used inside an expression`);
+      this.fail(`"${token.kind}" is a statement and cannot be used inside an expression`)
     }
 
-    this.fail(`expected newline or ";" after statement, found ${describe(token)}`);
+    this.fail(`expected newline or ";" after statement, found ${describe(token)}`)
   }
 
   /**
@@ -281,117 +283,91 @@ export abstract class StatementParser extends SimpleStatementParser {
   protected isStateDeclaration(): boolean {
     return (
       (this.checkWord('state') || this.checkWord('derived')) && this.peek(1).kind === 'Identifier'
-    );
+    )
   }
 
   /** `ref input`: like `state`, a keyword only at the start of a statement in a component. */
   protected isRefDeclaration(): boolean {
-    return this.checkWord('ref') && this.peek(1).kind === 'Identifier';
+    return this.checkWord('ref') && this.peek(1).kind === 'Identifier'
   }
 
   /** `style {`: the lexer reads the block as CSS where it starts a statement. */
   protected isStyleBlock(): boolean {
-    return this.checkWord('style') && this.peek(1).kind === '{';
+    return this.checkWord('style') && this.peek(1).kind === '{'
   }
 
   /** `style { ... }`: CSS text and, in the values of declarations, `{expression}`. */
   protected parseStyle(): ast.StyleStatement {
-    const { start } = this.next();
-    const parts: ast.StyleStatement['parts'] = [];
+    const { start } = this.next()
+    const parts: ast.StyleStatement['parts'] = []
 
-    this.expect('{');
+    this.expect('{')
     while (!this.check('}') && !this.check('EOF')) {
-      const token = this.peek();
+      const token = this.peek()
 
       if (token.kind === 'CssText') {
-        this.next();
-        parts.push({ kind: 'CssText', value: token.value, start: token.start, end: token.end });
+        this.next()
+        parts.push({ kind: 'CssText', value: token.value, start: token.start, end: token.end })
       } else {
-        this.expect('{');
-        parts.push(this.withContext({ noObjectLiteral: false }, () => this.parseExpression()));
-        this.expect('}');
+        this.expect('{')
+        parts.push(this.withContext({ noObjectLiteral: false }, () => this.parseExpression()))
+        this.expect('}')
       }
     }
 
-    this.expect('}');
+    this.expect('}')
 
-    return { kind: 'StyleStatement', parts, ...this.span(start) };
+    return { kind: 'StyleStatement', parts, ...this.span(start) }
   }
 
   /** `effect {`: like `state`, a keyword only at the start of a statement in a component. */
   protected isEffectDeclaration(): boolean {
-    return this.checkWord('effect') && this.peek(1).kind === '{';
+    return this.checkWord('effect') && this.peek(1).kind === '{'
   }
 
-  /** `mount {` and its deprecated form `mount() {` are contextual in components. */
+  /** `mount {` is contextual in components. */
   protected isMountDeclaration(): boolean {
-    return (
-      this.checkWord('mount') &&
-      (this.peek(1).kind === '{' ||
-        (this.peek(1).kind === '(' && this.peek(2).kind === ')' && this.peek(3).kind === '{'))
-    );
+    return this.checkWord('mount') && this.peek(1).kind === '{'
   }
 
   /** `mount { ... }`; its body is a function that runs later, so `return` is its own. */
   protected parseMount(): ast.MountStatement {
-    const { start } = this.next();
+    const { start } = this.next()
+    const body = this.withContext({ ...FUNCTION_BODY, inComponent: true }, () => this.parseBlock())
 
-    if (this.check('(')) {
-      const open = this.next();
-      const close = this.next();
-      const between = this.source.slice(open.start, close.end);
-      const text = open.start === start + 5 && close.end === this.peek().start ? ' ' : '';
-
-      this.deprecate(
-        'deprecated-mount-parentheses',
-        'mount() is deprecated: write mount { ... }',
-        open.start,
-        close.end,
-        /^\(\s*\)$/.test(between)
-          ? { title: 'Remove mount parentheses', edit: { start: open.start, end: close.end, text } }
-          : undefined,
-      );
-    }
-
-    const body = this.withContext({ ...FUNCTION_BODY, inComponent: true }, () => this.parseBlock());
-
-    return { kind: 'MountStatement', body, ...this.span(start) };
+    return { kind: 'MountStatement', body, ...this.span(start) }
   }
 
   /** `effect { ... }`: its body runs again later, so `return` and `defer` are its own. */
   protected parseEffect(): ast.EffectStatement {
-    const { start } = this.next();
-    const body = this.withContext({ ...FUNCTION_BODY, inComponent: true }, () => this.parseBlock());
+    const { start } = this.next()
+    const body = this.withContext({ ...FUNCTION_BODY, inComponent: true }, () => this.parseBlock())
 
-    return { kind: 'EffectStatement', body, ...this.span(start) };
+    return { kind: 'EffectStatement', body, ...this.span(start) }
   }
 
   protected parseBlock(): ast.BlockStatement {
-    const start = this.expect('{').start;
+    const start = this.expect('{').start
     const body = this.withContext({ topLevel: false, noObjectLiteral: false }, () =>
       this.parseStatements(() => this.check('}')),
-    );
+    )
 
-    this.expect('}');
+    this.expect('}')
 
-    return { kind: 'BlockStatement', body, ...this.span(start) };
+    return { kind: 'BlockStatement', body, ...this.span(start) }
   }
 
   protected override parseFunctionBody(async = false): ast.BlockStatement {
-    return this.withContext({ ...FUNCTION_BODY, inAsync: async }, () => this.parseBlock());
+    return this.withContext({ ...FUNCTION_BODY, inAsync: async }, () => this.parseBlock())
   }
 
   /** An if/for/switch header, where `{` starts the block rather than an object literal. */
   protected checkSameLine(keyword: 'else' | 'catch' | 'finally'): void {
     if (this.isImplicitSemicolon() && this.peek(1).kind === keyword) {
-      const token = this.peek(1);
+      const token = this.peek(1)
 
-      this.error(
-        `"${keyword}" must be on the same line as the closing "}"`,
-        token.start,
-        token.end,
-      );
-      this.next();
+      this.error(`"${keyword}" must be on the same line as the closing "}"`, token.start, token.end)
+      this.next()
     }
   }
 }

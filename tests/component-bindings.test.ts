@@ -1,18 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { parse } from '../src/parser/parser.ts';
-import { mountWithDom } from './fake-dom.ts';
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { parse } from '../src/parser/parser.ts'
+import { mountWithDom } from './fake-dom.ts'
 
 // Bound properties: `comp Tabs(bind active string)` may change `active`, and
 // `<Tabs bind:active={tab} />` writes its changes into the parent's `tab`. Without `bind:` the
 // property is the component's own state.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source, { markup: true });
+  const { program, diagnostics } = parse(source, { markup: true })
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 const tabs = `comp Tabs(items string[], bind active string = "") {
@@ -22,14 +22,14 @@ const tabs = `comp Tabs(items string[], bind active string = "") {
         }}
     </nav>
 }
-`;
+`
 
 describe('syntax and types', () => {
   it('lets a component change a bound property', () => {
-    expect(errors(tabs)).toEqual([]);
+    expect(errors(tabs)).toEqual([])
     // A parameter named bind stays one.
-    expect(errors('func f(bind string) {\n}')).toEqual([]);
-  });
+    expect(errors('func f(bind string) {\n}')).toEqual([])
+  })
 
   it.each([
     [
@@ -81,9 +81,9 @@ describe('syntax and types', () => {
       '"bind:active" of "item" needs a loop over a list in a variable or a field, e.g. for item in items',
     ],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('running', () => {
   it('writes the changes into the variable of the parent, which updates both', () => {
@@ -96,25 +96,25 @@ describe('running', () => {
     </main>
 }
 document.body.append(<App />)
-`);
+`)
 
-    body.find('button', 1).click();
-    expect(String(body.find('p'))).toBe('<p>b</p>');
-    expect(body.find('button', 1).attributes.get('aria-selected')).toBe('true');
-    body.find('button', 2).click();
-    expect(body.find('button', 0).attributes.get('aria-selected')).toBe('true');
-    expect(body.find('button', 1).attributes.get('aria-selected')).toBe('false');
-  });
+    body.find('button', 1).click()
+    expect(String(body.find('p'))).toBe('<p>b</p>')
+    expect(body.find('button', 1).attributes.get('aria-selected')).toBe('true')
+    body.find('button', 2).click()
+    expect(body.find('button', 0).attributes.get('aria-selected')).toBe('true')
+    expect(body.find('button', 1).attributes.get('aria-selected')).toBe('false')
+  })
 
   it('is the state of the component without bind:', () => {
     const { body } =
       mountWithDom(`${tabs}document.body.append(<Tabs items={["a", "b"]} active="a" />, <Tabs items={["c"]} />)
-`);
+`)
 
-    body.find('button', 1).click();
-    expect(body.find('button', 1).attributes.get('aria-selected')).toBe('true');
-    expect(body.find('button', 2).attributes.get('aria-selected')).toBe('false');
-  });
+    body.find('button', 1).click()
+    expect(body.find('button', 1).attributes.get('aria-selected')).toBe('true')
+    expect(body.find('button', 2).attributes.get('aria-selected')).toBe('false')
+  })
 
   it('passes changes in place to the parent', () => {
     const { body } = mountWithDom(`comp Adder(bind items string[]) {
@@ -128,12 +128,12 @@ comp App() {
     </main>
 }
 document.body.append(<App />)
-`);
+`)
 
-    body.find('button').click();
-    body.find('button').click();
-    expect(String(body.find('main'))).toBe('<main><button>add 2</button><p>2</p></main>');
-  });
+    body.find('button').click()
+    body.find('button').click()
+    expect(String(body.find('main'))).toBe('<main><button>add 2</button><p>2</p></main>')
+  })
 
   it('binds a field of a list item', () => {
     const { body } = mountWithDom(`interface Todo {
@@ -154,13 +154,13 @@ comp App() {
     </main>
 }
 document.body.append(<App />)
-`);
-    const first = body.find('input');
+`)
+    const first = body.find('input')
 
-    first.checked = true;
-    first.dispatch('change');
-    expect(String(body.find('p'))).toBe('<p>0</p>');
-  });
+    first.checked = true
+    first.dispatch('change')
+    expect(String(body.find('p'))).toBe('<p>0</p>')
+  })
 
   it('binds the item of a loop: changes in place and a new item go into the list', () => {
     const { body } = mountWithDom(`interface Row {
@@ -177,15 +177,15 @@ comp Rows() {
         <p>{rows.map(r => r.name).join(",")}</p>
     </ul>
 }
-document.body.append(<Rows />)`);
-    const [, second] = body.findAll('input');
+document.body.append(<Rows />)`)
+    const [, second] = body.findAll('input')
 
-    second!.value = 'z';
-    second!.dispatch('input');
-    expect(String(body.find('p'))).toBe('<p>a,z</p>');
-    body.findAll('button')[0]!.click();
-    expect(String(body.find('p'))).toBe('<p>new,z</p>');
-  });
+    second!.value = 'z'
+    second!.dispatch('input')
+    expect(String(body.find('p'))).toBe('<p>a,z</p>')
+    body.findAll('button')[0]!.click()
+    expect(String(body.find('p'))).toBe('<p>new,z</p>')
+  })
 
   it('works with a component that becomes a function', () => {
     // A recursive component is a function.
@@ -206,12 +206,12 @@ comp App() {
     </main>
 }
 document.body.append(<App />)
-`);
+`)
 
-    body.find('button').click();
-    body.find('button', 1).click();
+    body.find('button').click()
+    body.find('button', 1).click()
     expect(String(body.find('main'))).toBe(
       '<main><span><button>6</button></span><span><button>1</button></span><p>6</p></main>',
-    );
-  });
-});
+    )
+  })
+})

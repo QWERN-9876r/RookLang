@@ -158,6 +158,10 @@
           "match": "(?<![\\w$])(?<![^.]\\.)(?:(?:let|const|interface|class|chan)(?![\\w$])|(?:queue|topic)(?=<|\\s+(?:(?!(?:in|as|instanceof)(?![\\w$]))[A-Za-z_$]|\\?[A-Za-z_$\\[(]|\\(|<-)))"
         },
         {
+          "name": "storage.type.struct.rook",
+          "match": "(?<![\\w$])(?<![^.]\\.)struct(?=\\s*(?:\\{|[A-Za-z_$][\\w$]*\\s*\\{))"
+        },
+        {
           "comment": "`extends`, and `data` and `abstract` only before `class`: `abstract data class Point`.",
           "name": "storage.modifier.rook",
           "match": "(?<![\\w$])(?<![^.]\\.)(?:extends(?![\\w$])|data(?=\\s+class(?![\\w$]))|abstract(?=\\s+(?:data\\s+)?class(?![\\w$])))"
@@ -222,7 +226,7 @@
         },
         {
           "name": "support.type.primitive.rook",
-          "match": "(?<![\\w$])(?<![^.]\\.)(?:number|bigint|byte|u?int(?:8|16|32|64)|float(?:32|64)|string|bool|any|void|never|error|Content)(?![\\w$])"
+          "match": "(?<![\\w$])(?<![^.]\\.)(?:number|bigint|byte|int|u?int(?:8|16|32|64)|float(?:32|64)|string|bool|any|unknown|void|never|error|Content|rMutex|wMutex|rwMutex)(?![\\w$])"
         },
         {
           "name": "variable.other.constant.rook",

@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { build } from 'vite';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { rook } from '../src/vite.ts';
-import { mountJsWithDom } from './fake-dom.ts';
-import { markupProject } from './project.ts';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { build } from 'vite'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { rook } from '../src/vite.ts'
+import { mountJsWithDom } from './fake-dom.ts'
+import { markupProject } from './project.ts'
 
 // Exported components, `export comp Card(...) { ... }`: their module compiles them to functions,
 // `export function $$Card(...)`, which other modules import and call. Their code stays in their
@@ -52,7 +52,7 @@ type Item { name string; children Item[] }
 export comp Tree(item Item) {
     return <ul>{item.name}{for child in item.children { <Tree item={child} /> }}</ul>
 }
-`;
+`
 
 const app = `import { Card as Box, Clicker, Tree } from "./card.rk"
 
@@ -73,44 +73,44 @@ comp App() {
 }
 
 document.body.append(<App />)
-`;
+`
 
 /** Writes the files to a new directory. */
 function project(files: Record<string, string>): string {
-  const dir = markupProject('rook-comp-');
+  const dir = markupProject('rook-comp-')
 
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text)
 
-  return dir;
+  return dir
 }
 
 function compileIn(dir: string, name: string) {
-  const filename = join(dir, name);
+  const filename = join(dir, name)
 
-  return compile(readFileSync(filename, 'utf8'), { filename });
+  return compile(readFileSync(filename, 'utf8'), { filename })
 }
 
 const errors = (main: string) =>
   compileIn(project({ 'card.rk': card, 'main.rk': main }), 'main.rk').diagnostics.map(
     (d) => d.message,
-  );
+  )
 
 describe('types', () => {
   it('checks the properties of imported components', () => {
-    const imported = 'import { Card } from "./card.rk"\n';
+    const imported = 'import { Card } from "./card.rk"\n'
 
-    expect(errors(`${imported}const c = <Card title="a" />`)).toEqual([]);
-    expect(errors(`${imported}const c = <Card />`)).toEqual(['<Card> needs the property "title"']);
+    expect(errors(`${imported}const c = <Card title="a" />`)).toEqual([])
+    expect(errors(`${imported}const c = <Card />`)).toEqual(['<Card> needs the property "title"'])
     expect(errors(`${imported}const c = <Card title={1} />`)).toEqual([
       'cannot use number as string for "title" of <Card>',
-    ]);
+    ])
     expect(errors('import { Card as Box } from "./card.rk"\nconst c = <Box title="a" />')).toEqual(
       [],
-    );
+    )
     expect(errors('import { Icon } from "./card.rk"')).toEqual([
       '"Icon" is not exported by "./card.rk"',
-    ]);
-  });
+    ])
+  })
 
   it('does not let the code here hide the global names the component may bring', () => {
     // Clicker's decorator calls console.log, and the component may be inlined here.
@@ -120,8 +120,8 @@ describe('types', () => {
       ),
     ).toEqual([
       '<Clicker> uses the global "console", but here it is another declaration: rename it',
-    ]);
-  });
+    ])
+  })
 
   it('gives a use the type its module finds, whatever the names are here', () => {
     expect(
@@ -130,53 +130,53 @@ comp Icon() {
     return <p />
 }
 const input HTMLInputElement = <Field name="a" />`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})
 
 describe('generated code', () => {
   it('exports the function of the component and what inlining it needs', () => {
-    const exporter = compileIn(project({ 'card.rk': card }), 'card.rk');
+    const exporter = compileIn(project({ 'card.rk': card }), 'card.rk')
 
-    expect(exporter.diagnostics).toEqual([]);
+    expect(exporter.diagnostics).toEqual([])
     // `$$root` is the element that `<Card ref={card} />` created in advance, given as `this`.
     expect(exporter.code).toContain(
       'export function $$Card(title, count = 0, children = document.createDocumentFragment()) {\n  const { $$root } = this ?? {};',
-    );
+    )
     // A component that is not exported is inlined into the function, in its module.
-    expect(exporter.code).not.toContain('$$Icon');
+    expect(exporter.code).not.toContain('$$Icon')
     expect(exporter.code).toContain(
       'export { PREFIX as $$Card$PREFIX, PREFIX as $$Field$PREFIX, MOUNTED as $$counter$MOUNTED };',
-    );
-  });
+    )
+  })
 
   it('inlines small components of other modules and calls the others', () => {
-    const user = compileIn(project({ 'card.rk': card, 'main.rk': app }), 'main.rk');
+    const user = compileIn(project({ 'card.rk': card, 'main.rk': app }), 'main.rk')
 
-    expect(user.diagnostics).toEqual([]);
+    expect(user.diagnostics).toEqual([])
     expect(user.code).toMatch(
       /^import \{ \$\$Card\$PREFIX as \$\$Box\$PREFIX, \$\$counter\$MOUNTED as \$\$Clicker\$counter\$MOUNTED, \$\$Tree \} from "\.\/card\.js";$/m,
-    );
-    expect(user.code).toContain('  // <Card>\n');
-    expect(user.code).toContain('$$Box$PREFIX + name');
+    )
+    expect(user.code).toContain('  // <Card>\n')
+    expect(user.code).toContain('$$Box$PREFIX + name')
     // Tree is recursive: its module has a function for it.
-    expect(user.code).toContain('= $$Tree(');
-  });
+    expect(user.code).toContain('= $$Tree(')
+  })
 
   it('calls a component of another module when its copies would add too many lines', () => {
-    const uses = Array.from({ length: 8 }, (_, i) => `<Box title="${i}" count={count} />`);
+    const uses = Array.from({ length: 8 }, (_, i) => `<Box title="${i}" count={count} />`)
     const main = `import { Card as Box } from "./card.rk"
 comp App() {
     state count = 1
     return <div onClick={count++}>${uses.join('')}</div>
 }
 document.body.append(<App />)
-`;
-    const user = compileIn(project({ 'card.rk': card, 'main.rk': main }), 'main.rk');
+`
+    const user = compileIn(project({ 'card.rk': card, 'main.rk': main }), 'main.rk')
 
-    expect(user.code).toMatch(/^import \{ \$\$Card as \$\$Box \} from "\.\/card\.js";$/m);
-    expect(user.code).not.toContain('// <Card>');
-  });
+    expect(user.code).toMatch(/^import \{ \$\$Card as \$\$Box \} from "\.\/card\.js";$/m)
+    expect(user.code).not.toContain('// <Card>')
+  })
 
   it('calls a component that assigns a variable of its module: other modules can only read it', () => {
     const dir = project({
@@ -208,14 +208,14 @@ export comp Outer() {
 document.body.append(<Box />, <Outer />)
 fire()
 `,
-    });
-    const user = compileIn(dir, 'main.rk');
+    })
+    const user = compileIn(dir, 'main.rk')
 
-    expect(user.diagnostics).toEqual([]);
+    expect(user.diagnostics).toEqual([])
     // Neither is inlined, not even Outer, whose component Inner assigns the variable.
-    expect(user.code).toMatch(/^import \{ fire, \$\$Box, \$\$Outer \} from "\.\/box\.js";$/m);
-    expect(user.code).not.toContain('$$handler');
-  });
+    expect(user.code).toMatch(/^import \{ fire, \$\$Box, \$\$Outer \} from "\.\/box\.js";$/m)
+    expect(user.code).not.toContain('$$handler')
+  })
 
   it('keeps the components of the other module apart from those here', () => {
     const main = `import { Field } from "./card.rk"
@@ -223,15 +223,15 @@ comp Icon() {
     return <p />
 }
 document.body.append(<Field name="a" />, <Icon />)
-`;
-    const user = compileIn(project({ 'card.rk': card, 'main.rk': main }), 'main.rk');
+`
+    const user = compileIn(project({ 'card.rk': card, 'main.rk': main }), 'main.rk')
 
     expect(user.code).toContain(
       'const $$attributeValue3 = $$Field$PREFIX + name;\n    $$icon2 = document.createElement("input");\n    $$icon2.value = $$attributeValue3;',
-    );
-    expect(user.code).toContain('$$icon4 = document.createElement("p");');
-  });
-});
+    )
+    expect(user.code).toContain('$$icon4 = document.createElement("p");')
+  })
+})
 
 describe('running', () => {
   it('works when Vite bundles the modules', async () => {
@@ -239,7 +239,7 @@ describe('running', () => {
       'index.html': '<script type="module" src="./main.rk"></script>',
       'card.rk': card,
       'main.rk': app,
-    });
+    })
 
     await build({
       configFile: false,
@@ -247,21 +247,21 @@ describe('running', () => {
       logLevel: 'silent',
       plugins: [rook()],
       build: { outDir: join(dir, 'dist'), minify: false, modulePreload: { polyfill: false } },
-    });
+    })
 
-    const assets = join(dir, 'dist', 'assets');
-    const [bundle] = readdirSync(assets).filter((name) => name.endsWith('.js'));
-    const { body, output } = mountJsWithDom(readFileSync(join(assets, bundle!), 'utf8'));
+    const assets = join(dir, 'dist', 'assets')
+    const [bundle] = readdirSync(assets).filter((name) => name.endsWith('.js'))
+    const { body, output } = mountJsWithDom(readFileSync(join(assets, bundle!), 'utf8'))
 
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    body.find('button').click();
-    body.find('button', 1).click();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    body.find('button').click()
+    body.find('button', 1).click()
     expect(String(body)).toBe(
       '<body><div><button>+</button>' +
         '<section><input value=#a></input><b>2</b><p>inside</p></section>' +
         '<button>1</button>' +
         '<ul>a<ul>b</ul></ul></div></body>',
-    );
-    expect(output).toEqual(['mounted']);
-  });
-});
+    )
+    expect(output).toEqual(['mounted'])
+  })
+})

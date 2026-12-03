@@ -41,27 +41,23 @@
 }
 
 .title {
-  margin: 28px 0 0;
-  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.055em;
+  position: relative;
+  margin: 22px 0 0;
+  padding-bottom: 14px;
+  color: var(--rui-text);
+  font-size: clamp(5rem, 11vw, 9.5rem);
+  font-weight: 750;
+  line-height: 0.94;
+  letter-spacing: -0.07em;
 }
 
-.base,
-.accent {
-  background-clip: text;
-  color: transparent;
-}
-
-.base {
-  background-image: linear-gradient(180deg, #fff 20%, #a8a8a8 100%);
-}
-
-.accent {
-  display: block;
-  padding-bottom: 0.06em;
-  background-image: var(--rui-accent-gradient);
+.title::after {
+  position: absolute;
+  inset: auto auto 0 0.04em;
+  width: 0.94em;
+  height: 2px;
+  background: rgb(245 158 42 / 30%);
+  content: '';
 }
 
 .lead {
@@ -124,8 +120,9 @@
     font-size: 0.8rem;
   }
 
-  .title {
-    width: 100%;
+  .title::after {
+    inset-inline: 0;
+    margin-inline: auto;
   }
 
   .lead {

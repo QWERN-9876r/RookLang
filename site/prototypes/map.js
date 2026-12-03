@@ -186,132 +186,132 @@ const sections = [
     groupEn: 'More',
     groupRu: 'Ещё',
   },
-];
+]
 
-const PROGRESS_KEY = 'rook.stage7.progress';
-const board = document.querySelector('#board');
-const progressValue = document.querySelector('#progress-value');
-const capacityCode = document.querySelector('#capacity-code');
-const taskStatus = document.querySelector('#task-status');
-const traceState = document.querySelector('#trace-state');
-const trace = document.querySelector('#trace');
-let language = 'ru';
-let capacity = 0;
+const PROGRESS_KEY = 'rook.stage7.progress'
+const board = document.querySelector('#board')
+const progressValue = document.querySelector('#progress-value')
+const capacityCode = document.querySelector('#capacity-code')
+const taskStatus = document.querySelector('#task-status')
+const traceState = document.querySelector('#trace-state')
+const trace = document.querySelector('#trace')
+let language = 'ru'
+let capacity = 0
 
 function readProgress() {
   try {
-    const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '[]');
+    const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '[]')
 
     return new Set(
       Array.isArray(saved)
         ? saved.filter((id) => sections.some((section) => section.id === id))
         : [],
-    );
+    )
   } catch (error) {
-    console.warn('could not read prototype progress:', error);
+    console.warn('could not read prototype progress:', error)
 
-    return new Set();
+    return new Set()
   }
 }
 
-let visited = readProgress();
-const requestedSection = new URLSearchParams(location.search).get('section');
+let visited = readProgress()
+const requestedSection = new URLSearchParams(location.search).get('section')
 let current = sections.some((section) => section.id === requestedSection)
   ? requestedSection
-  : [...visited].at(-1) || 'intro';
+  : [...visited].at(-1) || 'intro'
 
 function saveProgress() {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify([...visited]));
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify([...visited]))
   } catch (error) {
-    console.warn('could not save prototype progress:', error);
+    console.warn('could not save prototype progress:', error)
   }
 }
 
 function renderMap() {
-  board.replaceChildren();
-  board.setAttribute('aria-label', language === 'ru' ? 'Разделы руководства' : 'Guide sections');
+  board.replaceChildren()
+  board.setAttribute('aria-label', language === 'ru' ? 'Разделы руководства' : 'Guide sections')
   for (const [index, section] of sections.entries()) {
-    const group = language === 'ru' ? section.groupRu : section.groupEn;
-    const link = document.createElement('a');
+    const group = language === 'ru' ? section.groupRu : section.groupEn
+    const link = document.createElement('a')
 
-    link.className = 'square';
-    link.href = `../docs/${section.id}/`;
-    link.dataset.section = section.id;
-    link.setAttribute('aria-label', `${index + 1}. ${section[language]} · ${group}`);
-    link.innerHTML = `<span class="number">${String(index + 1).padStart(2, '0')}</span><span class="name"></span><span class="group"></span>`;
-    link.querySelector('.name').textContent = section[language];
-    link.querySelector('.group').textContent = group;
-    link.classList.toggle('visited', visited.has(section.id));
-    link.classList.toggle('current', section.id === current);
+    link.className = 'square'
+    link.href = `../docs/${section.id}/`
+    link.dataset.section = section.id
+    link.setAttribute('aria-label', `${index + 1}. ${section[language]} · ${group}`)
+    link.innerHTML = `<span class="number">${String(index + 1).padStart(2, '0')}</span><span class="name"></span><span class="group"></span>`
+    link.querySelector('.name').textContent = section[language]
+    link.querySelector('.group').textContent = group
+    link.classList.toggle('visited', visited.has(section.id))
+    link.classList.toggle('current', section.id === current)
     if (section.id === current) {
-      const marker = document.createElement('span');
+      const marker = document.createElement('span')
 
-      marker.className = 'marker';
-      marker.textContent = '♜';
-      marker.setAttribute('aria-hidden', 'true');
-      link.append(marker);
-      link.setAttribute('aria-current', 'location');
+      marker.className = 'marker'
+      marker.textContent = '♜'
+      marker.setAttribute('aria-hidden', 'true')
+      link.append(marker)
+      link.setAttribute('aria-current', 'location')
     }
 
     link.addEventListener('click', () => {
-      visited.add(section.id);
-      saveProgress();
-    });
-    board.append(link);
+      visited.add(section.id)
+      saveProgress()
+    })
+    board.append(link)
   }
 
-  progressValue.textContent = `${visited.size} / ${sections.length}`;
+  progressValue.textContent = `${visited.size} / ${sections.length}`
 }
 
 function setLanguage(next) {
-  language = next;
-  document.documentElement.lang = language;
-  document.querySelector('#language').textContent = language === 'ru' ? 'EN' : 'RU';
+  language = next
+  document.documentElement.lang = language
+  document.querySelector('#language').textContent = language === 'ru' ? 'EN' : 'RU'
   document
     .querySelector('#language')
-    .setAttribute('aria-label', language === 'ru' ? 'Switch to English' : 'Переключить на русский');
+    .setAttribute('aria-label', language === 'ru' ? 'Switch to English' : 'Переключить на русский')
   for (const element of document.querySelectorAll('[data-en][data-ru]')) {
-    element.textContent = element.dataset[language];
+    element.textContent = element.dataset[language]
   }
 
   document
     .querySelector('.legend')
-    .setAttribute('aria-label', language === 'ru' ? 'Обозначения карты' : 'Map legend');
+    .setAttribute('aria-label', language === 'ru' ? 'Обозначения карты' : 'Map legend')
   document
     .querySelector('.capacity')
     .setAttribute(
       'aria-label',
       language === 'ru' ? 'Размер буфера канала' : 'Channel buffer capacity',
-    );
-  document.querySelector('footer a').href = language === 'ru' ? '../PLAN.ru.md' : '../PLAN.md';
-  renderMap();
-  runTask();
+    )
+  document.querySelector('footer a').href = language === 'ru' ? '../PLAN.ru.md' : '../PLAN.md'
+  renderMap()
+  runTask()
 }
 
 function updateTaskStatus(success = false) {
-  taskStatus.classList.toggle('success', success);
+  taskStatus.classList.toggle('success', success)
   taskStatus.textContent = success
     ? language === 'ru'
       ? 'Пат снят: сообщение прошло по каналу. Задача решена.'
       : 'Stalemate removed: the value passed through. Puzzle solved.'
     : language === 'ru'
       ? 'Выберите буфер и запустите программу.'
-      : 'Choose a buffer and run the program.';
+      : 'Choose a buffer and run the program.'
 }
 
 function showEvents(events, success) {
-  trace.replaceChildren();
+  trace.replaceChildren()
   for (const event of events) {
-    const item = document.createElement('li');
+    const item = document.createElement('li')
 
-    item.className = event.kind;
-    item.textContent = event.text[language];
-    trace.append(item);
+    item.className = event.kind
+    item.textContent = event.text[language]
+    trace.append(item)
   }
 
-  traceState.textContent = success ? (language === 'ru' ? 'ХОДЫ ЕСТЬ' : 'MOVES AVAILABLE') : 'ПАТ';
-  traceState.classList.toggle('success', success);
+  traceState.textContent = success ? (language === 'ru' ? 'ХОДЫ ЕСТЬ' : 'MOVES AVAILABLE') : 'ПАТ'
+  traceState.classList.toggle('success', success)
 }
 
 function runTask() {
@@ -345,45 +345,45 @@ function runTask() {
             },
           },
           { kind: 'stalemate', text: { ru: 'main ждёт · пат', en: 'main is waiting · stalemate' } },
-        ];
+        ]
   const success =
     events.some((event) => event.kind === 'pass' && event.to === null) &&
     events.some((event) => event.kind === 'pass' && event.from === null) &&
-    !events.some((event) => event.kind === 'stalemate');
+    !events.some((event) => event.kind === 'stalemate')
 
-  showEvents(events, success);
+  showEvents(events, success)
   if (success) {
-    updateTaskStatus(true);
+    updateTaskStatus(true)
   } else {
-    updateTaskStatus();
+    updateTaskStatus()
   }
 }
 
 document.querySelector('#language').addEventListener('click', () => {
-  setLanguage(language === 'ru' ? 'en' : 'ru');
-});
+  setLanguage(language === 'ru' ? 'en' : 'ru')
+})
 
 document.querySelector('#clear-progress').addEventListener('click', () => {
-  visited = new Set();
+  visited = new Set()
   try {
-    localStorage.removeItem(PROGRESS_KEY);
+    localStorage.removeItem(PROGRESS_KEY)
   } catch (error) {
-    console.warn('could not clear prototype progress:', error);
+    console.warn('could not clear prototype progress:', error)
   }
 
-  renderMap();
-});
+  renderMap()
+})
 
 for (const button of document.querySelectorAll('[data-capacity]')) {
   button.addEventListener('click', () => {
-    capacity = Number(button.dataset.capacity);
-    capacityCode.textContent = `${capacity}`;
+    capacity = Number(button.dataset.capacity)
+    capacityCode.textContent = `${capacity}`
     for (const option of document.querySelectorAll('[data-capacity]')) {
-      option.setAttribute('aria-pressed', `${option === button}`);
+      option.setAttribute('aria-pressed', `${option === button}`)
     }
-  });
+  })
 }
 
-document.querySelector('#run-task').addEventListener('click', runTask);
-setLanguage('ru');
-runTask();
+document.querySelector('#run-task').addEventListener('click', runTask)
+setLanguage('ru')
+runTask()

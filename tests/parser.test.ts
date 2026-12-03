@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import type * as ast from '../src/ast.ts';
-import { parse } from '../src/parser/parser.ts';
+import { describe, expect, it } from 'vitest'
+import type * as ast from '../src/ast.ts'
+import { parse } from '../src/parser/parser.ts'
 import {
   errors,
   expr,
@@ -11,7 +11,7 @@ import {
   statements,
   sx,
   ty,
-} from './parser-helpers.ts';
+} from './parser-helpers.ts'
 
 // The parser: expressions, functions, variables, types, interfaces and classes. Statements and
 // error recovery are in parser-statements.test.ts.
@@ -37,8 +37,8 @@ describe('expressions', () => {
     ['(-a) ** b', '(** (- a) b)'],
     ['(a || b) ?? c', '(?? (|| a b) c)'],
   ])('%s', (source, expected) => {
-    expect(sx(expr(source))).toBe(expected);
-  });
+    expect(sx(expr(source))).toBe(expected)
+  })
 
   it.each([
     ['a.b?.c[0]?.[1](x)?.(y)', '(?call (call (?[] ([] (?. (. a b) c) 0) 1) x) y)'],
@@ -48,8 +48,8 @@ describe('expressions', () => {
     ['new a.b.C', '(new (. (. a b) C))'],
     ['super.greet()', '(call (. super greet))'],
   ])('%s', (source, expected) => {
-    expect(sx(expr(source))).toBe(expected);
-  });
+    expect(sx(expr(source))).toBe(expected)
+  })
 
   it.each([
     ['[1, 2, ...rest,]', '[1 2 (... rest)]'],
@@ -64,8 +64,8 @@ describe('expressions', () => {
     ['true', 'true'],
     ['null', 'null'],
   ])('%s', (source, expected) => {
-    expect(sx(expr(source))).toBe(expected);
-  });
+    expect(sx(expr(source))).toBe(expected)
+  })
 
   it.each([
     ['a ?? b || c', '"??" cannot be mixed with "||" or "&&" without parentheses'],
@@ -75,13 +75,13 @@ describe('expressions', () => {
     ['super', '"super" must be followed by "(" or "."'],
     ['(', 'expected expression, found end of file'],
   ])('reports %j', (source, message) => {
-    expect(errors(`x = ${source}`)).toEqual([expect.stringContaining(message)]);
-  });
+    expect(errors(`x = ${source}`)).toEqual([expect.stringContaining(message)])
+  })
 
   it('records spans', () => {
-    expect(expr('a + b * c')).toMatchObject({ start: 4, end: 13, right: { start: 8, end: 13 } });
-  });
-});
+    expect(expr('a + b * c')).toMatchObject({ start: 4, end: 13, right: { start: 8, end: 13 } })
+  })
+})
 
 // ─── Functions ───────────────────────────────────────────────────────────────────────────────────
 
@@ -90,14 +90,14 @@ describe('functions', () => {
     const node = first(
       'func divide(a, b number) (number, error) {\n  return a / b, null\n}',
       'FuncDeclaration',
-    );
+    )
 
-    expect(node.name.name).toBe('divide');
-    expect(node.params.map(param)).toEqual(['a number', 'b number']);
-    expect(node.params[0]!.type).toBe(node.params[1]!.type);
-    expect(results(node.results)).toBe(' (number, error)');
-    expect(node.body.body).toMatchObject([{ kind: 'ReturnStatement', values: [{}, {}] }]);
-  });
+    expect(node.name.name).toBe('divide')
+    expect(node.params.map(param)).toEqual(['a number', 'b number'])
+    expect(node.params[0]!.type).toBe(node.params[1]!.type)
+    expect(results(node.results)).toBe(' (number, error)')
+    expect(node.body.body).toMatchObject([{ kind: 'ReturnStatement', values: [{}, {}] }])
+  })
 
   it.each([
     ['func f() {}', ''],
@@ -106,34 +106,34 @@ describe('functions', () => {
     ['func f() ({ x number }) {}', ' { x number }'],
     ['func f(cb func(number) bool) {}', ''],
   ])('parses results of %j', (source, expected) => {
-    expect(results(first(source, 'FuncDeclaration').results)).toBe(expected);
-  });
+    expect(results(first(source, 'FuncDeclaration').results)).toBe(expected)
+  })
 
   it('parses arrow functions', () => {
-    expect(sx(expr('x => x * 2'))).toBe('(=> (x) (* x 2))');
-    expect(sx(expr('() => { return 1 }'))).toBe('(=> () {...})');
-    expect(sx(expr('(a, b number, c) => a + b'))).toBe('(=> (a number b number c) (+ a b))');
-  });
+    expect(sx(expr('x => x * 2'))).toBe('(=> (x) (* x 2))')
+    expect(sx(expr('() => { return 1 }'))).toBe('(=> () {...})')
+    expect(sx(expr('(a, b number, c) => a + b'))).toBe('(=> (a number b number c) (+ a b))')
+  })
 
   it('tells parenthesized expressions from arrow parameters', () => {
-    expect(sx(expr('(a)'))).toBe('a');
-    expect(sx(expr('(a, b) => (a)'))).toBe('(=> (a b) a)');
-    expect(sx(expr('f((a), (b) => b)'))).toBe('(call f a (=> (b) b))');
-  });
+    expect(sx(expr('(a)'))).toBe('a')
+    expect(sx(expr('(a, b) => (a)'))).toBe('(=> (a b) a)')
+    expect(sx(expr('f((a), (b) => b)'))).toBe('(call f a (=> (b) b))')
+  })
 
   it('parses function literals', () => {
     expect(sx(expr('func(x number) number { return x * x }'))).toBe(
       '(func (x number) number {...})',
-    );
+    )
     expect(statements('func() {\n  init()\n}()')).toMatchObject([
       { kind: 'ExpressionStatement', expression: { kind: 'CallExpression' } },
-    ]);
-  });
+    ])
+  })
 
   it('reports a missing parameter type', () => {
-    expect(errors('func f(a, b) {}')).toEqual(['missing type for parameter "a"']);
-  });
-});
+    expect(errors('func f(a, b) {}')).toEqual(['missing type for parameter "a"'])
+  })
+})
 
 // ─── Declarations ────────────────────────────────────────────────────────────────────────────────
 
@@ -144,7 +144,7 @@ describe('variables', () => {
       node.names.map((n) => n.name).join(', '),
       node.type ? ty(node.type) : '-',
       node.values.map(sx).join(', ') || '-',
-    ].join(' | ');
+    ].join(' | ')
 
   it.each([
     ['let x number', 'let | x | number | -'],
@@ -155,8 +155,8 @@ describe('variables', () => {
     ['const p Point = { x: 1 }', 'const | p | Point | {x: 1}'],
     ['let xs (?number)[]', 'let | xs | (?number)[] | -'],
   ])('%s', (source, expected) => {
-    expect(summary(first(source, 'VariableDeclaration'))).toBe(expected);
-  });
+    expect(summary(first(source, 'VariableDeclaration'))).toBe(expected)
+  })
 
   it.each([
     ['let x', '"x" needs a type or a value'],
@@ -165,9 +165,9 @@ describe('variables', () => {
     ['let a = 1, 2', 'assignment mismatch: 1 variable but 2 values'],
     ['var x = 1', '"var" is not a Rook keyword: declare variables with "let" or "const"'],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('types', () => {
   it.each([
@@ -178,16 +178,16 @@ describe('types', () => {
     ['type Matrix number[][]', 'number[][]'],
     ['type Callback ?func()', '?func()'],
   ])('%s', (source, expected) => {
-    expect(ty(first(source, 'TypeAliasDeclaration').type)).toBe(expected);
-  });
-});
+    expect(ty(first(source, 'TypeAliasDeclaration').type)).toBe(expected)
+  })
+})
 
 describe('interfaces', () => {
   it('parses properties and methods', () => {
     const node = first(
       'interface Shape {\n  name string\n  x, y number\n  label ?string\n  area() number\n  move(dx, dy number)\n}',
       'InterfaceDeclaration',
-    );
+    )
 
     expect(node.members.map(member)).toEqual([
       'name string',
@@ -196,35 +196,35 @@ describe('interfaces', () => {
       'label ?string',
       'area() number',
       'move(dx number, dy number)',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('classes', () => {
   const describeMember = (node: ast.ClassMember): string => {
-    const words: (string | false)[] = [node.kind, node.visibility];
+    const words: (string | false)[] = [node.kind, node.visibility]
 
     switch (node.kind) {
       case 'FieldDeclaration':
-        words.push(node.isStatic && 'static', node.name.name);
-        if (node.type) words.push(ty(node.type));
-        if (node.value) words.push(`= ${sx(node.value)}`);
-        break;
+        words.push(node.isStatic && 'static', node.name.name)
+        if (node.type) words.push(ty(node.type))
+        if (node.value) words.push(`= ${sx(node.value)}`)
+        break
 
       case 'ConstructorDeclaration':
-        words.push(`(${node.params.map(param).join(', ')})`);
-        break;
+        words.push(`(${node.params.map(param).join(', ')})`)
+        break
 
       case 'MethodDeclaration':
         words.push(
           node.isStatic && 'static',
           `${node.name.name}(${node.params.map(param).join(', ')})${results(node.results)}`,
-        );
-        break;
+        )
+        break
     }
 
-    return words.filter(Boolean).join(' ');
-  };
+    return words.filter(Boolean).join(' ')
+  }
 
   it('parses fields, constructors and methods', () => {
     const node = first(
@@ -244,10 +244,10 @@ describe('classes', () => {
   default() {}
 }`,
       'ClassDeclaration',
-    );
+    )
 
-    expect(sx(node.superClass!)).toBe('User');
-    expect(node.implements.map((type) => type.name.name)).toEqual(['Shape', 'Named']);
+    expect(sx(node.superClass!)).toBe('User')
+    expect(node.implements.map((type) => type.name.name)).toEqual(['Shape', 'Named'])
     expect(node.members.map(describeMember)).toEqual([
       'FieldDeclaration public name string',
       'FieldDeclaration private age number',
@@ -257,8 +257,8 @@ describe('classes', () => {
       'MethodDeclaration public greet() string',
       'MethodDeclaration public static create() Admin',
       'MethodDeclaration public default()',
-    ]);
-  });
+    ])
+  })
 
   it.each([
     ['class A {\n  x\n}', 'field "x" needs a type or a value'],
@@ -267,15 +267,15 @@ describe('classes', () => {
     ['class A {\n  private public x number\n}', 'duplicate visibility modifier'],
     ['class A {\n  x, y number = 0\n}', 'a value can only be given to a single field'],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('keeps parsing members after an error', () => {
-    const { program, diagnostics } = parse('class A {\n  x number = )\n  y number\n}');
+    const { program, diagnostics } = parse('class A {\n  x number = )\n  y number\n}')
 
-    expect(diagnostics.map((d) => d.message)).toEqual(['expected expression, found ")"']);
+    expect(diagnostics.map((d) => d.message)).toEqual(['expected expression, found ")"'])
     expect((program.body[0] as ast.ClassDeclaration).members.map(describeMember)).toEqual([
       'FieldDeclaration public y number',
-    ]);
-  });
-});
+    ])
+  })
+})

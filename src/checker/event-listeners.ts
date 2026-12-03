@@ -1,6 +1,6 @@
-import type * as ast from '../ast.ts';
-import type { Completion } from './context.ts';
-import { callSignature, signaturesOf } from './helpers.ts';
+import type * as ast from '../ast.ts'
+import type { Completion } from './context.ts'
+import { callSignature, signaturesOf } from './helpers.ts'
 import {
   literal,
   typeToString,
@@ -9,7 +9,7 @@ import {
   type FunctionType,
   type LiteralType,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 /** Keeps the literal-event signature for a known key and the string overload for custom events. */
 export function listenerOverloads(
@@ -17,20 +17,20 @@ export function listenerOverloads(
   args: ast.CallExpression['arguments'],
   identifierType: (node: ast.Identifier) => Type,
 ): FunctionType[] {
-  const overloads = signaturesOf(signature);
-  const named = overloads.filter((each) => each.eventTypes);
+  const overloads = signaturesOf(signature)
+  const named = overloads.filter((each) => each.eventTypes)
 
-  if (named.length === 0) return overloads;
+  if (named.length === 0) return overloads
 
-  const fallback = overloads.filter((each) => !each.eventTypes);
-  const [eventName, listener] = args;
+  const fallback = overloads.filter((each) => !each.eventTypes)
+  const [eventName, listener] = args
   const key =
     eventName?.kind === 'StringLiteral'
       ? literal(eventName.value)
       : eventName?.kind === 'Identifier'
         ? identifierType(eventName)
-        : undefined;
-  const names = key ? unionMembers(key) : [];
+        : undefined
+  const names = key ? unionMembers(key) : []
   const matched =
     names.length > 0 &&
     names.every(
@@ -42,21 +42,21 @@ export function listenerOverloads(
             names.map((name) => String(name.value)),
           ),
         )
-      : [];
+      : []
 
-  if (matched.length === 0) return fallback.length > 0 ? fallback : overloads;
+  if (matched.length === 0) return fallback.length > 0 ? fallback : overloads
   // An inline listener gets its contextual type from the event. The string overload also
   // accepts listener objects, so keep it available for listeners supplied as values.
-  if (listener?.kind === 'ArrowFunction' || listener?.kind === 'FuncExpression') return matched;
+  if (listener?.kind === 'ArrowFunction' || listener?.kind === 'FuncExpression') return matched
 
-  return [...matched, ...fallback];
+  return [...matched, ...fallback]
 }
 
 function specializeListener(signature: FunctionType, names: string[]): FunctionType[] {
-  const events = names.map((name) => signature.eventTypes?.get(name));
-  const callback = signature.params[1];
+  const events = names.map((name) => signature.eventTypes?.get(name))
+  const callback = signature.params[1]
 
-  if (!events.every((event) => event !== undefined) || callback?.kind !== 'function') return [];
+  if (!events.every((event) => event !== undefined) || callback?.kind !== 'function') return []
 
   return [
     {
@@ -69,18 +69,18 @@ function specializeListener(signature: FunctionType, names: string[]): FunctionT
         ...signature.params.slice(2),
       ],
     },
-  ];
+  ]
 }
 
 export function eventCompletions(callee: Type, quoted: boolean): Completion[] {
-  const signature = callSignature(callee);
+  const signature = callSignature(callee)
 
-  if (!signature) return [];
+  if (!signature) return []
 
-  const events = new Map<string, Type>();
+  const events = new Map<string, Type>()
 
   for (const each of signaturesOf(signature)) {
-    for (const [name, type] of each.eventTypes ?? []) events.set(name, type);
+    for (const [name, type] of each.eventTypes ?? []) events.set(name, type)
   }
 
   return [...events].map(([name, type]) => ({
@@ -88,5 +88,5 @@ export function eventCompletions(callee: Type, quoted: boolean): Completion[] {
     kind: 'literal',
     detail: typeToString(type),
     ...(quoted ? {} : { insertText: JSON.stringify(name) }),
-  }));
+  }))
 }

@@ -10,16 +10,17 @@ import {
   $$decodeJson,
   $$list,
   $$mount,
+  $$selectPlan,
   $$style,
-  $$type,
+  $$typePlan,
 } from "rooklang/runtime";
 
 const $$styles = [];
 
-const $$typeFruit = $$type("Fruit", () => ({
-  name: "string",
-  price: "number",
-}));
+const $$typeFruit = $$typePlan("Fruit", () => [
+  ["name", "string"],
+  ["price", "number"],
+]);
 
 $$style($$styles, "rook-search-1f2083n", `.search.rook-search-1f2083n {
   display: grid;
@@ -104,19 +105,19 @@ $$style($$styles, "rook-search-1f2083n", `.search.rook-search-1f2083n {
   color: #ff7a7a;
 }`);
 
-const FRUITS = [{ name: "Guava", price: 3.2 }, { name: "Kiwi", price: 0.6 }, { name: "Lychee", price: 7.5 }, { name: "Mango", price: 2.4 }, { name: "Papaya", price: 4.1 }, { name: "Passion fruit", price: 0.9 }, { name: "Pineapple", price: 3.8 }, { name: "Pomelo", price: 5.3 }];
+const FRUITS = [{ name: 'Guava', price: 3.2 }, { name: 'Kiwi', price: 0.6 }, { name: 'Lychee', price: 7.5 }, { name: 'Mango', price: 2.4 }, { name: 'Papaya', price: 4.1 }, { name: 'Passion fruit', price: 0.9 }, { name: 'Pineapple', price: 3.8 }, { name: 'Pomelo', price: 5.3 }];
 
 // A pretend server that answers in 0.2–1.2 s, so a later query
 // may be answered first; in a real app it is fetch(url, { signal })
 async function request(query, signal) {
   {
-    const [$$case, $$received, $$ok] = await $$channels.select([{ channel: $$channels.after(200 + Math.random() * 1000), zero: 0 }, { channel: $$channels.done(signal) }], false);
+    const [$$case, $$received, $$ok] = await $$selectPlan("rr", [$$channels.after(200 + Math.random() * 1000), 0, $$channels.done(signal), null], false);
     switch ($$case) {
       case 0: {
         break;
       }
       case 1: {
-        return ["", new Error("aborted")];
+        return ['', new Error('aborted')];
       }
     }
   }
@@ -131,7 +132,7 @@ let $$search1, $$mountNode2;
   // A line of the log of requests under the list
   let fruits = [];
   let log = [];
-  let asking = log.length > 0 && log[0].status === "asking";
+  let asking = log.length > 0 && log[0].status === 'asking';
   let current = null;
   let requests = 0;
 
@@ -143,7 +144,7 @@ let $$search1, $$mountNode2;
 
     // A key pressed before the pause aborts the search right here
     {
-      const [$$case, $$received, $$ok] = await $$channels.select([{ channel: $$channels.after(300), zero: 0 }, { channel: $$channels.done(signal) }], false);
+      const [$$case, $$received, $$ok] = await $$selectPlan("rr", [$$channels.after(300), 0, $$channels.done(signal), null], false);
       switch ($$case) {
         case 0: {
           break;
@@ -157,7 +158,7 @@ let $$search1, $$mountNode2;
     requests += 1;
     const id = requests;
     const start = performance.now();
-    const line = { id, query, status: "asking", ms: 0 };
+    const line = { id, query, status: 'asking', ms: 0 };
     log = [line, ...log].slice(0, 5);
     $$updateLog4();
 
@@ -170,23 +171,23 @@ let $$search1, $$mountNode2;
 
     const [body, failed] = await request(query, signal);
     if (failed != null) {
-      end("aborted");
+      end('aborted');
       return;
     }
     const [found, err] = $$decodeJson(body, { array: $$typeFruit });
     if (err != null) {
       console.log(err.message);
-      end("bad answer");
+      end('bad answer');
       return;
     }
-    end("shown");
+    end('shown');
     fruits = found;
     $$updateFruits3();
   }
 
   const $$cleanups5 = [];
   $$mount(() => $$mountNode2, () => {
-    search("");
+    search('');
     $$cleanups5.push(() => {
       current?.abort();
     });
@@ -200,7 +201,7 @@ let $$search1, $$mountNode2;
   $$input7.addEventListener("input", (event) => {
     search(event.currentTarget.value);
   });
-  const $$attributeValue9 = `${asking ? "fruits waiting" : "fruits"} rook-search-1f2083n`;
+  const $$attributeValue9 = `${asking ? 'fruits waiting' : 'fruits'} rook-search-1f2083n`;
   const $$ul8 = document.createElement("ul");
   $$ul8.className = $$attributeValue9;
   const [$$for10, $$updateFor10] = $$list(() => fruits, (fruit) => {
@@ -241,7 +242,7 @@ let $$search1, $$mountNode2;
     $$li23.setAttribute("data-status", $$attributeValue24);
     const $$span25 = document.createElement("span");
     $$span25.className = "rook-search-1f2083n";
-    const $$text26 = document.createTextNode(r.query === "" ? "all" : `“${r.query}”`);
+    const $$text26 = document.createTextNode(r.query === '' ? 'all' : `“${r.query}”`);
     $$span25.append($$text26);
     const $$span27 = document.createElement("span");
     $$span27.className = "rook-search-1f2083n";
@@ -249,15 +250,15 @@ let $$search1, $$mountNode2;
     $$span27.append($$text28);
     const $$span29 = document.createElement("span");
     $$span29.className = "ms rook-search-1f2083n";
-    const $$text30 = document.createTextNode(r.status === "asking" ? "…" : `${r.ms} ms`);
+    const $$text30 = document.createTextNode(r.status === 'asking' ? '…' : `${r.ms} ms`);
     $$span29.append($$text30);
     $$li23.append($$span25, $$span27, $$span29);
     $$block22.append($$li23);
     return [$$block22, () => {
       $$li23.setAttribute("data-status", r.status);
-      $$text26.data = r.query === "" ? "all" : `“${r.query}”`;
+      $$text26.data = r.query === '' ? 'all' : `“${r.query}”`;
       $$text28.data = r.status;
-      $$text30.data = r.status === "asking" ? "…" : `${r.ms} ms`;
+      $$text30.data = r.status === 'asking' ? '…' : `${r.ms} ms`;
     }];
   });
   $$ol20.append($$for21);
@@ -270,9 +271,9 @@ let $$search1, $$mountNode2;
   }
 
   function $$updateLog4() {
-    asking = log.length > 0 && log[0].status === "asking";
+    asking = log.length > 0 && log[0].status === 'asking';
     if (!$$search1) return;
-    $$ul8.className = `${asking ? "fruits waiting" : "fruits"} rook-search-1f2083n`;
+    $$ul8.className = `${asking ? 'fruits waiting' : 'fruits'} rook-search-1f2083n`;
     $$updateIf16();
     $$updateFor21();
   }

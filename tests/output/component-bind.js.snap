@@ -8,7 +8,7 @@ import { $$list } from "rooklang/runtime";
 let $$page1;
 {
   let menu = false;
-  let todos = [{ title: "Buy guavas", done: false }, { title: "Wash limes", done: true }];
+  let todos = [{ title: 'Buy guavas', done: false }, { title: 'Wash limes', done: true }];
   const $$div4 = document.createElement("div");
   const $$button5 = document.createElement("button");
   $$button5.addEventListener("click", () => {
@@ -16,7 +16,7 @@ let $$page1;
     /* Without bind: the property is the panel's own state */
     $$updateMenu2();
   });
-  const $$text6 = document.createTextNode(menu ? "Hide" : "Show");
+  const $$text6 = document.createTextNode(menu ? 'Hide' : 'Show');
   $$button5.append($$text6, " the menu");
   // <Panel>
   const $$bind7 = ($$value) => {
@@ -132,7 +132,7 @@ let $$page1;
 
   function $$updateMenu2() {
     if (!$$page1) return;
-    $$text6.data = menu ? "Hide" : "Show";
+    $$text6.data = menu ? 'Hide' : 'Show';
     $$setOpen10(menu);
   }
 

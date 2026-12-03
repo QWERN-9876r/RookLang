@@ -1,16 +1,16 @@
 dec theme(public label string) {}
 
 comp Caption() {
-    return <span>{@theme.label}</span>
+  return <span>{@theme.label}</span>
 }
 
 comp Slot(View comp()) needs theme {
-    return <View />
+  return <View />
 }
 
-@theme("Настройки")
+@theme('Настройки')
 comp App() {
-    return <Slot View={Caption} />
+  return <Slot View={Caption} />
 }
 
 document.body.append(<App />)

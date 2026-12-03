@@ -1,5 +1,5 @@
-import type * as ast from './ast.ts';
-import { forEachChild } from './walk.ts';
+import type * as ast from './ast.ts'
+import { forEachChild } from './walk.ts'
 
 /**
  * Whether a `break` in these statements leaves the enclosing loop or switch: an unlabeled one
@@ -9,22 +9,22 @@ export function containsBreak(
   statements: readonly ast.Statement[],
   label: ast.Identifier | null = null,
 ): boolean {
-  let found = false;
+  let found = false
   const visit = (node: ast.Node, nested: boolean): void => {
     switch (node.kind) {
       case 'BreakStatement':
-        if (node.label ? node.label.name === label?.name : !nested) found = true;
+        if (node.label ? node.label.name === label?.name : !nested) found = true
 
-        return;
+        return
 
       // An unlabeled `break` inside these belongs to them.
       case 'ForStatement':
       case 'ForInStatement':
       case 'SwitchStatement':
       case 'SelectStatement':
-        if (label !== null) forEachChild(node, (child) => visit(child, true));
+        if (label !== null) forEachChild(node, (child) => visit(child, true))
 
-        return;
+        return
 
       case 'FuncDeclaration':
       case 'FuncExpression':
@@ -32,14 +32,14 @@ export function containsBreak(
       case 'ClassDeclaration':
       case 'MountStatement':
       case 'EffectStatement':
-        return;
+        return
 
       default:
-        forEachChild(node, (child) => visit(child, nested));
+        forEachChild(node, (child) => visit(child, nested))
     }
-  };
+  }
 
-  for (const statement of statements) visit(statement, false);
+  for (const statement of statements) visit(statement, false)
 
-  return found;
+  return found
 }

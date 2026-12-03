@@ -1,0 +1,49 @@
+import { IVORY, clamp, ease, lerp, mix } from './paint.rk'
+import { standing, toss } from './poses.rk'
+import { drawPoses } from './rook-shape.rk'
+import { Brush, SmallScene, drawDashes, drawLine, drawName, drawNameAt, drawSpark, drawTile } from './small.rk'
+
+export const REPORT_TRAVEL = 540
+
+export interface BatchTransfer {
+  batch number
+  count number
+  started number
+}
+
+export func progressScene(transfer func() ?BatchTransfer) SmallScene {
+  func draw(brush Brush, t number, cycle number) number {
+    const second = standing(brush.view, -2, 0)
+    const third = standing(brush.view, 2, 1)
+    second.size *= 0.5
+    third.size *= 0.5
+    drawDashes(brush, -2, -0.35, second.colour, 0.4)
+    drawDashes(brush, 0.35, 2, third.colour, 0.4)
+
+    let arrival = 0
+    let target = IVORY
+    const batch = transfer()
+    if brush.moving && batch != null {
+      const first = batch.batch == 1
+      const sender = first ? second : third
+      const from = first ? -2 : 2
+      const done = clamp((brush.now - batch.started) / REPORT_TRAVEL)
+      arrival = clamp((done - 0.75) / 0.25)
+      const x = lerp(from, 0, ease(done))
+
+      toss(sender, clamp(done / 0.7), first ? 1 : -1)
+      drawLine(brush, from, x, sender.colour, 1 - arrival)
+      drawTile(brush, x, `+${batch.count}`, sender.colour, 1 - arrival, arrival)
+      target = mix(IVORY, sender.colour, arrival)
+    }
+
+    drawSpark(brush, 0, target, 0.45 + arrival * 0.55)
+    drawPoses(brush.ctx,[second, third], brush.moving, brush.now)
+    drawNameAt(brush, second.x, 'second', second.colour)
+    drawName(brush, 0, 'Progress', IVORY)
+    drawNameAt(brush, third.x, 'third', third.colour)
+    return 0
+  }
+
+  return { files: 5, period: 1, rest: 0, draw: draw }
+}

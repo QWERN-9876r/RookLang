@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { resolveRookModule } from './aliases.ts';
-import type * as ast from './ast.ts';
-import type { Completion } from './checker/checker.ts';
-import { markupFor } from './config.ts';
-import { parse } from './parser/parser.ts';
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { resolveRookModule } from './aliases.ts'
+import type * as ast from './ast.ts'
+import type { Completion } from './checker/checker.ts'
+import { markupFor } from './config.ts'
+import { parse } from './parser/parser.ts'
 
 // The `.rk` modules of the package that a file is in, with the names they export, for imports that
 // the editor adds (auto-import.ts). Only the parser reads them: what a module exports and what kind
@@ -12,126 +12,129 @@ import { parse } from './parser/parser.ts';
 // long. The language server runs long, so each module is parsed again only when it changes.
 
 /** What a name is used as, and so where it is offered: decorators have a namespace of their own. */
-export type ExportSpace = 'value' | 'type' | 'tag' | 'decorator';
+export type ExportSpace = 'value' | 'type' | 'tag' | 'decorator'
 
 export interface ExportedName {
-  name: string;
-  kind: Completion['kind'];
-  spaces: ExportSpace[];
+  name: string
+  kind: Completion['kind']
+  spaces: ExportSpace[]
   /** The absolute path of the module. */
-  path: string;
+  path: string
 }
 
 /** Directories that hold no sources of the package. */
-const SKIPPED = new Set(['node_modules', 'dist', 'build', 'out', 'coverage']);
+const SKIPPED = new Set(['node_modules', 'dist', 'build', 'out', 'coverage'])
 /** A bound on the files read, for a file opened in a directory as big as the home directory. */
-const MAX_FILES = 5000;
+const MAX_FILES = 5000
 
-const parsed = new Map<string, { version: string; body: ast.Statement[] }>();
+const parsed = new Map<string, { version: string; body: ast.Statement[] }>()
 /** The modules being read, for `export ... from` that go round in a cycle. */
-const reading = new Set<string>();
+const reading = new Set<string>()
 
 /** The names exported by the other `.rk` modules of the package of `filename`. */
 export function projectExports(filename: string): ExportedName[] {
-  const self = resolve(filename);
+  const self = resolve(filename)
 
   return rookFiles(packageRoot(self))
     .filter((path) => path !== self)
-    .flatMap(exportsOf);
+    .flatMap(exportsOf)
 }
 
 /** The directory of the nearest package.json above the file, or that of the file without one. */
-function packageRoot(filename: string): string {
+export function packageRoot(filename: string): string {
   for (let dir = dirname(filename); ; dir = dirname(dir)) {
-    if (exists(join(dir, 'package.json'))) return dir;
-    if (dirname(dir) === dir) return dirname(filename);
+    if (exists(join(dir, 'package.json'))) return dir
+    if (dirname(dir) === dir) return dirname(filename)
   }
 }
 
 function exists(path: string): boolean {
   try {
-    statSync(path);
+    statSync(path)
 
-    return true;
+    return true
   } catch {
-    return false;
+    return false
   }
 }
 
-function rookFiles(root: string): string[] {
-  const files: string[] = [];
+export function rookFiles(
+  root: string,
+  { nested = false, limit = MAX_FILES }: { nested?: boolean; limit?: number } = {},
+): string[] {
+  const files: string[] = []
   const visit = (dir: string): void => {
-    if (dir !== root && exists(join(dir, 'package.json'))) return;
+    if (!nested && dir !== root && exists(join(dir, 'package.json'))) return
 
-    let entries;
+    let entries
 
     try {
-      entries = readdirSync(dir, { withFileTypes: true });
+      entries = readdirSync(dir, { withFileTypes: true })
     } catch {
-      return;
+      return
     }
 
     for (const entry of entries) {
-      if (files.length >= MAX_FILES) return;
-      if (entry.name.startsWith('.')) continue;
+      if (files.length >= limit) return
+      if (entry.name.startsWith('.')) continue
 
-      const path = join(dir, entry.name);
+      const path = join(dir, entry.name)
 
-      if (entry.isDirectory() && !SKIPPED.has(entry.name)) visit(path);
-      else if (entry.isFile() && entry.name.endsWith('.rk')) files.push(path);
+      if (entry.isDirectory() && !SKIPPED.has(entry.name)) visit(path)
+      else if (entry.isFile() && entry.name.endsWith('.rk')) files.push(path)
     }
-  };
+  }
 
-  visit(root);
+  visit(root)
 
-  return files;
+  return files
 }
 
 function exportsOf(path: string): ExportedName[] {
-  if (reading.has(path)) return [];
-  reading.add(path);
+  if (reading.has(path)) return []
+  reading.add(path)
   try {
-    const names = new Map<string, ExportedName>();
+    const names = new Map<string, ExportedName>()
 
     for (const statement of statementsOf(path)) {
       for (const each of exported(statement, path)) {
-        const key = `${each.kind}:${each.name}`;
-        const existing = names.get(key);
+        const key = `${each.kind}:${each.name}`
+        const existing = names.get(key)
 
-        if (existing) existing.spaces = [...new Set([...existing.spaces, ...each.spaces])];
-        else names.set(key, each);
+        if (existing) existing.spaces = [...new Set([...existing.spaces, ...each.spaces])]
+        else names.set(key, each)
       }
     }
 
-    return [...names.values()];
+    return [...names.values()]
   } finally {
-    reading.delete(path);
+    reading.delete(path)
   }
 }
 
 function statementsOf(path: string): ast.Statement[] {
-  let version: string;
+  let version: string
 
   try {
-    const stats = statSync(path);
+    const stats = statSync(path)
 
-    version = `${stats.mtimeMs}:${stats.size}`;
+    version = `${stats.mtimeMs}:${stats.size}`
   } catch {
-    return [];
+    return []
   }
 
-  const cached = parsed.get(path);
+  const cached = parsed.get(path)
 
-  if (cached?.version === version) return cached.body;
+  if (cached?.version === version) return cached.body
 
   try {
-    const { program } = parse(readFileSync(path, 'utf8'), { markup: markupFor(path) });
+    const { program } = parse(readFileSync(path, 'utf8'), { markup: markupFor(path) })
 
-    parsed.set(path, { version, body: program.body });
+    parsed.set(path, { version, body: program.body })
 
-    return program.body;
+    return program.body
   } catch {
-    return [];
+    return []
   }
 }
 
@@ -140,51 +143,51 @@ function exported(statement: ast.Statement, path: string): ExportedName[] {
     node: ast.Identifier,
     kind: Completion['kind'],
     spaces: ExportSpace[],
-  ): ExportedName => ({ name: node.name, kind, spaces, path });
+  ): ExportedName => ({ name: node.name, kind, spaces, path })
 
-  if (statement.kind === 'ExportFromDeclaration') return reexported(statement, path);
-  if (!('exported' in statement) || !statement.exported) return [];
+  if (statement.kind === 'ExportFromDeclaration') return reexported(statement, path)
+  if (!('exported' in statement) || !statement.exported) return []
 
   switch (statement.kind) {
     case 'FuncDeclaration':
-      return [name(statement.name, 'function', ['value'])];
+      return [name(statement.name, 'function', ['value'])]
 
     case 'ClassDeclaration':
-      return [name(statement.name, 'class', ['value', 'type'])];
+      return [name(statement.name, 'class', ['value', 'type'])]
 
     case 'ComponentDeclaration':
-      return [name(statement.name, 'component', ['value', 'tag'])];
+      return [name(statement.name, 'component', ['value', 'tag'])]
 
     case 'DecoratorDeclaration':
-      return [name(statement.name, 'function', ['decorator'])];
+      return [name(statement.name, 'function', ['decorator'])]
 
     case 'InterfaceDeclaration':
     case 'TypeAliasDeclaration':
-      return [name(statement.name, 'type', ['type'])];
+      return [name(statement.name, 'type', ['type'])]
 
     case 'VariableDeclaration': {
-      const kind = statement.keyword === 'const' ? 'constant' : 'variable';
+      const kind = statement.keyword === 'const' ? 'constant' : 'variable'
 
-      return statement.names.map((each) => name(each, kind, ['value']));
+      return statement.names.map((each) => name(each, kind, ['value']))
     }
 
     default:
-      return [];
+      return []
   }
 }
 
 /** `export { Rows } from "./rows.rk"`: the names of that module, as this one exports them. */
 function reexported(statement: ast.ExportFromDeclaration, path: string): ExportedName[] {
-  if (!statement.source.value.endsWith('.rk')) return [];
+  if (!statement.source.value.endsWith('.rk')) return []
 
-  const target = resolveRookModule(path, statement.source.value);
-  const names = target ? exportsOf(target) : [];
+  const target = resolveRookModule(path, statement.source.value)
+  const names = target ? exportsOf(target) : []
 
-  if (!statement.specifiers) return names.map((each) => ({ ...each, path }));
+  if (!statement.specifiers) return names.map((each) => ({ ...each, path }))
 
   return statement.specifiers.flatMap(({ imported, local }) =>
     names
       .filter((each) => each.name === imported.name)
       .map((each) => ({ ...each, name: local.name, path })),
-  );
+  )
 }

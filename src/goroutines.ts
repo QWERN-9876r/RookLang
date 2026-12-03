@@ -1,7 +1,7 @@
-import type * as ast from './ast.ts';
-import { arrayName, isGoFor, loopParams, partFunction } from './go-for.ts';
-import { declaredNames, freeNames } from './names.ts';
-import { forEachChild } from './walk.ts';
+import type * as ast from './ast.ts'
+import { arrayName, isGoFor, loopParams, partFunction } from './go-for.ts'
+import { declaredNames, freeNames } from './names.ts'
+import { forEachChild } from './walk.ts'
 
 // Goroutines: `go work(x)` calls a function in a worker. The worker loads a module of its own
 // with the functions that `go` calls and the declarations of the module that their code reaches,
@@ -12,48 +12,48 @@ import { forEachChild } from './walk.ts';
 // function that loops over a part of the array (go-for.ts).
 
 /** What runs as a goroutine: the call of `go`, or the body of `go for`. */
-export type Goroutine = ast.GoExpression | ast.ForInStatement;
+export type Goroutine = ast.GoExpression | ast.ForInStatement
 
 /** What a goroutine reaches from the function it calls. */
 export interface Reach {
   /** Top-level declarations of the module, in source order. */
-  statements: ast.Statement[];
+  statements: ast.Statement[]
   /** Imported names, by their import declarations. */
-  imports: Map<ast.ImportDeclaration, Set<string>>;
+  imports: Map<ast.ImportDeclaration, Set<string>>
   /** `let` variables of the module: a worker does not share them. */
-  lets: string[];
+  lets: string[]
   /** Components, decorators or markup, which need a document: the first one found. */
-  markup: string | null;
+  markup: string | null
 }
 
 /** Every `go` expression and `go for` loop of the program, nested ones too. */
 export function goroutines(program: ast.Program): Goroutine[] {
-  const found: Goroutine[] = [];
+  const found: Goroutine[] = []
   const visit = (node: ast.Node) => {
-    if (node.kind === 'GoExpression' || isGoFor(node)) found.push(node);
-    forEachChild(node, visit);
-  };
+    if (node.kind === 'GoExpression' || isGoFor(node)) found.push(node)
+    forEachChild(node, visit)
+  }
 
-  visit(program);
+  visit(program)
 
-  return found;
+  return found
 }
 
 /**
  * The names of the functions of the literals of `go` and of the `go for` loops in the worker
  * module, numbered in the module as written. The worker module has the same nodes, and keeps them.
  */
-const literalNames = new WeakMap<Goroutine, string>();
+const literalNames = new WeakMap<Goroutine, string>()
 
 /** The programs whose literals have names. */
-const named = new WeakSet<ast.Program>();
+const named = new WeakSet<ast.Program>()
 
 /** The local names that a literal of `go` or a `go for` uses, as the checker finds them. */
-const captures = new WeakMap<Goroutine, string[]>();
+const captures = new WeakMap<Goroutine, string[]>()
 
 /** A function literal of `go`, or a `go for`: code that becomes a function of the worker module. */
 function isLiteral(node: Goroutine): boolean {
-  return node.kind === 'ForInStatement' || node.call.callee.kind === 'FuncExpression';
+  return node.kind === 'ForInStatement' || node.call.callee.kind === 'FuncExpression'
 }
 
 /**
@@ -62,23 +62,23 @@ function isLiteral(node: Goroutine): boolean {
  */
 export function goTarget(program: ast.Program, node: Goroutine): string | null {
   if (node.kind === 'GoExpression' && node.call.callee.kind === 'Identifier') {
-    return node.call.callee.name;
+    return node.call.callee.name
   }
 
-  if (!isLiteral(node)) return null;
+  if (!isLiteral(node)) return null
 
   if (!named.has(program) && !literalNames.has(node)) {
-    named.add(program);
+    named.add(program)
     goroutines(program)
       .filter(isLiteral)
-      .forEach((each, i) => literalNames.set(each, `$$goroutine${i}`));
+      .forEach((each, i) => literalNames.set(each, `$$goroutine${i}`))
   }
 
-  return literalNames.get(node) ?? null;
+  return literalNames.get(node) ?? null
 }
 
 export function recordCaptures(node: Goroutine, names: string[]): void {
-  captures.set(node, names);
+  captures.set(node, names)
 }
 
 /**
@@ -87,29 +87,29 @@ export function recordCaptures(node: Goroutine, names: string[]): void {
  * declares, but not the array of `go for`, which goes in parts.
  */
 export function goCaptures(program: ast.Program, node: Goroutine): string[] {
-  const recorded = captures.get(node);
+  const recorded = captures.get(node)
 
-  if (recorded) return recorded;
+  if (recorded) return recorded
 
   const literal =
     node.kind === 'ForInStatement'
       ? { params: loopParams(node), body: node.body }
-      : (node.call.callee as ast.FuncExpression);
-  const array = node.kind === 'ForInStatement' ? arrayName(node) : null;
-  const outer = program.body.find((each) => each.start <= node.start && node.end <= each.end);
-  const module = new Set(program.body.flatMap(declaredBy));
+      : (node.call.callee as ast.FuncExpression)
+  const array = node.kind === 'ForInStatement' ? arrayName(node) : null
+  const outer = program.body.find((each) => each.start <= node.start && node.end <= each.end)
+  const module = new Set(program.body.flatMap(declaredBy))
   const local = outer
     ? declaredNames({ kind: 'BlockStatement', body: [outer], start: outer.start, end: outer.end })
-    : new Set<string>();
+    : new Set<string>()
 
   return [...freeNames(literal)].filter(
     (name) => local.has(name) && !module.has(name) && name !== array,
-  );
+  )
 }
 
 /** Parameters for the local names that a literal of `go` gets first. */
 export function goParams(literal: ast.FuncExpression, names: string[]): ast.Parameter[] {
-  const at = { start: literal.start, end: literal.start };
+  const at = { start: literal.start, end: literal.start }
 
   return names.map((name) => ({
     kind: 'Parameter',
@@ -117,7 +117,7 @@ export function goParams(literal: ast.FuncExpression, names: string[]): ast.Para
     type: null,
     defaultValue: null,
     ...at,
-  }));
+  }))
 }
 
 /**
@@ -127,15 +127,15 @@ export function goParams(literal: ast.FuncExpression, names: string[]): ast.Para
 function literalFunctions(program: ast.Program): ast.FuncDeclaration[] {
   return goroutines(program).flatMap((node): ast.FuncDeclaration[] => {
     if (node.kind === 'ForInStatement') {
-      return [partFunction(node, goTarget(program, node)!, goCaptures(program, node))];
+      return [partFunction(node, goTarget(program, node)!, goCaptures(program, node))]
     }
 
-    const literal = node.call.callee;
+    const literal = node.call.callee
 
-    if (literal.kind !== 'FuncExpression') return [];
+    if (literal.kind !== 'FuncExpression') return []
 
-    const at = { start: literal.start, end: literal.start };
-    const params = goParams(literal, goCaptures(program, node));
+    const at = { start: literal.start, end: literal.start }
+    const params = goParams(literal, goCaptures(program, node))
 
     return [
       {
@@ -151,68 +151,68 @@ function literalFunctions(program: ast.Program): ast.FuncDeclaration[] {
         start: literal.start,
         end: literal.end,
       },
-    ];
-  });
+    ]
+  })
 }
 
 /** What the code of the functions `names` reaches in the module, through the names it uses. */
 export function reach(program: ast.Program, names: Iterable<string>): Reach {
-  const declarations = new Map<string, ast.Statement>();
-  const importsByName = new Map<string, ast.ImportDeclaration>();
+  const declarations = new Map<string, ast.Statement>()
+  const importsByName = new Map<string, ast.ImportDeclaration>()
 
   for (const statement of program.body) {
-    for (const name of declaredBy(statement)) declarations.set(name, statement);
+    for (const name of declaredBy(statement)) declarations.set(name, statement)
   }
 
-  const result: Reach = { statements: [], imports: new Map(), lets: [], markup: null };
-  const reached = new Set<ast.Statement>();
-  const queue = [...names];
-  const seen = new Set(queue);
+  const result: Reach = { statements: [], imports: new Map(), lets: [], markup: null }
+  const reached = new Set<ast.Statement>()
+  const queue = [...names]
+  const seen = new Set(queue)
 
   for (const statement of program.body) {
-    if (statement.kind !== 'ImportDeclaration') continue;
-    for (const name of importedNames(statement)) importsByName.set(name, statement);
+    if (statement.kind !== 'ImportDeclaration') continue
+    for (const name of importedNames(statement)) importsByName.set(name, statement)
   }
 
   for (let i = 0; i < queue.length; i++) {
-    const name = queue[i]!;
-    const imported = importsByName.get(name);
+    const name = queue[i]!
+    const imported = importsByName.get(name)
 
     if (imported) {
-      const used = result.imports.get(imported) ?? new Set();
+      const used = result.imports.get(imported) ?? new Set()
 
-      used.add(name);
-      result.imports.set(imported, used);
-      continue;
+      used.add(name)
+      result.imports.set(imported, used)
+      continue
     }
 
-    const statement = declarations.get(name);
+    const statement = declarations.get(name)
 
-    if (!statement) continue;
+    if (!statement) continue
     if (statement.kind === 'VariableDeclaration' && statement.keyword !== 'const') {
-      result.lets.push(name);
-      continue;
+      result.lets.push(name)
+      continue
     }
 
     if (statement.kind === 'ComponentDeclaration' || statement.kind === 'DecoratorDeclaration') {
-      result.markup ??= `the ${statement.kind === 'ComponentDeclaration' ? 'component' : 'decorator'} "${name}"`;
-      continue;
+      result.markup ??= `the ${statement.kind === 'ComponentDeclaration' ? 'component' : 'decorator'} "${name}"`
+      continue
     }
 
-    if (reached.has(statement)) continue;
-    reached.add(statement);
-    if (hasMarkup(statement)) result.markup ??= `the markup in "${name}"`;
+    if (reached.has(statement)) continue
+    reached.add(statement)
+    if (hasMarkup(statement)) result.markup ??= `the markup in "${name}"`
     for (const used of usedNames(statement)) {
       if (!seen.has(used)) {
-        seen.add(used);
-        queue.push(used);
+        seen.add(used)
+        queue.push(used)
       }
     }
   }
 
-  result.statements = program.body.filter((statement) => reached.has(statement));
+  result.statements = program.body.filter((statement) => reached.has(statement))
 
-  return result;
+  return result
 }
 
 /**
@@ -224,10 +224,10 @@ export function workerProgram(
   targets: readonly string[],
   dataClasses: Iterable<string> = [],
 ): ast.Program {
-  const lifted = { ...program, body: [...program.body, ...literalFunctions(program)] };
+  const lifted = { ...program, body: [...program.body, ...literalFunctions(program)] }
   // The data classes come too, so that their instances get their class here (runtime/classes.js).
-  const { statements, imports } = reach(lifted, [...targets, ...dataClasses]);
-  const body: ast.Statement[] = [];
+  const { statements, imports } = reach(lifted, [...targets, ...dataClasses])
+  const body: ast.Statement[] = []
 
   for (const [statement, names] of imports) {
     body.push({
@@ -235,33 +235,33 @@ export function workerProgram(
       defaultImport: statement.defaultImport && keep(statement.defaultImport, names),
       namespaceImport: statement.namespaceImport && keep(statement.namespaceImport, names),
       namedImports: statement.namedImports.filter((specifier) => names.has(specifier.local.name)),
-    });
+    })
   }
 
   for (const statement of statements) {
-    body.push('exported' in statement ? { ...statement, exported: false } : statement);
+    body.push('exported' in statement ? { ...statement, exported: false } : statement)
   }
 
-  return { ...program, body };
+  return { ...program, body }
 }
 
 function keep(name: ast.Identifier, names: ReadonlySet<string>): ast.Identifier | null {
-  return names.has(name.name) ? name : null;
+  return names.has(name.name) ? name : null
 }
 
 function declaredBy(statement: ast.Statement): string[] {
   switch (statement.kind) {
     case 'VariableDeclaration':
-      return statement.names.map((name) => name.name);
+      return statement.names.map((name) => name.name)
 
     case 'FuncDeclaration':
     case 'ClassDeclaration':
     case 'ComponentDeclaration':
     case 'DecoratorDeclaration':
-      return [statement.name.name];
+      return [statement.name.name]
 
     default:
-      return [];
+      return []
   }
 }
 
@@ -270,7 +270,7 @@ function importedNames(statement: ast.ImportDeclaration): string[] {
     ...(statement.defaultImport ? [statement.defaultImport.name] : []),
     ...(statement.namespaceImport ? [statement.namespaceImport.name] : []),
     ...statement.namedImports.map((specifier) => specifier.local.name),
-  ];
+  ]
 }
 
 /** The names that the code of a top-level declaration uses; not those of members or keys. */
@@ -280,51 +280,51 @@ function usedNames(statement: ast.Statement): Set<string> {
     body,
     start: statement.start,
     end: statement.end,
-  });
+  })
 
   switch (statement.kind) {
     case 'FuncDeclaration':
-      return freeNames(statement);
+      return freeNames(statement)
 
     case 'VariableDeclaration':
-      return freeNames({ params: [], body: block([statement]) });
+      return freeNames({ params: [], body: block([statement]) })
 
     case 'ClassDeclaration': {
-      const names = new Set<string>();
-      const add = (found: Set<string>) => found.forEach((name) => names.add(name));
+      const names = new Set<string>()
+      const add = (found: Set<string>) => found.forEach((name) => names.add(name))
 
       if (statement.superClass) {
-        add(freeNames({ params: [], body: block([expression(statement.superClass)]) }));
+        add(freeNames({ params: [], body: block([expression(statement.superClass)]) }))
       }
 
       for (const member of statement.members) {
         if (member.kind === 'FieldDeclaration') {
-          if (member.value) add(freeNames({ params: [], body: block([expression(member.value)]) }));
+          if (member.value) add(freeNames({ params: [], body: block([expression(member.value)]) }))
         } else if (member.body) {
-          add(freeNames({ params: member.params, body: member.body }));
+          add(freeNames({ params: member.params, body: member.body }))
         }
       }
 
-      return names;
+      return names
     }
 
     default:
-      return new Set();
+      return new Set()
   }
 }
 
 function expression(node: ast.Expression): ast.ExpressionStatement {
-  return { kind: 'ExpressionStatement', expression: node, start: node.start, end: node.end };
+  return { kind: 'ExpressionStatement', expression: node, start: node.start, end: node.end }
 }
 
 function hasMarkup(node: ast.Node): boolean {
-  if (node.kind === 'ElementExpression') return true;
+  if (node.kind === 'ElementExpression') return true
 
-  let found = false;
+  let found = false
 
   forEachChild(node, (child) => {
-    found ||= hasMarkup(child);
-  });
+    found ||= hasMarkup(child)
+  })
 
-  return found;
+  return found
 }

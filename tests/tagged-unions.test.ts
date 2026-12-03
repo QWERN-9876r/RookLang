@@ -1,48 +1,48 @@
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
 
 // Tagged unions and paths: comparing a tag, a field with literal types in every member of a
 // union, narrows the union; a path of fields from a variable, `order.delivery`, is narrowed like
 // the variable; an object literal chooses the member of a union by its tag.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 /** Runs a program and returns what it printed. */
 async function run(source: string): Promise<string[]> {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  const output: string[] = [];
-  const log = (...args: unknown[]) => output.push(args.map(String).join(' '));
-  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown };
+  const output: string[] = []
+  const log = (...args: unknown[]) => output.push(args.map(String).join(' '))
+  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown }
   const AsyncFunction = prototype.constructor as new (
     ...args: string[]
-  ) => (console: unknown) => Promise<void>;
+  ) => (console: unknown) => Promise<void>
 
-  await new AsyncFunction('console', code)({ log });
+  await new AsyncFunction('console', code)({ log })
 
-  return output;
+  return output
 }
 
 const delivery = `interface Pickup { kind "pickup"; shop string }
 interface Courier { kind "courier"; address string; floor ?number }
 type Delivery Pickup | Courier
 interface Order { id number; delivery Delivery }
-`;
+`
 
 const user = `interface User { name string; boss ?User }
-`;
+`
 
-const mayBeNull = 'this value may be null: check it for null or use "?."';
+const mayBeNull = 'this value may be null: check it for null or use "?."'
 
 describe('narrowing by a tag', () => {
   it('narrows in if and else, and after a branch that returns', () => {
@@ -61,14 +61,14 @@ func floor(d Delivery) string {
     }
     return d.address
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('needs narrowing to read a field of one member', () => {
     expect(errors(`${delivery}func where(d Delivery) string {\n    return d.address\n}`)).toEqual([
       'Delivery has no member "address" in every type: narrow it with typeof or instanceof',
-    ]);
-  });
+    ])
+  })
 
   it('narrows with !, && and ||', () => {
     expect(
@@ -84,8 +84,8 @@ func floor(d Delivery) string {
     }
     const a string = d.address
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows in the cases of switch and in default', () => {
     expect(
@@ -97,8 +97,8 @@ func floor(d Delivery) string {
         return d.address
     }
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows in {if} and {switch} of markup', () => {
     expect(
@@ -113,8 +113,8 @@ func floor(d Delivery) string {
         }}
     </p>
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('knows several tags, numbers and unions of literals', () => {
     expect(
@@ -135,8 +135,8 @@ func f(l Letter) {
         const at number = l.at
     }
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows unions of classes', () => {
     expect(
@@ -154,9 +154,9 @@ func area(s Circle | Square) number {
     }
     return s.side * s.side
 }`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})
 
 describe('narrowing paths', () => {
   it('narrows a path by a tag and by null', () => {
@@ -173,8 +173,8 @@ func bossName(u User) string {
     }
     return ""
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows paths with typeof and instanceof', () => {
     expect(
@@ -187,8 +187,8 @@ func f(b Box) {
         const d Date = b.when
     }
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('ends the narrowing of a path when the path or its start is assigned', () => {
     const narrowed = (statement: string) =>
@@ -198,14 +198,14 @@ func f(b Box) {
         ${statement}
         const name string = v.boss.name
     }
-}`);
+}`)
 
-    expect(narrowed('v.name = ""')).toEqual([]);
-    expect(narrowed('v.boss = other.boss')).toEqual([mayBeNull]);
-    expect(narrowed('v = other')).toEqual([mayBeNull]);
-    expect(narrowed('v.boss.boss = null')).toEqual([]);
-    expect(narrowed('v.boss.name = "Ann"')).toEqual([]);
-  });
+    expect(narrowed('v.name = ""')).toEqual([])
+    expect(narrowed('v.boss = other.boss')).toEqual([mayBeNull])
+    expect(narrowed('v = other')).toEqual([mayBeNull])
+    expect(narrowed('v.boss.boss = null')).toEqual([])
+    expect(narrowed('v.boss.name = "Ann"')).toEqual([])
+  })
 
   it('ends the narrowing of a union when its tag is assigned, not another field', () => {
     const narrowed = (statement: string) =>
@@ -215,14 +215,14 @@ func f(b Box) {
         const a string = order.delivery.address
         const b string = d.address
     }
-}`);
+}`)
     const noAddress =
-      'Delivery has no member "address" in every type: narrow it with typeof or instanceof';
+      'Delivery has no member "address" in every type: narrow it with typeof or instanceof'
 
-    expect(narrowed('order.delivery.floor = 2\n        d.floor = 2')).toEqual([]);
-    expect(narrowed('order.delivery.kind = "courier"')).toEqual([noAddress]);
-    expect(narrowed('d.kind = "courier"')).toEqual([noAddress]);
-  });
+    expect(narrowed('order.delivery.floor = 2\n        d.floor = 2')).toEqual([])
+    expect(narrowed('order.delivery.kind = "courier"')).toEqual([noAddress])
+    expect(narrowed('d.kind = "courier"')).toEqual([noAddress])
+  })
 
   it('does not narrow paths that a loop assigns', () => {
     expect(
@@ -243,8 +243,8 @@ func f(b Box) {
     ).toEqual([
       mayBeNull,
       'Delivery has no member "address" in every type: narrow it with typeof or instanceof',
-    ]);
-  });
+    ])
+  })
 
   it('keeps the narrowing of a path in a closure while its variable is not assigned', () => {
     expect(
@@ -262,8 +262,8 @@ func f(b Box) {
         }
     }
 }`),
-    ).toEqual([mayBeNull]);
-  });
+    ).toEqual([mayBeNull])
+  })
 
   it('does not narrow getters, indexes and links after ?.', () => {
     expect(
@@ -287,8 +287,8 @@ func f(t Team, users User[], u ?User) {
         const d string = t.lead.name
     }
 }`),
-    ).toEqual([mayBeNull, mayBeNull, mayBeNull]);
-  });
+    ).toEqual([mayBeNull, mayBeNull, mayBeNull])
+  })
 
   it('ends the narrowing of a path deleted', () => {
     expect(
@@ -298,9 +298,9 @@ func f(t Team, users User[], u ?User) {
         const name string = u.boss.name
     }
 }`),
-    ).toEqual([mayBeNull]);
-  });
-});
+    ).toEqual([mayBeNull])
+  })
+})
 
 describe('object literals of tagged unions', () => {
   it('chooses the member by the tag', () => {
@@ -309,8 +309,8 @@ describe('object literals of tagged unions', () => {
 where({ id: 1, delivery: { kind: "pickup", shop: "Main st." } })
 where({ id: 2, delivery: { kind: "courier", address: "Elm st. 5", floor: 3 } })
 const all Delivery[] = [{ kind: "pickup", shop: "A" }, { kind: "courier", address: "B" }]`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('reports a tag of no member and the fields of the member chosen', () => {
     expect(
@@ -321,9 +321,9 @@ const c Delivery = { kind: "courier", address: 5 }`),
       '"plane" is not a kind of Delivery: write "pickup" or "courier"',
       'Pickup has no field "floor"',
       'cannot use number as string for field "address"',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('decode', () => {
   it('gives a tagged union that narrows', async () => {
@@ -350,6 +350,6 @@ for text in texts {
       'courier to Elm st.',
       'decode Pickup | Courier: kind: expected "pickup" | "courier", got "plane"',
       'decode Pickup | Courier: address: missing',
-    ]);
-  });
-});
+    ])
+  })
+})

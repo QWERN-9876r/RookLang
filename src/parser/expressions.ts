@@ -1,21 +1,21 @@
-import type * as ast from '../ast.ts';
-import type { StringToken } from '../lexer/token.ts';
-import { BINARY_PRECEDENCE, isBinaryOperator, isUnaryOperator, describe } from './syntax.ts';
-import { TypeParser } from './types.ts';
+import type * as ast from '../ast.ts'
+import type { StringToken } from '../lexer/token.ts'
+import { BINARY_PRECEDENCE, isBinaryOperator, isUnaryOperator, describe } from './syntax.ts'
+import { TypeParser } from './types.ts'
 
 // Expressions: operators with their precedence, member access, calls and indexing.
 
 export abstract class ExpressionParser extends TypeParser {
   protected override parseExpression(): ast.Expression {
-    const test = this.parseBinary(1);
+    const test = this.parseBinary(1)
 
-    if (!this.accept('?')) return test;
+    if (!this.accept('?')) return test
 
-    const consequent = this.parseExpression();
+    const consequent = this.parseExpression()
 
-    this.expect(':');
+    this.expect(':')
 
-    const alternate = this.parseExpression();
+    const alternate = this.parseExpression()
 
     return {
       kind: 'ConditionalExpression',
@@ -24,38 +24,38 @@ export abstract class ExpressionParser extends TypeParser {
       alternate,
       start: test.start,
       end: alternate.end,
-    };
+    }
   }
 
   /** Precedence climbing: parses operators that bind at least as tight as `minPrecedence`. */
   protected parseBinary(minPrecedence: number): ast.Expression {
-    let left = this.parseUnary();
+    let left = this.parseUnary()
 
     while (true) {
-      const operator = this.peek().kind;
+      const operator = this.peek().kind
 
       // `value as Type` binds like a comparison, as in TypeScript.
       if (this.checkWord('as') && minPrecedence <= BINARY_PRECEDENCE['<']) {
-        this.next();
+        this.next()
 
-        const type = this.parseType();
+        const type = this.parseType()
 
-        left = { kind: 'AsExpression', expression: left, type, start: left.start, end: type.end };
-        continue;
+        left = { kind: 'AsExpression', expression: left, type, start: left.start, end: type.end }
+        continue
       }
 
-      if (!isBinaryOperator(operator)) return left;
+      if (!isBinaryOperator(operator)) return left
 
-      const precedence = BINARY_PRECEDENCE[operator];
+      const precedence = BINARY_PRECEDENCE[operator]
 
-      if (precedence < minPrecedence) return left;
+      if (precedence < minPrecedence) return left
 
-      this.next();
+      this.next()
 
       // `**` is right-associative, all other binary operators are left-associative.
-      const right = this.parseBinary(operator === '**' ? precedence : precedence + 1);
+      const right = this.parseBinary(operator === '**' ? precedence : precedence + 1)
 
-      left = this.makeBinary(operator, left, right);
+      left = this.makeBinary(operator, left, right)
     }
   }
 
@@ -76,7 +76,7 @@ export abstract class ExpressionParser extends TypeParser {
             '"??" cannot be mixed with "||" or "&&" without parentheses',
             operand.start,
             operand.end,
-          );
+          )
         }
       }
     }
@@ -86,67 +86,67 @@ export abstract class ExpressionParser extends TypeParser {
         'wrap the unary expression in parentheses: "(-a) ** b" or "-(a ** b)"',
         left.start,
         left.end,
-      );
+      )
     }
 
-    return { kind: 'BinaryExpression', operator, left, right, start: left.start, end: right.end };
+    return { kind: 'BinaryExpression', operator, left, right, start: left.start, end: right.end }
   }
 
   protected parseUnary(): ast.Expression {
-    const token = this.peek();
+    const token = this.peek()
 
     if (isUnaryOperator(token.kind)) {
-      const operator = token.kind;
+      const operator = token.kind
 
       if (operator === 'await' || operator === '<-') {
-        this.requireAsync(operator, token.start, token.end);
+        this.requireAsync(operator, token.start, token.end)
       }
 
-      this.next();
+      this.next()
 
-      const argument = this.parseUnary();
+      const argument = this.parseUnary()
 
-      return { kind: 'UnaryExpression', operator, argument, start: token.start, end: argument.end };
+      return { kind: 'UnaryExpression', operator, argument, start: token.start, end: argument.end }
     }
 
     if (token.kind === '++' || token.kind === '--') {
-      this.fail(`"${token.kind}" must follow the variable: "i${token.kind}"`);
+      this.fail(`"${token.kind}" must follow the variable: "i${token.kind}"`)
     }
 
     // `try` takes the whole expression after it, as `try { }` takes its block.
     if (token.kind === 'try') {
-      this.next();
+      this.next()
 
-      const argument = this.parseExpression();
+      const argument = this.parseExpression()
 
-      return { kind: 'TryExpression', argument, start: token.start, end: argument.end };
+      return { kind: 'TryExpression', argument, start: token.start, end: argument.end }
     }
 
     if (token.kind === 'go') {
-      this.next();
+      this.next()
       if (this.check('for')) {
-        this.fail('"go for" is a statement: it waits for its parts and gives no value');
+        this.fail('"go for" is a statement: it waits for its parts and gives no value')
       }
 
-      const call = this.parsePostfix(this.parsePrimary());
+      const call = this.parsePostfix(this.parsePrimary())
 
       if (call.kind !== 'CallExpression' || call.optional) {
-        this.failAt('"go" needs a call of a function, e.g. "go work(x)"', call.start, call.end);
+        this.failAt('"go" needs a call of a function, e.g. "go work(x)"', call.start, call.end)
       }
 
-      return { kind: 'GoExpression', call, start: token.start, end: call.end };
+      return { kind: 'GoExpression', call, start: token.start, end: call.end }
     }
 
-    return this.parsePostfix(this.parsePrimary());
+    return this.parsePostfix(this.parsePrimary())
   }
 
   /** Member access, indexing and calls: `a.b`, `a?.b`, `a[i]`, `a?.[i]`, `f(x)`, `f?.(x)`. */
   protected override parsePostfix(expression: ast.Expression): ast.Expression {
     while (true) {
-      const start = expression.start;
+      const start = expression.start
 
       if (this.accept('.')) {
-        const property = this.parsePropertyName();
+        const property = this.parsePropertyName()
 
         expression = {
           kind: 'MemberExpression',
@@ -154,10 +154,10 @@ export abstract class ExpressionParser extends TypeParser {
           property,
           optional: false,
           ...this.span(start),
-        };
+        }
       } else if (this.accept('?.')) {
         if (this.check('(')) {
-          const args = this.parseArguments();
+          const args = this.parseArguments()
 
           expression = {
             kind: 'CallExpression',
@@ -165,20 +165,22 @@ export abstract class ExpressionParser extends TypeParser {
             arguments: args,
             optional: true,
             ...this.span(start),
-          };
+          }
         } else if (this.accept('[')) {
-          const index = this.nested(() => this.parseExpression());
+          const index = this.withContext({ allowIndexUpdate: true, noObjectLiteral: false }, () =>
+            this.parseExpression(),
+          )
 
-          this.expect(']');
+          this.expect(']')
           expression = {
             kind: 'IndexExpression',
             object: expression,
             index,
             optional: true,
             ...this.span(start),
-          };
+          }
         } else {
-          const property = this.parsePropertyName();
+          const property = this.parsePropertyName()
 
           expression = {
             kind: 'MemberExpression',
@@ -186,10 +188,10 @@ export abstract class ExpressionParser extends TypeParser {
             property,
             optional: true,
             ...this.span(start),
-          };
+          }
         }
       } else if (this.check('(')) {
-        const args = this.parseArguments();
+        const args = this.parseArguments()
 
         expression = {
           kind: 'CallExpression',
@@ -197,78 +199,87 @@ export abstract class ExpressionParser extends TypeParser {
           arguments: args,
           optional: false,
           ...this.span(start),
-        };
+        }
       } else if (this.accept('[')) {
-        const index = this.nested(() => this.parseExpression());
+        const index = this.withContext({ allowIndexUpdate: true, noObjectLiteral: false }, () =>
+          this.parseExpression(),
+        )
 
-        this.expect(']');
+        this.expect(']')
         expression = {
           kind: 'IndexExpression',
           object: expression,
           index,
           optional: false,
           ...this.span(start),
-        };
+        }
       } else {
-        return expression;
+        return expression
       }
     }
   }
 
   protected override parsePrimary(): ast.Expression {
-    const token = this.peek();
-    const { start, end } = token;
+    const token = this.peek()
+    const { start, end } = token
 
     switch (token.kind) {
       case 'Identifier':
-        if (this.peek(1).kind === '=>') return this.parseArrowFunction();
-        if (this.isDecoratorGet()) return this.parseDecoratorGet();
+        if (
+          this.checkWord('struct') &&
+          this.peek(1).kind === '{' &&
+          !this.context.noObjectLiteral
+        ) {
+          return this.parseAnonymousStruct()
+        }
+
+        if (this.peek(1).kind === '=>') return this.parseArrowFunction()
         // `byte[]("text")`: an index is never empty, so `[]` after a name is the type of an array.
-        if (this.peek(1).kind === '[' && this.peek(2).kind === ']') return this.parseConversion();
+        if (this.peek(1).kind === '[' && this.peek(2).kind === ']') return this.parseConversion()
 
         if (this.checkWord('make') && this.peek(1).kind === '(') {
-          const make = this.parseMake();
+          const make = this.parseMake()
 
-          if (make) return make;
+          if (make) return make
         }
 
         if (this.checkWord('queue') && this.peek(1).kind === '<') {
-          const queue = this.parseQueue();
+          const queue = this.parseQueue()
 
-          if (queue) return queue;
+          if (queue) return queue
         }
 
         if (this.checkWord('topic') && this.peek(1).kind === '<') {
-          const topic = this.parseTopic();
+          const topic = this.parseTopic()
 
-          if (topic) return topic;
+          if (topic) return topic
         }
 
         if (this.checkWord('decode') && this.peek(1).kind === '<') {
-          const decode = this.parseDecode();
+          const decode = this.parseDecode()
 
-          if (decode) return decode;
+          if (decode) return decode
         }
 
-        this.next();
+        this.next()
 
-        return { kind: 'Identifier', name: token.text, start, end };
+        return { kind: 'Identifier', name: token.text, start, end }
 
       case 'Number':
-        this.next();
+        this.next()
 
-        return { kind: 'NumberLiteral', value: token.value, raw: token.text, start, end };
+        return { kind: 'NumberLiteral', value: token.value, raw: token.text, start, end }
 
       case 'BigInt':
-        this.next();
+        this.next()
 
-        return { kind: 'BigIntLiteral', raw: token.text, start, end };
+        return { kind: 'BigIntLiteral', raw: token.text, start, end }
 
       case 'String':
-        return this.parseStringLiteral();
+        return this.parseStringLiteral()
 
       case 'RegExp': {
-        const { value } = this.next() as StringToken;
+        const { value } = this.next() as StringToken
 
         return {
           kind: 'RegExpLiteral',
@@ -276,78 +287,75 @@ export abstract class ExpressionParser extends TypeParser {
           flags: token.text.slice(value.length + 2),
           start,
           end,
-        };
+        }
       }
 
       case 'Template':
       case 'TemplateHead':
-        return this.parseTemplate(token);
+        return this.parseTemplate(token)
 
       case 'true':
       case 'false':
-        this.next();
+        this.next()
 
-        return { kind: 'BooleanLiteral', value: token.kind === 'true', start, end };
+        return { kind: 'BooleanLiteral', value: token.kind === 'true', start, end }
 
       case 'null':
-        this.next();
+        this.next()
 
-        return { kind: 'NullLiteral', start, end };
+        return { kind: 'NullLiteral', start, end }
 
       case 'this':
-        this.next();
+        this.next()
 
-        return { kind: 'ThisExpression', start, end };
+        return { kind: 'ThisExpression', start, end }
 
       case 'super':
-        this.next();
+        this.next()
         if (!this.check('(') && !this.check('.'))
-          this.fail('"super" must be followed by "(" or "."');
+          this.fail('"super" must be followed by "(" or "."')
 
-        return { kind: 'SuperExpression', start, end };
+        return { kind: 'SuperExpression', start, end }
 
       case '(':
-        return this.isArrowFunctionAhead() ? this.parseArrowFunction() : this.parseParenthesized();
+        return this.isArrowFunctionAhead() ? this.parseArrowFunction() : this.parseParenthesized()
 
-      // A deprecated conversion `[]byte("text")`: an array literal cannot be followed by a name.
       case '[':
-        return this.peek(1).kind === ']' && this.peek(2).kind === 'Identifier'
-          ? this.parseConversion()
-          : this.parseArrayLiteral();
+        return this.parseArrayLiteral()
 
       case '{':
         if (this.context.noObjectLiteral) {
-          this.fail('expected expression, found "{" (wrap object literals in parentheses here)');
+          this.fail('expected expression, found "{" (wrap object literals in parentheses here)')
         }
 
-        return this.parseObjectLiteral();
+        return this.parseObjectLiteral()
 
       case 'func':
-        return this.parseFuncExpression();
+        return this.parseFuncExpression()
 
       // `chan<number>(10)`: a new channel; `chan(res.body, 4)`: one that receives a stream.
       case 'chan': {
-        this.next();
-        if (this.check('(')) return this.parseStreamChan(start);
+        this.next()
+        if (this.check('(')) return this.parseStreamChan(start)
         this.expect(
           '<',
           '"<" or "(": a channel is made as chan<T>(size), e.g. chan<number>(10), or from a stream as chan(stream, size)',
-        );
+        )
 
-        const element = this.parseType();
+        const element = this.parseType()
 
-        this.expectTypeClose('">" after the type of the values');
-        this.expect('(');
+        this.expectTypeClose('">" after the type of the values')
+        this.expect('(')
 
-        const size = this.check(')') ? null : this.nested(() => this.parseExpression());
+        const size = this.check(')') ? null : this.nested(() => this.parseExpression())
 
-        this.expect(')');
+        this.expect(')')
 
-        return { kind: 'ChanExpression', element, size, ...this.span(start) };
+        return { kind: 'ChanExpression', element, size, ...this.span(start) }
       }
 
       case 'async': {
-        this.next();
+        this.next()
 
         const fn = this.check('func')
           ? this.parseFuncExpression(true)
@@ -356,24 +364,24 @@ export abstract class ExpressionParser extends TypeParser {
             ? this.parseArrowFunction(true)
             : this.fail(
                 'expected a function after "async": "async func(...) { ... }" or "async x => ..."',
-              );
+              )
 
-        fn.start = start;
+        fn.start = start
 
-        return fn;
+        return fn
       }
 
       case 'new':
-        return this.parseNew();
+        return this.parseNew()
 
       case 'JsxTagOpen':
-        return this.parseJsxElement();
+        return this.parseJsxElement()
 
       case '@':
-        return this.parseDecoratorMember();
+        return this.parseDecoratorMember()
 
       default:
-        return this.fail(`expected expression, found ${describe(token)}`);
+        return this.fail(`expected expression, found ${describe(token)}`)
     }
   }
 }

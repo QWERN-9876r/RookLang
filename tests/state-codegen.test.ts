@@ -1,19 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
 
 // The code generated for component state: update functions, live markup, `bind:`.
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code.trimEnd();
+  return code.trimEnd()
 }
 
 /** The compiled code without the helpers at the top. */
 function body(source: string): string {
-  return js(source).replace(/^(function \$\$[\s\S]*?\n}\n\n)+/, '');
+  return js(source).replace(/^(function \$\$[\s\S]*?\n}\n\n)+/, '')
 }
 
 describe('code generation', () => {
@@ -41,8 +41,8 @@ let $$counter1;
   $$counter1 = $$button3;
 }
 document.body.append($$counter1);`,
-    );
-  });
+    )
+  })
 
   it('collects several updates into a function; bind: does not update its own element', () => {
     expect(
@@ -84,8 +84,8 @@ let $$greeting1;
   $$greeting1 = $$label3;
 }
 document.body.append($$greeting1);`,
-    );
-  });
+    )
+  })
 
   it('updates after changes in functions, conditions and returned values', () => {
     expect(
@@ -166,8 +166,8 @@ let $$stack1;
   $$stack1 = $$div4;
 }
 document.body.append($$stack1);`,
-    );
-  });
+    )
+  })
 
   it('passes state to child components through setter functions', () => {
     expect(
@@ -271,17 +271,17 @@ $$input19.addEventListener("input", () => {
   name = $$input19.value;
 });
 document.body.append($$app1, $$input19);`,
-    );
-  });
+    )
+  })
 
   it('replaces changing nodes with the $$content helper, which evaluates them again', () => {
     const code = js(`comp Tags() {
     state tags = ["guava"]
     return <ul onClick={tags.push("x")}>{tags.map(tag => <li>{tag}</li>)}</ul>
 }
-document.body.append(<Tags />)`);
+document.body.append(<Tags />)`)
 
-    expect(code).toContain('import { $$content } from "rooklang/runtime";');
+    expect(code).toContain('import { $$content } from "rooklang/runtime";')
     expect(code.slice(code.indexOf('// <Tags>'))).toBe(`// <Tags>
 let $$tags1;
 {
@@ -299,8 +299,8 @@ let $$tags1;
   $$ul3.append($$content4);
   $$tags1 = $$ul3;
 }
-document.body.append($$tags1);`);
-  });
+document.body.append($$tags1);`)
+  })
 
   it('leaves components without state as they were', () => {
     expect(
@@ -315,6 +315,6 @@ let $$label1;
   $$label1 = document.createElement("b");
   $$label1.append(text);
 }
-document.body.append($$label1);`);
-  });
-});
+document.body.append($$label1);`)
+  })
+})

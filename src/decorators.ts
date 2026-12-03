@@ -1,25 +1,25 @@
-import type * as ast from './ast.ts';
-import { browserProviders } from './browser-context.ts';
-import { decoratorReferences } from './context-needs.ts';
-import { type CopyListener, originOf, renamer } from './decorator-copy.ts';
-import { aliases, decoratedName, publicMembers } from './decorator-names.ts';
-import { declaredIn, freeNames, mentionsName, topLevelNames } from './names.ts';
-import { mapReturns } from './returns.ts';
-import { forEachChild } from './walk.ts';
+import type * as ast from './ast.ts'
+import { browserProviders } from './browser-context.ts'
+import { decoratorReferences } from './context-needs.ts'
+import { type CopyListener, originOf, renamer } from './decorator-copy.ts'
+import { aliases, decoratedName, publicMembers } from './decorator-names.ts'
+import { declaredIn, freeNames, mentionsName, topLevelNames } from './names.ts'
+import { mapReturns } from './returns.ts'
+import { forEachChild } from './walk.ts'
 
 // Decorator bodies become part of the component for checking and code generation.
-export { decoratedName, publicMembers };
+export { decoratedName, publicMembers }
 
-const argumentDeclarations = new WeakSet<ast.VariableDeclaration>();
-const wrappedContents = new WeakSet<ast.Expression>();
-const ownStarts = new WeakMap<ast.ComponentDeclaration, number>();
+const argumentDeclarations = new WeakSet<ast.VariableDeclaration>()
+const wrappedContents = new WeakSet<ast.Expression>()
+const ownStarts = new WeakMap<ast.ComponentDeclaration, number>()
 
 /**
  * Where the component's own body starts in an applied component, after the bodies of its
  * decorators: on the server, what they give goes to the context of the components below there.
  */
 export function ownBodyStart(component: ast.ComponentDeclaration): number {
-  return ownStarts.get(component) ?? 0;
+  return ownStarts.get(component) ?? 0
 }
 
 /**
@@ -32,12 +32,12 @@ export function isDecoratorArgument(node: ast.Statement): node is ast.VariableDe
     node.kind === 'VariableDeclaration' &&
     (argumentDeclarations.has(node) ||
       argumentDeclarations.has(originOf(node) as ast.VariableDeclaration))
-  );
+  )
 }
 
 /** A hook parameter uses the same reactive argument machinery as a decorator. */
 export function trackReactiveArgument(node: ast.VariableDeclaration): void {
-  argumentDeclarations.add(node);
+  argumentDeclarations.add(node)
 }
 
 /**
@@ -45,53 +45,53 @@ export function trackReactiveArgument(node: ast.VariableDeclaration): void {
  * `const $$visible$content = <section>...</section>`: it updates like returned markup.
  */
 export function isWrappedContent(node: ast.Expression): boolean {
-  return wrappedContents.has(node);
+  return wrappedContents.has(node)
 }
 
 /** The markup that an applied component gives to the wrappers, whichever `return` it takes. */
 export function wrappedMarkup(component: ast.ComponentDeclaration): ast.Expression[] {
-  const found: ast.Expression[] = [];
+  const found: ast.Expression[] = []
   const visit = (node: ast.Node): void => {
     if (node.kind === 'VariableDeclaration') {
-      found.push(...node.values.filter((value) => wrappedContents.has(value)));
+      found.push(...node.values.filter((value) => wrappedContents.has(value)))
     }
 
-    forEachChild(node, visit);
-  };
+    forEachChild(node, visit)
+  }
 
-  visit(component.body);
+  visit(component.body)
 
-  return found;
+  return found
 }
 
 /** `return (content Element) => ...` at the end of a decorator's body. */
 export interface Wrapper {
-  fn: ast.ArrowFunction | ast.FuncExpression;
-  param: ast.Parameter;
+  fn: ast.ArrowFunction | ast.FuncExpression
+  param: ast.Parameter
 }
 
 /** The wrapper of a decorator, when it returns a function literal with one parameter. */
 export function wrapperOf(decorator: ast.DecoratorDeclaration): Wrapper | null {
-  const last = decorator.body.body.at(-1);
-  const [fn] = last?.kind === 'ReturnStatement' ? last.values : [];
+  const last = decorator.body.body.at(-1)
+  const [fn] = last?.kind === 'ReturnStatement' ? last.values : []
 
-  if (fn?.kind !== 'ArrowFunction' && fn?.kind !== 'FuncExpression') return null;
+  if (fn?.kind !== 'ArrowFunction' && fn?.kind !== 'FuncExpression') return null
 
-  const [param] = fn.params;
+  const [param] = fn.params
 
-  return param && fn.params.length === 1 ? { fn, param } : null;
+  return param && fn.params.length === 1 ? { fn, param } : null
 }
 
 /** The statements of a wrapper; an expression body is what it returns. */
 export function wrapperBody(fn: ast.ArrowFunction | ast.FuncExpression): ast.Statement[] {
-  if (fn.body.kind === 'BlockStatement') return fn.body.body;
+  if (fn.body.kind === 'BlockStatement') return fn.body.body
 
-  return [{ kind: 'ReturnStatement', values: [fn.body], start: fn.body.start, end: fn.body.end }];
+  return [{ kind: 'ReturnStatement', values: [fn.body], start: fn.body.start, end: fn.body.end }]
 }
 
 /** The parameter of a wrapper and its declarations, which go into the component's body too. */
 export function wrapperNames(wrapper: Wrapper): string[] {
-  return [wrapper.param.name.name, ...declaredIn(wrapperBody(wrapper.fn))];
+  return [wrapper.param.name.name, ...declaredIn(wrapperBody(wrapper.fn))]
 }
 
 /**
@@ -99,10 +99,10 @@ export function wrapperNames(wrapper: Wrapper): string[] {
  * through hidden exports, `$$visible$log`, so its code gets them renamed.
  */
 export interface DecoratorSource {
-  node: ast.DecoratorDeclaration;
-  moduleNames: readonly string[];
+  node: ast.DecoratorDeclaration
+  moduleNames: readonly string[]
   /** For one of another module: the tags here of the components of that module its code uses. */
-  tags?: ReadonlyMap<string, string> | undefined;
+  tags?: ReadonlyMap<string, string> | undefined
 }
 
 /**
@@ -110,9 +110,9 @@ export interface DecoratorSource {
  * through hidden exports: `export { log as $$visible$log }`.
  */
 export function moduleNamesOf(decorator: ast.DecoratorDeclaration, program: ast.Program): string[] {
-  const topLevel = topLevelNames(program);
+  const topLevel = topLevelNames(program)
 
-  return [...freeNames(decorator)].filter((name) => topLevel.has(name)).sort();
+  return [...freeNames(decorator)].filter((name) => topLevel.has(name)).sort()
 }
 
 /** The decorators a module can apply: those it imports, and its own. */
@@ -120,24 +120,24 @@ export function decoratorSources(
   program: ast.Program,
   imported?: ReadonlyMap<string, DecoratorSource>,
 ): Map<string, DecoratorSource> {
-  const sources = new Map(imported);
+  const sources = new Map(imported)
 
   for (const statement of program.body) {
     if (statement.kind === 'DecoratorDeclaration') {
-      sources.set(statement.name.name, { node: statement, moduleNames: [] });
+      sources.set(statement.name.name, { node: statement, moduleNames: [] })
     }
   }
 
-  return sources;
+  return sources
 }
 
 /** A wrapper copied for a component: a fresh copy of its body for each `return` it wraps. */
 interface AppliedWrapper {
-  content: ast.Identifier;
-  type: ast.TypeNode | null;
-  body: () => ast.Statement[];
+  content: ast.Identifier
+  type: ast.TypeNode | null
+  body: () => ast.Statement[]
   /** `(page Content<Html>) => ...` on the server: it gets the body to run, not what it gave. */
-  lazy: boolean;
+  lazy: boolean
 }
 
 /**
@@ -165,14 +165,14 @@ export function decorate(
   prefixes?: ReadonlyMap<string, string>,
   server = false,
 ): ast.ComponentDeclaration {
-  if (component.decorators.length === 0) return component;
+  if (component.decorators.length === 0) return component
 
   // Arguments that read the properties, or such arguments of a decorator that includes another,
   // are state: they change with them.
-  const reactive = new Set(component.params.map((param) => param.name.name));
-  const setup: ast.Statement[] = [];
-  const mounts: ast.Statement[][] = [];
-  const wrappers: AppliedWrapper[] = [];
+  const reactive = new Set(component.params.map((param) => param.name.name))
+  const setup: ast.Statement[] = []
+  const mounts: ast.Statement[][] = []
+  const wrappers: AppliedWrapper[] = []
   // `argument` copies an argument into the component: one of the component stays as it is, one of
   // a decorator it includes is that decorator's code.
   const apply = (
@@ -181,25 +181,25 @@ export function decorate(
     argument: (value: ast.Expression) => ast.Expression,
     applying: ReadonlySet<ast.DecoratorDeclaration>,
   ): void => {
-    const decorator = source.node;
+    const decorator = source.node
     // A decorator that includes itself, through others too, is reported by the checker.
-    const inner = new Set([...applying, decorator]);
-    const prefix = prefixes?.get(decorator.name.name) ?? decorator.name.name;
-    const names = [...decoratorNames(decorator), ...source.moduleNames];
-    const renames = membersOf(prefix, names);
-    const copy = renamer(renames, copied, { decorators: prefixes, tags: source.tags });
+    const inner = new Set([...applying, decorator])
+    const prefix = prefixes?.get(decorator.name.name) ?? decorator.name.name
+    const names = [...decoratorNames(decorator), ...source.moduleNames]
+    const renames = membersOf(prefix, names)
+    const copy = renamer(renames, copied, { decorators: prefixes, tags: source.tags })
 
     decorator.params.forEach((param, i) => {
-      const given = args[i];
+      const given = args[i]
       // A default value is the decorator's code.
       const value = given
         ? argument(given)
-        : param.defaultValue && copy(param.defaultValue, new Set());
-      const name = renames.get(param.name.name)!;
+        : param.defaultValue && copy(param.defaultValue, new Set())
+      const name = renames.get(param.name.name)!
       const changes =
         value !== null &&
         value !== undefined &&
-        (mentionsName(value, reactive) || (!server && decoratorReferences(value).length > 0));
+        (mentionsName(value, reactive) || (!server && decoratorReferences(value).length > 0))
       const declaration: ast.VariableDeclaration = {
         kind: 'VariableDeclaration',
         exported: false,
@@ -211,62 +211,62 @@ export function decorate(
         body: null,
         start: param.start,
         end: param.end,
-      };
+      }
 
-      if (changes) reactive.add(name);
-      argumentDeclarations.add(declaration);
-      copied?.(declaration, param);
-      setup.push(declaration);
-    });
+      if (changes) reactive.add(name)
+      argumentDeclarations.add(declaration)
+      copied?.(declaration, param)
+      setup.push(declaration)
+    })
 
     for (const use of decorator.includes) {
-      const included = decorators.get(use.name.name);
+      const included = decorators.get(use.name.name)
 
-      if (!included || inner.has(included.node)) continue;
-      apply(included, use.arguments, (value) => copy(value, new Set()), inner);
-      setup.push(...aliases(included, use, prefix, decorators, prefixes));
+      if (!included || inner.has(included.node)) continue
+      apply(included, use.arguments, (value) => copy(value, new Set()), inner)
+      setup.push(...aliases(included, use, prefix, decorators, prefixes))
     }
 
-    const wrapper = wrapperOf(decorator);
-    const own: ast.Statement[] = [];
+    const wrapper = wrapperOf(decorator)
+    const own: ast.Statement[] = []
 
     for (const statement of decorator.body.body) {
-      if (wrapper && statement === decorator.body.body.at(-1)) continue;
+      if (wrapper && statement === decorator.body.body.at(-1)) continue
 
-      const renamed = copy(statement, new Set());
+      const renamed = copy(statement, new Set())
 
-      if (renamed.kind === 'MountStatement') own.push(renamed);
-      else setup.push(renamed);
+      if (renamed.kind === 'MountStatement') own.push(renamed)
+      else setup.push(renamed)
     }
 
-    mounts.push(own);
-    if (wrapper) wrappers.push(applyWrapper(source, wrapper, copied, prefix, prefixes, server));
-  };
-
-  for (const use of component.decorators) {
-    const source = decorators.get(use.name.name);
-
-    if (source) apply(source, use.arguments, (value) => value, new Set());
+    mounts.push(own)
+    if (wrapper) wrappers.push(applyWrapper(source, wrapper, copied, prefix, prefixes, server))
   }
 
-  const inside = mounts.reverse().flat();
-  const chain = wrappers.reverse();
+  for (const use of component.decorators) {
+    const source = decorators.get(use.name.name)
+
+    if (source) apply(source, use.arguments, (value) => value, new Set())
+  }
+
+  const inside = mounts.reverse().flat()
+  const chain = wrappers.reverse()
   const body =
     inside.length > 0 || chain.length > 0
       ? wrapReturns(component.body.body, chain, inside)
-      : component.body.body;
+      : component.body.body
 
   const applied: ast.ComponentDeclaration = {
     ...component,
     decorators: [],
     body: { ...component.body, body: [...setup, ...body] },
-  };
+  }
 
-  if (!server) applied.providers = browserProviders(component, decorators, prefixes);
+  if (!server) applied.providers = browserProviders(component, decorators, prefixes)
 
-  ownStarts.set(applied, setup.length);
+  ownStarts.set(applied, setup.length)
 
-  return applied;
+  return applied
 }
 
 /** The parameters of a decorator and the declarations of its body: the names it renames. */
@@ -274,19 +274,19 @@ export function decoratorNames(decorator: ast.DecoratorDeclaration): Set<string>
   const names = [
     ...decorator.params.map((param) => param.name.name),
     ...declaredIn(decorator.body.body),
-  ];
+  ]
 
-  return new Set(names.filter((name) => name !== '_'));
+  return new Set(names.filter((name) => name !== '_'))
 }
 
 function membersOf(prefix: string, names: Iterable<string>): Map<string, string> {
-  const renames = new Map<string, string>();
+  const renames = new Map<string, string>()
 
   for (const name of names) {
-    if (name !== '_') renames.set(name, decoratedName(prefix, name));
+    if (name !== '_') renames.set(name, decoratedName(prefix, name))
   }
 
-  return renames;
+  return renames
 }
 
 /**
@@ -301,24 +301,22 @@ function applyWrapper(
   prefixes: ReadonlyMap<string, string> | undefined,
   server: boolean,
 ): AppliedWrapper {
-  const names = [...decoratorNames(source.node), ...source.moduleNames, ...wrapperNames(wrapper)];
-  const renames = membersOf(prefix, names);
-  const copy = renamer(renames, copied, { decorators: prefixes, tags: source.tags });
-  const { name } = wrapper.param;
+  const names = [...decoratorNames(source.node), ...source.moduleNames, ...wrapperNames(wrapper)]
+  const renames = membersOf(prefix, names)
+  const copy = renamer(renames, copied, { decorators: prefixes, tags: source.tags })
+  const { name } = wrapper.param
 
   return {
     content: { ...name, name: renames.get(name.name) ?? name.name },
     type: wrapper.param.type,
     body: () => wrapperBody(wrapper.fn).map((statement) => copy(statement, new Set())),
     lazy: server && isContent(wrapper.param.type),
-  };
+  }
 }
 
 /** `Content` or `Content<T>`: the type of children, which on the server are a function. */
 function isContent(type: ast.TypeNode | null): boolean {
-  return (
-    type?.kind === 'TypeReference' && type.name.name === 'Content' && type.typeArgs.length <= 1
-  );
+  return type?.kind === 'TypeReference' && type.name.name === 'Content' && type.typeArgs.length <= 1
 }
 
 /**
@@ -331,13 +329,13 @@ function wrapReturns(
   chain: readonly AppliedWrapper[],
   inside: readonly ast.Statement[],
 ): ast.Statement[] {
-  const at = chain.findIndex((wrapper) => wrapper.lazy);
+  const at = chain.findIndex((wrapper) => wrapper.lazy)
 
-  if (at === -1) return mapReturns(statements, (node) => [...inside, ...wrapped(node, chain)]);
+  if (at === -1) return mapReturns(statements, (node) => [...inside, ...wrapped(node, chain)])
 
-  const wrapper = chain[at]!;
-  const [first] = statements;
-  const place = { start: first?.start ?? 0, end: statements.at(-1)?.end ?? 0 };
+  const wrapper = chain[at]!
+  const [first] = statements
+  const place = { start: first?.start ?? 0, end: statements.at(-1)?.end ?? 0 }
   const page: ast.ArrowFunction = {
     kind: 'ArrowFunction',
     async: true,
@@ -348,7 +346,7 @@ function wrapReturns(
       ...place,
     },
     ...place,
-  };
+  }
   const content: ast.VariableDeclaration = {
     kind: 'VariableDeclaration',
     exported: false,
@@ -359,18 +357,18 @@ function wrapReturns(
     values: [page],
     body: null,
     ...place,
-  };
+  }
 
-  return [content, ...wrapReturns(wrapper.body(), chain.slice(at + 1), inside)];
+  return [content, ...wrapReturns(wrapper.body(), chain.slice(at + 1), inside)]
 }
 
 /** A `return` of the component through the wrappers, the innermost first. */
 function wrapped(node: ast.ReturnStatement, chain: readonly AppliedWrapper[]): ast.Statement[] {
-  const [wrapper, ...outer] = chain;
-  const [value] = node.values;
+  const [wrapper, ...outer] = chain
+  const [value] = node.values
 
-  if (!wrapper || !value || node.values.length !== 1) return [node];
-  wrappedContents.add(value);
+  if (!wrapper || !value || node.values.length !== 1) return [node]
+  wrappedContents.add(value)
 
   const content: ast.VariableDeclaration = {
     kind: 'VariableDeclaration',
@@ -383,7 +381,7 @@ function wrapped(node: ast.ReturnStatement, chain: readonly AppliedWrapper[]): a
     body: null,
     start: node.start,
     end: node.end,
-  };
+  }
 
-  return [content, ...mapReturns(wrapper.body(), (inner) => wrapped(inner, outer))];
+  return [content, ...mapReturns(wrapper.body(), (inner) => wrapped(inner, outer))]
 }

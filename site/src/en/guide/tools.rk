@@ -1,12 +1,18 @@
 // The section "Tools" of the English guide; guide.rk lists the sections.
 
-import { CodeBlock } from "../../../ui/code-block.rk"
-import { MARKETPLACE, OPEN_VSX, REPOSITORY, text } from "../../i18n.rk"
+import { CodeBlock } from '../../../ui/code-block.rk'
+import { MARKETPLACE, OPEN_VSX, REPOSITORY, text } from '../../i18n.rk'
 
 const COMMANDS = `npm install rooklang
+npx rook init my-app             # Vite, Vitest and VS Code scaffold
+npx rook fmt my-app/src         # format .rk files
+npx rook fmt --check my-app/src # check formatting in CI
 npx rook build app.rk            # app.js next to the source
 npx rook build src --out-dir dist   # every module of a folder
 npx rook run app.rk              # compile and run
+npx rook run --trace app.rk      # goroutines at exit (Node)
+npx rook build --explain app.rk  # component inlining decisions
+npx rook build --css app.rk      # emit a separate stylesheet
 npx rook run --watch app.rk      # and again on every change
 npx rook build app.rk --markup   # with markup and components`
 
@@ -14,57 +20,70 @@ const REPOSITORY_COMMANDS = `npm run site:dev         # this site on the Vite de
 npm run vscode:install   # the VS Code extension from the source`
 
 export comp Tools() {
-    return <>
-        <p>
-            The compiler is the npm package <code>rooklang</code>, and it runs on Node.js 24 or Bun. The
-            {" "}compiled code imports the runtime, <code>rooklang/runtime</code>, so the package is
-            {" "}a dependency of the project:
-        </p>
-        <CodeBlock
-            code={COMMANDS}
-            label={text().terminal}
-            copyLabel={text().copy}
-            copiedLabel={text().copied}
-        >
-            {COMMANDS}
-        </CodeBlock>
-        <p>
-            These are the commands used to build and run the board as its modules appear. With
-            markup enabled it can be checked in the browser; the server version is run by Node or
-            Bun.
-        </p>
-        <p>
-            Vite projects have a plugin, <code>rooklang/vite</code>: with it <code>.rk</code>
-            modules are imported like any others, and type errors show up over the page. This site
-            is built that way; its <code>package.json</code> turns markup and components on.
-        </p>
-        <p>
-            In Bun, <code>{'preload = ["rooklang/bun/register"]'}</code> in
-            {" "}<code>bunfig.toml</code> lets Bun load <code>.rk</code> modules itself:
-            {" "}<code>bun app.rk</code>, imports from TypeScript and <code>bun test</code>, with
-            goroutines.
-        </p>
-        <p>
-            For VS Code there is the extension <a href={MARKETPLACE}>Rook Language</a>:
-            highlighting, errors as you type and completion. VSCodium, Cursor and other editors
-            take it from <a href={OPEN_VSX}>Open VSX</a>.
-        </p>
-        <p>
-            The compiler is written in TypeScript; the source code is in the
-            {" "}<a href={REPOSITORY}>GitHub repository</a>. The language specification with the
-            reasons for its decisions is in <code>docs/spec.md</code>, the design of components in
-            {" "}<code>docs/components.md</code>. This page is written in Rook too: its code
-            is in <code>site/src</code>, and the server, written with
-            {" "}<a href="../server-components/">components of the server</a>, is
-            {" "}<code>site/server/main.rk</code>. From the root of the repository:
-        </p>
-        <CodeBlock
-            code={REPOSITORY_COMMANDS}
-            label={text().terminal}
-            copyLabel={text().copy}
-            copiedLabel={text().copied}
-        >
-            {REPOSITORY_COMMANDS}
-        </CodeBlock>
-    </>
+  return <>
+    <p>
+      The compiler is the npm package <code>rooklang</code>, and it runs on Node.js 24 or Bun. The
+      {' '}compiled code imports the runtime, <code>rooklang/runtime</code>, so the package is
+      {' '}a dependency of the project:
+    </p>
+    <CodeBlock
+      code={COMMANDS}
+      label={text().terminal}
+      copyLabel={text().copy}
+      copiedLabel={text().copied}
+    >
+      {COMMANDS}
+    </CodeBlock>
+    <p>
+      Use the CLI to check a file, build JavaScript, or run a program. The Vite plugin handles imports of <code>.rk</code> files in an existing app.
+    </p>
+    <p>
+      <code>rook build</code> writes <code>.fbs</code> files for shared root structures.
+      Pass <code>--strict-shared-access</code> to <code>rook check</code> or
+      <code>rook build</code> to treat shared-lock warnings as errors.
+    </p>
+    <p>
+      Vite projects have a plugin, <code>rooklang/vite</code>: with it <code>.rk</code>
+      modules are imported like any others, and type errors show up over the page. This site
+      is built that way; its <code>package.json</code> turns markup and components on.
+    </p>
+    <p>
+      The plugin writes <code>app.d.rk.ts</code> next to <code>app.rk</code> and updates it
+      as files change. Enable <code>allowArbitraryExtensions</code> in TypeScript.
+      {' '}<code>rook init</code> includes this setting. Pass
+      {' '}<code>{'rook({ declarations: false })'}</code> to disable generation.
+    </p>
+    <p>
+      The <code>rook init</code> template starts with a counter. Run <code>npm test</code>
+      to execute Rook tests in <code>.test.rk</code> and <code>.spec.rk</code> files.
+    </p>
+    <p>
+      In Bun, <code>{'preload = ["rooklang/bun/register"]'}</code> in
+      {' '}<code>bunfig.toml</code> lets Bun load <code>.rk</code> modules itself:
+      {' '}<code>bun app.rk</code>, imports from TypeScript and <code>bun test</code>, with
+      goroutines.
+    </p>
+    <p>
+      For VS Code there is the extension <a href={MARKETPLACE}>Rook Language</a>:
+      highlighting, diagnostics, completion, references, rename, parameter hints and formatting. VSCodium, Cursor and other editors
+      take it from <a href={OPEN_VSX}>Open VSX</a>.
+    </p>
+    <p>
+      The compiler is written in TypeScript; the source code is in the
+      {' '}<a href={REPOSITORY}>GitHub repository</a>. The language specification with the
+      reasons for its decisions is in <code>docs/spec.md</code>, the design of components in
+      {' '}<code>docs/components.md</code>. This page is written in Rook too: its code
+      is in <code>site/src</code>, and the server, written with
+      {' '}<a href="../server-components/">components of the server</a>, is
+      {' '}<code>site/server/main.rk</code>. From the root of the repository:
+    </p>
+    <CodeBlock
+      code={REPOSITORY_COMMANDS}
+      label={text().terminal}
+      copyLabel={text().copy}
+      copiedLabel={text().copied}
+    >
+      {REPOSITORY_COMMANDS}
+    </CodeBlock>
+  </>
 }

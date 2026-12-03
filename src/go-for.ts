@@ -1,6 +1,6 @@
-import type * as ast from './ast.ts';
-import { declaredIn, declaredNames } from './names.ts';
-import { forEachChild } from './walk.ts';
+import type * as ast from './ast.ts'
+import { declaredIn, declaredNames } from './names.ts'
+import { forEachChild } from './walk.ts'
 
 // `go for i, v in items { ... }`: the array is split into parts, one per processor, each part runs
 // as a goroutine, and the loop waits for all of them. A goroutine is a function of the worker
@@ -11,12 +11,12 @@ import { forEachChild } from './walk.ts';
 
 /** Whether a node is `go for`. */
 export function isGoFor(node: ast.Node): node is ast.ForInStatement {
-  return node.kind === 'ForInStatement' && node.go === true;
+  return node.kind === 'ForInStatement' && node.go === true
 }
 
 /** The array that the body may write into: the iterable, if it is a name. */
 export function arrayName(loop: ast.ForInStatement): string | null {
-  return loop.iterable.kind === 'Identifier' ? loop.iterable.name : null;
+  return loop.iterable.kind === 'Identifier' ? loop.iterable.name : null
 }
 
 /** The variables of the loop, as the parameters of a function, for the names its body uses. */
@@ -34,13 +34,13 @@ export function loopParams(loop: ast.ForInStatement): ast.Parameter[] {
           },
         ]
       : [],
-  );
+  )
 }
 
 /** How the body uses the array: its own elements, `items[i]`, and anything else, an error. */
 export interface ArrayUses {
-  elements: ast.IndexExpression[];
-  others: ast.Identifier[];
+  elements: ast.IndexExpression[]
+  others: ast.Identifier[]
 }
 
 /**
@@ -48,24 +48,24 @@ export interface ArrayUses {
  * a function literal of `go` the element is not the loop's, since that goroutine runs elsewhere.
  */
 export function arrayUses(loop: ast.ForInStatement): ArrayUses {
-  const uses: ArrayUses = { elements: [], others: [] };
-  const array = arrayName(loop);
-  const key = loop.key && loop.key.name !== '_' ? loop.key.name : null;
+  const uses: ArrayUses = { elements: [], others: [] }
+  const array = arrayName(loop)
+  const key = loop.key && loop.key.name !== '_' ? loop.key.name : null
 
-  if (array === null) return uses;
+  if (array === null) return uses
 
   const visit = (node: ast.Node, keyShown: boolean): void => {
-    const declared = scopeNames(node);
+    const declared = scopeNames(node)
 
-    if (declared.has(array)) return;
+    if (declared.has(array)) return
 
-    const shown = keyShown && (key === null || !declared.has(key));
+    const shown = keyShown && (key === null || !declared.has(key))
 
     switch (node.kind) {
       case 'Identifier':
-        if (node.name === array) uses.others.push(node);
+        if (node.name === array) uses.others.push(node)
 
-        return;
+        return
 
       case 'IndexExpression':
         if (
@@ -76,38 +76,38 @@ export function arrayUses(loop: ast.ForInStatement): ArrayUses {
           node.index.kind === 'Identifier' &&
           node.index.name === key
         ) {
-          uses.elements.push(node);
+          uses.elements.push(node)
 
-          return;
+          return
         }
 
-        break;
+        break
 
       case 'MemberExpression':
-        visit(node.object, shown);
+        visit(node.object, shown)
 
-        return;
+        return
 
       case 'Property':
-        visit(node.value, shown);
+        visit(node.value, shown)
 
-        return;
+        return
 
       case 'GoExpression':
-        forEachChild(node, (child) => visit(child, false));
+        forEachChild(node, (child) => visit(child, false))
 
-        return;
+        return
 
       default:
-        break;
+        break
     }
 
-    forEachChild(node, (child) => visit(child, shown));
-  };
+    forEachChild(node, (child) => visit(child, shown))
+  }
 
-  visit(loop.body, true);
+  visit(loop.body, true)
 
-  return uses;
+  return uses
 }
 
 /** The names that a node declares for the code inside it. */
@@ -117,53 +117,53 @@ function scopeNames(node: ast.Node): Set<string> {
     case 'FuncExpression':
     case 'ArrowFunction':
     case 'ClassDeclaration':
-      return declaredNames(node);
+      return declaredNames(node)
 
     case 'BlockStatement':
-      return new Set(declaredIn(node.body));
+      return new Set(declaredIn(node.body))
 
     case 'ForInStatement':
-      return new Set([node.value.name, ...(node.key ? [node.key.name] : [])]);
+      return new Set([node.value.name, ...(node.key ? [node.key.name] : [])])
 
     case 'ForStatement':
-      return new Set(node.init?.kind === 'VariableDeclaration' ? declaredIn([node.init]) : []);
+      return new Set(node.init?.kind === 'VariableDeclaration' ? declaredIn([node.init]) : [])
 
     case 'SelectCase':
-      return new Set(node.names.map((name) => name.name));
+      return new Set(node.names.map((name) => name.name))
 
     case 'CatchClause':
-      return new Set(node.param ? [node.param.name] : []);
+      return new Set(node.param ? [node.param.name] : [])
 
     default:
-      return new Set();
+      return new Set()
   }
 }
 
 /** Whether the body writes into the array, so that the parts go back into it. */
 export function writesArray(loop: ast.ForInStatement, uses = arrayUses(loop)): boolean {
-  const elements = new Set<ast.Node>(uses.elements);
-  let found = false;
+  const elements = new Set<ast.Node>(uses.elements)
+  let found = false
   const visit = (node: ast.Node): void => {
     if (node.kind === 'AssignmentStatement') {
-      found ||= node.targets.some((target) => elements.has(target));
+      found ||= node.targets.some((target) => elements.has(target))
     } else if (node.kind === 'IncDecStatement') {
-      found ||= elements.has(node.target);
+      found ||= elements.has(node.target)
     }
 
-    forEachChild(node, visit);
-  };
+    forEachChild(node, visit)
+  }
 
-  visit(loop.body);
+  visit(loop.body)
 
-  return found;
+  return found
 }
 
 /** The loops in the functions of the worker module, by the `go for` they were made from. */
-const parts = new WeakMap<ast.ForInStatement, ast.ForInStatement>();
+const parts = new WeakMap<ast.ForInStatement, ast.ForInStatement>()
 
 /** The `go for` that a loop of a function of the worker module goes over a part of, or null. */
 export function partOf(node: ast.ForInStatement): ast.ForInStatement | null {
-  return parts.get(node) ?? null;
+  return parts.get(node) ?? null
 }
 
 /**
@@ -175,19 +175,19 @@ export function partFunction(
   name: string,
   captured: readonly string[],
 ): ast.FuncDeclaration {
-  const at = { start: loop.start, end: loop.start };
-  const id = (name: string): ast.Identifier => ({ kind: 'Identifier', name, ...at });
-  const array = arrayName(loop) ?? '$$items';
-  const part: ast.ForInStatement = { ...loop, iterable: id(array) };
+  const at = { start: loop.start, end: loop.start }
+  const id = (name: string): ast.Identifier => ({ kind: 'Identifier', name, ...at })
+  const array = arrayName(loop) ?? '$$items'
+  const part: ast.ForInStatement = { ...loop, iterable: id(array) }
   const params = [array, '$$from', ...captured].map((each): ast.Parameter => ({
     kind: 'Parameter',
     name: id(each),
     type: null,
     defaultValue: null,
     ...at,
-  }));
+  }))
 
-  parts.set(part, loop);
+  parts.set(part, loop)
 
   return {
     kind: 'FuncDeclaration',
@@ -202,5 +202,5 @@ export function partFunction(
     body: { kind: 'BlockStatement', body: [part], start: loop.start, end: loop.end },
     start: loop.start,
     end: loop.end,
-  };
+  }
 }

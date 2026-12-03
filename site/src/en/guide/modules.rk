@@ -1,48 +1,48 @@
 // The section "Modules" of the English guide; guide.rk lists the sections.
 
-import { Example } from "../../example.rk"
-import { Callout } from "../../../ui/callout.rk"
+import { Example } from '../../example.rk'
+import { Callout } from '../../../ui/callout.rk'
 
 export comp Modules() {
-    return <>
-        <p>
-            Modules are ES modules: <code>import</code> and <code>export</code> as in JS. Imports of
-            {" "}<code>.rk</code> modules are checked: the compiler reads their exports and knows
-            their types.
-            As the board grows, its task definition, collection operations and entry point can live
-            in separate <code>.rk</code> modules; checked imports carry exported types between them.
-        </p>
-        <p>
-            The compiler uses TypeScript's declarations for the standard library and the DOM
-            by default. For example, <code>Math.imul(2, 3)</code> returns <code>number</code>
-            and takes two numbers.
-        </p>
-        <p>
-            Types of npm packages, <code>.ts</code> files and Node modules (<code>node:fs</code>)
-            come from TypeScript declarations: <code>readFileSync(path, "utf8")</code> is a
-            {" "}<code>string</code>, and <code>request.url</code> of an
-            {" "}<code>IncomingMessage</code> is a <code>?string</code>. A module without
-            declarations is <code>any</code>. The playground works without the TypeScript compiler,
-            so such imports are <code>any</code> here.
-        </p>
-        <p>
-            <code>rook build</code> compiles a file together with every <code>.rk</code> module
-            it imports and replaces <code>.rk</code> with <code>.js</code> in the paths. Next to
-            each <code>.js</code> it writes a <code>.d.ts</code>, so TypeScript code can import the
-            module with types, and a source map, <code>.js.map</code>, so that stack traces and
-            debuggers show the lines of the <code>.rk</code> file; <code>rook run</code> shows them
-            too.
-        </p>
-        <p>
-            A module that gathers the API of a folder passes on names of others:
-            {" "}<code>{'export { Rows } from "./rows.rk"'}</code> and
-            {" "}<code>{'export * from "./rows.rk"'}</code>. Besides relative paths, imports may use
-            the aliases of <code>package.json</code>, <code>#ui/button.rk</code>, and of
-            {" "}<code>tsconfig.json</code>, <code>@/ui/button.rk</code>: they are typed too.
-        </p>
-        <Callout kind="note">
-            The playground on this page does not load modules, so the example below does not run.
-        </Callout>
-        <Example name="modules" />
-    </>
+  return <>
+    <p>
+      Modules are ES modules: <code>import</code> and <code>export</code> as in JS. Imports of
+      {' '}<code>.rk</code> modules are checked: the compiler reads their exports and knows
+      their types.
+      Imports used only for their types can be erased from the generated JavaScript.
+    </p>
+    <p>
+      The compiler uses TypeScript's declarations for the standard library and the DOM
+      by default. For example, <code>Math.imul(2, 3)</code> returns <code>number</code>
+      and takes two numbers.
+    </p>
+    <p>
+      Types of npm packages, <code>.ts</code> files and Node modules (<code>node:fs</code>)
+      come from TypeScript declarations: <code>readFileSync(path, "utf8")</code> is a
+      {' '}<code>string</code>, and <code>request.url</code> of an
+      {' '}<code>IncomingMessage</code> is a <code>?string</code>. A module without
+      declarations is <code>any</code>. The playground works without the TypeScript compiler,
+      so such imports are <code>any</code> here. Standard APIs such as <code>document</code>
+      and <code>fetch</code> use types generated ahead of time.
+    </p>
+    <p>
+      <code>rook build</code> compiles a file together with every <code>.rk</code> module
+      it imports and replaces <code>.rk</code> with <code>.js</code> in the paths. Next to
+      each <code>.js</code> it writes a <code>.d.ts</code>, so TypeScript code can import the
+      module with types, and a source map, <code>.js.map</code>, so that stack traces and
+      debuggers show the lines of the <code>.rk</code> file; <code>rook run</code> shows them
+      too.
+    </p>
+    <p>
+      A module that gathers the API of a folder passes on names of others:
+      {' '}<code>{'export { Rows } from "./rows.rk"'}</code> and
+      {' '}<code>{'export * from "./rows.rk"'}</code>. Besides relative paths, imports may use
+      the aliases of <code>package.json</code>, <code>#ui/button.rk</code>, and of
+      {' '}<code>tsconfig.json</code>, <code>@/ui/button.rk</code>: they are typed too.
+    </p>
+    <Callout kind="note">
+      The playground on this page does not load modules, so the example below does not run.
+    </Callout>
+    <Example name="modules" />
+  </>
 }

@@ -1,34 +1,34 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 /** Valid programs: [description, source]. */
-type Valid = [string, string];
+type Valid = [string, string]
 /** Programs with one error: [source, message]. */
-type Invalid = [string, string];
+type Invalid = [string, string]
 
 function valid(cases: Valid[]) {
   it.each(cases)('accepts %s', (_, source) => {
-    expect(errors(source)).toEqual([]);
-  });
+    expect(errors(source)).toEqual([])
+  })
 }
 
 function invalid(cases: Invalid[]) {
   it.each(cases)('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 }
 
 describe('basic types', () => {
@@ -43,7 +43,7 @@ describe('basic types', () => {
     ['template strings with any values', 'const n = 1\nconst s = `n = ${n}, ok = ${true}`'],
     ['string concatenation', 'const s = "a" + "b"'],
     ['comparisons', 'const a = 1 < 2\nconst b = "a" < "b"\nconst c = 1 == 2'],
-  ]);
+  ])
 
   invalid([
     ['let x number = "a"', 'cannot use string as number'],
@@ -65,8 +65,8 @@ describe('basic types', () => {
     ['for x in [1] {\n  x = 2\n}', 'cannot assign to loop variable "x"'],
     ['let n = 1\nn++\nlet s = "a"\ns++', '"++" needs a number, not string'],
     ['console.log(_)', '"_" cannot be used as a value'],
-  ]);
-});
+  ])
+})
 
 describe('conditions', () => {
   invalid([
@@ -78,12 +78,12 @@ describe('conditions', () => {
     ['const a = 1\nconst b = a && true', '"&&" needs bool, not number'],
     ['const b = !"yes"', '"!" needs bool, not string'],
     ['for 1 {\n}', 'condition must be bool, not number: compare it, e.g. "n != 0"'],
-  ]);
-});
+  ])
+})
 
 describe('null safety', () => {
-  const user = 'class User {\n  name string\n  constructor(name string) { this.name = name }\n}\n';
-  const find = `${user}func find() ?User { return null }\n`;
+  const user = 'class User {\n  name string\n  constructor(name string) { this.name = name }\n}\n'
+  const find = `${user}func find() ?User { return null }\n`
 
   valid([
     ['checks with if', `${find}const u = find()\nif u != null {\n  console.log(u.name)\n}`],
@@ -116,7 +116,7 @@ describe('null safety', () => {
       'the error type',
       'func f() error { return null }\nconst err = f()\nif err != null {\n  console.log(err.message)\n}',
     ],
-  ]);
+  ])
 
   invalid([
     [
@@ -142,8 +142,8 @@ describe('null safety', () => {
       'cannot add ?number and number: a value may be null, check it first',
     ],
     ['func f(cb ?func()) { cb() }', '"cb" may be null: check it with "if cb != null" or use "?."'],
-  ]);
-});
+  ])
+})
 
 describe('functions', () => {
   valid([
@@ -173,7 +173,7 @@ describe('functions', () => {
       'callbacks that return values where none are expected',
       'func run(f func()) { f() }\nrun(() => 1)',
     ],
-  ]);
+  ])
 
   invalid([
     [
@@ -202,8 +202,8 @@ describe('functions', () => {
     ],
     ['const f = (x) => x', 'cannot infer the type of parameter "x": add a type'],
     ['const n = 1\nn()', 'number cannot be called'],
-  ]);
-});
+  ])
+})
 
 describe('classes', () => {
   valid([
@@ -239,7 +239,7 @@ describe('classes', () => {
       'extending JS classes',
       'import { EventEmitter } from "node:events"\nclass Bus extends EventEmitter {\n  constructor() { super() }\n  fire() { this.emit("x") }\n}',
     ],
-  ]);
+  ])
 
   invalid([
     ['class A {\n  private secret = 1\n}\nconsole.log(new A().secret)', '"secret" is private in A'],
@@ -269,11 +269,11 @@ describe('classes', () => {
     ['class A {\n  m() {}\n}\nconst a = new A()\na.m = 1', 'cannot assign to method "m"'],
     ['func f() { console.log(this) }', '"this" can only be used inside a class'],
     ['class A extends A {}', 'class "A" cannot extend itself'],
-  ]);
-});
+  ])
+})
 
 describe('interfaces and objects', () => {
-  const point = 'interface Point {\n  x, y number\n  label ?string\n}\n';
+  const point = 'interface Point {\n  x, y number\n  label ?string\n}\n'
 
   valid([
     ['object literals', `${point}const p Point = { x: 1, y: 2 }`],
@@ -285,7 +285,7 @@ describe('interfaces and objects', () => {
       'fields by literal keys',
       `${point}const p Point = { x: 1, y: 2 }\nconst key "x" | "y" = "y"\nconst n number = p[key] + p["x"]`,
     ],
-  ]);
+  ])
 
   invalid([
     [`${point}const p Point = { x: 1 }`, 'cannot use { x number } as Point: missing "y"'],
@@ -293,8 +293,8 @@ describe('interfaces and objects', () => {
     [`${point}const p Point = { x: 1, y: 2, z: 3 }`, 'Point has no field "z"'],
     ['const o = { a: 1, a: 2 }', 'duplicate field "a"'],
     [`${point}const p Point = { x: 1, y: 2 }\nconst z = p["z"]`, 'Point has no member "z"'],
-  ]);
-});
+  ])
+})
 
 describe('builtins', () => {
   valid([
@@ -323,7 +323,7 @@ describe('builtins', () => {
     ['catch', 'try {\n  JSON.parse("x")\n} catch e {\n  console.log(e.message)\n}'],
     ['untyped JS globals', 'const now = Date.now()\nconst m = new Map()'],
     ['URI functions', 'const s string = decodeURIComponent(encodeURIComponent("a b"))'],
-  ]);
+  ])
 
   invalid([
     ['const s = "abc"\nconsole.log(s.lenght)', 'string has no member "lenght"'],
@@ -331,8 +331,8 @@ describe('builtins', () => {
     ['const m = Math.max(1, "2")', 'cannot use string as number in argument 2'],
     ['for x in 5 {\n}', 'cannot iterate over number'],
     ['const s string = [1].map(x => x * 2)', 'cannot use number[] as string'],
-  ]);
-});
+  ])
+})
 
 describe('JS interop', () => {
   valid([
@@ -349,41 +349,41 @@ describe('JS interop', () => {
       'keys of untyped values',
       'import { data } from "./data.js"\nconst key = "name"\nconst value string = data[key]\ndata[key] = 1',
     ],
-  ]);
-});
+  ])
+})
 
 describe('modules', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'rook-check-'));
+  const dir = mkdtempSync(join(tmpdir(), 'rook-check-'))
 
   writeFileSync(
     join(dir, 'geom.rk'),
     'export interface Point {\n    x, y number\n}\n\nexport func dist(p Point) number {\n    return Math.sqrt(p.x ** 2 + p.y ** 2)\n}\n\nfunc hidden() {}\n',
-  );
+  )
 
   const compileIn = (source: string) =>
-    compile(source, { filename: join(dir, 'main.rk') }).diagnostics.map((d) => d.message);
+    compile(source, { filename: join(dir, 'main.rk') }).diagnostics.map((d) => d.message)
 
   it('uses the types exported by imported modules', () => {
     expect(
       compileIn('import { Point, dist } from "./geom.rk"\nconst n number = dist({ x: 3, y: 4 })'),
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       compileIn('import { dist } from "./geom.rk"\nconst s string = dist({ x: 3, y: 4 })'),
-    ).toEqual(['cannot use number as string']);
-  });
+    ).toEqual(['cannot use number as string'])
+  })
 
   it('reports names that are not exported and missing modules', () => {
     expect(compileIn('import { hidden } from "./geom.rk"')).toEqual([
       '"hidden" is not exported by "./geom.rk"',
-    ]);
+    ])
     expect(compileIn('import { x } from "./missing.rk"')).toEqual([
       'cannot find module "./missing.rk"',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 it('accepts examples/hello.rk', () => {
-  const source = readFileSync(new URL('../examples/hello.rk', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../examples/hello.rk', import.meta.url), 'utf8')
 
-  expect(errors(source)).toEqual([]);
-});
+  expect(errors(source)).toEqual([])
+})

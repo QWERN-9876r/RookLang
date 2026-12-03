@@ -1,15 +1,15 @@
-import type * as ast from './ast.ts';
+import type * as ast from './ast.ts'
 import {
   check,
   type Completion,
   type CompletionContext,
   type CompletionResult,
-} from './checker/checker.ts';
-import { prepareCheck, type CoreCompileOptions } from './compile.ts';
-import { tokenize } from './lexer/lexer.ts';
-import { KEYWORDS, type Token } from './lexer/token.ts';
-import { parse } from './parser/parser.ts';
-import { forEachChild } from './walk.ts';
+} from './checker/checker.ts'
+import { prepareCheck, type CoreCompileOptions } from './compile.ts'
+import { tokenize } from './lexer/lexer.ts'
+import { KEYWORDS, type Token } from './lexer/token.ts'
+import { parse } from './parser/parser.ts'
+import { forEachChild } from './walk.ts'
 
 // Completion for editors: what can be written at a position of a module. The name being typed
 // is replaced with CURSOR, a name that programs cannot use, and the module is checked: the checker
@@ -19,19 +19,19 @@ import { forEachChild } from './walk.ts';
 // closed: those of the line, then all those still open, as in a component whose `}` is not written
 // yet, then also with an empty body after them, as in `func f(a str|`.
 
-export type { Completion, CompletionContext, TextEdit } from './checker/checker.ts';
+export type { Completion, CompletionContext, TextEdit } from './checker/checker.ts'
 
-const CURSOR = '$$cursor';
+const CURSOR = '$$cursor'
 
 export interface CompletionList {
   /** Offsets of what the chosen item replaces: the part of the name before the cursor. */
-  start: number;
-  end: number;
+  start: number
+  end: number
   /** End of the whole name, if the cursor is in the middle of it. */
-  replaceEnd?: number;
+  replaceEnd?: number
   /** What the cursor is in; none where nothing is suggested or the check did not reach it. */
-  context?: CompletionContext;
-  items: Completion[];
+  context?: CompletionContext
+  items: Completion[]
 }
 
 const STRINGS = new Set<Token['kind']>([
@@ -44,35 +44,35 @@ const STRINGS = new Set<Token['kind']>([
   'JsxString',
   'CssText',
   'RegExp',
-]);
+])
 
 // `type` is a keyword only at the start of a statement, where it is offered too.
-const VALUE_KEYWORDS = [...KEYWORDS, 'type'];
+const VALUE_KEYWORDS = [...KEYWORDS, 'type']
 // `queue` is a type of its own only in a type: elsewhere it is a name.
-const TYPE_KEYWORDS = ['func', 'comp', 'chan', 'queue', 'topic'];
+const TYPE_KEYWORDS = ['func', 'comp', 'chan', 'queue', 'topic']
 /** Keywords only at the start of a statement at the top level of a component or a decorator. */
-const COMPONENT_KEYWORDS = ['state', 'derived', 'ref', 'style', 'effect', 'mount'];
+const COMPONENT_KEYWORDS = ['state', 'derived', 'ref', 'style', 'effect', 'mount']
 
 export function completeModule(
   source: string,
   offset: number,
   options: CoreCompileOptions = {},
 ): CompletionList {
-  const { tokens, comments, diagnostics } = tokenize(source);
-  const empty = { start: offset, end: offset, items: [] };
-  const token = tokens.find((each) => each.start < offset && offset <= each.end);
+  const { tokens, comments, diagnostics } = tokenize(source)
+  const empty = { start: offset, end: offset, items: [] }
+  const token = tokens.find((each) => each.start < offset && offset <= each.end)
 
   if (token?.kind === 'String') {
     const closed = !diagnostics.some(
       (diagnostic) =>
         diagnostic.start === token.start && diagnostic.message === 'unterminated string literal',
-    );
+    )
 
     if (!closed || offset < token.end)
-      return options.library ? completeString(source, offset, token, closed, options) : empty;
+      return options.library ? completeString(source, offset, token, closed, options) : empty
   }
 
-  if (token && STRINGS.has(token.kind) && offset < token.end) return empty;
+  if (token && STRINGS.has(token.kind) && offset < token.end) return empty
   if (
     token?.kind === 'Number' ||
     token?.kind === 'BigInt' ||
@@ -84,18 +84,18 @@ export function completeModule(
             !(source.startsWith('/*', start) && source.startsWith('*/', end - 2)))),
     )
   )
-    return empty;
+    return empty
 
   // The name being typed, `ti|tle`, is replaced as a whole.
-  const word = token && /^[\p{ID_Start}$_]/u.test(token.text) ? token : null;
-  const start = word?.start ?? offset;
-  const end = word?.end ?? offset;
-  const range = { start, end: offset, ...(end > offset && { replaceEnd: end }) };
-  const before = source.slice(0, start) + CURSOR;
-  const after = source.slice(end);
-  const nextLines = after.replace(/^.*/, '');
-  const line = source.slice(source.lastIndexOf('\n', start - 1) + 1, start);
-  const open = unclosed(source.slice(0, start));
+  const word = token && /^[\p{ID_Start}$_]/u.test(token.text) ? token : null
+  const start = word?.start ?? offset
+  const end = word?.end ?? offset
+  const range = { start, end: offset, ...(end > offset && { replaceEnd: end }) }
+  const before = source.slice(0, start) + CURSOR
+  const after = source.slice(end)
+  const nextLines = after.replace(/^.*/, '')
+  const line = source.slice(source.lastIndexOf('\n', start - 1) + 1, start)
+  const open = unclosed(source.slice(0, start))
   const attempts = [
     ...new Set([
       before + after,
@@ -103,40 +103,40 @@ export function completeModule(
       before + open + nextLines,
       `${before + open} {}${nextLines}`,
     ]),
-  ];
+  ]
 
   // `<Ca|` without the rest of the element yet.
   if (
     word?.kind === 'JsxName' ||
     tokens.some((each) => each.kind === 'JsxTagOpen' && each.end === start)
   ) {
-    attempts.splice(1, 0, `${before} />${after}`);
+    attempts.splice(1, 0, `${before} />${after}`)
   }
 
   if (
     options.markup !== false &&
     tokens.some((token) => token.kind === '@' && token.end === start)
   ) {
-    attempts.push(`${before} comp RookCompletion() { return <div /> }${nextLines}`);
+    attempts.push(`${before} comp RookCompletion() { return <div /> }${nextLines}`)
   }
 
   for (const text of attempts) {
-    const { program } = parse(text, { markup: options.markup ?? true });
-    const result = completeIn(program, options);
+    const { program } = parse(text, { markup: options.markup ?? true })
+    const result = completeIn(program, options)
 
     if (result) {
       return {
         ...range,
         context: result.context,
         items: withKeywords(result, statementKeywords(program)),
-      };
+      }
     }
 
     // The cursor is where a name is declared, `let ti|`: nothing to suggest.
-    if (pathTo(program, CURSOR).length > 0) return empty;
+    if (pathTo(program, CURSOR).length > 0) return empty
   }
 
-  return { ...range, items: VALUE_KEYWORDS.map(keyword) };
+  return { ...range, items: VALUE_KEYWORDS.map(keyword) }
 }
 
 /** Keeps the quotes and replaces just a literal's content, including an unfinished literal. */
@@ -147,19 +147,19 @@ function completeString(
   closed: boolean,
   options: CoreCompileOptions,
 ): CompletionList {
-  const quote = token.text[0]!;
-  const prefix = source.slice(0, token.start);
-  const before = prefix + quote + CURSOR + quote;
-  const suffix = /^[\w-]*/.exec(source.slice(offset, token.end))![0];
-  const end = closed ? token.end - 1 : offset + suffix.length;
-  const after = source.slice(end + (closed ? 1 : 0));
-  const withClosers = before + unclosed(prefix) + after.replace(/^.*/, '');
+  const quote = token.text[0]!
+  const prefix = source.slice(0, token.start)
+  const before = prefix + quote + CURSOR + quote
+  const suffix = /^[\w-]*/.exec(source.slice(offset, token.end))![0]
+  const end = closed ? token.end - 1 : offset + suffix.length
+  const after = source.slice(end + (closed ? 1 : 0))
+  const withClosers = before + unclosed(prefix) + after.replace(/^.*/, '')
 
   for (const text of [before + after, withClosers]) {
-    const { program } = parse(text, { markup: options.markup ?? true });
-    const result = completeIn(program, options);
+    const { program } = parse(text, { markup: options.markup ?? true })
+    const result = completeIn(program, options)
 
-    if (result?.context !== 'literal') continue;
+    if (result?.context !== 'literal') continue
 
     return {
       start: token.start + 1,
@@ -169,32 +169,32 @@ function completeString(
       items: closed
         ? result.items
         : result.items.map((item) => ({ ...item, insertText: item.name + quote })),
-    };
+    }
   }
 
-  return { start: offset, end: offset, items: [] };
+  return { start: offset, end: offset, items: [] }
 }
 
 function completeIn(program: ast.Program, options: CoreCompileOptions): CompletionResult | null {
-  const { checkOptions } = prepareCheck(program, options);
+  const { checkOptions } = prepareCheck(program, options)
 
   try {
-    return check(program, { ...checkOptions, completion: CURSOR }).completion ?? null;
+    return check(program, { ...checkOptions, completion: CURSOR }).completion ?? null
   } catch {
     // The tree that the parser recovered from errors may surprise the checker.
-    return null;
+    return null
   }
 }
 
 function withKeywords({ context, items }: CompletionResult, statement: string[]): Completion[] {
-  if (context === 'value') return [...items, ...[...statement, ...VALUE_KEYWORDS].map(keyword)];
-  if (context === 'type') return [...items, ...TYPE_KEYWORDS.map(keyword)];
+  if (context === 'value') return [...items, ...[...statement, ...VALUE_KEYWORDS].map(keyword)]
+  if (context === 'type') return [...items, ...TYPE_KEYWORDS.map(keyword)]
 
-  return items;
+  return items
 }
 
 function keyword(name: string): Completion {
-  return { name, kind: 'keyword' };
+  return { name, kind: 'keyword' }
 }
 
 /**
@@ -203,46 +203,45 @@ function keyword(name: string): Completion {
  * like at the top level of a component or a decorator.
  */
 function statementKeywords(program: ast.Program): string[] {
-  const path = pathTo(program, CURSOR);
-  const [statement, block, owner] = [path.at(-2), path.at(-3), path.at(-4)];
+  const path = pathTo(program, CURSOR)
+  const [statement, block, owner] = [path.at(-2), path.at(-3), path.at(-4)]
 
-  if (statement?.kind !== 'ExpressionStatement') return [];
-  if (block?.kind === 'Program') return ['select', 'dec'];
+  if (statement?.kind !== 'ExpressionStatement') return []
+  if (block?.kind === 'Program') return ['select', 'dec']
 
-  const component =
-    owner?.kind === 'ComponentDeclaration' || owner?.kind === 'DecoratorDeclaration';
+  const component = owner?.kind === 'ComponentDeclaration' || owner?.kind === 'DecoratorDeclaration'
 
   return component && block?.kind === 'BlockStatement'
     ? ['select', ...COMPONENT_KEYWORDS]
-    : ['select'];
+    : ['select']
 }
 
 /** The nodes from `node` down to the identifier `name`, both included; empty if it is not there. */
 function pathTo(node: ast.Node, name: string): ast.Node[] {
-  if (node.kind === 'Identifier' && node.name === name) return [node];
+  if (node.kind === 'Identifier' && node.name === name) return [node]
 
-  let path: ast.Node[] = [];
+  let path: ast.Node[] = []
 
   forEachChild(node, (child) => {
     if (path.length === 0) {
-      const below = pathTo(child, name);
+      const below = pathTo(child, name)
 
-      if (below.length > 0) path = [node, ...below];
+      if (below.length > 0) path = [node, ...below]
     }
-  });
+  })
 
-  return path;
+  return path
 }
 
 /** The brackets that `text` opens and does not close, closed. */
 function unclosed(text: string): string {
-  const open: string[] = [];
-  const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+  const open: string[] = []
+  const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 
   for (const { kind } of tokenize(text).tokens) {
-    if (kind in pairs) open.push(pairs[kind]!);
-    else if (kind === ')' || kind === ']' || kind === '}') open.pop();
+    if (kind in pairs) open.push(pairs[kind]!)
+    else if (kind === ')' || kind === ']' || kind === '}') open.pop()
   }
 
-  return open.reverse().join('');
+  return open.reverse().join('')
 }

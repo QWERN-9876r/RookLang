@@ -2,12 +2,12 @@
 
 // A decorator of the server may wait, and an early return in its body
 // answers instead of the component: a guard
-import { reply, serve } from "rooklang/server";
+import { reply, serve } from 'rooklang/server';
 import { $$html, $$need, $$provide } from "rooklang/runtime";
 
 async function userOf(request) {
-  const name = request.headers.get("x-user");
-  return name == null ? null : { name: name, admin: name === "root" };
+  const name = request.headers.get('x-user');
+  return name == null ? null : { name: name, admin: name === 'root' };
 }
 
 // Generic: gives what its children give, whatever it is
@@ -23,14 +23,14 @@ async function $$Logger({ children }, $$ctx) {
 
 async function $$Header($$props, $$ctx) {
   const { path: $$session$path, user: $$session$user } = $$need($$ctx, "session", "Header");
-  return $$html`<header>Signed in as ${$$session$user?.name ?? "guest"}</header>`;
+  return $$html`<header>Signed in as ${$$session$user?.name ?? 'guest'}</header>`;
 }
 
 async function $$Dashboard($$props, $$ctx) {
   const { path: $$session$path, user: $$session$user } = $$need($$ctx, "session", "Dashboard");
   // @session is applied to a component above, App
   if (!($$session$user?.admin ?? false)) {
-    return reply("Forbidden", { status: 403 });
+    return reply('Forbidden', { status: 403 });
   }
 
   $$ctx = $$provide($$ctx, { admin: {} });

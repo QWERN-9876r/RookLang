@@ -1,0 +1,66 @@
+export async func channels(count number) number {
+  const pipe = chan<number>(1)
+  let total = 0
+  for i in 0..count {
+    pipe <-i
+    total += <-pipe
+  }
+  close(pipe)
+  return total
+}
+
+export async func selectReady(count number) number {
+  const left = chan<number>(1)
+  const right = chan<number>(1)
+  let total = 0
+  for i in 0..count {
+    if i % 2 == 0 { left <-i } else { right <-i }
+    select {
+    case value = <-left:
+      total += value
+    case value = <-right:
+      total += value
+    }
+  }
+  close(left)
+  close(right)
+  return total
+}
+
+func checksum(from, to number) number {
+  let total = 0
+  for i in from..to {
+    total += (i * i) % 8191
+  }
+  return total
+}
+
+export async func goroutines(count number) number {
+  let total = 0
+  for i in 0..count {
+    total += await(go checksum(i * 20000,(i + 1) * 20000))
+  }
+  return total
+}
+
+export async func parallel(count number) number {
+  const pixels = make(byte[], count, shared)
+  go for i, _ in pixels {
+    pixels[i] = (i * 17 + 11) % 256
+  }
+  return pixels.reduce((sum, value) => sum + value, 0)
+}
+
+comp Counter() {
+  state value = 0
+  return <button onClick={value++}>{value}</button>
+}
+
+export func markup(count number) number {
+  document.body.append(<Counter />)
+  const button = document.body.lastElementChild as HTMLButtonElement
+  for i in 0..count { button.click() }
+  const result = Number(button.textContent)
+  button.remove()
+  return result
+}

@@ -1,0 +1,34 @@
+import { browserVersion, measurements, workerCount } from '../benchmark-data.ts'
+
+export comp Benchmarks(ru bool = false) {
+  const labels = ru
+  ? ['Каналы', 'select', 'Горутины', 'go for', 'Обновления разметки']
+  : ['Channels', 'select', 'Goroutines', 'go for', 'Markup updates']
+  return <>
+    <p>
+      {ru
+        ? `Медиана девяти замеров после двух прогревов, мс. Headless Chrome ${browserVersion}, ${workerCount} логических процессоров.`
+                : `Median of nine runs after two warmups, in ms. Headless Chrome ${browserVersion}, ${workerCount} logical CPUs.`}
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>{ru ? 'Нагрузка' : 'Workload'}</th>
+          <th>{ru ? 'Операции' : 'Operations'}</th>
+          <th>Rook</th>
+          <th>{ru ? 'Ручной JS' : 'Handwritten JS'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {for i, sample in measurements {
+            <tr>
+              <th scope="row">{labels[i]}</th>
+              <td>{sample.count}</td>
+              <td>{sample.rook.toFixed(2)}</td>
+              <td>{sample.js.toFixed(2)}</td>
+            </tr>
+          }}
+      </tbody>
+    </table>
+  </>
+}

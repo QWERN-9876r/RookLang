@@ -3,7 +3,7 @@
 // select waits for the first of several operations on channels;
 // after(ms) is a channel that gets the time once, after ms
 // out chan<- string only sends: search cannot receive from it
-import { $$channels } from "rooklang/runtime";
+import { $$channels, $$selectPlan } from "rooklang/runtime";
 
 async function search(query, ms, out) {
   await $$channels.receive($$channels.after(ms), false, 0); // as if over the network
@@ -15,12 +15,12 @@ async function search(query, ms, out) {
 // Room for one answer: a search that nobody waits for can still finish
 const fast = $$channels.make(1, "");
 const slow = $$channels.make(1, "");
-search("guava", 100, fast);
-search("papaya", 2000, slow);
+search('guava', 100, fast);
+search('papaya', 2000, slow);
 
 // The first answer wins
 {
-  const [$$case, $$received, $$ok] = await $$channels.select([{ channel: fast, zero: "" }, { channel: slow, zero: "" }], false);
+  const [$$case, $$received, $$ok] = await $$selectPlan("rr", [fast, "", slow, ""], false);
   switch ($$case) {
     case 0: {
       const text = $$received;
@@ -37,7 +37,7 @@ search("papaya", 2000, slow);
 
 // A timeout stops waiting
 {
-  const [$$case, $$received, $$ok] = await $$channels.select([{ channel: slow, zero: "" }, { channel: $$channels.after(500), zero: 0 }], false);
+  const [$$case, $$received, $$ok] = await $$selectPlan("rr", [slow, "", $$channels.after(500), 0], false);
   switch ($$case) {
     case 0: {
       const text = $$received;
@@ -45,7 +45,7 @@ search("papaya", 2000, slow);
       break;
     }
     case 1: {
-      console.log("timeout: 500 ms");
+      console.log('timeout: 500 ms');
       break;
     }
   }
@@ -53,7 +53,7 @@ search("papaya", 2000, slow);
 
 // default runs when nothing is ready at once
 {
-  const [$$case, $$received, $$ok] = await $$channels.select([{ channel: slow, zero: "" }], true);
+  const [$$case, $$received, $$ok] = await $$selectPlan("r", [slow, ""], true);
   switch ($$case) {
     case 0: {
       const text = $$received;
@@ -61,7 +61,7 @@ search("papaya", 2000, slow);
       break;
     }
     default: {
-      console.log("slow is not ready yet");
+      console.log('slow is not ready yet');
       break;
     }
   }
@@ -70,11 +70,11 @@ search("papaya", 2000, slow);
 // A null channel turns its case off: each search is waited for once
 let lime = $$channels.make(1, "");
 let kiwi = $$channels.make(1, "");
-search("lime", 80, lime);
-search("kiwi", 40, kiwi);
+search('lime', 80, lime);
+search('kiwi', 40, kiwi);
 while (lime != null || kiwi != null) {
   {
-    const [$$case, $$received, $$ok] = await $$channels.select([{ channel: lime, zero: "" }, { channel: kiwi, zero: "" }], false);
+    const [$$case, $$received, $$ok] = await $$selectPlan("rr", [lime, "", kiwi, ""], false);
     switch ($$case) {
       case 0: {
         const text = $$received;

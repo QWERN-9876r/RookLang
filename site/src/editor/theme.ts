@@ -1,10 +1,10 @@
-import * as monaco from 'monaco-editor/editor/editor.api';
+import * as monaco from 'monaco-editor/editor/editor.api'
 
 // The colors of the editor are the variables of the page (site/ui/theme.module.css and
 // site/src/highlight.module.css). Some are rgb() with transparency or color-mix(), which only an
 // element resolves: a hidden probe takes each one as its color.
 
-const THEME = 'rook';
+const THEME = 'rook'
 
 /** The colors of the classes of tokens, see textmate.ts. */
 const TOKENS: Record<string, string> = {
@@ -17,39 +17,39 @@ const TOKENS: Record<string, string> = {
   com: '--hl-com',
   tag: '--hl-tag',
   attr: '--hl-attr',
-};
+}
 
-const byte = (value: number) => Math.round(value).toString(16).padStart(2, '0');
+const byte = (value: number) => Math.round(value).toString(16).padStart(2, '0')
 
 /** A computed `rgb(…)` as Monaco wants it, `#rrggbb`. */
 function hex(color: string): string {
-  const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number)
 
-  return `#${byte(r)}${byte(g)}${byte(b)}`;
+  return `#${byte(r)}${byte(g)}${byte(b)}`
 }
 
 /** Resolves CSS colors, variables included. */
 function resolver(): { color: (css: string) => string; done: () => void } {
-  const probe = document.createElement('span');
+  const probe = document.createElement('span')
 
-  probe.style.display = 'none';
-  document.body.append(probe);
+  probe.style.display = 'none'
+  document.body.append(probe)
 
   return {
     color(css) {
-      probe.style.color = css;
+      probe.style.color = css
 
-      return hex(getComputedStyle(probe).color);
+      return hex(getComputedStyle(probe).color)
     },
     done: () => probe.remove(),
-  };
+  }
 }
 
 function defineTheme(): void {
-  const { color, done } = resolver();
-  const variable = (name: string) => color(`var(${name})`);
+  const { color, done } = resolver()
+  const variable = (name: string) => color(`var(${name})`)
   // A computed color-mix() is not rgb(), so the transparency is added here.
-  const mixed = (name: string, percent: number) => variable(name) + byte((percent / 100) * 255);
+  const mixed = (name: string, percent: number) => variable(name) + byte((percent / 100) * 255)
 
   monaco.editor.defineTheme(THEME, {
     base: 'vs-dark',
@@ -84,12 +84,12 @@ function defineTheme(): void {
       'editorHoverWidget.border': variable('--rui-line-strong'),
       focusBorder: '#00000000',
     },
-  });
-  done();
+  })
+  done()
 }
 
 /** Gives the editors the colors of the page. */
 export function applyPageTheme(): void {
-  defineTheme();
-  monaco.editor.setTheme(THEME);
+  defineTheme()
+  monaco.editor.setTheme(THEME)
 }

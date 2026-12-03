@@ -1,0 +1,53 @@
+// empty-component.js
+
+// <Result>
+let $$result1;
+$$body2: {
+  const text = null;
+  if (text == null) {
+    const $$fallback$content = null;
+    $$result1 = document.createElement("section");
+    $$result1.append($$fallback$content ?? (() => {
+      const $$p4 = document.createElement("p");
+      $$p4.append("No result");
+      return $$p4;
+    })());
+    break $$body2;
+  }
+  const $$fallback$content = document.createElement("strong");
+  $$fallback$content.append(text);
+  $$result1 = document.createElement("section");
+  $$result1.append($$fallback$content ?? (() => {
+    const $$p5 = document.createElement("p");
+    $$p5.append("No result");
+    return $$p5;
+  })());
+}
+// <Result>
+let $$result6;
+$$body7: {
+  const text = "Rook";
+  if (text == null) {
+    const $$fallback$content = null;
+    $$result6 = document.createElement("section");
+    $$result6.append($$fallback$content ?? (() => {
+      const $$p9 = document.createElement("p");
+      $$p9.append("No result");
+      return $$p9;
+    })());
+    break $$body7;
+  }
+  const $$fallback$content = document.createElement("strong");
+  $$fallback$content.append(text);
+  $$result6 = document.createElement("section");
+  $$result6.append($$fallback$content ?? (() => {
+    const $$p10 = document.createElement("p");
+    $$p10.append("No result");
+    return $$p10;
+  })());
+}
+document.body.append($$result1, $$result6);
+
+// empty-component.d.ts
+
+export {};

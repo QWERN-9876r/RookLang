@@ -1,13 +1,13 @@
 // Highlighted code: the Rook of an example in its first tab, and the JS that it compiles to.
 
-import { highlight } from "./highlight.rk"
-import styles from "./code-view.module.css"
+import { highlight } from './highlight.rk'
+import styles from './code-view.module.css'
 
 export comp CodeView(
-    code string,
-    language "rook" | "js" = "rook",
-    morph bool = false,
-    morphScope string = "",
+  code string,
+  language 'rook' | 'js' = 'rook',
+  morph bool = false,
+  morphScope string = '',
 ) {
-    return <pre class={styles.code}>{highlight(code, language, morph, morphScope)}</pre>
+  return <pre class={styles.code}>{highlight(code, language, morph, morphScope)}</pre>
 }

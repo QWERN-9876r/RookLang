@@ -5,22 +5,22 @@
 // builds without Chrome; run `npm run site:images` after changing the texts below or the logo.
 // The path to Chrome is taken from $CHROME, else the usual ones are tried.
 
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { chrome } from './chrome.ts';
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chrome } from './chrome.ts'
 
-const root = new URL('../', import.meta.url).pathname;
-const output = join(root, 'site/public');
+const root = new URL('../', import.meta.url).pathname
+const output = join(root, 'site/public')
 
 /** The texts of a picture: those of the first screen of the home page. */
 interface Texts {
-  lang: string;
-  title: string;
-  accent: string;
-  lead: string;
+  lang: string
+  title: string
+  accent: string
+  lead: string
 }
 
 const TEXTS: Texts[] = [
@@ -36,12 +36,12 @@ const TEXTS: Texts[] = [
     accent: 'всех ядрах.',
     lead: 'Семантика JavaScript, синтаксис Go, статические типы.',
   },
-];
+]
 
 const font = (name: string, file: string) =>
-  pathToFileURL(join(root, 'node_modules/@fontsource-variable', name, 'files', file)).href;
+  pathToFileURL(join(root, 'node_modules/@fontsource-variable', name, 'files', file)).href
 
-const logo = `data:image/webp;base64,${readFileSync(join(root, 'site/src/rook.webp')).toString('base64')}`;
+const logo = `data:image/webp;base64,${readFileSync(join(root, 'site/src/rook.webp')).toString('base64')}`
 
 const STYLE = `
 @font-face { font-family: Geist; font-weight: 100 900;
@@ -75,7 +75,7 @@ p { margin-top: 24px; color: #a1a1a1; font-size: 32px; letter-spacing: -0.01em; 
   border: 1px solid rgb(255 255 255 / 14%); background: rgb(10 10 10 / 85%);
   color: #a1a1a1; font: 22px Geist Mono; }
 .install b { color: #6b6b6b; font-weight: 400; margin-right: 12px; }
-`;
+`
 
 /** The trails of light on the lines of the board, as on the home page: [line, top]. */
 const TRAILS = [
@@ -84,12 +84,12 @@ const TRAILS = [
   [11, 150],
   [13, 200],
   [14, 420],
-];
+]
 
 function card(texts: Texts): string {
   const trails = TRAILS.map(
     ([line, top]) => `<div class="trail" style="left:${line! * 80}px;top:${top}px"></div>`,
-  ).join('');
+  ).join('')
 
   return `<!doctype html><html lang="${texts.lang}"><meta charset="utf-8"><style>${STYLE}</style>
 <div class="board"></div><div class="glow"></div>${trails}
@@ -98,7 +98,7 @@ function card(texts: Texts): string {
   <div class="install"><b>$</b>npm install rooklang</div>
   <h1><span class="base">${texts.title}</span><span class="accent">${texts.accent}</span></h1>
   <p>${texts.lead}</p>
-</div></html>`;
+</div></html>`
 }
 
 const ICON = `<!doctype html><meta charset="utf-8"><style>
@@ -106,13 +106,13 @@ const ICON = `<!doctype html><meta charset="utf-8"><style>
 body { display: grid; place-items: center;
   background: radial-gradient(circle at 50% 30%, #2a1a06, #000 75%); }
 img { width: 132px; height: 132px; }
-</style><img src="${logo}" alt="">`;
+</style><img src="${logo}" alt="">`
 
 function screenshot(html: string, file: string, width: number, height: number): void {
-  const dir = mkdtempSync(join(tmpdir(), 'rook-image-'));
-  const page = join(dir, 'page.html');
+  const dir = mkdtempSync(join(tmpdir(), 'rook-image-'))
+  const page = join(dir, 'page.html')
 
-  writeFileSync(page, html);
+  writeFileSync(page, html)
   try {
     execFileSync(chrome(), [
       '--headless',
@@ -122,16 +122,16 @@ function screenshot(html: string, file: string, width: number, height: number): 
       `--window-size=${width},${height}`,
       `--screenshot=${join(output, file)}`,
       pathToFileURL(page).href,
-    ]);
+    ])
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true })
   }
 
-  console.log(`site/public/${file}`);
+  console.log(`site/public/${file}`)
 }
 
 for (const texts of TEXTS) {
-  screenshot(card(texts), `og-${texts.lang}.png`, 1200, 630);
+  screenshot(card(texts), `og-${texts.lang}.png`, 1200, 630)
 }
 
-screenshot(ICON, 'apple-touch-icon.png', 180, 180);
+screenshot(ICON, 'apple-touch-icon.png', 180, 180)

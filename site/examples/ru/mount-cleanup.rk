@@ -1,26 +1,26 @@
 // mount выполняется, когда разметка компонента уже на странице. То, что он отложил через defer,
 // выполнится, когда {if} уберёт компонент: таймер не продолжит работать впустую
 comp Clock() {
-    state time = new Date().toLocaleTimeString()
+  state time = new Date().toLocaleTimeString()
 
-    mount {
-        const timer = setInterval(() => {
-            time = new Date().toLocaleTimeString()
-        }, 1000)
-        defer clearInterval(timer)
-    }
+  mount {
+    const timer = setInterval(() => {
+        time = new Date().toLocaleTimeString()
+      }, 1000)
+    defer clearInterval(timer)
+  }
 
-    return <p class="card">Сейчас {time}</p>
+  return <p class="card">Сейчас {time}</p>
 }
 
 comp App() {
-    state shown = true
-    return <div>
-        <button onClick={shown = !shown}>{shown ? "Спрятать часы" : "Показать часы"}</button>
-        {if shown {
-            <Clock />
-        }}
-    </div>
+  state shown = true
+  return <div>
+    <button onClick={shown = !shown}>{shown ? 'Спрятать часы' : 'Показать часы'}</button>
+    {if shown {
+        <Clock />
+      }}
+  </div>
 }
 
 document.body.append(<App />)

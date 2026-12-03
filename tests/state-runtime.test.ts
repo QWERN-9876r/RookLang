@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { mountWithDom } from './fake-dom.ts';
+import { describe, expect, it } from 'vitest'
+import { mountWithDom } from './fake-dom.ts'
 
 // Component state at runtime: markup follows changes of state.
 
@@ -7,29 +7,29 @@ const counter = `comp Counter(initialValue number) {
     state count = initialValue
     return <button onClick={count++}>Нажато {count} раз</button>
 }
-`;
+`
 
 describe('runtime behavior', () => {
   it('updates text when state changes', () => {
-    const { body } = mountWithDom(`${counter}document.body.append(<Counter initialValue={5} />)`);
-    const button = body.find('button');
+    const { body } = mountWithDom(`${counter}document.body.append(<Counter initialValue={5} />)`)
+    const button = body.find('button')
 
-    expect(String(body)).toBe('<body><button>Нажато 5 раз</button></body>');
-    button.click();
-    button.click();
-    expect(String(body)).toBe('<body><button>Нажато 7 раз</button></body>');
-  });
+    expect(String(body)).toBe('<body><button>Нажато 5 раз</button></body>')
+    button.click()
+    button.click()
+    expect(String(body)).toBe('<body><button>Нажато 7 раз</button></body>')
+  })
 
   it('keeps instances of a component independent', () => {
     const { body } = mountWithDom(
       `${counter}document.body.append(<Counter initialValue={0} />, <Counter initialValue={10} />)`,
-    );
+    )
 
-    body.find('button', 1).click();
+    body.find('button', 1).click()
     expect(String(body)).toBe(
       '<body><button>Нажато 0 раз</button><button>Нажато 11 раз</button></body>',
-    );
-  });
+    )
+  })
 
   it('updates attributes and every place that reads the state', () => {
     const { body } = mountWithDom(`comp Toggle() {
@@ -40,18 +40,18 @@ describe('runtime behavior', () => {
         {on ? "Включено" : "Выключено"}
     </p>
 }
-document.body.append(<Toggle />)`);
+document.body.append(<Toggle />)`)
 
     expect(String(body)).toBe(
       '<body><p className=off data-mode=выкл><button disabled=false>Включить</button><button>Выключить</button>Выключено</p></body>',
-    );
-    body.find('button').click();
+    )
+    body.find('button').click()
     expect(String(body)).toBe(
       '<body><p className=on data-mode=вкл><button disabled=true>Включить</button><button>Выключить</button>Включено</p></body>',
-    );
-    body.find('button', 1).click();
-    expect(String(body)).toContain('className=off');
-  });
+    )
+    body.find('button', 1).click()
+    expect(String(body)).toContain('className=off')
+  })
 
   it('replaces nodes that depend on state', () => {
     const { body } = mountWithDom(`comp List() {
@@ -65,20 +65,20 @@ document.body.append(<Toggle />)`);
         {shown ? <b>{items.length}</b> : null}
     </div>
 }
-document.body.append(<List />)`);
-    const [push, pop, toggle] = body.findAll('button');
-    const list = () => String(body.find('div')).replace(/<button>.<\/button>/g, '');
+document.body.append(<List />)`)
+    const [push, pop, toggle] = body.findAll('button')
+    const list = () => String(body.find('div')).replace(/<button>.<\/button>/g, '')
 
-    expect(list()).toBe('<div><ul><li>a</li></ul><b>1</b></div>');
-    push!.click();
-    push!.click();
-    expect(list()).toBe('<div><ul><li>a</li><li>b</li><li>b</li></ul><b>3</b></div>');
-    pop!.click();
-    toggle!.click();
-    expect(list()).toBe('<div><ul><li>a</li><li>b</li></ul></div>');
-    toggle!.click();
-    expect(list()).toBe('<div><ul><li>a</li><li>b</li></ul><b>2</b></div>');
-  });
+    expect(list()).toBe('<div><ul><li>a</li></ul><b>1</b></div>')
+    push!.click()
+    push!.click()
+    expect(list()).toBe('<div><ul><li>a</li><li>b</li><li>b</li></ul><b>3</b></div>')
+    pop!.click()
+    toggle!.click()
+    expect(list()).toBe('<div><ul><li>a</li><li>b</li></ul></div>')
+    toggle!.click()
+    expect(list()).toBe('<div><ul><li>a</li><li>b</li></ul><b>2</b></div>')
+  })
 
   it('notices changes through fields, loop variables and callback parameters', () => {
     const { body } = mountWithDom(`interface Todo {
@@ -99,15 +99,15 @@ comp Todos() {
         <ul>{todos.map(todo => <li onClick={todo.done = !todo.done}>{todo.title}{todo.done ? "+" : ""}</li>)}</ul>
     </div>
 }
-document.body.append(<Todos />)`);
+document.body.append(<Todos />)`)
 
-    body.find('li', 1).click();
-    expect(String(body.find('ul'))).toBe('<ul><li>a</li><li>b+</li></ul>');
-    body.find('button', 1).click();
-    expect(String(body.find('ul'))).toBe('<ul><li>a+</li><li>b+</li></ul>');
-    body.find('button').click();
-    expect(String(body.find('button'))).toBe('<button>Bob</button>');
-  });
+    body.find('li', 1).click()
+    expect(String(body.find('ul'))).toBe('<ul><li>a</li><li>b+</li></ul>')
+    body.find('button', 1).click()
+    expect(String(body.find('ul'))).toBe('<ul><li>a+</li><li>b+</li></ul>')
+    body.find('button').click()
+    expect(String(body.find('button'))).toBe('<button>Bob</button>')
+  })
 
   it('treats method calls on objects as changes', () => {
     const { body } = mountWithDom(`class Counter {
@@ -120,11 +120,11 @@ comp View() {
     state counter = new Counter()
     return <button onClick={counter.increment()}>{counter.value}</button>
 }
-document.body.append(<View />)`);
+document.body.append(<View />)`)
 
-    body.find('button').click();
-    expect(String(body)).toBe('<body><button>1</button></body>');
-  });
+    body.find('button').click()
+    expect(String(body)).toBe('<body><button>1</button></body>')
+  })
 
   it('does not update from code that runs while the markup is drawn', () => {
     const { body } = mountWithDom(`class Counter {
@@ -146,12 +146,12 @@ comp View() {
         {[1, 2].map(n => { counter.describe(); return <i>{n}</i> })}
     </div>
 }
-document.body.append(<View />)`);
+document.body.append(<View />)`)
 
-    body.find('button').click();
-    body.find('button').click();
-    expect(String(body)).toBe('<body><div><button>Нажато 2</button><i>1</i><i>2</i></div></body>');
-  });
+    body.find('button').click()
+    body.find('button').click()
+    expect(String(body)).toBe('<body><div><button>Нажато 2</button><i>1</i><i>2</i></div></body>')
+  })
 
   it('updates after changes in functions of the body, even ones called during setup', () => {
     const { body } = mountWithDom(`comp Clock() {
@@ -163,12 +163,12 @@ document.body.append(<View />)`);
     tick()
     return <button onClick={tick()}>{ticks}</button>
 }
-document.body.append(<Clock />)`);
+document.body.append(<Clock />)`)
 
-    expect(String(body)).toBe('<body><button>2</button></body>');
-    body.find('button').click();
-    expect(String(body)).toBe('<body><button>3</button></body>');
-  });
+    expect(String(body)).toBe('<body><button>2</button></body>')
+    body.find('button').click()
+    expect(String(body)).toBe('<body><button>3</button></body>')
+  })
 
   it('updates when a condition or a returned value changes state', () => {
     const { body, output } = mountWithDom(`comp Stack() {
@@ -189,16 +189,16 @@ document.body.append(<Clock />)`);
         {items.length}
     </div>
 }
-document.body.append(<Stack />)`);
-    const text = () => String(body.find('div')).replace(/<button>\w+<\/button>/g, '');
+document.body.append(<Stack />)`)
+    const text = () => String(body.find('div')).replace(/<button>\w+<\/button>/g, '')
 
-    body.find('button').click();
-    expect(text()).toBe('<div>1</div>');
-    body.find('button', 1).click();
-    expect(text()).toBe('<div>0</div>');
-    body.find('button').click();
-    expect(output).toEqual(['1', 'empty']);
-  });
+    body.find('button').click()
+    expect(text()).toBe('<div>1</div>')
+    body.find('button', 1).click()
+    expect(text()).toBe('<div>0</div>')
+    body.find('button').click()
+    expect(output).toEqual(['1', 'empty'])
+  })
 
   it('passes state to child components', () => {
     const { body } = mountWithDom(`comp Badge(count number, label string = "шт.") {
@@ -212,16 +212,16 @@ comp Cart() {
         <Badge count={items * 10} label="г" />
     </p>
 }
-document.body.append(<Cart />)`);
+document.body.append(<Cart />)`)
 
     expect(String(body.find('p'))).toBe(
       '<p><button>+</button><b className=empty>0 шт.</b><b className=empty>0 г</b></p>',
-    );
-    body.find('button').click();
+    )
+    body.find('button').click()
     expect(String(body.find('p'))).toBe(
       '<p><button>+</button><b className=full>1 шт.</b><b className=full>10 г</b></p>',
-    );
-  });
+    )
+  })
 
   it('keeps updates in functions given to a child, after the parent sets them again', () => {
     // The parent's update gives the child each function anew: the new one must update too.
@@ -244,15 +244,15 @@ comp Cart() {
         {for step in [100] { <Plus add={() => { items += step }} /> }}
     </p>
 }
-document.body.append(<Cart />)`);
-    const [plus, plusTen, minus, plusHundred] = body.findAll('button');
+document.body.append(<Cart />)`)
+    const [plus, plusTen, minus, plusHundred] = body.findAll('button')
 
     for (const button of [plus, plus, plusTen, minus, minus, plusHundred, plusHundred]) {
-      button!.click();
+      button!.click()
     }
 
-    expect(String(body.find('b'))).toBe('<b>210</b>');
-  });
+    expect(String(body.find('b'))).toBe('<b>210</b>')
+  })
 
   it('keeps updates in functions of the body that markup only gives to a child', () => {
     // Only the functions that markup calls run while it renders; `act={copy}` runs on a click.
@@ -278,14 +278,14 @@ comp Parent() {
         }}
     </div>
 }
-document.body.append(<Parent />)`);
-    const [copy, arrow] = body.findAll('button');
+document.body.append(<Parent />)`)
+    const [copy, arrow] = body.findAll('button')
 
-    copy!.click();
-    expect(String(body.find('p'))).toBe('<p>COPIED</p>');
-    arrow!.click();
-    expect(String(body.find('p'))).toBe('<p>ARROW</p>');
-  });
+    copy!.click()
+    expect(String(body.find('p'))).toBe('<p>COPIED</p>')
+    arrow!.click()
+    expect(String(body.find('p'))).toBe('<p>ARROW</p>')
+  })
 
   it('binds inputs to state in both directions', () => {
     const { body } = mountWithDom(`comp Signup() {
@@ -300,26 +300,26 @@ document.body.append(<Parent />)`);
         <p>{name == "" ? "незнакомец" : name}, {age}{subscribed ? ", подписан" : ""}</p>
     </form>
 }
-document.body.append(<Signup />)`);
-    const [name, age, subscribed] = body.findAll('input');
-    const text = () => String(body.find('p'));
+document.body.append(<Signup />)`)
+    const [name, age, subscribed] = body.findAll('input')
+    const text = () => String(body.find('p'))
 
-    expect(name!.value).toBe('');
-    expect(age!.valueAsNumber).toBe(18);
-    expect(text()).toBe('<p>незнакомец, 18</p>');
+    expect(name!.value).toBe('')
+    expect(age!.valueAsNumber).toBe(18)
+    expect(text()).toBe('<p>незнакомец, 18</p>')
 
-    name!.value = 'Ann';
-    name!.dispatch('input');
-    age!.valueAsNumber = 30;
-    age!.dispatch('input');
-    subscribed!.checked = true;
-    subscribed!.dispatch('change');
-    expect(text()).toBe('<p>Ann, 30, подписан</p>');
+    name!.value = 'Ann'
+    name!.dispatch('input')
+    age!.valueAsNumber = 30
+    age!.dispatch('input')
+    subscribed!.checked = true
+    subscribed!.dispatch('change')
+    expect(text()).toBe('<p>Ann, 30, подписан</p>')
 
-    body.find('button').click();
-    expect(text()).toBe('<p>незнакомец, 18</p>');
-    expect([name!.value, age!.valueAsNumber, subscribed!.checked]).toEqual(['', 18, false]);
-  });
+    body.find('button').click()
+    expect(text()).toBe('<p>незнакомец, 18</p>')
+    expect([name!.value, age!.valueAsNumber, subscribed!.checked]).toEqual(['', 18, false])
+  })
 
   it('binds fields of items in a list', () => {
     const { body } = mountWithDom(`interface Todo {
@@ -333,13 +333,13 @@ comp Todos() {
         {todos.filter(todo => todo.done).length}
     </div>
 }
-document.body.append(<Todos />)`);
-    const checkbox = body.find('input');
+document.body.append(<Todos />)`)
+    const checkbox = body.find('input')
 
-    checkbox.checked = true;
-    checkbox.dispatch('change');
-    expect(String(body.find('div'))).toBe('<div><input type=checkbox checked=true></input>1</div>');
-  });
+    checkbox.checked = true
+    checkbox.dispatch('change')
+    expect(String(body.find('div'))).toBe('<div><input type=checkbox checked=true></input>1</div>')
+  })
 
   it('updates markup declared at the top level of the body', () => {
     const { body } = mountWithDom(`comp Search() {
@@ -347,13 +347,13 @@ document.body.append(<Todos />)`);
     const input = <input bind:value={query} placeholder={query == "" ? "Найти" : ""} />
     return <div>{input}<button onClick={query = "guava"}>Пример</button></div>
 }
-document.body.append(<Search />)`);
+document.body.append(<Search />)`)
 
-    body.find('button').click();
+    body.find('button').click()
 
-    const input = body.find('input');
+    const input = body.find('input')
 
-    expect(input.value).toBe('guava');
-    expect(input.placeholder).toBe('');
-  });
-});
+    expect(input.value).toBe('guava')
+    expect(input.placeholder).toBe('')
+  })
+})

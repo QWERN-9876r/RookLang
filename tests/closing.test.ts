@@ -1,16 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
 
 // A channel, a topic or a tick that the module makes and never closes is a warning. A variable is
 // closed by close(x), or by a function of the module that closes the parameter it is passed to;
 // one that goes where the module does not see is not checked.
 
 function warnings(source: string): string[] {
-  const result = compile(source);
+  const result = compile(source)
 
-  expect(result.diagnostics).toEqual([]);
+  expect(result.diagnostics).toEqual([])
 
-  return result.warnings.map((warning) => warning.message);
+  return result.warnings.map((warning) => warning.message)
 }
 
 describe('channels that are never closed', () => {
@@ -27,8 +27,8 @@ cart <- "x"`),
       expect.stringContaining('"cart" is never closed, and a topic listens until it is closed'),
       '"ticks" is never closed, and a tick runs until it is closed: e.g. close(ticks)',
       expect.stringContaining('"made" is never closed'),
-    ]);
-  });
+    ])
+  })
 
   it('is quiet when any line closes it, also in a function or with Channel.close', () => {
     expect(
@@ -44,8 +44,8 @@ func later() {
 }
 Channel.close(ticks)
 const done = () => close(other)`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('follows a channel into the functions of the module that close their parameter', () => {
     expect(
@@ -72,8 +72,8 @@ const d = chan<number>(1)
 go func(out chan<- number) {
     close(out)
 }(d)`),
-    ).toEqual(['"c" is never closed: close it when nothing more is sent, e.g. close(c)']);
-  });
+    ).toEqual(['"c" is never closed: close it when nothing more is sent, e.g. close(c)'])
+  })
 
   it('leaves to other code a channel that goes where the module does not see', () => {
     expect(
@@ -94,8 +94,8 @@ const copy = d
 async func send() {
     e <- f
 }`),
-    ).toEqual(['"e" is never closed: close it when nothing more is sent, e.g. close(e)']);
-  });
+    ).toEqual(['"e" is never closed: close it when nothing more is sent, e.g. close(e)'])
+  })
 
   it('does not check what closes itself or is not made here', () => {
     expect(
@@ -104,8 +104,8 @@ const chunks, failed = chan(new Response("x").body, 2)
 let empty chan number
 let stub topic number
 func f(ch chan number) {}`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('keeps names apart: a close of another variable of the same name does not count', () => {
     expect(
@@ -114,6 +114,6 @@ func f() {
     const ch = chan<number>()
     close(ch)
 }`),
-    ).toEqual(['"ch" is never closed: close it when nothing more is sent, e.g. close(ch)']);
-  });
-});
+    ).toEqual(['"ch" is never closed: close it when nothing more is sent, e.g. close(ch)'])
+  })
+})

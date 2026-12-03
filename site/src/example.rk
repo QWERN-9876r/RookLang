@@ -4,16 +4,16 @@
 // the example has its full height when the page is first drawn. An example whose program is also
 // written in JS by hand, in site/examples/js/<name>/, shows those files in a tab of their own.
 
-import { ExamplePane } from "./example-pane.rk"
-import styles from "./example.module.css"
-import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from "./i18n.rk"
-import { previewArea } from "./sandbox.rk"
+import { ExamplePane } from './example-pane.rk'
+import styles from './example.module.css'
+import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from './i18n.rk'
+import { previewArea } from './sandbox.rk'
 
 export comp Example(name string) {
-    const data = @sitePage.data
-    const preview = previewArea()
+  const data = @sitePage.data
+  const preview = previewArea()
 
-    return <figure class={styles.example}>
-        <ExamplePane name={name} code={exampleCodeFrom(data, name)} byHand={handwrittenFilesFrom(data, name)} preview={preview} />
-    </figure>
+  return <figure class={styles.example}>
+    <ExamplePane name={name} code={exampleCodeFrom(data, name)} byHand={handwrittenFilesFrom(data, name)} preview={preview} />
+  </figure>
 }

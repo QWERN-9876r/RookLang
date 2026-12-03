@@ -1,28 +1,28 @@
 store Cart() {
-    public state items string[] = []
-    public derived count = items.length
+  public state items string[] = []
+  public derived count = items.length
 
-    public func add(name string) {
-        items.push(name)
-    }
+  public func add(name string) {
+    items.push(name)
+  }
 }
 
 dec cartScope(public cart Cart) {}
 
 comp CartContents() {
-    const cart = @cartScope.cart
+  const cart = @cartScope.cart
 
-    return <p>{cart.count == 0 ? "The cart is empty" : `In the cart (${cart.count}): ${cart.items.join(", ")}`}</p>
+  return <p>{cart.count == 0 ? 'The cart is empty' : `In the cart (${cart.count}): ${cart.items.join(', ')}`}</p>
 }
 
 @cartScope(cart)
 comp Shop(title string, cart Cart) {
-    return <section>
-        <h3>{title}</h3>
-        <button onClick={cart.add("Mango")}>Add mango</button>
-        <button onClick={cart.add("Guava")}>Add guava</button>
-        <CartContents />
-    </section>
+  return <section>
+    <h3>{title}</h3>
+    <button onClick={cart.add('Mango')}>Add mango</button>
+    <button onClick={cart.add('Guava')}>Add guava</button>
+    <CartContents />
+  </section>
 }
 
 document.body.append(<Shop title="Left cart" cart={Cart()} />, <Shop title="Right cart" cart={Cart()} />)

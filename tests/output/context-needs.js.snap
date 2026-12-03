@@ -24,7 +24,7 @@ let $$app5;
 {
   const $$provided3$ = { get "label"() { return $$theme$label; } };
   const $$context4$ = $$provide(undefined, { ["theme"]: $$provided3$ });
-  const $$theme$label = "Settings";
+  const $$theme$label = 'Settings';
 
   // <Slot>
   let $$slot6;

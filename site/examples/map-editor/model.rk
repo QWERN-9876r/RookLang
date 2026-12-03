@@ -1,0 +1,131 @@
+export interface Home {
+  id number
+  type number
+  pos number
+  wood number
+  stone number
+}
+
+export interface Unit {
+  id number
+  pos number
+  job number
+  cargo number
+  state number
+  delay number
+  next number
+  route number
+  trips number
+}
+
+export interface World {
+  size number
+  population number
+  seed number
+  cells number[]
+  homes Home[]
+  units Unit[]
+  areas number[]
+  tick number
+  sequence number
+}
+
+export interface Command {
+  tool string
+  positions number[]
+  type number
+}
+
+export interface Patch {
+  reason string
+  cells number[]
+  add ?Home
+  remove number
+}
+
+export interface Move {
+  id number
+  lane number
+  unit Unit
+}
+
+export interface Intent {
+  id number
+  home number
+  cargo number
+}
+
+export interface Award {
+  id number
+  cargo number
+}
+
+export interface Stock {
+  id number
+  wood number
+  stone number
+}
+
+export interface Report {
+  elapsed number
+  tick number
+  sequence number
+  intents Intent[]
+  moves Move[]
+  production Stock[]
+}
+
+export interface Packet {
+  tick number
+  sequence number
+  version number
+  cells number[]
+  denseCells ?Float64Array
+  homes number[]
+  units number[]
+}
+
+export interface Acknowledgement {
+  residents number
+  message Packet
+  received number[]
+}
+
+export interface Job {
+  phase string
+  advance bool
+  tick number
+  sequence number
+  patch Patch
+  sent number[]
+  moves Move[]
+  accepted Award[]
+  stocks Stock[]
+}
+
+export func emptyPatch() Patch {
+  return { reason: '', cells:[], add: null, remove: -1 }
+}
+
+export func newJob(phase string) Job {
+  return { phase, advance: false, tick: 0, sequence: 0, patch: emptyPatch(), sent:[], moves:[], accepted:[], stocks:[] }
+}
+
+export interface Result {
+  world World
+  patch Patch
+  elapsed number
+  simulation number
+  exchange number
+  bytes number
+}
+
+export interface Engine {
+  getWorld func() World
+  workers number
+  initialization number
+  sharedInitialization number
+  reset func() Promise<void>
+  step func(bool, ?Command) Promise<Result>
+  close func() Promise<void>
+}

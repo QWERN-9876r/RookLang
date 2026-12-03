@@ -1,8 +1,8 @@
-import type * as ast from '../ast.ts';
-import { inferContext } from '../context-needs.ts';
-import { checkUnusedHooks } from '../hooks.ts';
-import { NavigationChecker } from './navigation.ts';
-import type { CheckOptions, CheckResult } from './context.ts';
+import type * as ast from '../ast.ts'
+import { inferContext } from '../context-needs.ts'
+import { checkUnusedHooks } from '../hooks.ts'
+import { NavigationChecker } from './navigation.ts'
+import type { CheckOptions, CheckResult } from './context.ts'
 
 export type {
   CheckOptions,
@@ -14,24 +14,25 @@ export type {
   Library,
   ModuleExports,
   TextEdit,
-} from './context.ts';
+} from './context.ts'
 
 // The type checker of a module; its layers are listed in base.ts.
 
 class Checker extends NavigationChecker {
   run(): CheckResult {
-    this.checkStatementList(this.program.body, true);
-    this.checkEndlessRecursion();
-    this.checkIterators();
-    this.checkHtmlTags();
-    this.checkServerModule();
-    this.checkClosing();
-    this.checkTypeValues();
-    this.diagnostics.sort((a, b) => a.start - b.start);
-    this.warnings.sort((a, b) => a.start - b.start);
+    this.checkStatementList(this.program.body, true)
+    this.checkEndlessRecursion()
+    this.checkIterators()
+    this.checkHtmlTags()
+    this.checkServerModule()
+    this.checkClosing()
+    this.checkTypeValues()
+    this.checkSharedAccess()
+    this.diagnostics.sort((a, b) => a.start - b.start)
+    this.warnings.sort((a, b) => a.start - b.start)
 
-    const declarations = this.collectDeclarations();
-    const symbol = this.symbolAt();
+    const declarations = this.collectDeclarations()
+    const symbol = this.symbolAt()
 
     return {
       diagnostics: this.diagnostics,
@@ -42,12 +43,13 @@ class Checker extends NavigationChecker {
       dataClasses: this.dataClasses(),
       ...(this.completion ? { completion: this.completion } : {}),
       ...(symbol ? { symbol } : {}),
-    };
+      ...(this.options.navigationAll ? { references: [...this.referenceIndex.values()] } : {}),
+    }
   }
 
   /** The names of the module that are data classes: its own, and those it imports. */
   private dataClasses(): Set<string> {
-    const names = new Set<string>();
+    const names = new Set<string>()
 
     for (const statement of this.program.body) {
       const declared =
@@ -55,23 +57,23 @@ class Checker extends NavigationChecker {
           ? [statement.name.name]
           : statement.kind === 'ImportDeclaration'
             ? statement.namedImports.map((specifier) => specifier.local.name)
-            : [];
+            : []
 
       for (const name of declared) {
-        const type = this.lookupValue(name)?.type;
+        const type = this.lookupValue(name)?.type
 
-        if (type?.kind === 'classValue' && type.info.data === true) names.add(name);
+        if (type?.kind === 'classValue' && type.info.data === true) names.add(name)
       }
     }
 
-    return names;
+    return names
   }
 }
 
 export function check(program: ast.Program, options: CheckOptions = {}): CheckResult {
-  const checkedProgram = checkUnusedHooks(program);
+  const checkedProgram = checkUnusedHooks(program)
 
-  inferContext(checkedProgram, options.importModule);
+  inferContext(checkedProgram, options.importModule)
 
-  return new Checker(checkedProgram, options).run();
+  return new Checker(checkedProgram, options).run()
 }

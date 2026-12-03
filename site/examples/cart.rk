@@ -1,12 +1,12 @@
 comp Cart() {
-    state items string[] = []
+  state items string[] = []
 
-    return <section>
-        <button onClick={items.push("Mango")}>Add mango</button>
-        <button onClick={items.push("Guava")}>Add guava</button>
-        <p>{items.length == 0 ? "The cart is empty" : items.join(", ")}</p>
-        <button disabled={items.length == 0} onClick={items = []}>Empty cart</button>
-    </section>
+  return <section>
+    <button onClick={items.push('Mango')}>Add mango</button>
+    <button onClick={items.push('Guava')}>Add guava</button>
+    <p>{items.length == 0 ? 'The cart is empty' : items.join(', ')}</p>
+    <button disabled={items.length == 0} onClick={items = []}>Empty cart</button>
+  </section>
 }
 
 document.body.append(<Cart />)

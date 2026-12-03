@@ -14,7 +14,7 @@ let $$app1;
     shown = !shown;
     $$updateShown2();
   });
-  const $$text5 = document.createTextNode(shown ? "Hide the clock" : "Show the clock");
+  const $$text5 = document.createTextNode(shown ? 'Hide the clock' : 'Show the clock');
   $$button4.append($$text5);
   const [$$if6, $$updateIf6] = $$branches(() => shown ? 0 : -1, [() => {
     const $$block7 = document.createDocumentFragment();
@@ -45,7 +45,7 @@ let $$app1;
   $$div3.append($$button4, $$if6);
 
   function $$updateShown2() {
-    $$text5.data = shown ? "Hide the clock" : "Show the clock";
+    $$text5.data = shown ? 'Hide the clock' : 'Show the clock';
     $$updateIf6();
   }
 

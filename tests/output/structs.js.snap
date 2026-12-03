@@ -1,0 +1,123 @@
+// structs.js
+
+import { $$goWorker, $$rwMutex, $$struct, $$structType } from "rooklang/runtime";
+import { $$callStruct, $$flatLayout } from "rooklang/runtime/flatbuffers";
+
+async function $$startWorker(name) {
+  if (typeof Worker === "function") {
+    return new Worker(new URL("./structs.worker.js", import.meta.url), { type: "module", name });
+  }
+  const threads = "node:worker_threads";
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
+  const url = new URL(/* @vite-ignore */ "./structs.worker.js", import.meta.url);
+  const code = `import ${JSON.stringify(url.href)};`;
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+}
+
+const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+
+class $$struct$0 {
+  count = 0;
+  sum = 0;
+  mu = new $$rwMutex();
+
+  async add(value) {
+    await this.mu.write.muteAsync();
+    const $$0 = this.mu.write;
+    try {
+      this.count++;
+      this.sum += value;
+    } finally {
+      $$0.unmute();
+    }
+  }
+
+  async snapshot() {
+    await this.mu.read.muteAsync();
+    const $$0 = this.mu.read;
+    try {
+      return $$struct.toString(this);
+    } finally {
+      $$0.unmute();
+    }
+  }
+}
+function Totals($$fields = {}) {
+  const $$value = new $$struct$0();
+  if (Object.hasOwn($$fields, "count")) $$value["count"] = $$fields["count"];
+  if (Object.hasOwn($$fields, "sum")) $$value["sum"] = $$fields["sum"];
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  return $$value;
+}
+Totals.prototype = $$struct$0.prototype;
+$$structType(Totals);
+
+async function accumulate(totals, batch) {
+  for (const value of batch) {
+    await totals.add(value);
+  }
+}
+
+const totals = Totals({});
+const first = $$callStruct(accumulate, [totals, [10, 20]], ($$args) => $$go("accumulate", $$args), [$$flatLayout([["count", "double", 4], ["sum", "double", 6], ["mu", "mutex"]], 24, 8, [8,16]), null], null);
+const second = $$callStruct(accumulate, [totals, [30, 40]], ($$args) => $$go("accumulate", $$args), [$$flatLayout([["count", "double", 4], ["sum", "double", 6], ["mu", "mutex"]], 24, 8, [8,16]), null], null);
+await Promise.all([first, second]);
+console.log(await totals.snapshot());
+
+// structs.worker.js
+
+import { $$rwMutex, $$serve, $$struct, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
+
+class $$struct$0 {
+  count = 0;
+  sum = 0;
+  mu = new $$rwMutex();
+
+  async add(value) {
+    await this.mu.write.muteAsync();
+    const $$0 = this.mu.write;
+    try {
+      this.count++;
+      this.sum += value;
+    } finally {
+      $$0.unmute();
+    }
+  }
+
+  async snapshot() {
+    await this.mu.read.muteAsync();
+    const $$0 = this.mu.read;
+    try {
+      return $$struct.toString(this);
+    } finally {
+      $$0.unmute();
+    }
+  }
+}
+function Totals($$fields = {}) {
+  const $$value = new $$struct$0();
+  if (Object.hasOwn($$fields, "count")) $$value["count"] = $$fields["count"];
+  if (Object.hasOwn($$fields, "sum")) $$value["sum"] = $$fields["sum"];
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  return $$value;
+}
+Totals.prototype = $$struct$0.prototype;
+$$structType(Totals);
+
+async function accumulate(totals, batch) {
+  for (const value of batch) {
+    await totals.add(value);
+  }
+}
+
+const $$goroutines = { accumulate: $$structTarget(accumulate, [[$$flatLayout([["count", "double", 4], ["sum", "double", 6], ["mu", "mutex"]], 24, 8, [8,16]), Totals], null], null) };
+$$serve($$goroutines);
+
+// structs.d.ts
+
+interface Totals {
+    add(value: number): Promise<void>;
+    snapshot(): Promise<string>;
+}
+export {};

@@ -4,15 +4,15 @@
 // goes with its class, so the goroutine can call its methods
 import { $$dataClass, $$goWorker } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./data-classes.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./data-classes.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./data-classes.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -28,7 +28,7 @@ class Order {
     return this.items.reduce((sum, price) => sum + price, 0);
   }
 }
-$$dataClass(Order, "Order:ac68d0cf");
+$$dataClass(Order, "Order:035171e7");
 
 function biggest(orders) {
   let best = orders[0];
@@ -61,7 +61,7 @@ class Order {
     return this.items.reduce((sum, price) => sum + price, 0);
   }
 }
-$$dataClass(Order, "Order:ac68d0cf");
+$$dataClass(Order, "Order:035171e7");
 
 function biggest(orders) {
   let best = orders[0];

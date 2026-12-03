@@ -1,0 +1,430 @@
+// map-editor.js
+
+import { CHANGES, SHARED, View, shardCells } from "./map-editor/exchange.js";
+import { emptyPatch, newJob } from "./map-editor/model.js";
+import { plan } from "./map-editor/commands.js";
+import { Lane, RESET, RUN } from "./map-editor/region.js";
+import { jobsFor } from "./map-editor/transfers.js";
+import { createWorld } from "./map-editor/world.js";
+import { $$channels, $$goWorker, $$rwMutex, $$struct, $$structType } from "rooklang/runtime";
+import { $$callStruct, $$flatLayout } from "rooklang/runtime/flatbuffers";
+
+async function $$startWorker(name) {
+  if (typeof Worker === "function") {
+    return new Worker(new URL("./map-editor.worker.js", import.meta.url), { type: "module", name });
+  }
+  const threads = "node:worker_threads";
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
+  const url = new URL(/* @vite-ignore */ "./map-editor.worker.js", import.meta.url);
+  const code = `import ${JSON.stringify(url.href)};`;
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+}
+
+const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+
+function SharedEntities($$fields = {}) {
+  const $$value = ({ __proto__: SharedEntities.prototype, homes: [], units: [] });
+  if (Object.hasOwn($$fields, "homes")) $$value["homes"] = $$fields["homes"];
+  if (Object.hasOwn($$fields, "units")) $$value["units"] = $$fields["units"];
+  return $$value;
+}
+$$structType(SharedEntities);
+
+class $$struct$557 {
+  mu = new $$rwMutex();
+  tick = 0;
+  sequence = 0;
+  version = 0;
+  cells = [];
+  entities = SharedEntities({});
+
+  async publish(message, terrainChanged) {
+    await this.mu.muteAsync();
+    const $$0 = this.mu;
+    try {
+      if (terrainChanged) {
+        this.cells = message.cells;
+      }
+      this.entities.homes = message.homes;
+      this.entities.units = message.units;
+      this.tick = message.tick;
+      this.sequence = message.sequence;
+      this.version = message.version;
+    } finally {
+      $$0.unmute();
+    }
+  }
+
+  async read(previousVersion) {
+    await this.mu.readMuteAsync();
+    const $$0 = this.mu;
+    try {
+      const entities = $$struct.toObject(this.entities);
+      const cells = this.version !== previousVersion ? $$struct.toObject(this).cells : [];
+      return { ...entities, tick: this.tick, sequence: this.sequence, version: this.version, cells, denseCells: null };
+    } finally {
+      $$0.readUnmute();
+    }
+  }
+}
+function SharedRegion($$fields = {}) {
+  const $$value = new $$struct$557();
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  if (Object.hasOwn($$fields, "tick")) $$value["tick"] = $$fields["tick"];
+  if (Object.hasOwn($$fields, "sequence")) $$value["sequence"] = $$fields["sequence"];
+  if (Object.hasOwn($$fields, "version")) $$value["version"] = $$fields["version"];
+  if (Object.hasOwn($$fields, "cells")) $$value["cells"] = $$fields["cells"];
+  if (Object.hasOwn($$fields, "entities")) $$value["entities"] = $$fields["entities"];
+  return $$value;
+}
+SharedRegion.prototype = $$struct$557.prototype;
+$$structType(SharedRegion);
+
+function reply() {
+  return { thread: '', report: null, ack: null, failure: '' };
+}
+
+function thread() {
+  if (typeof document !== 'undefined') {
+    return 'owner';
+  }
+  const host = globalThis;
+  const key = Symbol.for('rook.map-editor.thread');
+  const current = host[key];
+  if (current != null) {
+    return current;
+  }
+  const id = Math.random().toString(36);
+  host[key] = id;
+  return id;
+}
+
+async function work(initial, index, mode, jobs, replies) {
+  await loop(initial, index, mode, jobs, replies, null);
+}
+
+async function workShared(initial, index, mode, jobs, replies, root) {
+  await loop(initial, index, mode, jobs, replies, root);
+}
+
+async function loop(initial, index, mode, jobs, replies, root) {
+  const lane = new Lane(initial, index, mode);
+  let terrainVersion = -1;
+  await $$channels.send(replies, { ...reply(), thread: thread() });
+  for await (const job of $$channels.range(jobs)) {
+    try {
+      if (job.phase === RESET) {
+        lane.reset();
+        terrainVersion = -1;
+        await $$channels.send(replies, reply());
+      } else if (job.phase === RUN) {
+        await $$channels.send(replies, { ...reply(), report: lane.run(job) });
+      } else {
+        const ack = lane.commit(job);
+        if (root != null) {
+          const message = ack.message;
+          await root.publish(message, terrainVersion !== message.version);
+          terrainVersion = message.version;
+          ack.message = { ...message, cells: [], denseCells: null, homes: [], units: [] };
+        }
+        await $$channels.send(replies, { ...reply(), ack });
+      }
+    } catch (error) {
+      await $$channels.send(replies, { ...reply(), failure: String(error) });
+    }
+  }
+}
+
+const REGIONS = [0, 1, 2, 3];
+export const liveMode = SHARED;
+
+export async function createEngine(size, population, mode, parallel) {
+  if (mode === SHARED && !parallel) {
+    throw new Error('shared workers unavailable');
+  }
+
+  let world = createWorld(size, population);
+  let view = new View(world);
+  const initial = createWorld(size, population);
+  const started = performance.now();
+  const requests = REGIONS.map((_) => $$channels.make(1, null));
+  const replies = REGIONS.map((_) => $$channels.make(1, null));
+  const roots = [];
+
+  const failures = ['', '', '', ''];
+  const tasks = REGIONS.map((lane) => {
+    if (mode === SHARED) {
+      const root = SharedRegion({ cells: shardCells(initial.cells, size, lane) });
+      roots.push(root);
+      return $$callStruct(workShared, [initial, lane, mode, requests[lane], replies[lane], root], ($$args) => $$go("workShared", $$args), [null, null, null, null, null, $$flatLayout([["mu", "mutex"], ["tick", "double", 4], ["sequence", "double", 6], ["version", "double", 8], ["cells", { items: "double" }, 10], ["entities", { fields: $$flatLayout([["homes", { items: "double" }, 4], ["units", { items: "double" }, 6]], 12, 4, [4,8]), factory: SharedEntities }, 12]], 40, 8, [8,16,24,32,36])], null);
+    }
+    if (parallel) {
+      return $$go("work", [initial, lane, mode, requests[lane], replies[lane]]);
+    }
+    return work(initial, lane, mode, requests[lane], replies[lane]);
+  }).map((task, lane) => task.catch((failure) => {
+    failures[lane] = String(failure);
+    $$channels.close(replies[lane]);
+  }));
+  const sharing = mode === SHARED ? performance.now() - started : 0;
+  let stopped = false;
+
+  async function closeEngine() {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    for (const lane of REGIONS) {
+      $$channels.close(requests[lane]);
+    }
+    await Promise.all(tasks);
+    for (const lane of REGIONS) {
+      if (failures[lane] === '') {
+        $$channels.close(replies[lane]);
+      }
+    }
+    roots.length = 0;
+  }
+
+  async function wait(lane) {
+    const response = await $$channels.receive(replies[lane]);
+    if (response == null) {
+      throw new Error(failures[lane] !== '' ? failures[lane] : 'region worker stopped');
+    }
+    if (response.failure !== '') {
+      throw new Error(response.failure);
+    }
+    return response;
+  }
+
+  async function dispatch(jobs) {
+    return await Promise.all(REGIONS.map(async (lane) => {
+      await $$channels.send(requests[lane], jobs[lane]);
+      return await wait(lane);
+    }));
+  }
+
+  async function reset() {
+    await dispatch(REGIONS.map((_) => newJob(RESET)));
+    world = createWorld(size, population);
+    view = new View(world);
+  }
+
+  async function step(advance, command) {
+    const startedAt = performance.now();
+    const tick = world.tick + Number(advance);
+    const sequence = world.sequence + Number(command != null);
+    const patch = command == null ? emptyPatch() : plan(world, command, 100 + sequence);
+    const first = await dispatch(REGIONS.map((_) => ({ ...newJob(RUN), tick, sequence, advance, patch })));
+    const reports = first.map((item) => {
+      const report = item.report;
+      if (report == null || report.tick !== tick || report.sequence !== sequence) {
+        throw new Error('out of order region report');
+      }
+      return report;
+    });
+    const coordinating = performance.now();
+    const jobs = jobsFor(world, patch, reports);
+    const simulation = Math.max(...reports.map((report) => report.elapsed)) + performance.now() - coordinating;
+    const acks = await dispatch(jobs);
+    let bytes = 0;
+    let residents = 0;
+    const acknowledgements = acks.map((reply, lane) => {
+      const ack = reply.ack;
+      if (ack == null || ack.received.join() !== jobs[lane].moves.map((move) => move.id).join()) {
+        throw new Error('unacknowledged transfer');
+      }
+      residents += ack.residents;
+      return ack;
+    });
+    if (residents !== population) {
+      throw new Error('region populations do not reconcile');
+    }
+
+    const packets = mode === SHARED ? await Promise.all(REGIONS.map((lane) => roots[lane].read(world.areas[lane]))) : acknowledgements.map((ack) => ack.message);
+
+    if (packets.some((message) => message.tick !== tick || message.sequence !== sequence)) {
+      throw new Error('out of order publication');
+    }
+
+    for (const lane of REGIONS) {
+      const message = packets[lane];
+      const published = acknowledgements[lane].message;
+      view.publish(world, lane, message, mode !== CHANGES, mode !== SHARED || world.areas[lane] !== message.version);
+      bytes += 8 * ((published.denseCells?.length ?? published.cells.length) + published.homes.length + published.units.length + 3);
+    }
+
+    view.complete(world, patch, tick, sequence);
+    const elapsed = performance.now() - startedAt;
+    return { world, patch, elapsed, simulation, exchange: Math.max(0, elapsed - simulation), bytes };
+  }
+
+  try {
+    const connected = await Promise.all(REGIONS.map((lane) => wait(lane)));
+    const workers = parallel ? new Set(connected.map((each) => each.thread).filter((id) => id !== 'owner')).size : 0;
+    if (mode === SHARED && workers === 0) {
+      throw new Error('shared workers unavailable');
+    }
+    return { getWorld: () => world, workers, initialization: performance.now() - started, sharedInitialization: sharing, reset, step, close: closeEngine };
+  } catch (error) {
+    await closeEngine();
+    throw error;
+  }
+}
+
+// map-editor.worker.js
+
+import { Lane, RESET, RUN } from "./map-editor/region.js";
+import { $$channels, $$rwMutex, $$serve, $$struct, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
+
+function SharedEntities($$fields = {}) {
+  const $$value = ({ __proto__: SharedEntities.prototype, homes: [], units: [] });
+  if (Object.hasOwn($$fields, "homes")) $$value["homes"] = $$fields["homes"];
+  if (Object.hasOwn($$fields, "units")) $$value["units"] = $$fields["units"];
+  return $$value;
+}
+$$structType(SharedEntities);
+
+class $$struct$557 {
+  mu = new $$rwMutex();
+  tick = 0;
+  sequence = 0;
+  version = 0;
+  cells = [];
+  entities = SharedEntities({});
+
+  async publish(message, terrainChanged) {
+    await this.mu.muteAsync();
+    const $$0 = this.mu;
+    try {
+      if (terrainChanged) {
+        this.cells = message.cells;
+      }
+      this.entities.homes = message.homes;
+      this.entities.units = message.units;
+      this.tick = message.tick;
+      this.sequence = message.sequence;
+      this.version = message.version;
+    } finally {
+      $$0.unmute();
+    }
+  }
+
+  async read(previousVersion) {
+    await this.mu.readMuteAsync();
+    const $$0 = this.mu;
+    try {
+      const entities = $$struct.toObject(this.entities);
+      const cells = this.version !== previousVersion ? $$struct.toObject(this).cells : [];
+      return { ...entities, tick: this.tick, sequence: this.sequence, version: this.version, cells, denseCells: null };
+    } finally {
+      $$0.readUnmute();
+    }
+  }
+}
+function SharedRegion($$fields = {}) {
+  const $$value = new $$struct$557();
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  if (Object.hasOwn($$fields, "tick")) $$value["tick"] = $$fields["tick"];
+  if (Object.hasOwn($$fields, "sequence")) $$value["sequence"] = $$fields["sequence"];
+  if (Object.hasOwn($$fields, "version")) $$value["version"] = $$fields["version"];
+  if (Object.hasOwn($$fields, "cells")) $$value["cells"] = $$fields["cells"];
+  if (Object.hasOwn($$fields, "entities")) $$value["entities"] = $$fields["entities"];
+  return $$value;
+}
+SharedRegion.prototype = $$struct$557.prototype;
+$$structType(SharedRegion);
+
+function reply() {
+  return { thread: '', report: null, ack: null, failure: '' };
+}
+
+function thread() {
+  if (typeof document !== 'undefined') {
+    return 'owner';
+  }
+  const host = globalThis;
+  const key = Symbol.for('rook.map-editor.thread');
+  const current = host[key];
+  if (current != null) {
+    return current;
+  }
+  const id = Math.random().toString(36);
+  host[key] = id;
+  return id;
+}
+
+async function work(initial, index, mode, jobs, replies) {
+  await loop(initial, index, mode, jobs, replies, null);
+}
+
+async function workShared(initial, index, mode, jobs, replies, root) {
+  await loop(initial, index, mode, jobs, replies, root);
+}
+
+async function loop(initial, index, mode, jobs, replies, root) {
+  const lane = new Lane(initial, index, mode);
+  let terrainVersion = -1;
+  await $$channels.send(replies, { ...reply(), thread: thread() });
+  for await (const job of $$channels.range(jobs)) {
+    try {
+      if (job.phase === RESET) {
+        lane.reset();
+        terrainVersion = -1;
+        await $$channels.send(replies, reply());
+      } else if (job.phase === RUN) {
+        await $$channels.send(replies, { ...reply(), report: lane.run(job) });
+      } else {
+        const ack = lane.commit(job);
+        if (root != null) {
+          const message = ack.message;
+          await root.publish(message, terrainVersion !== message.version);
+          terrainVersion = message.version;
+          ack.message = { ...message, cells: [], denseCells: null, homes: [], units: [] };
+        }
+        await $$channels.send(replies, { ...reply(), ack });
+      }
+    } catch (error) {
+      await $$channels.send(replies, { ...reply(), failure: String(error) });
+    }
+  }
+}
+
+const $$goroutines = { workShared: $$structTarget(workShared, [null, null, null, null, null, [$$flatLayout([["mu", "mutex"], ["tick", "double", 4], ["sequence", "double", 6], ["version", "double", 8], ["cells", { items: "double" }, 10], ["entities", { fields: $$flatLayout([["homes", { items: "double" }, 4], ["units", { items: "double" }, 6]], 12, 4, [4,8]), factory: SharedEntities }, 12]], 40, 8, [8,16,24,32,36]), SharedRegion]], null), work };
+$$serve($$goroutines);
+
+// map-editor.d.ts
+
+import { CHANGES, SHARED, View, shardCells } from "./map-editor/exchange.js";
+import { Acknowledgement, Command, Engine, Job, Packet, Report, Result, World, emptyPatch, newJob } from "./map-editor/model.js";
+import { plan } from "./map-editor/commands.js";
+import { Lane, RESET, RUN } from "./map-editor/region.js";
+import { jobsFor } from "./map-editor/transfers.js";
+import { createWorld } from "./map-editor/world.js";
+interface EntityData {
+    homes: number[];
+    units: number[];
+}
+interface SharedEntities {
+    homes: number[];
+    units: number[];
+}
+interface SharedRegion {
+    mu: { mute(): void; unmute(): void; readMute(): void; readUnmute(): void; read: { mute(): void; unmute(): void; }; write: { mute(): void; unmute(): void; }; };
+    tick: number;
+    sequence: number;
+    version: number;
+    cells: number[];
+    entities: SharedEntities;
+    publish(message: Packet, terrainChanged: boolean): Promise<void>;
+    read(previousVersion: number): Promise<Packet>;
+}
+interface Reply {
+    thread: string;
+    report?: Report | null;
+    ack?: Acknowledgement | null;
+    failure: string;
+}
+export declare const liveMode: number;
+export declare function createEngine(size: number, population: number, mode: number, parallel: boolean): Promise<Engine>;

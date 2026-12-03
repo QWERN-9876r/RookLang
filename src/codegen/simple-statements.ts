@@ -1,52 +1,53 @@
-import type * as ast from '../ast.ts';
-import { isIterator } from '../iterators.ts';
-import { sourceMark } from '../source-map.ts';
-import { holdsBigInts, TYPED_ARRAYS, TYPED_ELEMENTS } from '../typed-arrays.ts';
-import { declarationsOf } from './analysis.ts';
-import { TryEmitter } from './try.ts';
-import { ARROW, arrayPattern, POSTFIX } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { mutexInitializer } from '../checker/mutex.ts'
+import { isIterator } from '../iterators.ts'
+import { sourceMark } from '../source-map.ts'
+import { holdsBigInts, TYPED_ARRAYS, TYPED_ELEMENTS } from '../typed-arrays.ts'
+import { declarationsOf } from './analysis.ts'
+import { TryEmitter } from './try.ts'
+import { ARROW, arrayPattern, POSTFIX } from './syntax.ts'
 
 /** Statements: lists and blocks of them, variables, assignments, `return`; the others are in later layers. */
 export abstract class SimpleStatementEmitter extends TryEmitter {
-  protected abstract forInStatement(node: ast.ForInStatement): void;
+  protected abstract forInStatement(node: ast.ForInStatement): void
 
-  protected abstract selectStatement(node: ast.SelectStatement): void;
+  protected abstract selectStatement(node: ast.SelectStatement): void
 
-  protected abstract forStatement(node: ast.ForStatement): void;
+  protected abstract forStatement(node: ast.ForStatement): void
 
-  protected abstract ifStatement(node: ast.IfStatement): string;
+  protected abstract ifStatement(node: ast.IfStatement): string
 
-  protected abstract switchStatement(node: ast.SwitchStatement): void;
+  protected abstract switchStatement(node: ast.SwitchStatement): void
 
-  protected abstract tryStatement(node: ast.TryStatement): string;
+  protected abstract tryStatement(node: ast.TryStatement): string
 
-  protected abstract classDeclaration(node: ast.ClassDeclaration): void;
+  protected abstract classDeclaration(node: ast.ClassDeclaration): void
 
-  protected abstract importDeclaration(node: ast.ImportDeclaration): void;
+  protected abstract importDeclaration(node: ast.ImportDeclaration): void
 
   /** Counter for the labels of switches compiled to if/else. */
-  protected labels = 0;
+  protected labels = 0
 
   /** A `defer` inside an if/loop/switch; implemented by FunctionEmitter. */
-  protected abstract deferStatement(node: ast.DeferStatement): void;
+  protected abstract deferStatement(node: ast.DeferStatement): void
 
   /** `mount { ... }` of a component (see FunctionEmitter). */
-  protected abstract mountStatement(node: ast.MountStatement): void;
+  protected abstract mountStatement(node: ast.MountStatement): void
 
   /** `effect { ... }` of a component (see FunctionEmitter). */
-  protected abstract effectStatement(node: ast.EffectStatement): void;
+  protected abstract effectStatement(node: ast.EffectStatement): void
 
   /** `const link = <a>...</a>`: creates the element right in the variable; see ElementEmitter. */
-  protected abstract elementDeclaration(declaration: string, node: ast.ElementExpression): void;
+  protected abstract elementDeclaration(declaration: string, node: ast.ElementExpression): void
 
   /** An element in the block of `{if ...}` / `{for ...}` in markup; see ElementEmitter. */
-  protected abstract elementStatement(node: ast.JsxElementStatement): void;
+  protected abstract elementStatement(node: ast.JsxElementStatement): void
 
   /** A recursive component, which becomes a function; see ComponentEmitter. */
-  protected abstract componentFunction(node: ast.ComponentDeclaration): void;
+  protected abstract componentFunction(node: ast.ComponentDeclaration): void
 
   protected statements(list: readonly ast.Statement[]): void {
-    let previous: ast.Statement | undefined;
+    let previous: ast.Statement | undefined
 
     for (const statement of list) {
       // Types, decorators and inlined components exist only at compile time.
@@ -57,25 +58,25 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
         (statement.kind === 'ComponentDeclaration' &&
           !this.functionComponents.has(this.applied(statement)))
       ) {
-        continue;
+        continue
       }
 
-      if (previous && this.blankLineBetween(previous, statement)) this.blankLine();
-      this.statement(statement);
-      previous = statement;
+      if (previous && this.blankLineBetween(previous, statement)) this.blankLine()
+      this.statement(statement)
+      previous = statement
     }
   }
 
   /** A block's statements in a new scope, without the braces; `then` writes more code in it. */
   protected blockStatements(statements: readonly ast.Statement[], then?: () => void): void {
     this.withScope(declarationsOf(statements), () => {
-      this.statements(statements);
-      then?.();
-    });
+      this.statements(statements)
+      then?.()
+    })
   }
 
   protected blockStatement(node: ast.BlockStatement): string {
-    return this.block(() => this.blockStatements(node.body));
+    return this.block(() => this.blockStatements(node.body))
   }
 
   /**
@@ -83,185 +84,184 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
    * map (source-map.ts). Imports have none, since the import of the runtime goes among them, and
    * neither does the code of other modules, whose places are in their own sources.
    */
-  private sourceMark: number | null = null;
+  private sourceMark: number | null = null
 
   protected override writeStatement(node: ast.Statement): void {
     // A statement may write the statements inside it first, as a function writes its body before
     // its first line: then the mark waits for that line.
-    const outer = this.sourceMark;
+    const outer = this.sourceMark
 
     this.sourceMark =
-      node.kind === 'ImportDeclaration' || this.foreign.has(node) ? null : node.start;
+      node.kind === 'ImportDeclaration' || this.foreign.has(node) ? null : node.start
     try {
-      this.withHoisting(true, () => this.emitStatement(node));
+      this.withHoisting(true, () => this.emitStatement(node))
     } finally {
-      this.sourceMark = outer;
+      this.sourceMark = outer
     }
   }
 
   // The marks of the updates of components stand alone in their lines (updates.ts).
   protected override line(text: string): void {
     if (this.sourceMark === null || text.startsWith('\uE000')) {
-      super.line(text);
+      super.line(text)
 
-      return;
+      return
     }
 
-    const mark = sourceMark(this.sourceMark);
+    const mark = sourceMark(this.sourceMark)
 
-    this.sourceMark = null;
-    super.line(mark + text);
+    this.sourceMark = null
+    super.line(mark + text)
   }
 
   protected emitStatement(node: ast.Statement): void {
     switch (node.kind) {
       case 'ImportDeclaration':
-        this.importDeclaration(node);
-        break;
+        this.importDeclaration(node)
+        break
 
       case 'FuncDeclaration': {
-        if (this.isLeftOut(node)) break;
+        if (this.isLeftOut(node)) break
 
-        const [params, body] = this.func(this.typeValueParams(node), node.body);
-        const exported = node.exported ? 'export ' : '';
-        const async = node.async ? 'async ' : '';
-        const star = isIterator(node.params) ? '*' : '';
+        const [params, body] = this.func(this.typeValueParams(node), node.body)
+        const exported = node.exported ? 'export ' : ''
+        const async = node.async ? 'async ' : ''
+        const star = isIterator(node.params) ? '*' : ''
 
         this.line(
           `${exported}${async}function${star} ${this.name(node.name.name)}(${params}) ${body}`,
-        );
-        break;
+        )
+        break
       }
 
       case 'VariableDeclaration': {
-        const [name] = node.names;
-        const [value] = node.values;
+        const [name] = node.names
+        const [value] = node.values
 
         if (node.names.length === 1 && value?.kind === 'ElementExpression' && name?.name !== '_') {
-          const exported = node.exported ? 'export ' : '';
+          const exported = node.exported ? 'export ' : ''
           const keyword =
-            node.keyword === 'state' || node.keyword === 'derived' ? 'let' : node.keyword;
+            node.keyword === 'state' || node.keyword === 'derived' ? 'let' : node.keyword
 
-          this.elementDeclaration(`${exported}${keyword} ${this.name(name!.name)}`, value);
-          break;
+          this.elementDeclaration(`${exported}${keyword} ${this.name(name!.name)}`, value)
+          break
         }
 
         if (node.names.every((name) => name.name === '_') && !node.exported) {
-          // `const _ = f()` only evaluates the values.
-          for (const value of node.values) this.line(`${this.expressionStatement(value)};`);
+          for (const value of node.values) this.line(`${this.expressionStatement(value)};`)
         } else {
-          this.line(`${node.exported ? 'export ' : ''}${this.variableDeclaration(node)};`);
+          this.line(`${node.exported ? 'export ' : ''}${this.variableDeclaration(node)};`)
         }
 
-        break;
+        break
       }
 
       case 'ClassDeclaration':
-        this.classDeclaration(node);
-        break;
+        this.classDeclaration(node)
+        break
 
       case 'InterfaceDeclaration':
       case 'TypeAliasDeclaration':
       case 'DecoratorDeclaration':
       case 'StoreDeclaration':
       case 'HookDeclaration':
-        break;
+        break
 
       case 'ComponentDeclaration':
-        this.componentFunction(this.applied(node));
-        break;
+        this.componentFunction(this.applied(node))
+        break
 
       case 'BlockStatement':
-        this.line(this.blockStatement(node));
-        break;
+        this.line(this.blockStatement(node))
+        break
 
       case 'ExpressionStatement':
-        this.line(`${this.expressionStatement(node.expression)};`);
-        break;
+        this.line(`${this.expressionStatement(node.expression)};`)
+        break
 
       case 'JsxElementStatement':
-        this.elementStatement(node);
-        break;
+        this.elementStatement(node)
+        break
 
       case 'AssignmentStatement':
-        this.line(`${this.assignment(node)};`);
-        break;
+        this.line(`${this.assignment(node)};`)
+        break
 
       case 'IncDecStatement':
-        this.line(`${this.expression(node.target, POSTFIX)}${node.operator};`);
-        break;
+        this.line(`${this.expression(node.target, POSTFIX)}${node.operator};`)
+        break
 
       case 'DeleteStatement':
-        this.line(`delete ${this.expression(node.target, POSTFIX)};`);
-        break;
+        this.line(`delete ${this.expression(node.target, POSTFIX)};`)
+        break
 
       case 'ReturnStatement':
-        this.line(this.returnStatement(node));
-        break;
+        this.line(this.returnStatement(node))
+        break
 
       case 'IfStatement': {
-        const yielded = this.yieldStatement(node);
+        const yielded = this.yieldStatement(node)
 
-        this.line(yielded === null ? this.ifStatement(node) : `${yielded};`);
-        break;
+        this.line(yielded === null ? this.ifStatement(node) : `${yielded};`)
+        break
       }
 
       case 'ForStatement':
-        this.forStatement(node);
-        break;
+        this.forStatement(node)
+        break
 
       case 'ForInStatement':
-        this.forInStatement(node);
-        break;
+        this.forInStatement(node)
+        break
 
       case 'SelectStatement':
-        this.selectStatement(node);
-        break;
+        this.selectStatement(node)
+        break
 
       case 'SwitchStatement':
-        this.switchStatement(node);
-        break;
+        this.switchStatement(node)
+        break
 
       case 'BreakStatement': {
-        const label = node.label ? this.label(node.label) : this.fn.breakTargets.at(-1);
+        const label = node.label ? this.label(node.label) : this.fn.breakTargets.at(-1)
 
-        this.line(label ? `break ${label};` : 'break;');
-        break;
+        this.line(label ? `break ${label};` : 'break;')
+        break
       }
 
       case 'ContinueStatement':
-        this.line(node.label ? `continue ${this.label(node.label)};` : 'continue;');
-        break;
+        this.line(node.label ? `continue ${this.label(node.label)};` : 'continue;')
+        break
 
       case 'ThrowStatement':
-        this.line(`throw ${this.expression(node.argument, 0)};`);
-        break;
+        this.line(`throw ${this.expression(node.argument, 0)};`)
+        break
 
       case 'TryStatement':
-        this.line(this.tryStatement(node));
-        break;
+        this.line(this.tryStatement(node))
+        break
 
       case 'DeferStatement':
-        this.deferStatement(node);
-        break;
+        this.deferStatement(node)
+        break
 
       case 'SendStatement':
-        this.line(`${this.send(node)};`);
-        break;
+        this.line(`${this.send(node)};`)
+        break
 
       case 'MountStatement':
-        this.mountStatement(node);
-        break;
+        this.mountStatement(node)
+        break
 
       case 'EffectStatement':
-        this.effectStatement(node);
-        break;
+        this.effectStatement(node)
+        break
 
       // Components write their styles themselves (ComponentEmitter), and StatementEmitter the
       // exports of other modules.
       case 'StyleStatement':
       case 'ExportFromDeclaration':
-        break;
+        break
     }
   }
 
@@ -269,94 +269,95 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
   protected variableDeclaration(node: ast.VariableDeclaration): string {
     // A state variable is an ordinary variable; updates are added where it changes. A derived one
     // is computed again by them.
-    const keyword = node.keyword === 'state' || node.keyword === 'derived' ? 'let' : node.keyword;
+    const keyword = node.keyword === 'state' || node.keyword === 'derived' ? 'let' : node.keyword
 
     if (node.values.length === 0) {
-      const zero = node.type ? this.zeroValue(node.type) : null;
-      const names = node.names.map((name) => this.name(name.name));
+      const zero = node.type ? this.zeroValue(node.type) : null
+      const names = node.names.map((name) => this.name(name.name))
 
-      return `${keyword} ${names.map((name) => (zero === null ? name : `${name} = ${zero}`)).join(', ')}`;
+      return `${keyword} ${names.map((name) => (zero === null ? name : `${name} = ${zero}`)).join(', ')}`
     }
 
-    this.markCommaOk(node.names.length, node.values);
+    this.markCommaOk(node.names.length, node.values)
 
-    const values = node.values.map((value) => this.expression(value, ARROW));
-    const skips = node.names.some((name) => name.name === '_');
+    const values = node.values.map((value) => this.expression(value, ARROW))
+    const skips = node.names.some((name) => name.name === '_')
 
     if (values.length === node.names.length && !skips) {
-      const pairs = node.names.map((name, i) => `${this.name(name.name)} = ${values[i]}`);
+      const pairs = node.names.map((name, i) => `${this.name(name.name)} = ${values[i]}`)
 
-      return `${keyword} ${pairs.join(', ')}`;
+      return `${keyword} ${pairs.join(', ')}`
     }
 
-    const pattern = node.names.map((name) => (name.name === '_' ? '' : this.name(name.name)));
-    const value = values.length === 1 ? values[0]! : `[${values.join(', ')}]`;
+    const pattern = node.names.map((name) => (name.name === '_' ? '' : this.name(name.name)))
+    const value = values.length === 1 ? values[0]! : `[${values.join(', ')}]`
 
-    return `${keyword} ${arrayPattern(pattern)} = ${value}`;
+    return `${keyword} ${arrayPattern(pattern)} = ${value}`
   }
 
   /** Go-style zero value of a type, or `null` for types without one. */
   protected override zeroValue(type: ast.TypeNode, seen = new Set<string>()): string | null {
     switch (type.kind) {
       case 'NullableType':
-        return 'null';
+        return 'null'
 
-      // `byte[]` is a Uint8Array and `float64[]` a Float64Array, unless the program declares a
-      // type of that name.
       case 'ArrayType': {
-        const { element } = type;
+        const { element } = type
         const typed =
           element.kind === 'TypeReference' && !this.typeAliases.has(element.name.name)
             ? TYPED_ELEMENTS.get(element.name.name)
-            : undefined;
+            : undefined
 
-        return typed === undefined ? '[]' : `new ${typed}()`;
+        return typed === undefined ? '[]' : `new ${typed}()`
       }
 
-      // An empty queue, as `[]` is an empty array.
       case 'QueueType':
-        return 'new $$deque()';
+        return 'new $$deque()'
 
-      // Closed, the same for all types: what is sent to them goes nowhere.
       case 'ChanType':
-        return '$$channels.EMPTY';
+        return '$$channels.EMPTY'
 
       case 'TopicType':
-        return '$$topics.EMPTY';
+        return '$$topics.EMPTY'
 
       case 'FuncType':
       case 'ComponentType':
       case 'ObjectType':
       case 'UnionType':
       case 'LiteralType':
-        return null;
+        return null
 
       case 'TypeReference': {
-        const name = type.name.name;
-        const alias = this.typeAliases.get(name);
+        const name = type.name.name
+        const alias = this.typeAliases.get(name)
 
-        if (alias && !seen.has(name)) return this.zeroValue(alias, seen.add(name));
-        if (TYPED_ARRAYS.has(name)) return `new ${name}()`;
-        if (TYPED_ELEMENTS.has(name)) return holdsBigInts(TYPED_ELEMENTS.get(name)!) ? '0n' : '0';
+        if (alias && !seen.has(name)) return this.zeroValue(alias, seen.add(name))
+
+        const mutex = mutexInitializer(name)
+
+        if (mutex) return mutex
+        if (TYPED_ARRAYS.has(name)) return `new ${name}()`
+        if (TYPED_ELEMENTS.has(name)) return holdsBigInts(TYPED_ELEMENTS.get(name)!) ? '0n' : '0'
         switch (name) {
+          case 'int':
           case 'number':
-            return '0';
+            return '0'
 
           case 'bigint':
-            return '0n';
+            return '0n'
 
           case 'string':
-            return '""';
+            return '""'
 
           case 'bool':
-            return 'false';
+            return 'false'
 
           case 'any':
           case 'error':
-            return 'null';
+            return 'null'
 
           default:
-            return null;
+            return null
         }
       }
     }
@@ -364,36 +365,36 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
 
   /** `a = b`, `a, b = b, a` → `[a, b] = [b, a]`, `q, err = f()` → `[q, err] = f()`. */
   protected assignment(node: ast.AssignmentStatement): string {
-    const isBlank = (target: ast.Expression) => target.kind === 'Identifier' && target.name === '_';
+    const isBlank = (target: ast.Expression) => target.kind === 'Identifier' && target.name === '_'
 
     if (node.targets.every(isBlank)) {
       // `_ = f()` only evaluates the values.
-      if (node.values.length === 1) return this.expressionStatement(node.values[0]!);
+      if (node.values.length === 1) return this.expressionStatement(node.values[0]!)
 
-      return `[${node.values.map((value) => this.expression(value, ARROW)).join(', ')}]`;
+      return `[${node.values.map((value) => this.expression(value, ARROW)).join(', ')}]`
     }
 
-    this.markCommaOk(node.targets.length, node.values);
+    this.markCommaOk(node.targets.length, node.values)
 
-    const values = node.values.map((value) => this.expression(value, ARROW));
+    const values = node.values.map((value) => this.expression(value, ARROW))
 
     if (node.targets.length === 1) {
-      return `${this.expression(node.targets[0]!, POSTFIX)} ${node.operator} ${values[0]}`;
+      return `${this.expression(node.targets[0]!, POSTFIX)} ${node.operator} ${values[0]}`
     }
 
     const pattern = node.targets.map((target) =>
       isBlank(target) ? '' : this.expression(target, POSTFIX),
-    );
-    const value = values.length === 1 ? values[0]! : `[${values.join(', ')}]`;
+    )
+    const value = values.length === 1 ? values[0]! : `[${values.join(', ')}]`
 
-    return `${arrayPattern(pattern)} = ${value}`;
+    return `${arrayPattern(pattern)} = ${value}`
   }
 
   /** Several results are returned as an array: `return a, b` → `return [a, b]`. */
   protected returnStatement(node: ast.ReturnStatement): string {
-    if (node.values.length === 0) return 'return;';
-    if (node.values.length === 1) return `return ${this.expression(node.values[0]!, 0)};`;
+    if (node.values.length === 0) return 'return;'
+    if (node.values.length === 1) return `return ${this.expression(node.values[0]!, 0)};`
 
-    return `return [${node.values.map((value) => this.expression(value, ARROW)).join(', ')}];`;
+    return `return [${node.values.map((value) => this.expression(value, ARROW)).join(', ')}];`
   }
 }

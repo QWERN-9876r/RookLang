@@ -1,61 +1,61 @@
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { errors as syntaxErrors, first } from './parser-helpers.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { errors as syntaxErrors, first } from './parser-helpers.ts'
+import { moduleProject } from './project.ts'
 
 // `go for i, v in items { ... }`: the array is split into parts, several per processor, each part
 // runs as a goroutine that writes its own elements, and the loop waits for all of them.
 
 /** `$$goFor` of the runtime, which is plain JS without types. */
-const { $$goFor } = (await import(new URL('../src/runtime/go.js', import.meta.url).href)) as {
+const { $$goFor } = (await import(new URL('../src/runtime/parallel.js', import.meta.url).href)) as {
   $$goFor: (
     go: (name: string, args: [Uint8Array, number]) => Promise<Uint8Array>,
     name: string,
     items: Uint8Array,
     ...captured: unknown[]
-  ) => Promise<void>;
-};
+  ) => Promise<void>
+}
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 function compiled(source: string): { code: string; worker: string } {
-  const { code, worker, diagnostics } = compile(source);
+  const { code, worker, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return { code, worker: worker ?? '' };
+  return { code, worker: worker ?? '' }
 }
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Builds a program, with or without checking its types, and runs it with Node. */
 function run(source: string, check = true): { stdout: string; stderr: string } {
-  const dir = moduleProject('rook-go-for-');
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
-  const flags = check ? [] : ['--no-check'];
+  const dir = moduleProject('rook-go-for-')
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
+  const flags = check ? [] : ['--no-check']
 
-  writeFileSync(join(dir, 'main.rk'), source);
+  writeFileSync(join(dir, 'main.rk'), source)
   // Warnings, such as of channels that are never closed, do not stop the build.
   expect(
     spawnSync(process.execPath, [cli, 'build', ...flags, 'main.rk'], options).stderr,
-  ).not.toContain('error:');
+  ).not.toContain('error:')
 
-  return spawnSync(process.execPath, ['main.js'], options);
+  return spawnSync(process.execPath, ['main.js'], options)
 }
 
 describe('parsing', () => {
   it('reads go before a for ... in loop', () => {
-    const loop = first('go for i, v in pixels {\n    pixels[i] = 255 - v\n}', 'ForInStatement');
+    const loop = first('go for i, v in pixels {\n    pixels[i] = 255 - v\n}', 'ForInStatement')
 
-    expect(loop.go).toBe(true);
-    expect(loop.key?.name).toBe('i');
-    expect(first('for v in xs {}', 'ForInStatement').go).toBeUndefined();
-  });
+    expect(loop.go).toBe(true)
+    expect(loop.key?.name).toBe('i')
+    expect(first('for v in xs {}', 'ForInStatement').go).toBeUndefined()
+  })
 
   it('lets the body skip an element, and loops inside it stop as usual', () => {
     expect(
@@ -70,8 +70,8 @@ describe('parsing', () => {
         return 1
     }
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     [
@@ -87,9 +87,9 @@ describe('parsing', () => {
     ['const x = go for v in xs {}', '"go for" is a statement: it waits for its parts'],
     ['func f() {\n    go for v in xs {}\n}', '"go for" is allowed only in async functions'],
   ])('reports %j', (source, message) => {
-    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)]);
-  });
-});
+    expect(syntaxErrors(source)).toEqual([expect.stringContaining(message)])
+  })
+})
 
 describe('types', () => {
   it('goes over an array or a typed array whose elements can be copied', () => {
@@ -114,8 +114,8 @@ go for v in new Set([1]) {}`),
       '"go for" splits an array among workers, but string is not an array; loop over a T[] or a typed array, e.g. "go for i, v in pixels { ... }"',
       '"go for" copies the parts of the array to workers, but a function cannot be copied',
       expect.stringContaining('"go for" splits an array among workers, but Set<number> is not'),
-    ]);
-  });
+    ])
+  })
 
   it('reaches the array only through its own element', () => {
     expect(
@@ -133,8 +133,8 @@ go for v in pixels {
     ).toEqual([
       '"go for" gives each worker only its part of "pixels", so the body uses it only as pixels[i]; read other elements from another array, e.g. "go for i, _ in out { out[i] = src[i] + src[i + 1] }"',
       '"go for" gives each worker only its part of "pixels", so the body uses it only as its own element; name the index to write it, e.g. "go for i, v in pixels { pixels[i] = v * 2 }"',
-    ]);
-  });
+    ])
+  })
 
   it('copies the names the body uses, which must be data and stay unchanged there', () => {
     expect(
@@ -155,8 +155,8 @@ async func blur(src number[], el HTMLElement) {
       'the body of "go for" runs in workers, which get a copy of "count", so changing it there does not change it here; write the results into the array of the loop, or send them through a channel',
       'the body of "go for" runs in workers, which get a copy of "seen", so changing it there does not change it here; loop over the array you write, e.g. "go for i, _ in seen { seen[i] = ... }"',
       'the body of "go for" runs in workers, which get a copy of "el", but a copy of HTMLElement would lose its methods',
-    ]);
-  });
+    ])
+  })
 
   it('reports the variables of the module that a worker does not share', () => {
     expect(
@@ -167,9 +167,9 @@ go for i, v in data {
 }`),
     ).toEqual([
       'the body of "go for" runs in a worker, which does not share the variables of the module, but its code uses "scale"; pass the value as an argument, or make it a const',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('generated code', () => {
   it('waits for the parts, which get the local names the body uses', () => {
@@ -180,9 +180,9 @@ describe('generated code', () => {
         }
         pixels[i] = v * k + i
     }
-}`);
+}`)
 
-    expect(code).toContain('await $$goFor($$go, "$$goroutine0", pixels, k);');
+    expect(code).toContain('await $$goFor($$go, "$$goroutine0", pixels, k);')
     expect(worker).toContain(`async function $$goroutine0(pixels, $$from, k) {
   for (let $$i = 0; $$i < pixels.length; $$i++) {
     const i = $$from + $$i;
@@ -193,8 +193,8 @@ describe('generated code', () => {
     pixels[$$i] = v * k + i;
   }
   return $$transfer(pixels);
-}`);
-  });
+}`)
+  })
 
   it('sends back an array that the body writes, and nothing otherwise', () => {
     const { worker } = compiled(`const names = ["a"]
@@ -203,16 +203,16 @@ go for i, name in names {
 }
 go for name in names {
     console.log(name)
-}`);
+}`)
 
     expect(worker).toContain(`    names[$$i] = name + "!";
   }
   return names;
-}`);
+}`)
     expect(worker).toContain(`    console.log(name);
   }
-}`);
-  });
+}`)
+  })
 
   it('numbers its function with the literals of go, and keeps a name the body declares again', () => {
     const { code, worker } = compiled(`const xs = [1, 2]
@@ -222,17 +222,17 @@ const n = await go func() number {
 go for i, x in xs {
     const x = 2
     xs[i] = x
-}`);
+}`)
 
-    expect(code).toContain('$$go("$$goroutine0", [])');
-    expect(code).toContain('await $$goFor($$go, "$$goroutine1", xs);');
+    expect(code).toContain('$$go("$$goroutine0", [])')
+    expect(code).toContain('await $$goFor($$go, "$$goroutine1", xs);')
     expect(worker).toContain(`    const x = xs[$$i];
     {
       const x = 2;
       xs[$$i] = x;
-    }`);
-  });
-});
+    }`)
+  })
+})
 
 describe('running', () => {
   const program = `const pixels = new Uint8Array(1000)
@@ -271,7 +271,7 @@ go for i, x in empty {
     empty[i] = x
 }
 console.log(empty.length)
-`;
+`
   const output = [
     '255 254 24 1000',
     '297 true',
@@ -279,54 +279,54 @@ console.log(empty.length)
     '1 4 9 16',
     '0',
     '',
-  ].join('\n');
+  ].join('\n')
 
   it('writes the parts back: moved, shared, copied, nested', { timeout: 30_000 }, () => {
-    const { stdout, stderr } = run(program);
+    const { stdout, stderr } = run(program)
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe(output);
-  });
+    expect(stderr).toBe('')
+    expect(stdout).toBe(output)
+  })
 
   it('runs without checking the types', { timeout: 30_000 }, () => {
-    const { stdout, stderr } = run(program, false);
+    const { stdout, stderr } = run(program, false)
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe(output);
-  });
-});
+    expect(stderr).toBe('')
+    expect(stdout).toBe(output)
+  })
+})
 
 describe('the parts of go for', () => {
   /** Runs $$goFor with parts in this thread and gives the sizes of the parts. */
   async function parts(items: Uint8Array, ...captured: unknown[]): Promise<number[]> {
-    const sizes: number[] = [];
+    const sizes: number[] = []
     const go = (name: string, [part, from]: [Uint8Array, number]) => {
-      sizes.push(part.length);
+      sizes.push(part.length)
 
-      return Promise.resolve(part.map((_, i) => from + i));
-    };
+      return Promise.resolve(part.map((_, i) => from + i))
+    }
 
-    await $$goFor(go, '$$goroutine0', items, ...captured);
+    await $$goFor(go, '$$goroutine0', items, ...captured)
 
-    return sizes;
+    return sizes
   }
 
-  const processors = navigator.hardwareConcurrency;
+  const processors = navigator.hardwareConcurrency
 
   it('makes four parts per processor and puts them back into the array', async () => {
-    const items = new Uint8Array(processors * 40);
-    const sizes = await parts(items, 7, 'x', null);
+    const items = new Uint8Array(processors * 40)
+    const sizes = await parts(items, 7, 'x', null)
 
-    expect(sizes).toHaveLength(processors * 4);
-    expect(sizes.reduce((a, b) => a + b)).toBe(items.length);
-    expect([...items]).toEqual([...items.keys()].map((i) => i % 256));
-  });
+    expect(sizes).toHaveLength(processors * 4)
+    expect(sizes.reduce((a, b) => a + b)).toBe(items.length)
+    expect([...items]).toEqual([...items.keys()].map((i) => i % 256))
+  })
 
   it('makes one part per processor when it copies an object to each', async () => {
-    expect(await parts(new Uint8Array(processors * 40), [1, 2, 3])).toHaveLength(processors);
-  });
+    expect(await parts(new Uint8Array(processors * 40), [1, 2, 3])).toHaveLength(processors)
+  })
 
   it('makes no more parts than elements', async () => {
-    expect(await parts(new Uint8Array(3))).toHaveLength(3);
-  });
-});
+    expect(await parts(new Uint8Array(3))).toHaveLength(3)
+  })
+})

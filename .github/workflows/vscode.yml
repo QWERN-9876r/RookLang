@@ -27,7 +27,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    if: ${{ !inputs.identity }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-check.yml
   publish:
+    needs: verify
+    if: ${{ !cancelled() && (inputs.identity || needs.verify.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

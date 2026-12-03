@@ -95,3 +95,36 @@
     overflow-x: auto;
   }
 }
+
+.mapLoading {
+  display: grid;
+  min-height: 360px;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--rui-muted);
+  text-align: center;
+}
+
+.mapSpinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--rui-line-strong);
+  border-top-color: var(--rui-accent);
+  border-radius: 50%;
+  animation: map-spin 850ms linear infinite;
+}
+
+@keyframes map-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapSpinner {
+    animation: none;
+  }
+}

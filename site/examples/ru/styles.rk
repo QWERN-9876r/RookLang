@@ -1,9 +1,9 @@
 // style — CSS для собственной разметки компонента: его элементы получают свой класс, поэтому
 // правила не задевают остальную страницу. {expr} в значении берётся из кода и следует за ним
 comp Ripeness() {
-    state percent = 30
+  state percent = 30
 
-    style {
+  style {
         .ripeness {
             display: grid;
             gap: 8px;
@@ -15,20 +15,20 @@ comp Ripeness() {
             background: #f0e3cb;
         }
         .fill {
-            width: {percent}%;
+            width: { percent }%;
             height: 100%;
             border-radius: inherit;
-            background: {percent < 70 ? "#8fcf6f" : "#ffad42"};
+            background: { percent < 70 ? '#8fcf6f' : '#ffad42' };
             transition: width 0.3s;
         }
     }
 
-    return <div class="ripeness">
-        <div class="track"><div class="fill" /></div>
-        <button onClick={percent = percent >= 100 ? 0 : percent + 35}>
-            Дозреть: {percent < 70 ? "зелёный" : "спелый"}
-        </button>
-    </div>
+  return <div class="ripeness">
+    <div class="track"><div class="fill" /></div>
+    <button onClick={percent = percent >= 100 ? 0 : percent + 35}>
+      Дозреть: {percent < 70 ? 'зелёный' : 'спелый'}
+    </button>
+  </div>
 }
 
 document.body.append(<Ripeness />)

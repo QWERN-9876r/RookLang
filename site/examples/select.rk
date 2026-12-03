@@ -2,9 +2,9 @@
 // after(ms) is a channel that gets the time once, after ms
 
 // out chan<- string only sends: search cannot receive from it
-async func search(query string, ms number, out chan<- string) {
-    <-after(ms) // as if over the network
-    out <- `results for "${query}" in ${ms} ms`
+async func search(query string, ms number, out chan<-string) {
+  <-after(ms) // as if over the network
+  out <- `results for "${query}" in ${ms} ms`
     close(out) // one answer, and nothing more
 }
 
@@ -12,45 +12,45 @@ async func search(query string, ms number, out chan<- string) {
 // Room for one answer: a search that nobody waits for can still finish
 const fast = chan<string>(1)
 const slow = chan<string>(1)
-search("guava", 100, fast)
-search("papaya", 2000, slow)
+search('guava', 100, fast)
+search('papaya', 2000, slow)
 
 // The first answer wins
 select {
 case text = <-fast:
-    console.log(text)
+  console.log(text)
 case text = <-slow:
-    console.log(text)
+  console.log(text)
 }
 
 // A timeout stops waiting
 select {
 case text = <-slow:
-    console.log(text)
+  console.log(text)
 case <-after(500):
-    console.log("timeout: 500 ms")
+  console.log('timeout: 500 ms')
 }
 
 // default runs when nothing is ready at once
 select {
 case text = <-slow:
-    console.log(text)
+  console.log(text)
 default:
-    console.log("slow is not ready yet")
+  console.log('slow is not ready yet')
 }
 
 // A null channel turns its case off: each search is waited for once
 let lime ?chan string = chan<string>(1)
 let kiwi ?chan string = chan<string>(1)
-search("lime", 80, lime)
-search("kiwi", 40, kiwi)
+search('lime', 80, lime)
+search('kiwi', 40, kiwi)
 for lime != null || kiwi != null {
-    select {
-    case text = <-lime:
-        console.log(text)
-        lime = null
-    case text = <-kiwi:
-        console.log(text)
-        kiwi = null
-    }
+  select {
+  case text = <-lime:
+    console.log(text)
+    lime = null
+  case text = <-kiwi:
+    console.log(text)
+    kiwi = null
+  }
 }

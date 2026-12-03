@@ -1,6 +1,6 @@
-import type * as ast from '../ast.ts';
-import { containsBreak } from '../breaks.ts';
-import type { Binding, Flow, Narrowing, Place } from './context.ts';
+import type * as ast from '../ast.ts'
+import { containsBreak } from '../breaks.ts'
+import type { Binding, Flow, Narrowing, Place } from './context.ts'
 import {
   BIGINT,
   BOOL,
@@ -14,7 +14,7 @@ import {
   unionMembers,
   type LiteralType,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Control flow for the checker: how conditions narrow the types of variables and paths, and which
 // statements execution never continues after.
@@ -25,7 +25,7 @@ const PRIMITIVE_TAGS: ReadonlyMap<string, Type> = new Map([
   ['number', NUMBER],
   ['bigint', BIGINT],
   ['boolean', BOOL],
-]);
+])
 
 /** What `typeof` gives for every value of a type, or `null` when it may give several things. */
 export function typeofTag(type: Type): string | null {
@@ -33,52 +33,52 @@ export function typeofTag(type: Type): string | null {
     case 'string':
     case 'number':
     case 'bigint':
-      return type.kind;
+      return type.kind
 
     case 'bool':
-      return 'boolean';
+      return 'boolean'
 
     case 'literal':
-      return typeof type.value;
+      return typeof type.value
 
     case 'function':
     case 'component':
     case 'classValue':
-      return 'function';
+      return 'function'
 
     case 'object':
-      return type.call ? 'function' : 'object';
+      return type.call ? 'function' : 'object'
 
     case 'class':
     case 'array':
     case 'tuple':
     case 'null':
-      return 'object';
+      return 'object'
 
     default:
-      return null;
+      return null
   }
 }
 
 /** The type after `typeof x == tag` is found true (`matches`) or false. */
 export function narrowByTypeof(type: Type, tag: string, matches: boolean): Type | null {
-  const base = nonNull(type);
+  const base = nonNull(type)
 
-  if (base.kind === 'any' || base.kind === 'unknown') {
-    if (!matches) return null;
+  if (base.kind === 'any' || base.kind === 'unknown' || base.kind === 'opaque') {
+    if (!matches) return null
 
-    return PRIMITIVE_TAGS.get(tag) ?? null;
+    return PRIMITIVE_TAGS.get(tag) ?? null
   }
 
   const kept = unionMembers(base).filter((member) => {
-    const memberTag = typeofTag(member);
+    const memberTag = typeofTag(member)
 
-    return memberTag === null || (memberTag === tag) === matches;
-  });
+    return memberTag === null || (memberTag === tag) === matches
+  })
   // typeof null is "object".
-  const keepsNull = isNullable(type) && (tag === 'object') === matches;
+  const keepsNull = isNullable(type) && (tag === 'object') === matches
 
-  return union(keepsNull ? [...kept, NULL] : kept);
+  return union(keepsNull ? [...kept, NULL] : kept)
 }
 
 /** `"all"`, `42` or `true` written in the code: its value, or `undefined` for other expressions. */
@@ -87,10 +87,10 @@ export function literalValue(node: ast.Expression): string | number | boolean | 
     case 'StringLiteral':
     case 'NumberLiteral':
     case 'BooleanLiteral':
-      return node.value;
+      return node.value
 
     default:
-      return undefined;
+      return undefined
   }
 }
 
@@ -98,9 +98,9 @@ export function literalValue(node: ast.Expression): string | number | boolean | 
 export function withoutLiteral(type: Type, value: string | number | boolean): Type {
   const kept = unionMembers(nonNull(type)).filter(
     (member) => !(member.kind === 'literal' && member.value === value),
-  );
+  )
 
-  return union(isNullable(type) ? [...kept, NULL] : kept);
+  return union(isNullable(type) ? [...kept, NULL] : kept)
 }
 
 /**
@@ -115,21 +115,21 @@ export function narrowByTag(
   equal: boolean,
 ): Type {
   const kept = unionMembers(nonNull(type)).filter((_, i) => {
-    const tag = tags[i] ?? [];
+    const tag = tags[i] ?? []
 
     return equal
       ? tag.some((value) => values.includes(value))
-      : !tag.every((value) => values.includes(value));
-  });
+      : !tag.every((value) => values.includes(value))
+  })
 
-  return union(!equal && isNullable(type) ? [...kept, NULL] : kept);
+  return union(!equal && isNullable(type) ? [...kept, NULL] : kept)
 }
 
 /**
  * Whether `field` is a tag of what `place` was declared as: then an assignment to it may change
  * the member of the union that the place was narrowed to.
  */
-export type IsTag = (place: Place, field: string) => boolean;
+export type IsTag = (place: Place, field: string) => boolean
 
 /**
  * Whether an assignment to the fields `written` of a variable ends the narrowing of `place`, a
@@ -138,20 +138,20 @@ export type IsTag = (place: Place, field: string) => boolean;
  * that tag; `"delivery.floor"` does not.
  */
 export function overwrites(written: string, place: Place, isTag: IsTag): boolean {
-  const { path } = place;
+  const { path } = place
 
-  if (written === '' || written === path || path.startsWith(`${written}.`)) return true;
+  if (written === '' || written === path || path.startsWith(`${written}.`)) return true
 
   const field =
-    path === '' ? written : written.startsWith(`${path}.`) ? written.slice(path.length + 1) : null;
+    path === '' ? written : written.startsWith(`${path}.`) ? written.slice(path.length + 1) : null
 
-  return field !== null && !field.includes('.') && isTag(place, field);
+  return field !== null && !field.includes('.') && isTag(place, field)
 }
 
 /** Ends the narrowing that an assignment to `binding` or to its fields `written` changes. */
 export function forgetWritten(flow: Flow, binding: Binding, written: string, isTag: IsTag): void {
   for (const place of flow.keys()) {
-    if (place.binding === binding && overwrites(written, place, isTag)) flow.delete(place);
+    if (place.binding === binding && overwrites(written, place, isTag)) flow.delete(place)
   }
 }
 
@@ -162,7 +162,7 @@ export function withoutAssigned(
   paths: ReadonlySet<string>,
   isTag: IsTag,
 ): Flow {
-  const written = [...paths].map((path) => path.split('.'));
+  const written = [...paths].map((path) => path.split('.'))
 
   return new Map(
     [...flow].filter(
@@ -173,28 +173,28 @@ export function withoutAssigned(
             root === place.binding.name && overwrites(fields.join('.'), place, isTag),
         ),
     ),
-  );
+  )
 }
 
 export function withNarrowing(flow: Flow, narrowing: Narrowing): Flow {
-  const result = new Map(flow);
+  const result = new Map(flow)
 
-  for (const [place, type] of narrowing) result.set(place, type);
+  for (const [place, type] of narrowing) result.set(place, type)
 
-  return result;
+  return result
 }
 
 /** Narrowing that holds after both branches: the places narrowed the same way in both. */
 export function mergeFlows(a: Flow, b: Flow): Flow {
-  const result: Flow = new Map();
+  const result: Flow = new Map()
 
   for (const [place, type] of a) {
-    const other = b.get(place);
+    const other = b.get(place)
 
-    if (other && typesEqual(type, other)) result.set(place, type);
+    if (other && typesEqual(type, other)) result.set(place, type)
   }
 
-  return result;
+  return result
 }
 
 /** Go's terminating statements: execution never continues after them. */
@@ -202,69 +202,69 @@ export function mergeFlows(a: Flow, b: Flow): Flow {
  * Statements that call a function whose result is `never`, `process.exit(1)`: the checker marks
  * them, and they end a block as `throw` does.
  */
-const neverEnding = new WeakSet<ast.Statement>();
+const neverEnding = new WeakSet<ast.Statement>()
 
 export function markNeverEnding(node: ast.Statement): void {
-  neverEnding.add(node);
+  neverEnding.add(node)
 }
 
 export function isTerminating(node: ast.Statement): boolean {
   switch (node.kind) {
     case 'ReturnStatement':
     case 'ThrowStatement':
-      return true;
+      return true
 
     case 'ExpressionStatement':
-      return neverEnding.has(node);
+      return neverEnding.has(node)
 
     case 'BlockStatement': {
-      const last = node.body.at(-1);
+      const last = node.body.at(-1)
 
-      return last !== undefined && isTerminating(last);
+      return last !== undefined && isTerminating(last)
     }
 
     case 'IfStatement':
       return (
         node.alternate !== null && isTerminating(node.consequent) && isTerminating(node.alternate)
-      );
+      )
 
     case 'ForStatement':
-      return node.condition === null && !containsBreak(node.body.body, node.label ?? null);
+      return node.condition === null && !containsBreak(node.body.body, node.label ?? null)
 
     case 'SwitchStatement':
       return (
         node.cases.some((switchCase) => switchCase.tests.length === 0) &&
         node.cases.every((switchCase) => {
-          const last = switchCase.body.at(-1);
+          const last = switchCase.body.at(-1)
 
           return (
             last !== undefined &&
             isTerminating(last) &&
             !containsBreak(switchCase.body, node.label ?? null)
-          );
+          )
         })
-      );
+      )
 
     // A select runs one of its cases, waiting for one if there is no default.
     case 'SelectStatement':
       return node.cases.every((selectCase) => {
-        const last = selectCase.body.at(-1);
+        const last = selectCase.body.at(-1)
 
         return (
           last !== undefined &&
           isTerminating(last) &&
           !containsBreak(selectCase.body, node.label ?? null)
-        );
-      });
+        )
+      })
 
     case 'TryStatement':
       return (
         (isTerminating(node.block) && (!node.handler || isTerminating(node.handler.body))) ||
         (node.finalizer !== null && isTerminating(node.finalizer))
-      );
+      )
 
     default:
-      return false;
+      return false
   }
 }
 
@@ -273,18 +273,18 @@ export function leaves(node: ast.Statement): boolean {
   switch (node.kind) {
     case 'BreakStatement':
     case 'ContinueStatement':
-      return true;
+      return true
 
     case 'BlockStatement': {
-      const last = node.body.at(-1);
+      const last = node.body.at(-1)
 
-      return last !== undefined && leaves(last);
+      return last !== undefined && leaves(last)
     }
 
     case 'IfStatement':
-      return node.alternate !== null && leaves(node.consequent) && leaves(node.alternate);
+      return node.alternate !== null && leaves(node.consequent) && leaves(node.alternate)
 
     default:
-      return isTerminating(node);
+      return isTerminating(node)
   }
 }

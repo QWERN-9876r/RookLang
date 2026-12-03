@@ -42,6 +42,10 @@ Definition (`F12`) for local names, types, class members, components and decorat
 names, VS Code follows relative and aliased `.rk` imports and re-exports to the declaration in
 the saved source file.
 
+Use Find All References and Rename Symbol in Rook sources across the workspace.
+Signature help shows the function signature and highlights the current parameter.
+Format Document applies the same style as `rook fmt`.
+
 The types of the standard library and the DOM come from TypeScript's lib files, which the extension
 carries. The package of a file is the directory of its nearest `package.json`, without `node_modules`,
 `dist`, `build`, `out`, `coverage` and folders whose names start with a dot. Imports of other `.rk` files and of packages with types are checked as in `rook build`.
@@ -82,15 +86,15 @@ the errors of the same version that `rook build` runs, and a new version is used
 installed, without reloading the window. Without an installed `rooklang`, the extension uses its
 own copy.
 
-The status bar shows which compiler checked the file being edited: `Rook 0.8.0` for the installed
+The status bar shows which compiler checked the file being edited: `Rook 1.0.0` for the installed
 one, `Rook (built-in)` for the copy of the extension; its tooltip says where it is. The output
 panel "Rook" says which version was loaded, or why it could not be, in which case the extension
 uses its own copy.
 
 The installed version may be older than the copy of the extension, which is that of the
-extension (0.8.0 in the extension 0.8.0). Then newer syntax shows as errors, as `rook build` would
+extension (1.0.0 in the extension 1.0.0). Then newer syntax shows as errors, as `rook build` would
 give them: the status bar marks the version with a warning, and the extension offers once to
-install its version in the project. "Update" runs `npm install rooklang@0.8.0` in a task, or
+install its version in the project. "Update" runs `npm install rooklang@1.0.0` in a task, or
 `bun add`, `pnpm add` or `yarn add` when the project has their lock file, and checks the files
 again with the new version; "Don't Show Again" stops asking until either version changes.
 

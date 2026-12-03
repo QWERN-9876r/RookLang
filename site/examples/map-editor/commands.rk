@@ -1,0 +1,83 @@
+import { Command, Home, Patch, World, emptyPatch } from './model.rk'
+import { BRIDGE, FOREST, MAX_SLOPE, MAX_SPAN, ROAD, WATER, adjacent, cell, cost, flags, height, walkable } from './world.rk'
+
+func span(size number, start number, end number) number[] {
+  if start == end || (start % size != end % size && Math.floor(start / size) != Math.floor(end / size)) { return[] }
+  const stride = start % size == end % size ? size : 1
+  const distance = Math.abs(end - start) / stride
+  if distance < 2 || distance - 1 > MAX_SPAN { return[] }
+  const line number[] = []
+  for index in 0..(distance + 1) { line.push(start + index * stride * Math.sign(end - start)) }
+  return line
+}
+
+export func plan(world World, command Command, id number) Patch {
+  const cells = world.cells
+  const homes = world.homes
+  const size = world.size
+  const positions = [...new Set(command.positions)]
+  const patch = emptyPatch()
+  func reject(reason string) Patch { return { ...patch, reason, cells:[] } }
+  if positions.length == 0 || positions.some(pos => pos < 0 || pos >= cells.length) { return reject('outside') }
+  const occupied Map<number, Home> = new Map()
+  for home in homes { occupied.set(home.pos, home) }
+  const first = positions[0]
+  const tool = command.tool
+  if tool == 'remove' {
+    const home = occupied.get(first)
+    if home == null { return reject('missingBuilding') }
+    patch.remove = home.id
+    return patch
+  }
+  if tool == 'building' {
+    const value = cells[first]
+    if occupied.has(first) { return reject('occupied') }
+    if height(value) <= WATER || (value & BRIDGE) != 0 { return reject('dryLand') }
+    if!adjacent(first, size).some(pos =>(cells[pos] & ROAD) != 0 && cost(value, cells[pos]) != 0) && (value & ROAD) == 0 {
+      return reject('roadAccess')
+    }
+    patch.add = { id, pos: first, type: command.type, wood: 0, stone: 0 }
+    return patch
+  }
+  if tool == 'bridge' {
+    const line = span(size, first, positions[positions.length - 1])
+    if line.length == 0 { return reject('bridgeLength') }
+    for pos in[line[0], line[line.length - 1]] {
+      const h = height(cells[pos])
+      if h <= WATER || Math.abs(h - 2) > MAX_SLOPE { return reject('bridgeShore') }
+    }
+    for pos in line.slice(1, -1) {
+      const value = cells[pos]
+      if height(value) > WATER { return reject('bridgeWater') }
+      if (value & BRIDGE) == 0 { patch.cells.push(pos, cell(height(value), BRIDGE)) }
+    }
+    return patch
+  }
+
+  for pos in positions {
+    const old = cells[pos]
+    const h = height(old)
+    let next = old
+    if tool == 'raise' || tool == 'lower' || tool == 'water' {
+      if occupied.has(pos) { return reject('underBuilding') }
+      const elevation = tool == 'water' ? WATER : h + (tool == 'raise' ? 1 : -1)
+      const features = elevation > WATER ? flags(old) & ~BRIDGE : flags(old) & BRIDGE
+      next = cell(elevation, features)
+    } else if tool == 'forest' {
+      if h <= WATER || (old & (ROAD | BRIDGE)) != 0 || occupied.has(pos) { return reject('forestLand') }
+      next = old ^ FOREST
+    } else if tool == 'road' {
+      if!walkable(old) || (old & BRIDGE) != 0 { return reject('roadLand') }
+      next = cell(h, ROAD)
+    }
+    if next != old { patch.cells.push(pos, next) }
+  }
+  return patch
+}
+
+export func apply(world World, patch Patch) {
+  for let i = 0; i < patch.cells.length; i += 2 { world.cells[patch.cells[i]] = patch.cells[i + 1] }
+  if patch.remove >= 0 { world.homes = world.homes.filter(home => home.id != patch.remove) }
+  const added = patch.add
+  if added != null { world.homes.push({ ...added }) }
+}

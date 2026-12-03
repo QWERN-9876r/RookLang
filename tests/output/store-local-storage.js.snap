@@ -27,15 +27,15 @@ function readItems(key) {
 function SavedCart(key) {
   const $$storeListeners3 = new Set();
   let items = readItems(key);
-  let problem = "";
+  let problem = '';
 
   function save() {
     try {
       localStorage.setItem(key, JSON.stringify(items));
-      problem = "";
+      problem = '';
       $$updateProblem2();
     } catch (err) {
-      problem = "Could not save the cart.";
+      problem = 'Could not save the cart.';
       $$updateProblem2();
     }
   }
@@ -69,23 +69,23 @@ function SavedCart(key) {
 }
 
 // <CartPanel>
-const $$0 = SavedCart("rook.guide.stores.cart");
+const $$0 = SavedCart('rook.guide.stores.cart');
 let $$cartPanel4;
 {
   const cart = $$0;
   const $$observed = $$observeStore($$updateObserved5);
   const $$section6 = document.createElement("section");
   const $$p7 = document.createElement("p");
-  const $$text8 = document.createTextNode($$observed(0, cart).items.length === 0 ? "The cart is empty" : $$observed(1, cart).items.join(", "));
+  const $$text8 = document.createTextNode($$observed(0, cart).items.length === 0 ? 'The cart is empty' : $$observed(1, cart).items.join(', '));
   $$p7.append($$text8);
   const $$button9 = document.createElement("button");
   $$button9.addEventListener("click", () => {
-    cart.add("Mango");
+    cart.add('Mango');
   });
   $$button9.append("Add mango");
   const $$button10 = document.createElement("button");
   $$button10.addEventListener("click", () => {
-    cart.add("Guava");
+    cart.add('Guava');
   });
   $$button10.append("Add guava");
   const $$attributeValue12 = $$observed(2, cart).items.length === 0;
@@ -102,7 +102,7 @@ let $$cartPanel4;
   $$section6.append($$p7, $$button9, $$button10, $$button11, $$p13);
 
   function $$updateObserved5() {
-    $$text8.data = $$observed(0, cart).items.length === 0 ? "The cart is empty" : $$observed(1, cart).items.join(", ");
+    $$text8.data = $$observed(0, cart).items.length === 0 ? 'The cart is empty' : $$observed(1, cart).items.join(', ');
     $$button11.disabled = $$observed(2, cart).items.length === 0;
     $$text14.data = $$observed(3, cart).problem;
   }

@@ -1,10 +1,10 @@
-import { styleText } from 'node:util';
-import type * as ast from './ast.ts';
-import { formatDiagnostic, type Diagnostic } from './diagnostics.ts';
-import { isKeyword, type TokenKind } from './lexer/token.ts';
-import { parse } from './parser/parser.ts';
-import type { SourceFile } from './source.ts';
-import { forEachChild } from './walk.ts';
+import { styleText } from 'node:util'
+import type * as ast from './ast.ts'
+import { formatDiagnostic, type Diagnostic } from './diagnostics.ts'
+import { isKeyword, type TokenKind } from './lexer/token.ts'
+import { parse } from './parser/parser.ts'
+import type { SourceFile } from './source.ts'
+import { forEachChild } from './walk.ts'
 
 const PALETTE = {
   tag: [71, 'green'],
@@ -17,10 +17,10 @@ const PALETTE = {
   type: [73, 'cyan'],
   brace: [133, 'magenta'],
   bracket: [67, 'blue'],
-} as const;
+} as const
 
-type Color = keyof typeof PALETTE | 'dim';
-type Highlight = { start: number; end: number; color: Color };
+type Color = keyof typeof PALETTE | 'dim'
+type Highlight = { start: number; end: number; color: Color }
 
 const COLORS: Partial<Record<TokenKind, Color>> = {
   String: 'string',
@@ -53,13 +53,13 @@ const COLORS: Partial<Record<TokenKind, Color>> = {
   JsxCloseTagOpen: 'dim',
   JsxTagEnd: 'dim',
   JsxSelfClose: 'dim',
-};
+}
 
 // Color only the source lines that get printed, using the lexer state of the whole file.
-const highlights = new WeakMap<SourceFile, Highlight[]>();
+const highlights = new WeakMap<SourceFile, Highlight[]>()
 
 function typeNames(program: ast.Program): Set<number> {
-  const offsets = new Set<number>();
+  const offsets = new Set<number>()
   const visit = (node: ast.Node): void => {
     if (
       node.kind === 'TypeReference' ||
@@ -68,48 +68,48 @@ function typeNames(program: ast.Program): Set<number> {
       node.kind === 'InterfaceDeclaration' ||
       node.kind === 'TypeAliasDeclaration'
     )
-      offsets.add(node.name.start);
+      offsets.add(node.name.start)
 
-    if ('typeParams' in node) node.typeParams?.forEach(visit);
-    if (node.kind === 'FuncType' && node.rest) visit(node.rest);
-    forEachChild(node, visit);
-  };
+    if ('typeParams' in node) node.typeParams?.forEach(visit)
+    if (node.kind === 'FuncType' && node.rest) visit(node.rest)
+    forEachChild(node, visit)
+  }
 
-  visit(program);
+  visit(program)
 
-  return offsets;
+  return offsets
 }
 
 function highlightsOf(file: SourceFile): Highlight[] {
-  const cached = highlights.get(file);
+  const cached = highlights.get(file)
 
-  if (cached) return cached;
+  if (cached) return cached
 
-  const { tokens, comments, program } = parse(file.text);
-  const types = typeNames(program);
-  const ranges = comments.map(({ start, end }): Highlight => ({ start, end, color: 'dim' }));
+  const { tokens, comments, program } = parse(file.text)
+  const types = typeNames(program)
+  const ranges = comments.map(({ start, end }): Highlight => ({ start, end, color: 'dim' }))
 
   for (const [index, { kind, start, end }] of tokens.entries()) {
-    const prev = tokens[index - 1]?.kind;
-    let color = COLORS[kind];
+    const prev = tokens[index - 1]?.kind
+    let color = COLORS[kind]
 
     if (kind === 'JsxName')
-      color = prev === 'JsxTagOpen' || prev === 'JsxCloseTagOpen' ? 'tag' : 'attribute';
-    else if (kind === 'Identifier' && types.has(start)) color = 'type';
-    else if (kind === 'Identifier' && tokens[index + 1]?.kind === '(') color = 'call';
-    else if (color === undefined && isKeyword(kind)) color = 'keyword';
+      color = prev === 'JsxTagOpen' || prev === 'JsxCloseTagOpen' ? 'tag' : 'attribute'
+    else if (kind === 'Identifier' && types.has(start)) color = 'type'
+    else if (kind === 'Identifier' && tokens[index + 1]?.kind === '(') color = 'call'
+    else if (color === undefined && isKeyword(kind)) color = 'keyword'
 
-    if (color) ranges.push({ start, end, color });
+    if (color) ranges.push({ start, end, color })
   }
 
-  ranges.sort((a, b) => a.start - b.start);
-  highlights.set(file, ranges);
+  ranges.sort((a, b) => a.start - b.start)
+  highlights.set(file, ranges)
 
-  return ranges;
+  return ranges
 }
 
 const style = (format: Parameters<typeof styleText>[0], text: string): string =>
-  styleText(format, text, { validateStream: false });
+  styleText(format, text, { validateStream: false })
 
 function highlightLine(
   text: string,
@@ -117,30 +117,30 @@ function highlightLine(
   ranges: readonly Highlight[],
   paint: (color: Color, text: string) => string,
 ): string {
-  const end = start + text.length;
-  let low = 0;
-  let high = ranges.length;
+  const end = start + text.length
+  let low = 0
+  let high = ranges.length
 
   while (low < high) {
-    const mid = (low + high) >> 1;
+    const mid = (low + high) >> 1
 
-    if (ranges[mid]!.end <= start) low = mid + 1;
-    else high = mid;
+    if (ranges[mid]!.end <= start) low = mid + 1
+    else high = mid
   }
 
-  let output = '';
-  let cursor = 0;
+  let output = ''
+  let cursor = 0
 
   for (let i = low; i < ranges.length && ranges[i]!.start < end; i++) {
-    const range = ranges[i]!;
-    const from = Math.max(0, range.start - start);
-    const to = Math.min(text.length, range.end - start);
+    const range = ranges[i]!
+    const from = Math.max(0, range.start - start)
+    const to = Math.min(text.length, range.end - start)
 
-    output += text.slice(cursor, from) + paint(range.color, text.slice(from, to));
-    cursor = to;
+    output += text.slice(cursor, from) + paint(range.color, text.slice(from, to))
+    cursor = to
   }
 
-  return output + text.slice(cursor);
+  return output + text.slice(cursor)
 }
 
 export function formatTerminalDiagnostic(
@@ -149,17 +149,17 @@ export function formatTerminalDiagnostic(
   severity: 'error' | 'warning' = 'error',
 ): string {
   if (styleText('bold', 'x', { stream: process.stderr }) === 'x')
-    return formatDiagnostic(file, diagnostic, severity);
+    return formatDiagnostic(file, diagnostic, severity)
 
   const extended =
-    (process.stderr.getColorDepth?.() ?? 0) >= 8 || Number(process.env['FORCE_COLOR']) >= 2;
+    (process.stderr.getColorDepth?.() ?? 0) >= 8 || Number(process.env['FORCE_COLOR']) >= 2
   const paint = (color: Color, text: string): string => {
-    if (color === 'dim') return style('dim', text);
+    if (color === 'dim') return style('dim', text)
 
-    const [index, fallback] = PALETTE[color];
+    const [index, fallback] = PALETTE[color]
 
-    return extended ? `\x1b[38;5;${index}m${text}\x1b[39m` : style(fallback, text);
-  };
+    return extended ? `\x1b[38;5;${index}m${text}\x1b[39m` : style(fallback, text)
+  }
 
   return formatDiagnostic(
     file,
@@ -167,5 +167,5 @@ export function formatTerminalDiagnostic(
     severity,
     (format, text) => style(format === 'path' ? 'cyan' : format, text),
     (text, start) => highlightLine(text, start, highlightsOf(file), paint),
-  );
+  )
 }

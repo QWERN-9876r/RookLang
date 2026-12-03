@@ -1,10 +1,10 @@
-import { spawn } from 'node:child_process';
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import { once } from 'node:events';
-import { rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { spawn } from 'node:child_process'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { once } from 'node:events'
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   CodeActionKind,
   CodeActionRequest,
@@ -24,27 +24,28 @@ import {
   type Diagnostic,
   type ProtocolConnection,
   type PublishDiagnosticsParams,
-} from 'vscode-languageserver/node';
-import { TextDocument } from 'vscode-languageserver-textdocument';
-import { markupProject } from './project.ts';
+} from 'vscode-languageserver/node'
+import { TextDocument } from 'vscode-languageserver-textdocument'
+import { editingTests } from './vscode-editing.ts'
+import { markupProject } from './project.ts'
 
-const serverPath = fileURLToPath(new URL('../editors/vscode/src/server.mts', import.meta.url));
+const serverPath = fileURLToPath(new URL('../editors/vscode/src/server.mts', import.meta.url))
 
 describe('VS Code language server over stdio', () => {
-  const project = markupProject('rook-vscode-lsp-');
-  const published = new Map<string, PublishDiagnosticsParams>();
-  let connection: ProtocolConnection;
-  let server: ChildProcessWithoutNullStreams;
+  const project = markupProject('rook-vscode-lsp-')
+  const published = new Map<string, PublishDiagnosticsParams>()
+  let connection: ProtocolConnection
+  let server: ChildProcessWithoutNullStreams
 
-  const uriOf = (file: string) => pathToFileURL(join(project, file)).href;
+  const uriOf = (file: string) => pathToFileURL(join(project, file)).href
 
   beforeAll(async () => {
-    server = spawn(process.execPath, [serverPath, '--stdio'], { cwd: project });
-    connection = createProtocolConnection(server.stdout, server.stdin);
+    server = spawn(process.execPath, [serverPath, '--stdio'], { cwd: project })
+    connection = createProtocolConnection(server.stdout, server.stdin)
     connection.onNotification(PublishDiagnosticsNotification.type, (params) => {
-      published.set(params.uri, params);
-    });
-    connection.listen();
+      published.set(params.uri, params)
+    })
+    connection.listen()
 
     const { capabilities } = await connection.sendRequest(InitializeRequest.type, {
       processId: process.pid,
@@ -55,53 +56,57 @@ describe('VS Code language server over stdio', () => {
           documentSymbol: { hierarchicalDocumentSymbolSupport: true },
         },
       },
-    });
+    })
 
     expect(capabilities).toMatchObject({
       codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
       hoverProvider: true,
       definitionProvider: true,
+      referencesProvider: true,
+      renameProvider: true,
+      signatureHelpProvider: { triggerCharacters: ['(', ','] },
+      documentFormattingProvider: true,
       documentSymbolProvider: true,
-    });
+    })
     expect(capabilities.completionProvider?.triggerCharacters).toEqual(
       expect.arrayContaining(['@', '"', "'"]),
-    );
-    await connection.sendNotification(InitializedNotification.type, {});
-  });
+    )
+    await connection.sendNotification(InitializedNotification.type, {})
+  })
 
   afterAll(async () => {
-    connection?.dispose();
+    connection?.dispose()
     if (server && server.exitCode === null && server.signalCode === null) {
-      const closed = once(server, 'close');
+      const closed = once(server, 'close')
 
-      server.kill();
-      await closed;
+      server.kill()
+      await closed
     }
 
-    rmSync(project, { recursive: true, force: true });
-  });
+    rmSync(project, { recursive: true, force: true })
+  })
 
   async function open(file: string, text: string): Promise<TextDocument> {
-    const document = TextDocument.create(uriOf(file), 'rook', 1, text);
+    const document = TextDocument.create(uriOf(file), 'rook', 1, text)
 
     await connection.sendNotification(DidOpenTextDocumentNotification.type, {
       textDocument: { uri: document.uri, languageId: document.languageId, version: 1, text },
-    });
+    })
 
-    return document;
+    return document
   }
 
   function diagnostics({ uri }: TextDocument, version = 1): Promise<Diagnostic[]> {
     return vi.waitFor(
       () => {
-        const result = published.get(uri);
+        const result = published.get(uri)
 
-        expect(result?.version).toBe(version);
+        expect(result?.version).toBe(version)
 
-        return result!.diagnostics;
+        return result!.diagnostics
       },
       { timeout: 10_000 },
-    );
+    )
   }
 
   function codeActions({ uri }: TextDocument, diagnostic: Diagnostic) {
@@ -109,27 +114,10 @@ describe('VS Code language server over stdio', () => {
       textDocument: { uri },
       range: diagnostic.range,
       context: { diagnostics: [diagnostic], only: [CodeActionKind.QuickFix] },
-    });
+    })
   }
 
-  it('publishes a deprecation warning with a migration quick fix', async () => {
-    const doc = await open('deprecated.rk', 'const values []number = []');
-    const [warning] = await diagnostics(doc);
-
-    expect(warning).toMatchObject({
-      code: 'deprecated-prefix-array',
-      severity: DiagnosticSeverity.Warning,
-      tags: [DiagnosticTag.Deprecated],
-    });
-
-    const [fix] = (await codeActions(doc, warning!)) ?? [];
-
-    expect(fix).toMatchObject({ isPreferred: true });
-
-    const edits = fix && 'edit' in fix ? (fix.edit?.changes?.[doc.uri] ?? []) : [];
-
-    expect(TextDocument.applyEdits(doc, edits)).toBe('const values number[] = []');
-  });
+  editingTests(() => connection, open)
 
   it('lists document declarations with nested members and selects the name', async () => {
     const doc = await open(
@@ -150,10 +138,10 @@ comp Card() {
 }
 func run() { const local = 1 }
 const broken =`,
-    );
+    )
     const outline = await connection.sendRequest(DocumentSymbolRequest.type, {
       textDocument: { uri: doc.uri },
-    });
+    })
 
     expect(outline?.map(({ name }) => name)).toEqual([
       'Size',
@@ -162,11 +150,11 @@ const broken =`,
       'visible',
       'Card',
       'run',
-    ]);
+    ])
     expect(outline?.[1]).toMatchObject({
       kind: SymbolKind.Interface,
       children: [expect.objectContaining({ name: 'title', kind: SymbolKind.Property })],
-    });
+    })
     expect(outline?.[2]).toMatchObject({
       kind: SymbolKind.Class,
       children: [
@@ -178,7 +166,7 @@ const broken =`,
         }),
         expect.objectContaining({ name: 'read', kind: SymbolKind.Method }),
       ],
-    });
+    })
     expect(outline?.[4]).toMatchObject({
       detail: 'comp',
       range: { start: { line: 8, character: 0 }, end: { line: 13, character: 1 } },
@@ -187,19 +175,19 @@ const broken =`,
         expect.objectContaining({ name: 'count', detail: 'state', kind: SymbolKind.Variable }),
         expect.objectContaining({ name: 'twice', detail: 'derived', kind: SymbolKind.Constant }),
       ],
-    });
-    expect(outline?.[5]).not.toHaveProperty('children');
-  });
+    })
+    expect(outline?.[5]).not.toHaveProperty('children')
+  })
 
   it('publishes versioned diagnostics, applies the tag and comparison fixes, and rejects stale fixes', async () => {
     const source = `const el = <p>hi</div>
-const different = 1 !== 2`;
-    const doc = await open('errors.rk', source);
-    const errors = await diagnostics(doc);
+const different = 1 !== 2`
+    const doc = await open('errors.rk', source)
+    const errors = await diagnostics(doc)
 
-    expect(errors).toHaveLength(2);
+    expect(errors).toHaveLength(2)
 
-    const mismatch = errors.find(({ code }) => code === 'mismatched-tag');
+    const mismatch = errors.find(({ code }) => code === 'mismatched-tag')
 
     expect(mismatch).toMatchObject({
       severity: DiagnosticSeverity.Error,
@@ -213,31 +201,31 @@ const different = 1 !== 2`;
         },
       ],
       data: { version: 1 },
-    });
-    expect(errors).toContainEqual(expect.objectContaining({ code: 'strict-comparison' }));
+    })
+    expect(errors).toContainEqual(expect.objectContaining({ code: 'strict-comparison' }))
 
     const edits = (await Promise.all(errors.map((error) => codeActions(doc, error)))).flatMap(
       (actions) => {
         expect(actions).toEqual([
           expect.objectContaining({ kind: CodeActionKind.QuickFix, isPreferred: true }),
-        ]);
+        ])
 
         return (actions ?? []).flatMap((action) =>
           'edit' in action ? (action.edit?.changes?.[doc.uri] ?? []) : [],
-        );
+        )
       },
-    );
-    const fixed = TextDocument.applyEdits(doc, edits);
+    )
+    const fixed = TextDocument.applyEdits(doc, edits)
 
-    expect(fixed).toBe('const el = <p>hi</p>\nconst different = 1 != 2');
+    expect(fixed).toBe('const el = <p>hi</p>\nconst different = 1 != 2')
     await connection.sendNotification(DidChangeTextDocumentNotification.type, {
       textDocument: { uri: doc.uri, version: 2 },
       contentChanges: [{ text: fixed }],
-    });
-    expect(await diagnostics(doc, 2)).toEqual([]);
-    for (const error of errors) expect(await codeActions(doc, error)).toEqual([]);
+    })
+    expect(await diagnostics(doc, 2)).toEqual([])
+    for (const error of errors) expect(await codeActions(doc, error)).toEqual([])
 
-    const generic = await open('generic.rk', 'func makeOne<T any>() T { return make(T) }');
+    const generic = await open('generic.rk', 'func makeOne<T any>() T { return make(T) }')
 
     expect(await diagnostics(generic)).toEqual([
       expect.objectContaining({
@@ -245,18 +233,18 @@ const different = 1 !== 2`;
         severity: DiagnosticSeverity.Warning,
         tags: [DiagnosticTag.Unnecessary],
       }),
-    ]);
-  }, 20_000);
+    ])
+  }, 20_000)
 
   it('completes a decorator and fixes a missing decorator import', async () => {
-    writeFileSync(join(project, 'decorators.rk'), 'export dec tracked() {}\n');
+    writeFileSync(join(project, 'decorators.rk'), 'export dec tracked() {}\n')
 
-    const source = '@tracked\ncomp App() { return <div /> }';
-    const partial = await open('partial.rk', source.replace('tracked', 'traced'));
+    const source = '@tracked\ncomp App() { return <div /> }'
+    const partial = await open('partial.rk', source.replace('tracked', 'traced'))
     const items = await connection.sendRequest(CompletionRequest.type, {
       textDocument: { uri: partial.uri },
       position: partial.positionAt(3),
-    });
+    })
 
     expect(items).toContainEqual(
       expect.objectContaining({
@@ -272,28 +260,28 @@ const different = 1 !== 2`;
           },
         ],
       }),
-    );
+    )
 
-    const doc = await open('decorated.rk', source);
-    const [error] = await diagnostics(doc);
+    const doc = await open('decorated.rk', source)
+    const [error] = await diagnostics(doc)
 
-    expect(error?.message).toBe('unknown decorator @tracked');
+    expect(error?.message).toBe('unknown decorator @tracked')
 
-    const [fix] = (await codeActions(doc, error!)) ?? [];
+    const [fix] = (await codeActions(doc, error!)) ?? []
 
     expect(fix).toMatchObject({
       title: 'Add import { tracked } from "./decorators.rk"',
       isPreferred: true,
-    });
+    })
 
-    const edits = fix && 'edit' in fix ? (fix.edit?.changes?.[doc.uri] ?? []) : [];
+    const edits = fix && 'edit' in fix ? (fix.edit?.changes?.[doc.uri] ?? []) : []
 
     await connection.sendNotification(DidChangeTextDocumentNotification.type, {
       textDocument: { uri: doc.uri, version: 2 },
       contentChanges: [{ text: TextDocument.applyEdits(doc, edits) }],
-    });
-    expect(await diagnostics(doc, 2)).toEqual([]);
-  }, 20_000);
+    })
+    expect(await diagnostics(doc, 2)).toEqual([])
+  }, 20_000)
 
   it.each([
     ['addEventListener', 'keydown', 'KeyboardEvent', 'event.key', 'AddEventListenerOptions'],
@@ -301,12 +289,12 @@ const different = 1 !== 2`;
   ])(
     'completes event names and shows the resolved signature for %s',
     async (method, event, type, member, options) => {
-      const source = `window.${method}("${event}", event => console.log(${member}))`;
-      const doc = await open(`${method}.rk`, source);
-      const textDocument = { uri: doc.uri };
-      const quote = source.indexOf('"') + 1;
+      const source = `window.${method}("${event}", event => console.log(${member}))`
+      const doc = await open(`${method}.rk`, source)
+      const textDocument = { uri: doc.uri }
+      const quote = source.indexOf('"') + 1
 
-      expect(await diagnostics(doc)).toEqual([]);
+      expect(await diagnostics(doc)).toEqual([])
       expect(
         await connection.sendRequest(CompletionRequest.type, {
           textDocument,
@@ -321,7 +309,7 @@ const different = 1 !== 2`;
             newText: event,
           },
         }),
-      );
+      )
       expect(
         await connection.sendRequest(HoverRequest.type, {
           textDocument,
@@ -332,56 +320,56 @@ const different = 1 !== 2`;
           language: 'rook',
           value: `${method} func("${event}", func(${type}), ?(${options} | bool))`,
         },
-      });
+      })
     },
-  );
+  )
 
   it('inserts quotes when an event is selected in an empty argument', async () => {
-    const source = 'window.addEventListener()';
-    const doc = await open('empty-listener.rk', source);
-    const position = doc.positionAt(source.indexOf(')'));
+    const source = 'window.addEventListener()'
+    const doc = await open('empty-listener.rk', source)
+    const position = doc.positionAt(source.indexOf(')'))
     const items = await connection.sendRequest(CompletionRequest.type, {
       textDocument: { uri: doc.uri },
       position,
-    });
+    })
 
     expect(items).toContainEqual(
       expect.objectContaining({
         label: 'keydown',
         textEdit: { range: { start: position, end: position }, newText: '"keydown"' },
       }),
-    );
-  });
+    )
+  })
 
   it('shows imported declaration signatures and jumps to the original declaration through a re-export', async () => {
     const leaf =
-      'export interface Item { title string }\nexport comp Label(item Item) { return <span>{item.title}</span> }\n';
+      'export interface Item { title string }\nexport comp Label(item Item) { return <span>{item.title}</span> }\n'
 
-    writeFileSync(join(project, 'label.rk'), leaf);
-    writeFileSync(join(project, 'ui.rk'), 'export { Label, Item } from "./label.rk"\n');
+    writeFileSync(join(project, 'label.rk'), leaf)
+    writeFileSync(join(project, 'ui.rk'), 'export { Label, Item } from "./label.rk"\n')
 
     const source =
-      'import { Label, Item } from "./ui.rk"\nconst item Item = { title: "Hi" }\nconst label = <Label item={item} />';
-    const doc = await open('view.rk', source);
-    const textDocument = { uri: doc.uri };
-    const label = doc.positionAt(source.lastIndexOf('Label'));
-    const item = doc.positionAt(source.lastIndexOf('Item'));
+      'import { Label, Item } from "./ui.rk"\nconst item Item = { title: "Hi" }\nconst label = <Label item={item} />'
+    const doc = await open('view.rk', source)
+    const textDocument = { uri: doc.uri }
+    const label = doc.positionAt(source.lastIndexOf('Label'))
+    const item = doc.positionAt(source.lastIndexOf('Item'))
 
     expect(
       await connection.sendRequest(HoverRequest.type, { textDocument, position: label }),
     ).toMatchObject({
       contents: { language: 'rook', value: 'comp Label(item Item)' },
-    });
+    })
     expect(
       await connection.sendRequest(HoverRequest.type, { textDocument, position: item }),
     ).toMatchObject({
       contents: { language: 'rook', value: 'interface Item' },
-    });
+    })
     expect(
       await connection.sendRequest(DefinitionRequest.type, { textDocument, position: label }),
     ).toEqual({
       uri: uriOf('label.rk'),
       range: { start: { line: 1, character: 12 }, end: { line: 1, character: 17 } },
-    });
-  });
-});
+    })
+  })
+})

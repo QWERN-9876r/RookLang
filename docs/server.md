@@ -6,8 +6,8 @@
 > going up, `Content<T>`, component values with a result, decorators with guards, wrappers that
 > take the body and the request context, routes, and `rooklang/server`; the server of the site, `site/server/main.rk`, is written
 > with them, and the guide has a section on them. The decisions are collected at the end of the
-> document, together with what is not decided yet. Every section is **experimental**: it may change
-> in any release before 1.0.
+> document, together with what is not decided yet. Server markup, components and `rooklang/server`
+> remain **experimental** in 1.x and may change between releases.
 
 > This document builds on [components.md](components.md): components, decorators, context,
 > components as values. It describes only what is different on the server.
@@ -51,7 +51,7 @@ const link = <a href="/users?sort=name" class="nav">Hello, {name}</a>   // Html
 ```
 
 ```js
-const link = $$html`<a href="/users?sort=name" class="nav">Hello, ${name}</a>`;
+const link = $$html`<a href="/users?sort=name" class="nav">Hello, ${name}</a>`
 ```
 
 - **The type of markup is `Html`,** HTML that is known to be safe. It is a type of its own: a
@@ -385,16 +385,20 @@ serve(App, { port: PORT })
   `(request Request, server Server)` with `import { Server } from "bun"`. `serve` gives the function
   the `IncomingMessage` of `node:http`, whose `socket` has the address of the client, and returns
   the `Server`. An error of the function is one of the request, 500.
+  Props passed to `handler` or `serve` are checked against the root component's type.
+  Omitting a required prop or giving it an incompatible type is a compile error. The runtime
+  supplies `request`, and a props callback gets the request and the typed platform arguments.
+
 - **The result becomes the response:**
 
-  | The result   | The response                                 |
-  | ------------ | -------------------------------------------- |
-  | `Response`   | as it is                                     |
-  | `Html`       | `200`, `text/html; charset=utf-8`            |
-  | `string`     | `200`, `text/plain; charset=utf-8`           |
-  | `null`       | `404`                                        |
-  | any other    | `200`, `application/json`, `JSON.stringify`  |
-  | thrown error | `500`, the error in the log, not in the body |
+| The result   | The response                                 |
+| ------------ | -------------------------------------------- |
+| `Response`   | as it is                                     |
+| `Html`       | `200`, `text/html; charset=utf-8`            |
+| `string`     | `200`, `text/plain; charset=utf-8`           |
+| `null`       | `404`                                        |
+| any other    | `200`, `application/json`, `JSON.stringify`  |
+| thrown error | `500`, the error in the log, not in the body |
 
 - **`reply(value, { status, headers })`** sets the status and the headers of any of these:
   `reply(<NotFound />, { status: 404 })`,
@@ -537,12 +541,12 @@ comp Page(title string) {
 
 ```js
 async function $$Header($$props, $$ctx) {
-  const { user: $$session$user } = $$need($$ctx, "session", "Header");
-  return $$html`<header>${$$session$user?.name ?? "Guest"}</header>`;
+  const { user: $$session$user } = $$need($$ctx, 'session', 'Header')
+  return $$html`<header>${$$session$user?.name ?? 'Guest'}</header>`
 }
 
 async function $$Page({ title }, $$ctx) {
-  return await $$html`<main>${$$Header({}, $$ctx)}<h1>${title}</h1>${$$Feed({}, $$ctx)}</main>`;
+  return await $$html`<main>${$$Header({}, $$ctx)}<h1>${title}</h1>${$$Feed({}, $$ctx)}</main>`
 }
 ```
 

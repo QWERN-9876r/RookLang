@@ -19,7 +19,7 @@ let $$form1;
   };
   let $$button6;
   {
-    const kind = "primary";
+    const kind = 'primary';
     const children = $$children4;
     const attrs = $$attrs5;
     const $$attributeValue7 = kind;

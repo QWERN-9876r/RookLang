@@ -1,0 +1,48 @@
+import { Award, Home, Job, Move, Patch, Report, World, newJob } from './model.rk'
+import { COMMIT } from './region.rk'
+import { region } from './world.rk'
+
+export func jobsFor(world World, patch Patch, reports Report[]) Job[] {
+  const stocks Map<number, Home> = new Map()
+  for home in world.homes {
+    if home.id != patch.remove { stocks.set(home.id, { ...home }) }
+  }
+  const added = patch.add
+  if added != null { stocks.set(added.id, { ...added }) }
+  const changes Map<number, Home> = new Map()
+  const accepted Award[][] = [[],[],[],[]]
+  const moves Move[][] = [[],[],[],[]]
+  const sent = reports.map(report => report.moves.map(move => move.id))
+
+  for report in reports {
+    for move in report.moves { moves[move.lane].push(move) }
+    for item in report.production {
+      const home = stocks.get(item.id)
+      if home == null { throw error('production site missing') }
+      home.wood += item.wood
+      home.stone += item.stone
+      changes.set(home.id, home)
+    }
+  }
+
+  const intents = reports.flatMap(report => report.intents).sort((a, b) => a.id - b.id)
+  for intent in intents {
+    const home = stocks.get(intent.home)
+    if home == null { throw error('resource site missing') }
+    const cargo = intent.cargo != 0 ? intent.cargo : home.type - 1
+    const available = cargo == 1 ? home.wood : home.stone
+    if intent.cargo == 0 && available <= 0 { continue }
+    const quantity = intent.cargo != 0 ? 1 : -1
+    if cargo == 1 { home.wood += quantity } else { home.stone += quantity }
+    changes.set(home.id, home)
+    accepted[region(world.units[intent.id].pos, world.size)].push({ id: intent.id, cargo: intent.cargo != 0 ? 0 : cargo })
+  }
+
+  return reports.map((_, lane) =>({
+        ...newJob(COMMIT),
+        sent: sent[lane],
+        moves: moves[lane],
+        accepted: accepted[lane],
+        stocks:[...changes.values()],
+      }))
+}

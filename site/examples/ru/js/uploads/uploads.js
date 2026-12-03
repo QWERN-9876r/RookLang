@@ -13,37 +13,37 @@ const FILES = [
   { name: 'talk.mp4', size: 1400 },
   { name: 'logo.svg', size: 150 },
   { name: 'city.jpg', size: 900 },
-];
+]
 
-const TRIES = 3;
-const TIMEOUT = 2000;
+const TRIES = 3
+const TIMEOUT = 2000
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Тот же ненастоящий сервер; то, что делает select по after() и done(), —
 // это таймер, который прерывание сигнала должно снять
 function upload(file, signal) {
-  const fate = Math.random();
+  const fate = Math.random()
 
   return new Promise((resolve) => {
     const timer = setTimeout(
       () => {
-        signal.removeEventListener('abort', abort);
-        resolve(fate > 0.75 ? new Error('ошибка сервера') : null);
+        signal.removeEventListener('abort', abort)
+        resolve(fate > 0.75 ? new Error('ошибка сервера') : null)
       },
       fate < 1 / 6 ? 60_000 : file.size,
-    );
+    )
 
     function abort() {
-      clearTimeout(timer);
-      resolve(new Error('время вышло'));
+      clearTimeout(timer)
+      resolve(new Error('время вышло'))
     }
 
-    signal.addEventListener('abort', abort, { once: true });
-  });
+    signal.addEventListener('abort', abort, { once: true })
+  })
 }
 
-const style = document.createElement('style');
+const style = document.createElement('style')
 
 style.textContent = `
   .uploads { display: grid; gap: 12px; max-width: 480px; }
@@ -76,118 +76,116 @@ style.textContent = `
   [data-status="повтор"] .status { color: #f5a524; }
   [data-status="готово"] .status { color: #6fcf8f; }
   [data-status="ошибка"] .status { color: #ff7a7a; }
-`;
+`
 
 function element(tag, className, text = '') {
-  const node = document.createElement(tag);
+  const node = document.createElement(tag)
 
-  node.className = className;
-  node.textContent = text;
+  node.className = className
+  node.textContent = text
 
-  return node;
+  return node
 }
 
-const again = element('button', '', 'Загрузить снова');
-const summary = element('span', 'summary');
-const top = element('div', 'top');
-const lanes = element('div', 'lanes');
-const list = element('ul', 'files');
-const root = element('div', 'uploads');
+const again = element('button', '', 'Загрузить снова')
+const summary = element('span', 'summary')
+const top = element('div', 'top')
+const lanes = element('div', 'lanes')
+const list = element('ul', 'files')
+const root = element('div', 'uploads')
 
-top.append(again, summary);
-root.append(top, lanes, list);
-document.body.append(style, root);
+top.append(again, summary)
+root.append(top, lanes, list)
+document.body.append(style, root)
 
-let rows = [];
-let running = false;
+let rows = []
+let running = false
 
 // Файл, которым загрузчик занят сейчас, если такой есть
 function busy(by) {
-  return rows.find(
-    (row) => row.by === by && (row.status === 'загрузка' || row.status === 'повтор'),
-  );
+  return rows.find((row) => row.by === by && (row.status === 'загрузка' || row.status === 'повтор'))
 }
 
 // То, за чем разметка компонента следит сама
 function render() {
-  const sent = rows.filter((row) => row.status === 'готово').length;
-  const failed = rows.filter((row) => row.status === 'ошибка').length;
+  const sent = rows.filter((row) => row.status === 'готово').length
+  const failed = rows.filter((row) => row.status === 'ошибка').length
 
-  again.disabled = running;
-  summary.textContent = `${sent} отправлено · ${failed} с ошибкой`;
+  again.disabled = running
+  summary.textContent = `${sent} отправлено · ${failed} с ошибкой`
   lanes.replaceChildren(
     ...[1, 2, 3].map((by) => {
-      const lane = element('div', 'lane');
-      const row = busy(by);
+      const lane = element('div', 'lane')
+      const row = busy(by)
 
-      lane.dataset.by = by;
+      lane.dataset.by = by
       lane.append(
         element('b', '', `Загрузчик ${by}`),
         element('span', '', row ? row.file.name : running ? 'берёт следующий' : 'закончил'),
-      );
+      )
 
-      return lane;
+      return lane
     }),
-  );
+  )
   list.replaceChildren(
     ...rows.map((row) => {
-      const item = element('li', '');
+      const item = element('li', '')
 
-      item.dataset.status = row.status;
-      item.dataset.by = row.by;
+      item.dataset.status = row.status
+      item.dataset.by = row.by
       item.append(
         element('span', '', row.file.name),
         element('span', 'size', `${row.file.size} КБ`),
         element('span', 'status', row.status + (row.note === '' ? '' : ` · ${row.note}`)),
-      );
+      )
 
-      return item;
+      return item
     }),
-  );
+  )
 }
 
 function set(i, by, status, note) {
-  rows = rows.map((row, j) => (j === i ? { file: row.file, status, note, by } : row));
-  render();
+  rows = rows.map((row, j) => (j === i ? { file: row.file, status, note, by } : row))
+  render()
 }
 
 async function deliver(i, by) {
   for (let attempt = 1; attempt <= TRIES; attempt++) {
-    set(i, by, 'загрузка', attempt === 1 ? '' : `попытка ${attempt}`);
+    set(i, by, 'загрузка', attempt === 1 ? '' : `попытка ${attempt}`)
 
-    const start = performance.now();
-    const err = await upload(FILES[i], AbortSignal.timeout(TIMEOUT));
+    const start = performance.now()
+    const err = await upload(FILES[i], AbortSignal.timeout(TIMEOUT))
 
     if (err === null) {
-      const ms = `${Math.round(performance.now() - start)} мс`;
+      const ms = `${Math.round(performance.now() - start)} мс`
 
-      set(i, by, 'готово', attempt === 1 ? ms : `попытка ${attempt}, ${ms}`);
+      set(i, by, 'готово', attempt === 1 ? ms : `попытка ${attempt}, ${ms}`)
 
-      return;
+      return
     }
 
-    const last = attempt === TRIES;
+    const last = attempt === TRIES
 
-    set(i, by, last ? 'ошибка' : 'повтор', err.message);
-    if (!last) await sleep(300 * attempt);
+    set(i, by, last ? 'ошибка' : 'повтор', err.message)
+    if (!last) await sleep(300 * attempt)
   }
 }
 
 async function start() {
-  running = true;
-  rows = FILES.map((file) => ({ file, status: 'в очереди', note: '', by: 0 }));
-  render();
+  running = true
+  rows = FILES.map((file) => ({ file, status: 'в очереди', note: '', by: 0 }))
+  render()
 
   // Загрузчики берут следующий номер из общего счётчика
-  let next = 0;
+  let next = 0
   const uploader = async (by) => {
-    while (next < FILES.length) await deliver(next++, by);
-  };
+    while (next < FILES.length) await deliver(next++, by)
+  }
 
-  await Promise.all([uploader(1), uploader(2), uploader(3)]);
-  running = false;
-  render();
+  await Promise.all([uploader(1), uploader(2), uploader(3)])
+  running = false
+  render()
 }
 
-again.addEventListener('click', start);
-start();
+again.addEventListener('click', start)
+start()

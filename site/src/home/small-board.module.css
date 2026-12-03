@@ -20,8 +20,16 @@
   height: 300px;
 }
 
+.wide .canvas {
+  height: 350px;
+}
+
 @media (max-width: 640px) {
   .tall .canvas {
     height: 200px;
+  }
+
+  .wide .canvas {
+    height: 250px;
   }
 }

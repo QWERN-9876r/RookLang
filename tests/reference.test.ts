@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { REFERENCE_PAGES } from '../site/reference/catalog.ts'
+import { referenceAssets } from '../site/reference/assets.ts'
+import { LANGUAGES, pagePath, SITE, sitemap } from '../site/seo.ts'
+
+const assets = referenceAssets()
+
+describe('static Rook reference', () => {
+  it.each(LANGUAGES)('ships indexable HTML and Markdown for every %s chapter', (language) => {
+    for (const page of REFERENCE_PAGES) {
+      const path = pagePath({ language, page })
+      const url = SITE + path
+      const html = assets.get(`${path}index.html`)!
+      const markdown = assets.get(`${path}index.md`)!
+
+      expect(html).toContain(`<html lang="${language}">`)
+      expect(html).toContain(`rel="canonical" href="${url}"`)
+      expect(html).toContain('rel="alternate" type="text/markdown" href="./index.md"')
+      expect(html).toContain('rel="describedby"')
+      expect(html.match(/<h1>/g)).toHaveLength(1)
+      expect(html).not.toMatch(/<script(?! type="application\/ld\+json")/i)
+      expect(markdown).toMatch(/^# /)
+
+      for (const other of LANGUAGES) {
+        expect(html).toContain(
+          `hreflang="${other}" href="${SITE + pagePath({ language: other, page })}"`,
+        )
+      }
+    }
+  })
+
+  it('keeps section links, code fences, and experimental status in the standalone editions', () => {
+    const html = assets.get('reference/server/server-hooks/index.html')!
+    const markdown = assets.get('reference/server/server-hooks/index.md')!
+
+    expect(html).toContain('<h1>Hooks on the server</h1>')
+    expect(html).toContain('<pre><code')
+    expect(html).toContain('<blockquote>')
+    expect(markdown).toContain('experimental')
+    expect(markdown).toMatch(/>[^\n]+\n\n\S/)
+    expect(markdown).toContain('```go')
+  })
+
+  it.each(LANGUAGES)(
+    'indexes existing Markdown chapters and the complete %s bundle',
+    (language) => {
+      const root = pagePath({ language, page: '' })
+      const index = assets.get(`${root}llms.txt`)!
+      const full = assets.get(`${root}llms-full.txt`)!
+      const paths = [...index.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]!)
+
+      expect(index).toMatch(/^# Rook\n\n> /)
+      expect(paths).toContain('llms-full.txt')
+      expect(full).toContain('SharedArrayBuffer')
+      expect(full).toContain('Content<T>')
+      expect(full).toContain('go for')
+      expect(full).toContain('```go')
+
+      for (const path of paths) {
+        const resource = new URL(path, SITE + root).pathname.slice(new URL(SITE).pathname.length)
+
+        expect(assets.has(resource), `${root}llms.txt → ${path}`).toBe(true)
+      }
+    },
+  )
+
+  it('puts canonical HTML in the sitemap and leaves Markdown discoverable from HTML', () => {
+    const xml = sitemap(REFERENCE_PAGES)
+
+    expect(xml).toContain(`<loc>${SITE}reference/language/concurrency/</loc>`)
+    expect(xml).not.toMatch(/index\.md|llms.*\.txt/)
+  })
+})

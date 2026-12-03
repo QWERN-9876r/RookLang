@@ -1,0 +1,21 @@
+struct Reading {
+    sensor string
+    raw int32
+    calibrated int32 = 0
+
+    calibrate(offset int32) {
+        calibrated = (raw + offset) as int32
+    }
+}
+
+const readings = [
+    Reading{sensor: 'север', raw: 21},
+    Reading{sensor: 'юг', raw: 18},
+]
+const north = readings[0]
+
+go for reading in readings {
+    reading.calibrate(2)
+}
+
+console.log(Struct.toObject(north))

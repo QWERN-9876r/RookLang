@@ -1,9 +1,9 @@
-import type * as ast from '../ast.ts';
-import { LISTEN } from './component-helpers.ts';
-import { declarationsOf } from './analysis.ts';
-import { ElementEmitter, type ControlStatement } from './elements.ts';
-import { Block, type Live, type Source } from './reactive.ts';
-import { CONDITIONAL, indentMore, upperFirst } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { LISTEN } from './component-helpers.ts'
+import { declarationsOf } from './analysis.ts'
+import { ElementEmitter, type ControlStatement } from './elements.ts'
+import { Block, type Live, type Source } from './reactive.ts'
+import { CONDITIONAL, indentMore, upperFirst } from './syntax.ts'
 
 /**
  * `{if ...}`, `{switch ...}` and `{for ...}` in live markup that depend on state. Markup that does
@@ -13,7 +13,7 @@ import { CONDITIONAL, indentMore, upperFirst } from './syntax.ts';
  */
 export abstract class ControlFlowEmitter extends ElementEmitter {
   /** The lists of the `{for}` loops around the code, by the names of their items. */
-  protected readonly loopLists = new Map<string, ast.Expression>();
+  protected readonly loopLists = new Map<string, ast.Expression>()
 
   /** Writes the code that creates the content and returns what to append; see the class. */
   protected override liveControl(
@@ -21,16 +21,16 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
     live: Live,
     sources: ReadonlySet<Source>,
   ): string {
-    const id = this.nextId();
+    const id = this.nextId()
     const kind =
       statement.kind === 'IfStatement'
         ? 'if'
         : statement.kind === 'SwitchStatement'
           ? 'switch'
-          : 'for';
-    const name = `$$${kind}${id}`;
-    const update = `$$update${upperFirst(kind)}${id}`;
-    let call: string;
+          : 'for'
+    const name = `$$${kind}${id}`
+    const update = `$$update${upperFirst(kind)}${id}`
+    let call: string
 
     switch (statement.kind) {
       case 'IfStatement':
@@ -38,75 +38,75 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
         const [choose, blocks] =
           statement.kind === 'IfStatement'
             ? this.ifBranches(statement, live)
-            : this.switchBranches(statement, live);
+            : this.switchBranches(statement, live)
 
-        call = `$$branches(${choose}, [${blocks.join(', ')}])`;
-        break;
+        call = `$$branches(${choose}, [${blocks.join(', ')}])`
+        break
       }
 
       case 'ForInStatement': {
-        const items = this.liveFunction(statement.iterable);
-        const create = this.blockCreator(statement.body.body, live, statement);
-        const key = statement.withKey ? `, ${this.listKey(statement, statement.withKey)}` : '';
+        const items = this.liveFunction(statement.iterable)
+        const create = this.blockCreator(statement.body.body, live, statement)
+        const key = statement.withKey ? `, ${this.listKey(statement, statement.withKey)}` : ''
 
-        call = `$$list(${items}, ${create}${key})`;
-        break;
+        call = `$$list(${items}, ${create}${key})`
+        break
       }
 
       case 'ForStatement':
         // Without items to find the blocks by, the loop runs again and creates new content.
-        call = `$$content(${this.loopContent(statement)})`;
-        break;
+        call = `$$content(${this.loopContent(statement)})`
+        break
     }
 
-    this.line(`const [${name}, ${update}] = ${call};`);
-    live.depend(sources, `${update}();`);
+    this.line(`const [${name}, ${update}] = ${call};`)
+    live.depend(sources, `${update}();${this.orderRefs(statement)}`)
 
-    return name;
+    return name
   }
 
   /** The choice of an if/else chain, `() => a ? 0 : b ? 1 : -1`, and its blocks. */
   private ifBranches(node: ast.IfStatement, live: Live): [string, string[]] {
-    const conditions: string[] = [];
-    const blocks: string[] = [];
-    let current: ast.IfStatement | ast.BlockStatement | null = node;
+    const conditions: string[] = []
+    const blocks: string[] = []
+    let current: ast.IfStatement | ast.BlockStatement | null = node
 
     while (current?.kind === 'IfStatement') {
-      conditions.push(this.liveExpression(current.condition, CONDITIONAL + 1));
-      blocks.push(this.blockCreator(current.consequent.body, live));
-      current = current.alternate;
+      conditions.push(this.liveExpression(current.condition, CONDITIONAL + 1))
+      blocks.push(this.blockCreator(current.consequent.body, live))
+      current = current.alternate
     }
 
-    if (current) blocks.push(this.blockCreator(current.body, live));
+    if (current) blocks.push(this.blockCreator(current.body, live))
 
-    let choose = current ? String(conditions.length) : '-1';
+    let choose = current ? String(conditions.length) : '-1'
 
-    for (let i = conditions.length - 1; i >= 0; i--) choose = `${conditions[i]} ? ${i} : ${choose}`;
+    for (let i = conditions.length - 1; i >= 0; i--) choose = `${conditions[i]} ? ${i} : ${choose}`
 
-    return [`() => ${choose}`, blocks];
+    return [`() => ${choose}`, blocks]
   }
 
   /** The choice of a switch: the same switch, returning the number of the case. */
   private switchBranches(node: ast.SwitchStatement, live: Live): [string, string[]] {
-    const blocks = node.cases.map((switchCase) => this.blockCreator(switchCase.body, live));
+    const blocks = node.cases.map((switchCase) => this.blockCreator(switchCase.body, live))
     const choice: ast.SwitchStatement = {
       ...node,
       cases: node.cases.map((switchCase, i) => ({
         ...switchCase,
         body: [returnNumber(i, switchCase)],
       })),
-    };
-    const hasDefault = node.cases.some((switchCase) => switchCase.tests.length === 0);
+    }
+    const hasDefault = node.cases.some((switchCase) => switchCase.tests.length === 0)
     const body = this.withFunction('none', [], () =>
       this.withRendering(this.rendering + 1, () =>
         this.block(() => {
-          this.statement(choice);
-          if (!hasDefault) this.line('return -1;');
+          this.statement(choice)
+          if (!hasDefault) this.line('return -1;')
         }),
       ),
-    );
+    )
 
-    return [`() => ${body}`, blocks];
+    return [`() => ${body}`, blocks]
   }
 
   /**
@@ -120,17 +120,17 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
     loop?: ast.ForInStatement,
     component?: ast.Identifier,
   ): string {
-    const block = new Block(parent);
-    const params = loop ? loopParameters(loop) : component ? [parameter(component)] : [];
-    const saved = loop && this.loopLists.get(loop.value.name);
+    const block = new Block(parent)
+    const params = loop ? loopParameters(loop) : component ? [parameter(component)] : []
+    const saved = loop && this.loopLists.get(loop.value.name)
 
     // `bind:row={row}` in the block writes into the list.
-    if (loop) this.loopLists.set(loop.value.name, loop.iterable);
+    if (loop) this.loopLists.set(loop.value.name, loop.iterable)
     try {
-      return this.blockFunction(block, statements, params, loop);
+      return this.blockFunction(block, statements, params, loop)
     } finally {
-      if (loop && saved) this.loopLists.set(loop.value.name, saved);
-      else if (loop) this.loopLists.delete(loop.value.name);
+      if (loop && saved) this.loopLists.set(loop.value.name, saved)
+      else if (loop) this.loopLists.delete(loop.value.name)
     }
   }
 
@@ -142,85 +142,85 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
   ): string {
     return this.withFunction('none', params, () =>
       this.withRendering(this.rendering + 1, () => {
-        const paramList = this.params(params);
-        const fragment = `$$block${this.nextId()}`;
+        const paramList = this.params(params)
+        const fragment = `$$block${this.nextId()}`
         const body = this.block(() =>
           this.withScope(declarationsOf(statements), () => {
-            this.line(`const ${fragment} = document.createDocumentFragment();`);
+            this.line(`const ${fragment} = document.createDocumentFragment();`)
 
-            const observer = this.reactive?.observer;
-            const saved = this.observationOwner;
+            const observer = this.reactive?.observer
+            const saved = this.observationOwner
 
             if (observer) {
-              this.observationOwner = `$$ownerFrame${this.nextId()}`;
+              this.observationOwner = `$$ownerFrame${this.nextId()}`
               this.line(
                 `${LISTEN}${observer.id}${LISTEN}const ${this.observationOwner} = globalThis[$$owner];`,
-              );
+              )
             }
 
             try {
-              this.children(fragment, statements, block);
+              this.children(fragment, statements, block)
             } finally {
-              this.observationOwner = saved;
+              this.observationOwner = saved
             }
 
             // The block of an item that stays gets the item's new position, and with a key the
             // item itself, which may be another object with the same key.
-            const key = loop?.key && loop.key.name !== '_' ? this.name(loop.key.name) : null;
+            const key = loop?.key && loop.key.name !== '_' ? this.name(loop.key.name) : null
             const item =
-              loop?.withKey && loop.value.name !== '_' ? this.name(loop.value.name) : null;
+              loop?.withKey && loop.value.name !== '_' ? this.name(loop.value.name) : null
             const updates = [
               ...(key ? [`${key} = $$index;`] : []),
               ...(item ? [`${item} = $$item;`] : []),
               ...block.statements,
-            ];
+            ]
 
             if (updates.length === 0) {
-              this.line(`return [${fragment}];`);
+              this.line(`return [${fragment}];`)
 
-              return;
+              return
             }
 
             const update = this.block(() => {
-              for (const statement of updates) this.line(indentMore(statement));
-            });
+              for (const statement of updates) this.line(indentMore(statement))
+            })
 
-            const args = item ? '$$index, $$item' : key ? '$$index' : '';
+            const args = item ? '$$index, $$item' : key ? '$$index' : ''
 
-            this.line(`return [${fragment}, (${args}) => ${update}];`);
+            this.line(`return [${fragment}, (${args}) => ${update}];`)
           }),
-        );
+        )
 
-        return `(${paramList}) => ${body}`;
+        return `(${paramList}) => ${body}`
       }),
-    );
+    )
   }
 
   /** The key of a list, `with key todo.id`: `(todo) => todo.id`, which its blocks are found by. */
   private listKey(loop: ast.ForInStatement, key: ast.Expression): string {
-    const params = loopParameters(loop);
+    const params = loopParameters(loop)
 
     return this.withFunction(
       'none',
       params,
       () => `(${this.params(params)}) => ${this.expression(key, CONDITIONAL)}`,
-    );
+    )
   }
 
   /** A classic `for` loop in live markup: a function that runs it and returns the content. */
   private loopContent(statement: ast.ForStatement): string {
     return this.withFunction('none', [], () =>
       this.withRendering(this.rendering + 1, () => {
-        const fragment = `$$block${this.nextId()}`;
+        const fragment = `$$block${this.nextId()}`
         const body = this.block(() => {
-          this.line(`const ${fragment} = document.createDocumentFragment();`);
-          this.withContentTarget(fragment, () => this.statement(statement));
-          this.line(`return ${fragment};`);
-        });
+          this.line(`const ${fragment} = document.createDocumentFragment();`)
+          this.withContentTarget(fragment, () => this.statement(statement))
+          this.line(`return ${fragment};`)
+        })
 
-        return `() => ${body}`;
+        return `() => ${body}`
       }),
-    );
+    )
   }
 }
 
@@ -232,14 +232,14 @@ function returnNumber(value: number, at: ast.NodeBase): ast.ReturnStatement {
     raw: String(value),
     start: at.start,
     end: at.start,
-  };
+  }
 
-  return { kind: 'ReturnStatement', values: [number], start: at.start, end: at.start };
+  return { kind: 'ReturnStatement', values: [number], start: at.start, end: at.start }
 }
 
 /** The variables of a loop, `(todo, i)`, as the parameters of its blocks and of its key. */
 function loopParameters(loop: ast.ForInStatement): ast.Parameter[] {
-  return [loop.value, ...(loop.key ? [loop.key] : [])].map(parameter);
+  return [loop.value, ...(loop.key ? [loop.key] : [])].map(parameter)
 }
 
 /** A loop variable as a parameter of the function that creates the loop's blocks. */
@@ -251,5 +251,5 @@ function parameter(name: ast.Identifier): ast.Parameter {
     defaultValue: null,
     start: name.start,
     end: name.end,
-  };
+  }
 }

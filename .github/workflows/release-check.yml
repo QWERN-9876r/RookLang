@@ -1,0 +1,43 @@
+name: Release checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run site:build
+      - run: npm run vscode:package
+      - name: Install the npm tarball and verify the starter project
+        run: |
+          smoke=$(mktemp -d)
+          npm pack --pack-destination "$smoke"
+          tarball=("$smoke"/*.tgz)
+          cd "$smoke"
+          npm init -y
+          npm install --no-audit --no-fund "${tarball[0]}"
+          ./node_modules/.bin/rook init app
+          cd app
+          npm pkg set "devDependencies.rooklang=file:${tarball[0]}"
+          npm install --no-audit --no-fund
+          npm run check
+          npm run build
+          npm test
+  benchmarks:
+    uses: ./.github/workflows/benchmarks.yml

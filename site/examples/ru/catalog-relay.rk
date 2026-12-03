@@ -1,0 +1,219 @@
+interface RecordData {
+    values number[]
+    description string
+    revision number
+}
+
+struct SharedRecord {
+    mu rwMutex
+    values number[]
+    description string
+    revision number
+}
+
+async func copyWorker(jobs <-chan RecordData, results chan<- RecordData) {
+    for record in jobs {
+        for i in 0..record.values.length {
+            record.values[i]++
+        }
+        record.revision++
+        results <- record
+    }
+}
+
+async func deltaWorker(jobs <-chan number[], results chan<- number[]) {
+    for values in jobs {
+        results <- values.map(value => value + 1)
+    }
+}
+
+async func sharedWorker(record SharedRecord, jobs <-chan bool, results chan<- bool) {
+    for _ in jobs {
+        await record.mu.mute()
+        for i in 0..record.values.length {
+            record.values[i]++
+        }
+        record.revision++
+        record.mu.unmute()
+        results <- typeof document == 'undefined'
+    }
+}
+
+comp Benchmark() {
+    ref payloadSelect
+    ref stepsSelect
+    state busy = false
+    state size = 1024
+    state rounds = 256
+    state report = 'Выберите нагрузку и запустите сравнение.'
+    state timings number[] = []
+    state cells number[] = Array.from({length: 144}, () => 0)
+    state shardRevisions number[] = [0, 0, 0, 0]
+    state active = -1
+    const modes = ['Копии объектов', 'Передача изменений', 'Общая структура']
+
+    async func run() {
+        busy = true
+        timings = []
+        report = 'Прогрев воркеров…'
+        try {
+            const lanes = [0, 1, 2, 3]
+            const samples number[][] = [[], [], []]
+            for trial in 0..5 {
+                for position in 0..3 {
+                    const mode = (position + trial) % 3
+                    active = mode
+                    report = `${modes[mode]} · замер ${trial + 1} / 5`
+                    await <-after(20)
+                    const initial = Array.from({length: 144}, () => 0)
+                    const description = 'Catalog metadata'.repeat(size * 64)
+                    const records = lanes.map(lane => {
+                        const values = initial.filter((_, index) => index % 4 == lane)
+                        return {values: values, description: description, revision: 0} as RecordData
+                    })
+                    const shared = records.map(record => SharedRecord{
+                        values: [...record.values], description: record.description, revision: 0,
+                    })
+                    const copyJobs = lanes.map(_ => chan<RecordData>())
+                    const copyResults = lanes.map(_ => chan<RecordData>())
+                    const deltaJobs = lanes.map(_ => chan<number[]>())
+                    const deltaResults = lanes.map(_ => chan<number[]>())
+                    const sharedJobs = lanes.map(_ => chan<bool>())
+                    const sharedResults = lanes.map(_ => chan<bool>())
+                    // Each long-lived goroutine owns one independent shard and its lock.
+                    const tasks = lanes.map(lane => mode == 0
+                        ? go copyWorker(copyJobs[lane], copyResults[lane])
+                        : mode == 1 ? go deltaWorker(deltaJobs[lane], deltaResults[lane])
+                        : go sharedWorker(shared[lane], sharedJobs[lane], sharedResults[lane]))
+                    try {
+                        // Warm every lane with the real channel protocol, outside the timer.
+                        await Promise.all(lanes.map(async lane => {
+                            if mode == 0 { copyJobs[lane] <- records[lane] } else if mode == 1 { deltaJobs[lane] <- records[lane].values } else { sharedJobs[lane] <- true }
+                        }))
+                        let runningInWorkers = true
+                        for lane in lanes {
+                            if mode == 0 { <-copyResults[lane] } else if mode == 1 { <-deltaResults[lane] } else if !(<-sharedResults[lane]) {
+                                runningInWorkers = false
+                            }
+                        }
+                        if !runningInWorkers {
+                            throw error('Общая память недоступна. Включите cross-origin isolation.')
+                        }
+                        // Warmup edits are reset before the measured workload.
+                        for lane in lanes {
+                            shared[lane].values = [...records[lane].values]
+                            shared[lane].revision = 0
+                        }
+                        const start = performance.now()
+                        for wave in 0..(rounds / 4) {
+                            await Promise.all(lanes.map(async lane => {
+                                if mode == 0 { copyJobs[lane] <- records[lane] } else if mode == 1 { deltaJobs[lane] <- records[lane].values } else { sharedJobs[lane] <- true }
+                            }))
+                            for lane in lanes {
+                                if mode == 0 {
+                                    const updated = <-copyResults[lane]
+                                    if updated != null { records[lane] = updated }
+                                } else if mode == 1 {
+                                    records[lane].values = <-deltaResults[lane]
+                                    records[lane].revision++
+                                } else { <-sharedResults[lane] }
+                            }
+                        }
+                        samples[mode].push(performance.now() - start)
+                    } finally {
+                        for lane in lanes {
+                            close(copyJobs[lane])
+                            close(deltaJobs[lane])
+                            close(sharedJobs[lane])
+                        }
+                        await Promise.all(tasks)
+                        for lane in lanes {
+                            close(copyResults[lane])
+                            close(deltaResults[lane])
+                            close(sharedResults[lane])
+                        }
+                    }
+                    const result = initial.map((_, index) => mode == 2
+                        ? shared[index % 4].values[Math.floor(index / 4)]
+                        : records[index % 4].values[Math.floor(index / 4)])
+                    const revision = lanes.reduce((sum, lane) => sum + (mode == 2 ? shared[lane].revision : records[lane].revision), 0)
+                    const matches = result.every((value, i) => value == 0 + rounds / 4)
+                    if !matches || revision != rounds {
+                        throw error('Результат не прошёл проверку')
+                    }
+                    cells = result
+                    shardRevisions = lanes.map(lane => mode == 2 ? shared[lane].revision : records[lane].revision)
+                    timings = samples.map(values => values.length > 0
+                        ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : 0)
+                }
+            }
+            timings = samples.map(values => [...values].sort((a, b) => a - b)[2])
+            report = 'Проверено · медиана 5 запусков · воркеры и общая память прогреты'
+        } catch error {
+            report = String(error)
+        } finally {
+            active = -1
+            busy = false
+        }
+    }
+
+    return <section class="worker-lab" data-memory-benchmark="true" data-running={busy} data-mode={String(active)}>
+        <header class="lab-heading">
+            <h2>Эстафета каталога</h2>
+            <p>Четыре длительно работающие горутины обновляют независимые участки каталога через каналы.</p>
+        </header>
+        <div class="lab-catalog" aria-label="Каталог разделён на четыре независимых сегмента">
+            {for lane in [0, 1, 2, 3] {
+                <section class="lab-shard" data-active={busy}>
+                    <header class="lab-shard-head">
+                        <div class="lab-shard-title">
+                            <span class="lab-rook" aria-hidden="true">♜</span>
+                            <span><strong>Сегмент {lane + 1}</strong><small>Горутина {lane + 1} · 36 записей</small></span>
+                        </div>
+                        <span class="lab-revision"><small>рев.</small><strong>{shardRevisions[lane]}</strong></span>
+                    </header>
+                    <div
+                        class="lab-tiles"
+                        role="img"
+                        aria-label={`Сегмент ${lane + 1}: 36 записей, обновлений каждой — ${cells[lane]}`}
+                    >
+                        {for item in 0..36 {
+                            const value = cells[item * 4 + lane]
+                            <span
+                                class="lab-tile"
+                                style={`--tile-level: ${value / Math.max(1, rounds / 4)}`}
+                                title={`Запись ${item * 4 + lane + 1}: ${value}`}
+                            ></span>
+                        }}
+                    </div>
+                </section>
+            }}
+        </div>
+        <div class="lab-controls">
+            <label>Данные на воркер <select ref={payloadSelect} disabled={busy} value={String(size)} onChange={size = Number(payloadSelect.value)}>
+                <option selected={size == 8} value="8">8 КиБ</option><option selected={size == 64} value="64">64 КиБ</option><option selected={size == 256} value="256">256 КиБ</option><option selected={size == 1024} value="1024">1 МиБ</option>
+            </select></label>
+            <label>Шаги <select ref={stepsSelect} disabled={busy} value={String(rounds)} onChange={rounds = Number(stepsSelect.value)}>
+                <option selected={rounds == 16} value="16">16</option><option selected={rounds == 64} value="64">64</option><option selected={rounds == 256} value="256">256</option>
+            </select></label>
+            <button class="lab-run" disabled={busy} onClick={run()}>{busy ? 'Выполняется…' : 'Запустить замер'}<span aria-hidden="true"> ↗</span></button>
+        </div>
+        <div class="lab-results" aria-busy={busy}>
+            <p class="lab-status" role="status">{report}</p>
+            {for i, mode in modes {
+                <div class="lab-result" data-strategy={String(i)} data-active={active == i}>
+                    <div class="lab-result-label"><strong>{mode}</strong><span>{timings.length > i && timings[i] > 0 ? `${timings[i].toFixed(2)} ms` : active == i ? 'Замер…' : '—'}</span></div>
+                    <div class="lab-track" role="meter" aria-label={mode} aria-valuemin={0} aria-valuemax={timings.length > 0 ? Math.max(...timings) : 1} aria-valuenow={timings.length > i ? timings[i] : 0}>
+                        <div style={`width: ${timings.length > i ? timings[i] / Math.max(1, ...timings) * 100 : 0}%`}></div>
+                    </div>
+                </div>
+            }}
+        </div>
+        <details class="lab-method">
+            <summary>Как устроен замер</summary>
+            <p>Медиана пяти запусков с одинаковыми данными и проверкой каждой ячейки. Прогрев и создание общей памяти исключены. Задания передаются по каналам в четыре длительно работающие горутины. У каждого участка собственный мьютекс. Анимация показывает состояние замера, обновления результатов выполняются за пределами таймера.</p>
+        </details>
+    </section>
+}
+
+document.body.append(<Benchmark />)

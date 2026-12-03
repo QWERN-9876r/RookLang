@@ -1,7 +1,7 @@
-import js from '@eslint/js';
-import stylistic from '@stylistic/eslint-plugin';
-import { defineConfig } from 'eslint/config';
-import tseslint from 'typescript-eslint';
+import js from '@eslint/js'
+import stylistic from '@stylistic/eslint-plugin'
+import { defineConfig } from 'eslint/config'
+import tseslint from 'typescript-eslint'
 
 export default defineConfig(
   { ignores: ['dist', 'coverage', 'examples/**/*.js', 'site/dist', 'editors/vscode/dist'] },
@@ -44,7 +44,7 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
-    files: ['site/examples/**/js/**/*.js'],
+    files: ['site/examples/**/js/**/*.js', 'site/src/map-editor/**/*.js'],
     languageOptions: {
       globals: Object.fromEntries(
         [
@@ -54,6 +54,13 @@ export default defineConfig(
           'console',
           'document',
           'ImageData',
+          'MessageChannel',
+          'ResizeObserver',
+          'TextEncoder',
+          'cancelAnimationFrame',
+          'matchMedia',
+          'requestAnimationFrame',
+          'structuredClone',
           'navigator',
           'performance',
           'self',
@@ -75,6 +82,7 @@ export default defineConfig(
           'AbortController',
           'BroadcastChannel',
           'clearInterval',
+          'clearTimeout',
           'document',
           'MessageChannel',
           'MutationObserver',
@@ -98,4 +106,4 @@ export default defineConfig(
       ),
     },
   },
-);
+)

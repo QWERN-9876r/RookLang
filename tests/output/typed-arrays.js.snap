@@ -13,12 +13,12 @@ for (let i = 0, $$items = weights; i < $$items.length; i++) {
   const w = $$items[i];
   total += w * samples[i];
 }
-console.log("weighted:", total.toFixed(3));
+console.log('weighted:', total.toFixed(3));
 
 // int64[] holds bigints
 const counts = new BigInt64Array(3);
 counts[0] = 2n ** 62n;
-console.log("counts:", counts.join(", "));
+console.log('counts:', counts.join(', '));
 
 // typed-arrays.d.ts
 

@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { build } from 'vite';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { rook } from '../src/vite.ts';
-import { mountJsWithDom } from './fake-dom.ts';
-import { markupProject } from './project.ts';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { build } from 'vite'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { rook } from '../src/vite.ts'
+import { mountJsWithDom } from './fake-dom.ts'
+import { markupProject } from './project.ts'
 
 // Exported decorators, `export dec counter() { ... }`, applied in other modules. Their code is
 // inlined there, and the names of their module that it uses come through hidden exports:
@@ -29,7 +29,7 @@ export dec counter(start number = 0) {
 export dec badge() {
     return (content Element) => <div>{content}<span>{@counter.count}</span></div>
 }
-`;
+`
 
 const clicker = (decorators = '@counter(5)\n@badge', body = '') => `${decorators}
 comp Clicker() {${body}
@@ -37,53 +37,52 @@ comp Clicker() {${body}
 }
 
 document.body.append(<Clicker />)
-`;
+`
 
 /** Writes the files to a new directory. */
 function project(files: Record<string, string>): string {
-  const dir = markupProject('rook-dec-');
+  const dir = markupProject('rook-dec-')
 
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text)
 
-  return dir;
+  return dir
 }
 
 function compileIn(dir: string, name: string) {
-  const filename = join(dir, name);
+  const filename = join(dir, name)
 
-  return compile(readFileSync(filename, 'utf8'), { filename });
+  return compile(readFileSync(filename, 'utf8'), { filename })
 }
 
 function errorsIn(files: Record<string, string>, name: string): string[] {
-  return compileIn(project(files), name).diagnostics.map((d) => d.message);
+  return compileIn(project(files), name).diagnostics.map((d) => d.message)
 }
 
 describe('types', () => {
   const main = (decorators?: string, body?: string, imports = 'counter, badge') =>
-    `import { ${imports} } from "./counter.rk"\n${clicker(decorators, body)}`;
+    `import { ${imports} } from "./counter.rk"\n${clicker(decorators, body)}`
 
   it('applies imported decorators with their members and wrappers', () => {
-    expect(errorsIn({ 'counter.rk': counter, 'main.rk': main() }, 'main.rk')).toEqual([]);
+    expect(errorsIn({ 'counter.rk': counter, 'main.rk': main() }, 'main.rk')).toEqual([])
     // The names of the decorator's module do not clash with the component's.
     expect(
       errorsIn(
         { 'counter.rk': counter, 'main.rk': main(undefined, '\n    const log = 1') },
         'main.rk',
       ),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('reports wrong imports and uses', () => {
-    const errors = (text: string) =>
-      errorsIn({ 'counter.rk': counter, 'main.rk': text }, 'main.rk');
+    const errors = (text: string) => errorsIn({ 'counter.rk': counter, 'main.rk': text }, 'main.rk')
 
     expect(errors(main(undefined, '', 'counter as c, badge'))).toEqual([
       'renaming decorators is not supported yet: import { counter }',
-    ]);
+    ])
     expect(errors(main('@badge', '', 'badge'))).toEqual([
       'unknown decorator @counter',
       '<Clicker /> needs @counter from a component above it; use it inside a component that applies @counter',
-    ]);
+    ])
     // Global names are not renamed, so the component and its module must not hide them.
     expect(
       errorsIn(
@@ -93,7 +92,7 @@ describe('types', () => {
         },
         'main.rk',
       ),
-    ).toEqual(['@greet uses the global "console", but here it is another declaration: rename it']);
+    ).toEqual(['@greet uses the global "console", but here it is another declaration: rename it'])
     expect(
       errorsIn(
         {
@@ -102,24 +101,24 @@ describe('types', () => {
         },
         'main.rk',
       ),
-    ).toEqual(['@greet uses the global "console", but here it is another declaration: rename it']);
+    ).toEqual(['@greet uses the global "console", but here it is another declaration: rename it'])
     expect(
       errorsIn(
         { 'a.rk': 'dec hidden() {\n}\n', 'main.rk': 'import { hidden } from "./a.rk"' },
         'main.rk',
       ),
-    ).toEqual(['"hidden" is not exported by "./a.rk"']);
-  });
+    ).toEqual(['"hidden" is not exported by "./a.rk"'])
+  })
 
   it('checks that an exported decorator works in other modules', () => {
-    const errors = (text: string) => errorsIn({ 'a.rk': text }, 'a.rk');
+    const errors = (text: string) => errorsIn({ 'a.rk': text }, 'a.rk')
 
     expect(errors('dec a() {\n}\nexport dec b() needs a {\n}')).toEqual([
       '@b is exported, so @a that it needs must be exported too: export dec a(...)',
-    ]);
+    ])
     expect(errors('let total = 0\nexport dec a() {\n    total++\n}')).toEqual([
       '@a is exported, so it cannot change "total" of its module: other modules can only read it; change it in a function of the module',
-    ]);
+    ])
     // Its components go with it, but not those of a third module.
     expect(
       errorsIn(
@@ -132,7 +131,7 @@ describe('types', () => {
       ),
     ).toEqual([
       '@a is exported, so its code goes into other modules with the components it uses: they cannot use components or decorators that this module imports yet, nor assign variables of this module',
-    ]);
+    ])
     // Nor can its components assign the variables of its module.
     expect(
       errors(
@@ -140,9 +139,9 @@ describe('types', () => {
       ),
     ).toEqual([
       '@a is exported, so its code goes into other modules with the components it uses: they cannot use components or decorators that this module imports yet, nor assign variables of this module',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 const marked = `const MARK = "*"
 
@@ -169,7 +168,7 @@ export dec marked(label string) {
         <Tree item={{ name: label, children: [] }} />
     </div>
 }
-`;
+`
 
 const page = `import { marked } from "./marked.rk"
 
@@ -183,28 +182,28 @@ comp Page() {
 }
 
 document.body.append(<Page />, <Badge />)
-`;
+`
 
 describe('components in decorators', () => {
   it('brings the components of the decorator with its code', () => {
-    const dir = project({ 'marked.rk': marked, 'main.rk': page });
-    const exporter = compileIn(dir, 'marked.rk');
-    const user = compileIn(dir, 'main.rk');
+    const dir = project({ 'marked.rk': marked, 'main.rk': page })
+    const exporter = compileIn(dir, 'marked.rk')
+    const user = compileIn(dir, 'main.rk')
 
-    expect(exporter.diagnostics).toEqual([]);
-    expect(exporter.code).toContain('export { MARK as $$marked$MARK, $$Tree };');
-    expect(user.diagnostics).toEqual([]);
+    expect(exporter.diagnostics).toEqual([])
+    expect(exporter.code).toContain('export { MARK as $$marked$MARK, $$Tree };')
+    expect(user.diagnostics).toEqual([])
     expect(user.code).toMatch(
       /^import \{ \$\$marked\$MARK, \$\$Tree as \$\$marked\$Tree \} from "\.\/marked\.js";$/m,
-    );
-  });
+    )
+  })
 
   it('works when Vite bundles the modules', async () => {
     const dir = project({
       'index.html': '<script type="module" src="./main.rk"></script>',
       'marked.rk': marked,
       'main.rk': page,
-    });
+    })
 
     await build({
       configFile: false,
@@ -212,40 +211,40 @@ describe('components in decorators', () => {
       logLevel: 'silent',
       plugins: [rook()],
       build: { outDir: join(dir, 'dist'), minify: false, modulePreload: { polyfill: false } },
-    });
+    })
 
-    const assets = join(dir, 'dist', 'assets');
-    const [bundle] = readdirSync(assets).filter((name) => name.endsWith('.js'));
-    const { body } = mountJsWithDom(readFileSync(join(assets, bundle!), 'utf8'));
+    const assets = join(dir, 'dist', 'assets')
+    const [bundle] = readdirSync(assets).filter((name) => name.endsWith('.js'))
+    const { body } = mountJsWithDom(readFileSync(join(assets, bundle!), 'utf8'))
 
     expect(String(body)).toBe(
       '<body><div><b>*new</b><p>page</p><ul>new</ul></div><i>mine</i></body>',
-    );
-    body.find('p').click();
-    expect(String(body)).toBe('<body><div><b>*new</b><ul>new</ul></div><i>mine</i></body>');
-  });
-});
+    )
+    body.find('p').click()
+    expect(String(body)).toBe('<body><div><b>*new</b><ul>new</ul></div><i>mine</i></body>')
+  })
+})
 
 describe('generated code', () => {
   it('exports the names the decorator uses and imports them where it is applied', () => {
     const dir = project({
       'counter.rk': counter,
       'main.rk': `import { counter, badge } from "./counter.rk"\n${clicker()}`,
-    });
-    const exporter = compileIn(dir, 'counter.rk');
-    const user = compileIn(dir, 'main.rk');
+    })
+    const exporter = compileIn(dir, 'counter.rk')
+    const user = compileIn(dir, 'main.rk')
 
-    expect(exporter.diagnostics).toEqual([]);
-    expect(exporter.code).toContain('export { STEP as $$counter$STEP, log as $$counter$log };');
-    expect(user.diagnostics).toEqual([]);
+    expect(exporter.diagnostics).toEqual([])
+    expect(exporter.code).toContain('export { STEP as $$counter$STEP, log as $$counter$log };')
+    expect(user.diagnostics).toEqual([])
     expect(user.code).toMatch(
       /^import \{ \$\$counter\$STEP, \$\$counter\$log \} from "\.\/counter\.js";$/m,
-    );
-    expect(user.code).toContain('    $$counter$count += $$counter$STEP;\n');
+    )
+    expect(user.code).toContain('    $$counter$count += $$counter$STEP;\n')
     // The types of the decorator's code come from its module: the text is a text node.
-    expect(user.code).toContain('document.createTextNode($$counter$count)');
-  });
-});
+    expect(user.code).toContain('document.createTextNode($$counter$count)')
+  })
+})
 
 describe('running', () => {
   it('works when Vite bundles the modules', async () => {
@@ -253,7 +252,7 @@ describe('running', () => {
       'index.html': '<script type="module" src="./main.rk"></script>',
       'counter.rk': counter,
       'main.rk': `import { counter, badge } from "./counter.rk"\n${clicker()}`,
-    });
+    })
 
     await build({
       configFile: false,
@@ -261,14 +260,14 @@ describe('running', () => {
       logLevel: 'silent',
       plugins: [rook()],
       build: { outDir: join(dir, 'dist'), minify: false, modulePreload: { polyfill: false } },
-    });
+    })
 
-    const assets = join(dir, 'dist', 'assets');
-    const [bundle] = readdirSync(assets).filter((name) => name.endsWith('.js'));
-    const { body, output } = mountJsWithDom(readFileSync(join(assets, bundle!), 'utf8'));
+    const assets = join(dir, 'dist', 'assets')
+    const [bundle] = readdirSync(assets).filter((name) => name.endsWith('.js'))
+    const { body, output } = mountJsWithDom(readFileSync(join(assets, bundle!), 'utf8'))
 
-    body.find('button').click();
-    expect(String(body)).toBe('<body><div><button>+</button><span>6</span></div></body>');
-    expect(output).toEqual(['add']);
-  });
-});
+    body.find('button').click()
+    expect(String(body)).toBe('<body><div><button>+</button><span>6</span></div></body>')
+    expect(output).toEqual(['add'])
+  })
+})

@@ -2,65 +2,65 @@
 // them a switch to show only one of them. The result runs as soon as the example is shown, in the
 // area that all the examples share, so the program of the example before stops (sandbox.rk).
 
-import { Button } from "../../ui/button.rk"
-import { ExamplePane } from "../example-pane.rk"
-import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from "../i18n.rk"
-import { ResultView } from "../result-view.rk"
-import { runProgram } from "../sandbox.rk"
-import styles from "./case-view.module.css"
+import { Button } from '../../ui/button.rk'
+import { ExamplePane } from '../example-pane.rk'
+import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from '../i18n.rk'
+import { ResultView } from '../result-view.rk'
+import { runProgram } from '../sandbox.rk'
+import styles from './case-view.module.css'
 
 /** A button of the switch: "code", "result" or "both", the panes it shows. */
 interface PaneSwitch {
-    id string
-    label string
+  id string
+  label string
 }
 
 export comp CaseView(name string, preview HTMLElement) {
-    const data = @sitePage.data
-    const t = data.strings
-    const code = exampleCodeFrom(data, name)
-    const switches PaneSwitch[] = [
-        { id: "code", label: t.code },
-        { id: "result", label: t.result },
-        { id: "both", label: t.both },
-    ]
-    state panes = "both"
-    state lines string[] = []
+  const data = @sitePage.data
+  const t = data.strings
+  const code = exampleCodeFrom(data, name)
+  const switches PaneSwitch[] = [
+    { id: 'code', label: t.code },
+    { id: 'result', label: t.result },
+    { id: 'both', label: t.both },
+  ]
+  state panes = 'both'
+  state lines string[] = []
 
-    func run() {
-        lines = []
-        runProgram(code, preview, output => {
-            lines = output
-        })
-    }
+  func run() {
+    lines = []
+    runProgram(code, preview, output => {
+        lines = output
+      })
+  }
 
-    mount {
-        run()
-    }
+  mount {
+    run()
+  }
 
-    return <div class={styles.view} data-panes={panes}>
-        <section class={styles.code}>
-            <ExamplePane name={name} code={code} byHand={handwrittenFilesFrom(data, name)} scrollClass={styles.scroll} />
-        </section>
-        <section class={styles.result}>
-            <div class={styles.scroll}>
-                <ResultView preview={preview} lines={lines} />
-            </div>
-            <span class={styles.again}>
-                <Button kind="secondary" size="sm" icon="refresh" onClick={run()}>{t.runAgain}</Button>
-            </span>
-        </section>
-        <footer class={styles.switch}>
-            {for each in switches {
-                <button
-                    class={styles.option}
-                    type="button"
-                    aria-pressed={each.id == panes}
-                    onClick={panes = each.id}
-                >
-                    {each.label}
-                </button>
-            }}
-        </footer>
-    </div>
+  return <div class={styles.view} data-panes={panes}>
+    <section class={styles.code}>
+      <ExamplePane name={name} code={code} byHand={handwrittenFilesFrom(data, name)} scrollClass={styles.scroll} />
+    </section>
+    <section class={styles.result}>
+      <div class={styles.scroll}>
+        <ResultView preview={preview} lines={lines} />
+      </div>
+      <span class={styles.again}>
+        <Button kind="secondary" size="sm" icon="refresh" onClick={run()}>{t.runAgain}</Button>
+      </span>
+    </section>
+    <footer class={styles.switch}>
+      {for each in switches {
+          <button
+            class={styles.option}
+            type="button"
+            aria-pressed={each.id == panes}
+            onClick={panes = each.id}
+          >
+            {each.label}
+          </button>
+        }}
+    </footer>
+  </div>
 }

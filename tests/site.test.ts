@@ -1,23 +1,23 @@
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile, complete } from '../src/browser.ts';
-import { build } from '../src/build.ts';
-import { markupOf } from '../site/src/server-programs.ts';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile, complete } from '../src/browser.ts'
+import { build } from '../src/build.ts'
+import { markupOf } from '../site/src/server-programs.ts'
 
 // The documentation site (site/) is a real Rook program: building it checks the compiler on
 // real code. Its examples are compiled in the browser by src/browser.ts, so they are checked here
 // with the same entry point.
 
-const site = (path: string) => new URL(`../site/${path}`, import.meta.url).pathname;
+const site = (path: string) => new URL(`../site/${path}`, import.meta.url).pathname
 
 describe('documentation site', () => {
   it('compiles without errors', () => {
-    const outDir = mkdtempSync(join(tmpdir(), 'rook-site-'));
-    const result = build([site('src'), site('server/main.rk')], { outDir });
+    const outDir = mkdtempSync(join(tmpdir(), 'rook-site-'))
+    const result = build([site('src'), site('server/main.rk')], { outDir })
 
-    expect(result.errors.flatMap((error) => error.diagnostics)).toEqual([]);
+    expect(result.errors.flatMap((error) => error.diagnostics)).toEqual([])
     expect(result.outputs.map((output) => output.output.slice(outDir.length + 1)).sort()).toEqual([
       'server/main.js',
       'src/code-link.js',
@@ -67,6 +67,7 @@ describe('documentation site', () => {
       'src/en/guide/signals.js',
       'src/en/guide/stores.js',
       'src/en/guide/streams.js',
+      'src/en/guide/structures.js',
       'src/en/guide/styles.js',
       'src/en/guide/tools.js',
       'src/en/guide/topics.js',
@@ -96,6 +97,8 @@ describe('documentation site', () => {
       'src/home/go-for.js',
       'src/home/hero.js',
       'src/home/page.js',
+      'src/home/shared-benchmark.js',
+      'src/home/shared-progress.js',
       'src/home/small-board.js',
       'src/home/start.js',
       'src/home/step.js',
@@ -108,6 +111,7 @@ describe('documentation site', () => {
       'src/layout/reveal.js',
       'src/playground/page.js',
       'src/result-view.js',
+      'src/roadmap/benchmarks.js',
       'src/roadmap/page.js',
       'src/ru/cases.js',
       'src/ru/docs.js',
@@ -145,6 +149,7 @@ describe('documentation site', () => {
       'src/ru/guide/signals.js',
       'src/ru/guide/stores.js',
       'src/ru/guide/streams.js',
+      'src/ru/guide/structures.js',
       'src/ru/guide/styles.js',
       'src/ru/guide/tools.js',
       'src/ru/guide/topics.js',
@@ -180,6 +185,7 @@ describe('documentation site', () => {
       'src/stage/rooks.js',
       'src/stage/scene.js',
       'src/stage/small-go.js',
+      'src/stage/small-progress.js',
       'src/stage/small-select.js',
       'src/stage/small-types.js',
       'src/stage/small.js',
@@ -203,9 +209,9 @@ describe('documentation site', () => {
       'ui/prose.js',
       'ui/tabs.js',
       'ui/theme.js',
-    ]);
-    expect(result.warnings).toEqual([]);
-  }, 15_000);
+    ])
+    expect(result.warnings).toEqual([])
+  }, 15_000)
 
   // English examples are in site/examples, Russian ones in site/examples/ru. The guide of a
   // language is guide.rk with a module for each of its sections, in guide/, which show examples
@@ -213,47 +219,56 @@ describe('documentation site', () => {
   const languages = [
     { language: 'en', examples: 'examples', guide: 'src/en/guide', cases: 'src/en/cases.rk' },
     { language: 'ru', examples: 'examples/ru', guide: 'src/ru/guide', cases: 'src/ru/cases.rk' },
-  ];
-  const examplesOf = (dir: string) => readdirSync(site(dir)).filter((name) => name.endsWith('.rk'));
+  ]
+  const examplesOf = (dir: string) => readdirSync(site(dir)).filter((name) => name.endsWith('.rk'))
   const all = languages.flatMap(({ examples }) =>
     examplesOf(examples).map((name) => `${examples}/${name}`),
-  );
+  )
 
-  it.each(all)('compiles the example %s in the browser compiler', (path) => {
-    const source = readFileSync(site(path), 'utf8');
-    const result = compile(source, null, { markup: markupOf(source) });
+  // The island editor is a module graph built by Vite. Its real entry point is exercised in
+  // site-map-editor.test.ts, alongside the equivalent handwritten simulation.
+  it.each(all.filter((path) => !path.endsWith('/map-editor.rk')))(
+    'compiles the example %s in the browser compiler',
+    (path) => {
+      const source = readFileSync(site(path), 'utf8')
+      const result = compile(source, null, { markup: markupOf(source) })
 
-    expect(result.diagnostics).toEqual([]);
-    expect(result.warnings).toEqual([]);
-    expect(result.code).not.toBe('');
-  });
+      expect(result.diagnostics).toEqual([])
+      expect(result.warnings).toEqual([])
+      expect(result.code).not.toBe('')
+    },
+  )
 
   it.each(languages)('uses every $language example and only existing ones', (language) => {
     const guide = readdirSync(site(language.guide))
       .map((name) => readFileSync(site(`${language.guide}/${name}`), 'utf8'))
-      .join('\n');
-    const cases = readFileSync(site(language.cases), 'utf8');
+      .join('\n')
+    const cases = readFileSync(site(language.cases), 'utf8')
     const used = [
-      ...[...guide.matchAll(/<Example name="([^"]+)" \/>/g)],
-      ...[...cases.matchAll(/example: "([^"]+)"/g)],
-    ].map((match) => `${match[1]}.rk`);
+      ...[...guide.matchAll(/<Example name=(["'])([^"']+)\1\s*\/>/g)],
+      ...[...cases.matchAll(/example:\s*(["'])([^"']+)\1/g)],
+    ].map((match) => `${match[2]}.rk`)
 
-    expect(used.sort()).toEqual(examplesOf(language.examples).sort());
-  });
+    expect(used.sort()).toEqual(examplesOf(language.examples).sort())
+  })
 
   it('has every example and section in both languages', () => {
-    expect(examplesOf('examples/ru').sort()).toEqual(examplesOf('examples').sort());
+    expect(examplesOf('examples/ru').sort()).toEqual(examplesOf('examples').sort())
 
     const sections = (path: string) =>
-      [...readFileSync(site(path), 'utf8').matchAll(/\{ id: "([^"]+)"/g)].map((match) => match[1]);
+      [...readFileSync(site(path), 'utf8').matchAll(/\{\s+id:\s*(["'])([^"']+)\1/g)].map(
+        (match) => match[2],
+      )
 
-    expect(sections('src/ru/guide.rk')).toEqual(sections('src/en/guide.rk'));
-    expect(sections('src/ru/cases.rk')).toEqual(sections('src/en/cases.rk'));
+    expect(sections('src/ru/guide.rk')).toEqual(sections('src/en/guide.rk'))
+    expect(sections('src/ru/cases.rk')).toEqual(sections('src/en/cases.rk'))
 
     const stages = (path: string) =>
-      [...readFileSync(site(path), 'utf8').matchAll(/\{ id: "([^"]+)", content:/g)].map(
-        (match) => match[1],
-      );
+      [
+        ...readFileSync(site(path), 'utf8').matchAll(
+          /\{\s+id:\s*(["'])([^"']+)\1,[^{}]*\bcontent:/g,
+        ),
+      ].map((match) => match[2])
     const expected = [
       'async',
       'goroutines',
@@ -263,83 +278,86 @@ describe('documentation site', () => {
       'topics',
       'channel-objects',
       'signals',
-    ];
+    ]
 
-    expect(stages('src/en/guide.rk')).toEqual(expect.arrayContaining(expected));
-    expect(stages('src/ru/guide.rk')).toEqual(expect.arrayContaining(expected));
-  });
+    expect(stages('src/en/guide.rk')).toEqual(expect.arrayContaining(expected))
+    expect(stages('src/ru/guide.rk')).toEqual(expect.arrayContaining(expected))
+  })
 
   // An example may have the same program written in JS by hand, in js/<name>/ of its folder, which
   // its tab "Without Rook" shows.
   it('has the JS written by hand for existing examples, the same files in both languages', () => {
     const handwritten = (dir: string) =>
-      readdirSync(site(`${dir}/js`)).map((example) => ({
-        example,
-        files: readdirSync(site(`${dir}/js/${example}`)).sort(),
-      }));
-    const english = handwritten('examples');
+      readdirSync(site(`${dir}/js`))
+        // The dedicated map host exposes the common JS project plus the locale's entry file.
+        .filter((example) => example !== 'map-editor')
+        .map((example) => ({
+          example,
+          files: readdirSync(site(`${dir}/js/${example}`)).sort(),
+        }))
+    const english = handwritten('examples')
 
-    expect(english.length).toBeGreaterThan(0);
+    expect(english.length).toBeGreaterThan(0)
     for (const { example, files } of english) {
-      expect(examplesOf('examples')).toContain(`${example}.rk`);
-      expect(files).toContain(`${example}.js`);
+      expect(examplesOf('examples')).toContain(`${example}.rk`)
+      expect(files).toContain(`${example}.js`)
     }
 
-    expect(handwritten('examples/ru')).toEqual(english);
-  });
+    expect(handwritten('examples/ru')).toEqual(english)
+  })
 
   // Each language has a home page, docs/, examples/, playground/ and roadmap/, each drawn by its own
   // entry module.
   it.each(['en', 'ru'])('has the five pages of %s', (language) => {
-    const root = language === 'en' ? '' : 'ru/';
+    const root = language === 'en' ? '' : 'ru/'
     const pages = {
       home: '',
       docs: 'docs/',
       examples: 'examples/',
       playground: 'playground/',
       roadmap: 'roadmap/',
-    };
+    }
 
     for (const [page, folder] of Object.entries(pages)) {
-      const html = readFileSync(site(`${root}${folder}index.html`), 'utf8');
+      const html = readFileSync(site(`${root}${folder}index.html`), 'utf8')
 
-      expect(html).toContain(`<html lang="${language}">`);
-      expect(html).toContain(`<script type="module" src="/src/${language}/${page}.rk"></script>`);
+      expect(html).toContain(`<html lang="${language}">`)
+      expect(html).toContain(`<script type="module" src="/src/${language}/${page}.rk"></script>`)
     }
-  });
+  })
 
   it.each(['en', 'ru'])('links the footer of %s to sections of its guide', (language) => {
     const ids = (path: string) =>
-      [...readFileSync(site(path), 'utf8').matchAll(/\{\s+id: "([^"]+)",\s+title/g)].map(
-        (match) => match[1],
-      );
-    const footer = ids(`src/${language}/strings.rk`);
+      [...readFileSync(site(path), 'utf8').matchAll(/\{\s+id:\s*(["'])([^"']+)\1,\s+title/g)].map(
+        (match) => match[2],
+      )
+    const footer = ids(`src/${language}/strings.rk`)
 
-    expect(footer.length).toBeGreaterThan(0);
-    expect(ids(`src/${language}/guide.rk`)).toEqual(expect.arrayContaining(footer));
-  });
+    expect(footer.length).toBeGreaterThan(0)
+    expect(ids(`src/${language}/guide.rk`)).toEqual(expect.arrayContaining(footer))
+  })
 
   it('reports errors with lines and columns of their start and end', () => {
     expect(compile('let ok = true\nlet n number = "x"').diagnostics).toEqual([
       { message: 'cannot use string as number', line: 2, column: 16, endLine: 2, endColumn: 19 },
-    ]);
-  });
+    ])
+  })
 
   // The editor of the playground completes as the language server does.
   it('completes names in the browser compiler', () => {
-    const source = 'const fruits = ["guava"]\nfruits.pu';
-    const list = complete(source, source.length);
+    const source = 'const fruits = ["guava"]\nfruits.pu'
+    const list = complete(source, source.length)
 
-    expect(source.slice(list.start, list.end)).toBe('pu');
-    expect(list.items).toContainEqual(expect.objectContaining({ name: 'push', kind: 'method' }));
-  });
+    expect(source.slice(list.start, list.end)).toBe('pu')
+    expect(list.items).toContainEqual(expect.objectContaining({ name: 'push', kind: 'method' }))
+  })
 
   it('gives the playground the full range when completing inside a name', () => {
-    const source = 'const total = 1\nconsole.log(tofal)';
-    const start = source.indexOf('tofal');
-    const list = complete(source, start + 2);
+    const source = 'const total = 1\nconsole.log(tofal)'
+    const start = source.indexOf('tofal')
+    const list = complete(source, start + 2)
 
-    expect(list).toMatchObject({ start, end: start + 2, replaceEnd: start + 5 });
-    expect(list.items).toContainEqual(expect.objectContaining({ name: 'total', kind: 'constant' }));
-  });
-});
+    expect(list).toMatchObject({ start, end: start + 2, replaceEnd: start + 5 })
+    expect(list.items).toContainEqual(expect.objectContaining({ name: 'total', kind: 'constant' }))
+  })
+})

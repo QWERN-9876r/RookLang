@@ -1,95 +1,88 @@
-import { CopyButton } from "../ui/copy-button.rk"
-import { LinkButton } from "../ui/link-button.rk"
-import { TabItem, Tabs } from "../ui/tabs.rk"
-import { changeCodeTab } from "./code-morph.rk"
-import { CodeView } from "./code-view.rk"
-import { CompiledView } from "./compiled-view.rk"
-import { HandwrittenView } from "./handwritten-view.rk"
-import { HandwrittenFile, pageHrefFrom, sitePage } from "./i18n.rk"
-import { ResultView } from "./result-view.rk"
-import { Compiled, compileRook, runProgram } from "./sandbox.rk"
+import { CopyButton } from '../ui/copy-button.rk'
+import { LinkButton } from '../ui/link-button.rk'
+import { TabItem, Tabs } from '../ui/tabs.rk'
+import { changeCodeTab } from './code-morph.rk'
+import { CodeView } from './code-view.rk'
+import { HandwrittenView } from './handwritten-view.rk'
+import { HandwrittenFile, pageHrefFrom, sitePage } from './i18n.rk'
+import { ResultView } from './result-view.rk'
+import { runProgram } from './sandbox.rk'
 
-hook useExampleTabs(code string, preview ?HTMLElement) {
-    state tab = "code"
-    state morph = false
-    state compiled ?Compiled = null
-    state compiling = false
-    state lines string[] = []
+// Large files would create a separate animated snapshot for each highlighted token.
+const MORPH_LIMIT = 4000
 
-    func select(id string) {
-        if id == "result" && preview != null {
-            runProgram(code, preview, output => {
-                lines = output
-            })
-            tab = id
-            return
-        }
-        if id == "js" && compiled == null {
-            if compiling {
-                return
-            }
-            compiling = true
-            compileRook(code, result => {
-                compiled = result
-                compiling = false
-                changeCodeTab(tab, id, () => { morph = true }, () => { tab = id })
-            })
-            return
-        }
-        changeCodeTab(tab, id, () => { morph = true }, () => { tab = id })
+hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool) {
+  state tab = 'code'
+  state morph = false
+  state lines string[] = []
+
+  func select(id string) {
+    if id == 'result' && preview != null {
+      runProgram(code, preview, output => {
+          lines = output
+        })
+      tab = id
+      return
     }
+    if!allowMorph {
+      tab = id
+      return
+    }
+    changeCodeTab(tab, id,() => { morph = true },() => { tab = id })
+  }
 
-    return { tab, morph, compiled, lines, select }
+  return { tab, morph, lines, select }
 }
 
 // The guide runs the preview in a tab; the catalog shows its own preview beside this pane.
-export comp ExamplePane(name string, code string, byHand HandwrittenFile[], scrollClass string = "", preview ?HTMLElement = null) {
-    const page = @sitePage.data
-    const t = page.strings
-    const canRun = !code.includes("import ")
-    const tabs TabItem[] = [
-        { id: "code", label: "Rook" },
-        { id: "js", label: t.jsOutput },
-        ...(byHand.length > 0 ? [{ id: "hand", label: t.withoutRook }] : []),
-        ...(canRun && preview != null ? [{ id: "result", label: t.run }] : []),
-    ]
-    const viewer = useExampleTabs(code, preview)
+export comp ExamplePane(name string, code string, byHand HandwrittenFile[], scrollClass string = '', preview ?HTMLElement = null) {
+  const page = @sitePage.data
+  const t = page.strings
+  const canRun = !code.includes('import ')
+  const tabs TabItem[] = [
+    { id: 'code', label: 'Rook' },
+    { id: 'js', label: t.jsOutput },
+    ...(byHand.length > 0 ? [{ id: 'hand', label: t.withoutRook }] : []),
+    ...(canRun && preview != null ? [{ id: 'result', label: t.run }] : []),
+  ]
+  const compiled = page.compiled[name]
+  const viewer = useExampleTabs(code, preview, code.length + compiled.length <= MORPH_LIMIT)
 
-    return <>
-        <Tabs items={tabs} active={viewer.tab} onSelect={viewer.select(event)}>
-            <CopyButton text={code} label={t.copy} doneLabel={t.copied} />
-            <LinkButton
-                kind="ghost"
-                size="sm"
-                icon="external"
-                href={`${pageHrefFrom(page.current, "playground")}#example=${name}`}
-            >
-                {t.openInPlayground}
-            </LinkButton>
-            {if canRun {
-                <LinkButton
-                    kind="ghost"
-                    size="sm"
-                    icon="play"
-                    href={`${pageHrefFrom(page.current, "playground")}#board=${name}`}
-                >
-                    {t.playOnBoard}
-                </LinkButton>
-            }}
-        </Tabs>
-        <div class={scrollClass == "" ? null : scrollClass}>
-            {switch viewer.tab {
-            case "code":
-                <CodeView code={code} morph={viewer.morph} morphScope={name} />
-            case "js":
-                <CompiledView source={code} morph={viewer.morph} result={viewer.compiled} morphScope={name} />
-            case "hand":
-                <HandwrittenView files={byHand} />
-            default:
-                if preview != null {
-                    <ResultView preview={preview} lines={viewer.lines} />
-                }
-            }}
-        </div>
-    </>
+  return <>
+    <Tabs items={tabs} active={viewer.tab} onSelect={viewer.select(event)}>
+      <CopyButton text={code} label={t.copy} doneLabel={t.copied} />
+      <LinkButton
+        kind="ghost"
+        size="sm"
+        icon="external"
+        href={`${pageHrefFrom(page.current, 'playground')}#example=${name}`}
+      >
+        {t.openInPlayground}
+      </LinkButton>
+      {if canRun {
+          <LinkButton
+            kind="ghost"
+            size="sm"
+            icon="play"
+            href={`${pageHrefFrom(page.current, 'playground')}#board=${name}`}
+          >
+            {t.playOnBoard}
+          </LinkButton>
+        }}
+    </Tabs>
+    <div class={scrollClass == '' ? null : scrollClass}>
+      {switch viewer.tab {
+        case 'code':
+          <CodeView code={code} morph={viewer.morph} morphScope={name} />
+        case 'js':
+          <CodeView code={compiled} language="js" morph={viewer.morph} morphScope={name} />
+        case 'hand':
+          <HandwrittenView files={byHand} />
+        default:
+          if preview != null {
+            <ResultView preview={preview} lines={viewer.lines} />
+          }
+        }}
+    </div>
+  </>
 }

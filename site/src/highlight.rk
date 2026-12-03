@@ -3,349 +3,353 @@
 // almost the same. Only the lexer is imported: the rest of the compiler is loaded on first use
 // (compiler.ts), and the code is highlighted as soon as the page is drawn.
 
-import { tokenize } from "../../src/lexer/lexer.ts"
-import { KEYWORDS } from "../../src/lexer/token.ts"
-import { highlightCss } from "./highlight-css.rk"
-import "./highlight.module.css"
+import { tokenize } from '../../src/lexer/lexer.ts'
+import { KEYWORDS } from '../../src/lexer/token.ts'
+import { highlightCss } from './highlight-css.rk'
+import './highlight.module.css'
 
 // In the compiler, KEYWORDS is an array of literal types ("func" | "comp" | ...), and here it is
 // compared with any strings.
 const ROOK_KEYWORDS string[] = [...KEYWORDS]
 
 const ROOK_TYPES = [
-    "number", "bigint", "byte", "string", "bool", "any", "error", "void", "never", "Content",
-    "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "float32", "float64",
+  'number', 'bigint', 'byte', 'string', 'bool', 'any', 'unknown', 'error', 'void', 'never', 'Content',
+  'int', 'int8', 'uint8', 'int16', 'uint16', 'int32', 'uint32', 'int64', 'uint64', 'float32', 'float64',
+  'rMutex', 'wMutex', 'rwMutex',
 ]
 
 const JS_KEYWORDS = [
-    "function", "return", "if", "else", "for", "of", "in", "while", "do", "const", "let", "var",
-    "new", "class", "extends", "throw", "try", "catch", "finally", "switch", "case", "default",
-    "break", "continue", "import", "export", "from", "typeof", "instanceof", "this", "super",
-    "static", "async", "await", "yield",
+  'function', 'return', 'if', 'else', 'for', 'of', 'in', 'while', 'do', 'const', 'let', 'var',
+  'new', 'class', 'extends', 'throw', 'try', 'catch', 'finally', 'switch', 'case', 'default',
+  'break', 'continue', 'import', 'export', 'from', 'typeof', 'instanceof', 'this', 'super',
+  'static', 'async', 'await', 'yield',
 ]
 
-const LITERALS = ["true", "false", "null", "undefined"]
+const LITERALS = ['true', 'false', 'null', 'undefined']
 
 // Modifiers of class members and parameters, before a name: private readonly id string, and bind
 // before a property of a component that it may change, bind active string
-const MODIFIERS = ["private", "protected", "static", "readonly", "bind"]
+const MODIFIERS = ['private', 'protected', 'static', 'readonly', 'bind']
 
 // What follows public when it is a modifier: public state x, public func f(), public name string
-const PUBLIC_NEXT = ["Identifier", "const", "let", "func", "async"]
+const PUBLIC_NEXT = ['Identifier', 'const', 'let', 'func', 'async']
 
 // What starts the type of the values after queue or topic, besides a name: queue ?string
-const MADE_TYPE_NEXT = ["?", "(", "<-", "func", "comp", "chan"]
+const MADE_TYPE_NEXT = ['?', '(', '<-', 'func', 'comp', 'chan']
 // What the type arguments of a call, create<number>(), are made of
-const TYPE_ARG_TOKENS = ["Identifier", ",", "[", "]", "?", ".", "|", "String", "chan", "func", "(", ")"]
+const TYPE_ARG_TOKENS = ['Identifier', ',', '[', ']', '?', '.', '|', 'String', 'chan', 'func', '(', ')']
 
 // Between tokens are spaces and comments; split with a group keeps the comments in the result.
-const COMMENT = new RegExp("(//[^\\n]*|/\\*[\\s\\S]*?\\*/)")
+const COMMENT = new RegExp('(//[^\\n]*|/\\*[\\s\\S]*?\\*/)')
 
 export func highlight(
-    code string,
-    language string,
-    morph bool = false,
-    morphScope string = "",
+  code string,
+  language string,
+  morph bool = false,
+  morphScope string = '',
 ) DocumentFragment {
-    const fragment = <></>
-    let tokens any
-    try {
-        tokens = tokenize(code).tokens
-    } catch {
-        fragment.append(code)
-        return fragment
-    }
-    let pos = 0
-    const seen Map<string, number> = new Map()
-    for i, token in tokens {
-        // Semicolons inserted by the lexer and the end of the file take no room in the text.
-        if token.text == "" {
-            continue
-        }
-        if token.start > pos {
-            appendGap(fragment, code.slice(pos, token.start))
-        }
-        const kind = tokenClass(tokens, i, language)
-        let content any = token.text
-        if token.kind == "CssText" {
-            content = highlightCss(token.text)
-        }
-        if morph {
-            const span = <span class={kind}>{content}</span>
-            span.style.viewTransitionName = transitionName(token.text, morphScope, seen)
-            fragment.append(span)
-        } else if token.kind == "CssText" {
-            fragment.append(content)
-        } else if kind == "" {
-            fragment.append(token.text)
-        } else {
-            fragment.append(<span class={kind}>{token.text}</span>)
-        }
-        pos = token.end
-    }
-    if pos < code.length {
-        appendGap(fragment, code.slice(pos))
-    }
+  const fragment = <></>
+  let tokens any
+  try {
+    tokens = tokenize(code).tokens
+  } catch {
+    fragment.append(code)
     return fragment
+  }
+  let pos = 0
+  const seen Map<string, number> = new Map()
+  for i, token in tokens {
+    // Semicolons inserted by the lexer and the end of the file take no room in the text.
+    if token.text == '' {
+      continue
+    }
+    if token.start > pos {
+      appendGap(fragment, code.slice(pos, token.start))
+    }
+    const kind = tokenClass(tokens, i, language)
+    let content any = token.text
+    if token.kind == 'CssText' {
+      content = highlightCss(token.text)
+    }
+    if morph {
+      const span = <span class={kind}>{content}</span>
+      span.style.viewTransitionName = transitionName(token.text, morphScope, seen)
+      fragment.append(span)
+    } else if token.kind == 'CssText' {
+      fragment.append(content)
+    } else if kind == '' {
+      fragment.append(token.text)
+    } else {
+      fragment.append(<span class={kind}>{token.text}</span>)
+    }
+    pos = token.end
+  }
+  if pos < code.length {
+    appendGap(fragment, code.slice(pos))
+  }
+  return fragment
 }
 
 func transitionName(text string, scope string, seen Map<string, number>) string {
-    let hash = 0
-    for i, _ in text {
-        hash = (hash * 31 + text.charCodeAt(i)) % 2147483647
-    }
-    const key = `${text.length}-${hash}`
+  let hash = 0
+  for i, _ in text {
+    hash = (hash * 31 + text.charCodeAt(i)) % 2147483647
+  }
+  const key = `${text.length}-${hash}`
     const count = (seen.get(key) ?? 0) + 1
-    seen.set(key, count)
-    return `rook-token-${scope}-${key}-${count}`
+  seen.set(key, count)
+  return `rook-token-${scope}-${key}-${count}`
 }
 
 func appendGap(fragment DocumentFragment, text string) {
-    for i, part in text.split(COMMENT) {
-        if part == "" {
-            continue
-        }
-        if i % 2 == 1 {
-            fragment.append(<span class="com">{part}</span>)
-        } else {
-            fragment.append(part)
-        }
+  for i, part in text.split(COMMENT) {
+    if part == '' {
+      continue
     }
+    if i % 2 == 1 {
+      fragment.append(<span class="com">{part}</span>)
+    } else {
+      fragment.append(part)
+    }
+  }
 }
 
 func tokenClass(tokens any, i number, language string) string {
-    const token = tokens[i]
-    const kind string = token.kind
-    const text string = token.text
-    // After a dot, any name is a property, even if it is a keyword: event.type
-    if i > 0 && (tokens[i - 1].kind == "." || tokens[i - 1].kind == "?.") {
-        return tokens[i + 1].kind == "(" ? "fn" : ""
+  const token = tokens[i]
+  const kind string = token.kind
+  const text string = token.text
+  // After a dot, any name is a property, even if it is a keyword: event.type
+  if i > 0 && (tokens[i - 1].kind == '.' || tokens[i - 1].kind == '?.') {
+    return tokens[i + 1].kind == '(' ? 'fn' : ''
+  }
+  if isDecorator(tokens, i) {
+    return 'fn'
+  }
+  if language != 'js' && (isNeeds(tokens, i) || isIncludes(tokens, i) || isWithKey(tokens, i)) {
+    return 'kw'
+  }
+  if language != 'js' && (isNeeded(tokens, i) || isIncluded(tokens, i)) {
+    return 'fn'
+  }
+  switch kind {
+  case 'Number', 'BigInt':
+    return 'num'
+  case 'String', 'RegExp', 'Template', 'TemplateHead', 'TemplateMiddle', 'TemplateTail', 'JsxString':
+    return 'str'
+  case 'JsxText':
+    return ''
+  case 'JsxTagOpen', 'JsxCloseTagOpen', 'JsxTagEnd', 'JsxSelfClose':
+    return 'tag'
+  case 'JsxName':
+    const previous string = tokens[i - 1].kind
+    if previous == 'JsxTagOpen' || previous == 'JsxCloseTagOpen' {
+      // <section.content /> takes a component from a value
+      return isCapitalized(text) || text.includes('.') ? 'type' : 'tag'
     }
-    if isDecorator(tokens, i) {
-        return "fn"
+    return 'attr'
+  case 'Identifier':
+    if language != 'js' && (isMadeType(tokens, i) || isTypeDeclaration(tokens, i)) ||
+    isAccessor(tokens, i) {
+      return 'kw'
     }
-    if language != "js" && (isNeeds(tokens, i) || isIncludes(tokens, i) || isWithKey(tokens, i)) {
-        return "kw"
+    if language != 'js' && isTypeArgsCall(tokens, i) {
+      return 'fn'
     }
-    if language != "js" && (isNeeded(tokens, i) || isIncluded(tokens, i)) {
-        return "fn"
-    }
-    switch kind {
-    case "Number", "BigInt":
-        return "num"
-    case "String", "RegExp", "Template", "TemplateHead", "TemplateMiddle", "TemplateTail", "JsxString":
-        return "str"
-    case "JsxText":
-        return ""
-    case "JsxTagOpen", "JsxCloseTagOpen", "JsxTagEnd", "JsxSelfClose":
-        return "tag"
-    case "JsxName":
-        const previous string = tokens[i - 1].kind
-        if previous == "JsxTagOpen" || previous == "JsxCloseTagOpen" {
-            // <section.content /> takes a component from a value
-            return isCapitalized(text) || text.includes(".") ? "type" : "tag"
-        }
-        return "attr"
-    case "Identifier":
-        if language != "js" && (isMadeType(tokens, i) || isTypeDeclaration(tokens, i)) ||
-            isAccessor(tokens, i) {
-            return "kw"
-        }
-        if language != "js" && isTypeArgsCall(tokens, i) {
-            return "fn"
-        }
-        return identifierClass(text, tokens[i + 1].kind, language)
-    }
-    if LITERALS.includes(text) {
-        return "lit"
-    }
-    if ROOK_KEYWORDS.includes(kind) {
-        return "kw"
-    }
-    return ""
+    return identifierClass(text, tokens[i + 1].kind, language)
+  }
+  if LITERALS.includes(text) {
+    return 'lit'
+  }
+  if ROOK_KEYWORDS.includes(kind) {
+    return 'kw'
+  }
+  return ''
 }
 
 func identifierClass(text string, next string, language string) string {
-    if language == "js" {
-        if JS_KEYWORDS.includes(text) {
-            return "kw"
-        }
-        if LITERALS.includes(text) {
-            return "lit"
-        }
-    } else {
-        if ROOK_TYPES.includes(text) {
-            return "type"
-        }
-        // state, derived, ref, mount, effect, style and dec are keywords only at the start of a
-        // declaration: state count = 0, ref input, mount { }, effect { }, style { },
-        // dec visible() { }; so is public, in classes and decorators, and select before {
-        if (text == "state" || text == "derived" || text == "ref") && next == "Identifier" ||
-            (text == "mount" || text == "effect" || text == "style" || text == "select") && next == "{" {
-            return "kw"
-        }
-        // data is a keyword only before class, data class Point, and so is abstract, also before
-        // a member: abstract area() number; the other modifiers before a member or a parameter
-        if (text == "dec" || text == "hook" || text == "store") && next == "Identifier" || text == "public" && PUBLIC_NEXT.includes(next) ||
-            text == "data" && next == "class" ||
-            text == "abstract" && (next == "class" || next == "Identifier") ||
-            MODIFIERS.includes(text) && next == "Identifier" {
-            return "kw"
-        }
-        // value as Type, and delete before what it removes
-        if text == "as" && next != "=" && next != ")" || text == "delete" && next == "Identifier" {
-            return "kw"
-        }
+  if language == 'js' {
+    if JS_KEYWORDS.includes(text) {
+      return 'kw'
     }
-    // decode<User>(body) is a call
-    if next == "(" || text == "decode" && next == "<" && language != "js" {
-        return "fn"
+    if LITERALS.includes(text) {
+      return 'lit'
     }
-    return isCapitalized(text) ? "type" : ""
+  } else {
+    if ROOK_TYPES.includes(text) {
+      return 'type'
+    }
+    // state, derived, ref, mount, effect, style and dec are keywords only at the start of a
+    // declaration: state count = 0, ref input, mount { }, effect { }, style { },
+    // dec visible() { }; so is public, in classes and decorators, and select before {
+    if (text == 'state' || text == 'derived' || text == 'ref') && next == 'Identifier' ||
+    (text == 'mount' || text == 'effect' || text == 'style' || text == 'select') && next == '{' {
+      return 'kw'
+    }
+    if text == 'struct' && (next == 'Identifier' || next == '{') {
+      return 'kw'
+    }
+    // data is a keyword only before class, data class Point, and so is abstract, also before
+    // a member: abstract area() number; the other modifiers before a member or a parameter
+    if (text == 'dec' || text == 'hook' || text == 'store') && next == 'Identifier' || text == 'public' && PUBLIC_NEXT.includes(next) ||
+    text == 'data' && next == 'class' ||
+    text == 'abstract' && (next == 'class' || next == 'Identifier') ||
+    MODIFIERS.includes(text) && next == 'Identifier' {
+      return 'kw'
+    }
+    // value as Type, and delete before what it removes
+    if text == 'as' && next != '=' && next != ')' || text == 'delete' && next == 'Identifier' {
+      return 'kw'
+    }
+  }
+  // decode<User>(body) is a call
+  if next == '(' || text == 'decode' && next == '<' && language != 'js' {
+    return 'fn'
+  }
+  return isCapitalized(text) ? 'type' : ''
 }
 
 // type is a keyword before the name of a type at the start of a statement, type Id string;
 // elsewhere it is a name: const type = blob.type
 func isTypeDeclaration(tokens any, i number) bool {
-    if tokens[i].text != "type" || tokens[i + 1].kind != "Identifier" {
-        return false
-    }
-    return i == 0 || tokens[i - 1].kind == ";" || tokens[i - 1].kind == "export" ||
-        tokens[i - 1].kind == "{" || tokens[i - 1].kind == "}"
+  if tokens[i].text != 'type' || tokens[i + 1].kind != 'Identifier' {
+    return false
+  }
+  return i == 0 || tokens[i - 1].kind == ';' || tokens[i - 1].kind == 'export' ||
+  tokens[i - 1].kind == '{' || tokens[i - 1].kind == '}'
 }
 
 // queue and topic are types before the type of their values, queue number, and before the < of
 // queue<T>() written without a space; elsewhere they are names: queue < n
 func isMadeType(tokens any, i number) bool {
-    const next = tokens[i + 1]
-    if tokens[i].text != "queue" && tokens[i].text != "topic" {
-        return false
-    }
-    if next.kind == "<" {
-        return next.start == tokens[i].end
-    }
-    return next.kind == "Identifier" && next.text != "as" || MADE_TYPE_NEXT.includes(next.kind)
+  const next = tokens[i + 1]
+  if tokens[i].text != 'queue' && tokens[i].text != 'topic' {
+    return false
+  }
+  if next.kind == '<' {
+    return next.start == tokens[i].end
+  }
+  return next.kind == 'Identifier' && next.text != 'as' || MADE_TYPE_NEXT.includes(next.kind)
 }
 
 // create<number>() is a call with type arguments: types in <> right after the name, then (; a < b
 // is a comparison
 func isTypeArgsCall(tokens any, i number) bool {
-    if tokens[i + 1].kind != "<" || tokens[i + 1].start != tokens[i].end {
-        return false
-    }
-    let depth = 0
-    let j = i + 1
-    for j < tokens.length {
-        const kind = tokens[j].kind
-        if kind == "<" {
-            depth++
-        } else if kind == ">" || kind == ">>" {
-            depth -= kind == ">" ? 1 : 2
-            if depth <= 0 {
-                return depth == 0 && tokens[j + 1].kind == "("
-            }
-        } else if !TYPE_ARG_TOKENS.includes(kind) {
-            return false
-        }
-        j++
-    }
+  if tokens[i + 1].kind != '<' || tokens[i + 1].start != tokens[i].end {
     return false
+  }
+  let depth = 0
+  let j = i + 1
+  for j < tokens.length {
+    const kind = tokens[j].kind
+    if kind == '<' {
+      depth++
+    } else if kind == '>' || kind == '>>' {
+      depth -= kind == '>' ? 1 : 2
+      if depth <= 0 {
+        return depth == 0 && tokens[j + 1].kind == '('
+      }
+    } else if!TYPE_ARG_TOKENS.includes(kind) {
+      return false
+    }
+    j++
+  }
+  return false
 }
 
 // get and set before the name of a method are a getter and a setter: get area() number; get() is a
 // method named get
 func isAccessor(tokens any, i number) bool {
-    const text = tokens[i].text
-    return (text == "get" || text == "set") && tokens[i + 1].kind == "Identifier" &&
-        tokens[i + 2].kind == "("
+  const text = tokens[i].text
+  return (text == 'get' || text == 'set') && tokens[i + 1].kind == 'Identifier' &&
+  tokens[i + 2].kind == '('
 }
 
 // @html-tag is the tokens @, html, - and tag, written without spaces.
 func isDecorator(tokens any, i number) bool {
-    for let j = i; j >= 0 && j >= i - 3; j-- {
-        if tokens[j].kind == "@" {
-            return true
-        }
-        if j == 0 || tokens[j - 1].end != tokens[j].start {
-            return false
-        }
+  for let j = i; j >= 0 && j >= i - 3; j-- {
+    if tokens[j].kind == '@' {
+      return true
     }
-    return false
+    if j == 0 || tokens[j - 1].end != tokens[j].start {
+      return false
+    }
+  }
+  return false
 }
 
 // needs is a keyword only after the parameters of a decorator or a component, or the result of a
 // component: dec cartBadge() needs cart, auth {, comp Users() User[] needs session {
-const BEFORE_NEEDS = [")", "Identifier", "]", ">"]
+const BEFORE_NEEDS = [')', 'Identifier', ']', '>']
 
 func isNeeds(tokens any, i number) bool {
-    return tokens[i].text == "needs" && i > 0 && BEFORE_NEEDS.includes(tokens[i - 1].kind) &&
-        tokens[i + 1].kind == "Identifier"
+  return tokens[i].text == 'needs' && i > 0 && BEFORE_NEEDS.includes(tokens[i - 1].kind) &&
+  tokens[i + 1].kind == 'Identifier'
 }
 
 // The decorators after needs: cart and auth in needs cart, auth
 func isNeeded(tokens any, i number) bool {
-    if tokens[i].kind != "Identifier" {
-        return false
-    }
-    let j = i - 1
-    for j > 0 && tokens[j].kind == "," && tokens[j - 1].kind == "Identifier" &&
-        !isNeeds(tokens, j - 1) {
-        j -= 2
-    }
-    return j > 0 && isNeeds(tokens, j)
+  if tokens[i].kind != 'Identifier' {
+    return false
+  }
+  let j = i - 1
+  for j > 0 && tokens[j].kind == ',' && tokens[j - 1].kind == 'Identifier' &&
+  !isNeeds(tokens, j - 1) {
+    j -= 2
+  }
+  return j > 0 && isNeeds(tokens, j)
 }
 
 // includes is a keyword only after the parameters or the needs of a decorator:
 // dec shop(n number) includes counter(n), cart {
 func isIncludes(tokens any, i number) bool {
-    return tokens[i].text == "includes" && i > 0 &&
-        (tokens[i - 1].kind == ")" || tokens[i - 1].kind == "Identifier") &&
-        tokens[i + 1].kind == "Identifier"
+  return tokens[i].text == 'includes' && i > 0 &&
+  (tokens[i - 1].kind == ')' || tokens[i - 1].kind == 'Identifier') &&
+  tokens[i + 1].kind == 'Identifier'
 }
 
 // The decorators after includes: counter and cart in includes counter(n), cart
 func isIncluded(tokens any, i number) bool {
-    if tokens[i].kind != "Identifier" {
-        return false
+  if tokens[i].kind != 'Identifier' {
+    return false
+  }
+  let j = i - 1
+  for j > 0 && tokens[j].kind == ',' {
+    j--
+    if tokens[j].kind == ')' {
+      j = openingParen(tokens, j) - 1
     }
-    let j = i - 1
-    for j > 0 && tokens[j].kind == "," {
-        j--
-        if tokens[j].kind == ")" {
-            j = openingParen(tokens, j) - 1
-        }
-        if j < 0 || tokens[j].kind != "Identifier" {
-            return false
-        }
-        j--
+    if j < 0 || tokens[j].kind != 'Identifier' {
+      return false
     }
-    return j > 0 && isIncludes(tokens, j)
+    j--
+  }
+  return j > 0 && isIncludes(tokens, j)
 }
 
 // The ( that the ) at i closes, or -1
 func openingParen(tokens any, i number) number {
-    let depth = 0
-    for let j = i; j >= 0; j-- {
-        if tokens[j].kind == ")" {
-            depth++
-        } else if tokens[j].kind == "(" {
-            depth--
-            if depth == 0 {
-                return j
-            }
-        }
+  let depth = 0
+  for let j = i; j >= 0; j-- {
+    if tokens[j].kind == ')' {
+      depth++
+    } else if tokens[j].kind == '(' {
+      depth--
+      if depth == 0 {
+        return j
+      }
     }
-    return -1
+  }
+  return -1
 }
 
 func isCapitalized(text string) bool {
-    const first = text.charAt(0)
-    return first != first.toLowerCase()
+  const first = text.charAt(0)
+  return first != first.toLowerCase()
 }
 
 // with key are keywords only together, after the items of a list: for todo in todos with key todo.id
 func isWithKey(tokens any, i number) bool {
-    const text string = tokens[i].text
-    return text == "with" && tokens[i + 1].text == "key" ||
-        text == "key" && i > 0 && tokens[i - 1].text == "with"
+  const text string = tokens[i].text
+  return text == 'with' && tokens[i + 1].text == 'key' ||
+  text == 'key' && i > 0 && tokens[i - 1].text == 'with'
 }

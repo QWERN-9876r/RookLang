@@ -2,15 +2,15 @@
 
 import { $$goFor, $$goWorker } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./examples-primes.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./examples-primes.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./examples-primes.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);

@@ -35,7 +35,7 @@ export const KEYWORDS = [
   'instanceof',
   'async',
   'await',
-] as const;
+] as const
 
 export const PUNCTUATORS = [
   '{',
@@ -97,10 +97,10 @@ export const PUNCTUATORS = [
   '||',
   '!',
   '@',
-] as const;
+] as const
 
-export type Keyword = (typeof KEYWORDS)[number];
-export type Punctuator = (typeof PUNCTUATORS)[number];
+export type Keyword = (typeof KEYWORDS)[number]
+export type Punctuator = (typeof PUNCTUATORS)[number]
 
 /**
  * Token kinds whose `value` holds string contents. Template literals are split around
@@ -119,61 +119,61 @@ export type StringKind =
   | 'JsxText'
   | 'JsxString'
   | 'CssText'
-  | 'RegExp';
+  | 'RegExp'
 
 /**
  * Tokens of markup such as `<a href="/">text</a>`: JsxTagOpen `<`, JsxCloseTagOpen `</`, JsxName
  * (tag and attribute names, which may contain `-` and `:`), JsxTagEnd `>` and JsxSelfClose `/>`.
  * Expressions inside markup use the ordinary `{`, `}` and `=` tokens.
  */
-export type JsxKind = 'JsxTagOpen' | 'JsxCloseTagOpen' | 'JsxName' | 'JsxTagEnd' | 'JsxSelfClose';
+export type JsxKind = 'JsxTagOpen' | 'JsxCloseTagOpen' | 'JsxName' | 'JsxTagEnd' | 'JsxSelfClose'
 
 /** Keywords and punctuators use their own text as the kind, e.g. `func` or `+=`. */
 export type TokenKind =
-  'Identifier' | 'Number' | 'BigInt' | StringKind | JsxKind | 'EOF' | Keyword | Punctuator;
+  'Identifier' | 'Number' | 'BigInt' | StringKind | JsxKind | 'EOF' | Keyword | Punctuator
 
 interface TokenBase {
   /** Source text. Empty for automatically inserted semicolons and EOF. */
-  text: string;
-  start: number;
-  end: number;
+  text: string
+  start: number
+  end: number
   /**
    * A line break comes before the token. No semicolon is inserted after `>`, which may be an
    * operator; the parser ends a declaration after `Map<string, number>` by it.
    */
-  newlineBefore?: boolean;
+  newlineBefore?: boolean
 }
 
 export interface NumberToken extends TokenBase {
-  kind: 'Number';
-  value: number;
+  kind: 'Number'
+  value: number
 }
 
 export interface StringToken extends TokenBase {
-  kind: StringKind;
+  kind: StringKind
   /** Contents with escapes resolved, without quotes and `${` / `}` delimiters. */
-  value: string;
+  value: string
 }
 
 export interface SimpleToken extends TokenBase {
-  kind: Exclude<TokenKind, 'Number' | StringKind>;
+  kind: Exclude<TokenKind, 'Number' | StringKind>
 }
 
-export type Token = NumberToken | StringToken | SimpleToken;
+export type Token = NumberToken | StringToken | SimpleToken
 
 /** A code comment, kept outside the token stream and sliced from the source when emitted. */
 export interface SourceComment {
-  start: number;
-  end: number;
+  start: number
+  end: number
 }
 
-const KEYWORD_SET: ReadonlySet<string> = new Set(KEYWORDS);
-const PUNCTUATOR_SET: ReadonlySet<string> = new Set(PUNCTUATORS);
+const KEYWORD_SET: ReadonlySet<string> = new Set(KEYWORDS)
+const PUNCTUATOR_SET: ReadonlySet<string> = new Set(PUNCTUATORS)
 
 export function isKeyword(word: string): word is Keyword {
-  return KEYWORD_SET.has(word);
+  return KEYWORD_SET.has(word)
 }
 
 export function isPunctuator(text: string): text is Punctuator {
-  return PUNCTUATOR_SET.has(text);
+  return PUNCTUATOR_SET.has(text)
 }

@@ -1,9 +1,9 @@
 // The entry module of the English playground.
 
-import { EXAMPLES, HANDWRITTEN } from "virtual:examples/en"
-import { setLanguage } from "../i18n.rk"
-import { renderPlayground } from "../playground/page.rk"
-import { STRINGS } from "./strings.rk"
+import { EXAMPLES, HANDWRITTEN } from 'virtual:examples/en'
+import { setLanguage } from '../i18n.rk'
+import { renderPlayground } from '../playground/page.rk'
+import { STRINGS } from './strings.rk'
 
-const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "playground")
+const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, 'playground')
 renderPlayground(page)

@@ -3,15 +3,15 @@
 // A channel passes values between goroutines: ch <- v sends, <-ch receives
 import { $$channels, $$goWorker } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./channels.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./channels.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./channels.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -42,7 +42,7 @@ $$channels.close(results);
 
 // A closed, empty channel gives the zero value, and ok tells it
 const [n, ok] = await $$channels.receive(jobs, true, 0);
-console.log("after close:", n, ok);
+console.log('after close:', n, ok);
 
 // channels.worker.js
 

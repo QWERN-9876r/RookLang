@@ -1,45 +1,46 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { resolveRookModule } from './aliases.ts';
-import type * as ast from './ast.ts';
-import { check } from './checker/checker.ts';
-import type { SymbolAt } from './checker/navigation.ts';
-import { awaitedResults } from './checker/promise.ts';
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { resolveRookModule } from './aliases.ts'
+import type * as ast from './ast.ts'
+import { check } from './checker/checker.ts'
+import type { SymbolAt } from './checker/navigation.ts'
+import type { SymbolDeclaration } from './checker/navigation-locations.ts'
+import { awaitedResults } from './checker/promise.ts'
 import {
   arrayOf,
   resultsToString,
   typeToString,
   UNKNOWN,
   type FunctionType,
-} from './checker/types.ts';
-import { prepareCheck, type CoreCompileOptions } from './compile.ts';
-import { markupFor } from './config.ts';
-import { listenerHover } from './listener-hover.ts';
-import { parse } from './parser/parser.ts';
-import { SourceFile } from './source.ts';
+} from './checker/types.ts'
+import { prepareCheck, type CoreCompileOptions } from './compile.ts'
+import { markupFor } from './config.ts'
+import { listenerHover } from './listener-hover.ts'
+import { parse } from './parser/parser.ts'
+import { SourceFile } from './source.ts'
 
 interface Position {
-  line: number;
-  column: number;
+  line: number
+  column: number
 }
 
 export interface EditorLocation {
   /** Omitted for a definition in the current document. */
-  filename?: string;
+  filename?: string
   /** One-based lines and columns. */
-  start: Position;
-  end: Position;
+  start: Position
+  end: Position
 }
 
 export interface NavigationResult {
   /** Offsets of the symbol in the current document. */
-  start: number;
-  end: number;
-  detail?: string;
-  definition?: EditorLocation;
+  start: number
+  end: number
+  detail?: string
+  definition?: EditorLocation
 }
 
-type Space = NonNullable<SymbolAt['space']>;
+type Space = NonNullable<SymbolAt['space']>
 
 export function navigateModule(
   source: string,
@@ -48,67 +49,67 @@ export function navigateModule(
   filename?: string,
   markupOverride?: CoreCompileOptions['markup'],
 ): NavigationResult | null {
-  const markup = options.markup ?? true;
-  const { program } = parse(source, { markup });
-  const current = new SourceFile(filename ?? '', source);
-  const imports = new ImportLocations(current, program, markupOverride);
-  const atImport = imports.at(offset);
-  const { checkOptions } = prepareCheck(program, options);
-  const { symbol, types } = check(program, { ...checkOptions, navigationAt: offset });
+  const markup = options.markup ?? true
+  const { program } = parse(source, { markup })
+  const current = new SourceFile(filename ?? '', source)
+  const imports = new ImportLocations(current, program, markupOverride)
+  const atImport = imports.at(offset)
+  const { checkOptions } = prepareCheck(program, options)
+  const { symbol, types } = check(program, { ...checkOptions, navigationAt: offset })
 
-  if (!symbol && !atImport) return null;
+  if (!symbol && !atImport) return null
 
-  const name = symbol?.name ?? atImport!.name;
-  const target = symbol?.declaration;
-  const imported = imports.follow(target ? imports.at(target.start) : atImport, symbol?.space);
-  const definition = imported?.location ?? (target ? location(current, target) : undefined);
-  const declaration = symbol?.declarationNode ?? imported?.declaration;
-  const listener = symbol && listenerHover(program, symbol, types);
+  const name = symbol?.name ?? atImport!.name
+  const target = symbol?.declaration
+  const imported = imports.follow(target ? imports.at(target.start) : atImport, symbol?.space)
+  const definition = imported?.location ?? (target ? location(current, target) : undefined)
+  const declaration = symbol?.declarationNode ?? imported?.declaration
+  const listener = symbol && listenerHover(program, symbol, types)
   const detail =
-    listener && symbol ? `${symbol.name.name} ${listener}` : hoverDetail(name, declaration, symbol);
+    listener && symbol ? `${symbol.name.name} ${listener}` : hoverDetail(name, declaration, symbol)
 
   return {
     start: name.start,
     end: name.end,
     ...(detail && { detail }),
     ...(definition && { definition }),
-  };
+  }
 }
 
 function hoverDetail(
   name: ast.Identifier | ast.StringLiteral,
-  declaration: ast.Statement | undefined,
+  declaration: SymbolDeclaration | undefined,
   symbol: SymbolAt | undefined,
 ): string | undefined {
-  if (name.kind !== 'Identifier') return undefined;
+  if (name.kind !== 'Identifier') return undefined
 
-  const detail = symbol?.detail;
+  const detail = symbol?.detail
 
   switch (declaration?.kind) {
     case 'TypeAliasDeclaration':
-      return `type ${name.name}`;
+      return `type ${name.name}`
 
     case 'InterfaceDeclaration':
-      return `interface ${name.name}`;
+      return `interface ${name.name}`
 
     case 'ClassDeclaration':
-      return `${declaration.abstract ? 'abstract ' : ''}${declaration.data ? 'data ' : ''}class ${name.name}`;
+      return `${declaration.abstract ? 'abstract ' : ''}${declaration.data ? 'data ' : ''}class ${name.name}`
 
     case 'ComponentDeclaration':
-      return detail?.replace(/^comp\(/, `comp ${name.name}(`);
+      return detail?.replace(/^comp\(/, `comp ${name.name}(`)
 
     case 'FuncDeclaration':
-      return symbol?.signature && functionHover(name.name, declaration, symbol.signature);
+      return symbol?.signature && functionHover(name.name, declaration, symbol.signature)
 
     case 'VariableDeclaration':
       if (declaration.keyword !== 'const' && declaration.keyword !== 'let') {
-        return `${declaration.keyword} ${name.name}${detail ? ` ${detail}` : ''}`;
+        return `${declaration.keyword} ${name.name}${detail ? ` ${detail}` : ''}`
       }
 
-      break;
+      break
 
     default:
-      break;
+      break
   }
 
   if (
@@ -117,9 +118,9 @@ function hoverDetail(
     detail === `class ${name.name}` ||
     detail.startsWith('dec ')
   )
-    return detail;
+    return detail
 
-  return `${name.name} ${detail}`;
+  return `${name.name} ${detail}`
 }
 
 function functionHover(
@@ -129,122 +130,133 @@ function functionHover(
 ): string {
   const typeParams = signature.typeParams.map((param) =>
     param.constraint ? `${param.name} ${typeToString(param.constraint)}` : param.name,
-  );
-  const generics = typeParams.length ? `<${typeParams.join(', ')}>` : '';
+  )
+  const generics = typeParams.length ? `<${typeParams.join(', ')}>` : ''
   const params = declaration.params.map((param, i) => {
     const type =
-      param.rest && signature.rest ? arrayOf(signature.rest) : (signature.params[i] ?? UNKNOWN);
-    const rest = param.rest ? '...' : '';
-    const defaultValue = param.defaultValue ? ' = ...' : '';
+      param.rest && signature.rest ? arrayOf(signature.rest) : (signature.params[i] ?? UNKNOWN)
+    const rest = param.rest ? '...' : ''
+    const defaultValue = param.defaultValue ? ' = ...' : ''
 
-    return `${rest}${param.name.name} ${typeToString(type)}${defaultValue}`;
-  });
-  const results = declaration.async ? awaitedResults(signature.results) : signature.results;
+    return `${rest}${param.name.name} ${typeToString(type)}${defaultValue}`
+  })
+  const results = declaration.async ? awaitedResults(signature.results) : signature.results
 
-  return `${declaration.async ? 'async ' : ''}func ${name}${generics}(${params.join(', ')})${resultsToString(results)}`;
+  return `${declaration.async ? 'async ' : ''}func ${name}${generics}(${params.join(', ')})${resultsToString(results)}`
 }
 
-function location(file: SourceFile, span: ast.NodeBase, filename?: string): EditorLocation {
+export function location(file: SourceFile, span: ast.NodeBase, filename?: string): EditorLocation {
   return {
     ...(filename && { filename }),
     start: file.position(span.start),
     end: file.position(span.end),
-  };
+  }
 }
 
 interface ImportLocation {
-  module: ast.StringLiteral;
-  name: ast.Identifier | ast.StringLiteral;
-  exported?: string;
+  module: ast.StringLiteral
+  name: ast.Identifier | ast.StringLiteral
+  exported?: string
 }
 
 interface ImportDefinition {
-  location: EditorLocation;
-  declaration?: ast.Statement;
+  location: EditorLocation
+  file: SourceFile
+  declaration?: ast.Statement
 }
 
 /** Resolves navigation through the same relative and aliased .rk paths as the compiler. */
-class ImportLocations {
-  private readonly modules = new Map<string, { file: SourceFile; body: ast.Statement[] } | null>();
-  private readonly file: SourceFile;
-  private readonly program: ast.Program;
-  private readonly markup: CoreCompileOptions['markup'];
+export class ImportLocations {
+  private readonly modules = new Map<string, { file: SourceFile; body: ast.Statement[] } | null>()
+  private readonly file: SourceFile
+  private readonly program: ast.Program
+  private readonly read: (path: string) => string
+  private readonly markup: CoreCompileOptions['markup']
 
-  constructor(file: SourceFile, program: ast.Program, markup: CoreCompileOptions['markup']) {
-    this.file = file;
-    this.program = program;
-    this.markup = markup;
-    if (file.name) this.modules.set(resolve(file.name), { file, body: program.body });
+  constructor(
+    file: SourceFile,
+    program: ast.Program,
+    markup: CoreCompileOptions['markup'],
+    read: (path: string) => string = (path) => readFileSync(path, 'utf8'),
+  ) {
+    this.file = file
+    this.program = program
+    this.markup = markup
+    this.read = read
+    if (file.name) this.modules.set(resolve(file.name), { file, body: program.body })
   }
 
   at(offset: number): ImportLocation | undefined {
-    const inside = ({ start, end }: ast.NodeBase) => start <= offset && offset <= end;
+    const inside = ({ start, end }: ast.NodeBase) => start <= offset && offset <= end
 
     for (const statement of this.program.body) {
       if (statement.kind !== 'ImportDeclaration' && statement.kind !== 'ExportFromDeclaration')
-        continue;
+        continue
 
-      const module = statement.source;
+      const module = statement.source
 
-      if (!inside(statement)) continue;
-      if (inside(module)) return { module, name: module };
+      if (!inside(statement)) continue
+      if (inside(module)) return { module, name: module }
       if (
         statement.kind === 'ImportDeclaration' &&
         statement.namespaceImport &&
         inside(statement.namespaceImport)
       ) {
-        return { module, name: statement.namespaceImport };
+        return { module, name: statement.namespaceImport }
       }
 
       const specifiers =
-        statement.kind === 'ImportDeclaration' ? statement.namedImports : statement.specifiers;
-      const specifier = specifiers?.find(
-        ({ imported, local }) => inside(imported) || inside(local),
-      );
+        statement.kind === 'ImportDeclaration' ? statement.namedImports : statement.specifiers
+      const specifier = specifiers?.find(({ imported, local }) => inside(imported) || inside(local))
 
       if (specifier) {
-        const { imported, local } = specifier;
+        const { imported, local } = specifier
 
-        return { module, name: inside(local) ? local : imported, exported: imported.name };
+        return { module, name: inside(local) ? local : imported, exported: imported.name }
       }
     }
 
-    return undefined;
+    return undefined
   }
 
-  follow(imported: ImportLocation | undefined, space?: Space): ImportDefinition | undefined {
-    if (!this.file.name || !imported) return undefined;
+  follow(
+    imported: ImportLocation | undefined,
+    space?: Space,
+    stopAtAlias = false,
+  ): ImportDefinition | undefined {
+    if (!this.file.name || !imported) return undefined
 
-    const path = this.resolve(this.file.name, imported.module.value);
+    const path = this.resolve(this.file.name, imported.module.value)
 
-    if (!path) return undefined;
+    if (!path) return undefined
     if (imported.exported !== undefined)
-      return this.exported(path, imported.exported, space, new Set());
+      return this.exported(path, imported.exported, space, new Set(), stopAtAlias)
 
-    const module = this.module(path);
+    const module = this.module(path)
 
-    if (module) return { location: location(module.file, { start: 0, end: 0 }, path) };
+    if (module)
+      return { location: location(module.file, { start: 0, end: 0 }, path), file: module.file }
 
-    return undefined;
+    return undefined
   }
 
   private resolve(filename: string, specifier: string): string | null {
-    return specifier.endsWith('.rk') ? resolveRookModule(filename, specifier) : null;
+    return specifier.endsWith('.rk') ? resolveRookModule(filename, specifier) : null
   }
 
   private module(path: string): { file: SourceFile; body: ast.Statement[] } | null {
     if (!this.modules.has(path)) {
       try {
-        const file = new SourceFile(path, readFileSync(path, 'utf8'));
-        const { program } = parse(file.text, { markup: this.markup ?? markupFor(path) });
+        const file = new SourceFile(path, this.read(path))
+        const { program } = parse(file.text, { markup: this.markup ?? markupFor(path) })
 
-        this.modules.set(path, { file, body: program.body });
+        this.modules.set(path, { file, body: program.body })
       } catch {
-        this.modules.set(path, null);
+        this.modules.set(path, null)
       }
     }
 
-    return this.modules.get(path) ?? null;
+    return this.modules.get(path) ?? null
   }
 
   private exported(
@@ -252,44 +264,54 @@ class ImportLocations {
     name: string,
     space: Space | undefined,
     seen: Set<string>,
+    stopAtAlias: boolean,
   ): ImportDefinition | undefined {
-    const key = `${path}\0${name}`;
+    const key = `${path}\0${name}`
 
-    if (seen.has(key)) return undefined;
-    seen.add(key);
+    if (seen.has(key)) return undefined
+    seen.add(key)
 
-    const module = this.module(path);
+    const module = this.module(path)
 
-    if (!module) return undefined;
+    if (!module) return undefined
 
-    const forwards: ast.ExportFromDeclaration[] = [];
+    const forwards: ast.ExportFromDeclaration[] = []
 
     for (const statement of module.body) {
-      const definition = exportedName(statement, name, space);
+      const definition = exportedName(statement, name, space)
 
       if (definition)
-        return { location: location(module.file, definition, path), declaration: statement };
-      if (statement.kind === 'ExportFromDeclaration') forwards.push(statement);
+        return {
+          location: location(module.file, definition, path),
+          file: module.file,
+          declaration: statement,
+        }
+      if (statement.kind === 'ExportFromDeclaration') forwards.push(statement)
     }
 
     // Explicit exports take precedence over star exports of the same name.
     const ordered = forwards.toSorted(
       (a, b) => Number(a.specifiers === null) - Number(b.specifiers === null),
-    );
+    )
 
     for (const statement of ordered) {
-      const forwarded = statement.specifiers?.find(({ local }) => local.name === name)?.imported
-        .name;
+      const specifier = statement.specifiers?.find(({ local }) => local.name === name)
+      const forwarded = specifier?.imported.name
 
-      if (statement.specifiers && !forwarded) continue;
+      if (stopAtAlias && specifier && specifier.local.start !== specifier.imported.start)
+        return { location: location(module.file, specifier.local, path), file: module.file }
 
-      const target = this.resolve(path, statement.source.value);
-      const found = target ? this.exported(target, forwarded ?? name, space, seen) : undefined;
+      if (statement.specifiers && !forwarded) continue
 
-      if (found) return found;
+      const target = this.resolve(path, statement.source.value)
+      const found = target
+        ? this.exported(target, forwarded ?? name, space, seen, stopAtAlias)
+        : undefined
+
+      if (found) return found
     }
 
-    return undefined;
+    return undefined
   }
 }
 
@@ -298,35 +320,35 @@ function exportedName(
   name: string,
   space?: Space,
 ): ast.Identifier | undefined {
-  if (!('exported' in statement) || !statement.exported) return undefined;
+  if (!('exported' in statement) || !statement.exported) return undefined
 
   switch (statement.kind) {
     case 'VariableDeclaration':
       return !space || space === 'value'
         ? statement.names.find((id) => id.name === name)
-        : undefined;
+        : undefined
 
     case 'InterfaceDeclaration':
     case 'TypeAliasDeclaration':
       return (!space || space === 'type') && statement.name.name === name
         ? statement.name
-        : undefined;
+        : undefined
 
     case 'DecoratorDeclaration':
       return (!space || space === 'decorator') && statement.name.name === name
         ? statement.name
-        : undefined;
+        : undefined
 
     case 'ClassDeclaration':
-      return space !== 'decorator' && statement.name.name === name ? statement.name : undefined;
+      return space !== 'decorator' && statement.name.name === name ? statement.name : undefined
 
     case 'FuncDeclaration':
     case 'ComponentDeclaration':
       return (!space || space === 'value') && statement.name.name === name
         ? statement.name
-        : undefined;
+        : undefined
 
     default:
-      return undefined;
+      return undefined
   }
 }

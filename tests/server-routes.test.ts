@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { get, handlerOf, serverErrors } from './server.ts';
+import { describe, expect, it } from 'vitest'
+import { get, handlerOf, serverErrors } from './server.ts'
 
 // `route("/users/:id", UserPage)` of "rooklang/server": the parameters of the path are checked
 // against the properties of the page, and `match` gives the page with them, or null
@@ -19,7 +19,7 @@ comp UserPage(id string) {
 comp Take(code string, line string, tab ?string) {
     return <p>{code}:{line}:{tab ?? "-"}</p>
 }
-`;
+`
 
 describe('route()', () => {
   it('serves the page whose path matches, with its parameters', async () => {
@@ -42,15 +42,15 @@ describe('route()', () => {
       }
 
       export const handle = handler(App)
-    `);
-    const text = async (path: string) => (await handle(get(path))).text();
+    `)
+    const text = async (path: string) => (await handle(get(path))).text()
 
-    expect(await text('/')).toBe('<h1>home</h1>');
-    expect(await text('/users/a%20b/')).toBe('<h1>user a b</h1>');
-    expect(await text('/lobbies/x/takes/2')).toBe('<p>x:2:-</p>');
-    expect((await handle(get('/users'))).status).toBe(404);
-    expect((await handle(get('/users/%E0%A4%A'))).status).toBe(404);
-  });
+    expect(await text('/')).toBe('<h1>home</h1>')
+    expect(await text('/users/a%20b/')).toBe('<h1>user a b</h1>')
+    expect(await text('/lobbies/x/takes/2')).toBe('<p>x:2:-</p>')
+    expect((await handle(get('/users'))).status).toBe(404)
+    expect((await handle(get('/users/%E0%A4%A'))).status).toBe(404)
+  })
 
   it('gives Route<T> of what the page gives', () => {
     expect(
@@ -64,8 +64,8 @@ describe('route()', () => {
         const wrong Route = api`),
     ).toEqual([
       'cannot use Route<string[]> as Route<Html>: "match" is func(string) ?comp() string[], not func(string) ?comp() Html',
-    ]);
-  });
+    ])
+  })
 
   it.each([
     [
@@ -98,6 +98,6 @@ describe('route()', () => {
         }
         const prefix = "/users"
         const r = ${call}`),
-    ).toEqual(messages);
-  });
-});
+    ).toEqual(messages)
+  })
+})

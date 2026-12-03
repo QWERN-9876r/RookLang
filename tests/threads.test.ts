@@ -1,27 +1,27 @@
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { moduleProject } from './project.ts'
 
 // The pool of workers and the threads of channels: calls wait in one queue for a free worker, the
 // modules of a program share the pool, a channel lives in the thread that made it, and the other
 // threads talk to that thread directly, also while the main thread is busy.
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Builds the files of a program, `main.rk` first, and runs it with Node. */
 function run(files: Record<string, string>): { stdout: string; stderr: string } {
-  const dir = moduleProject('rook-threads-');
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 30_000 };
+  const dir = moduleProject('rook-threads-')
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 30_000 }
 
-  for (const [name, source] of Object.entries(files)) writeFileSync(join(dir, name), source);
+  for (const [name, source] of Object.entries(files)) writeFileSync(join(dir, name), source)
   // Warnings, such as of channels that are never closed, do not stop the build.
   expect(
     spawnSync(process.execPath, [cli, 'build', ...Object.keys(files)], options).stderr,
-  ).not.toContain('error:');
+  ).not.toContain('error:')
 
-  return spawnSync(process.execPath, ['main.js'], options);
+  return spawnSync(process.execPath, ['main.js'], options)
 }
 
 const spin = `func spin(ms number) number[] {
@@ -30,7 +30,7 @@ const spin = `func spin(ms number) number[] {
     }
     return [start, Date.now()]
 }
-`;
+`
 
 describe('the pool', { timeout: 60_000 }, () => {
   it('gives a call to the first worker that is free, not to one that is still busy', () => {
@@ -47,11 +47,11 @@ for call in calls {
 }
 console.log(order.join(" "))
 `,
-    });
+    })
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('short long\n');
-  });
+    expect(stderr).toBe('')
+    expect(stdout).toBe('short long\n')
+  })
 
   it('is shared by the modules of a program: no more workers than processors', () => {
     const work = `${spin}
@@ -66,7 +66,7 @@ export async func spinAll(count number) number[][] {
     }
     return spans
 }
-`;
+`
     const { stdout, stderr } = run({
       'main.rk': `import { spinAll as other } from "./other.rk"
 ${work}
@@ -83,12 +83,12 @@ for span in spans {
 console.log(most <= size)
 `,
       'other.rk': work,
-    });
+    })
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('true\n');
-  });
-});
+    expect(stderr).toBe('')
+    expect(stdout).toBe('true\n')
+  })
+})
 
 describe('channels between threads', { timeout: 60_000 }, () => {
   it('connects workers directly, also while the main thread is busy', () => {
@@ -124,11 +124,11 @@ for Date.now() < busyUntil {
 const result = await total
 console.log(result[0], result[1] < busyUntil)
 `,
-    });
+    })
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('5050 true\n');
-  });
+    expect(stderr).toBe('')
+    expect(stdout).toBe('5050 true\n')
+  })
 
   it('runs selects whose cases wait in channels of several threads', () => {
     const { stdout, stderr } = run({
@@ -180,9 +180,9 @@ for quit in quits {
     }
 }
 `,
-    });
+    })
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('19900\ntick 7\nquit\n');
-  });
-});
+    expect(stderr).toBe('')
+    expect(stdout).toBe('19900\ntick 7\nquit\n')
+  })
+})

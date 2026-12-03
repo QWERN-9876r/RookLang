@@ -1,0 +1,46 @@
+:global(#shared-structures) {
+  position: relative;
+}
+
+.structure {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
+  background: var(--rui-bg);
+  font-family: var(--rui-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.board.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  container-type: inline-size;
+}
+
+.canvas {
+  pointer-events: none;
+}
+
+.canvas,
+.structure {
+  grid-area: 1 / 1;
+}
+
+.structure {
+  z-index: 1;
+  width: min(42.5%, 365px);
+  margin-inline: auto;
+  padding: clamp(3px, 1.6cqi, 12px) clamp(5px, 2.2cqi, 14px);
+  font-size: clamp(5px, 2.5cqi, 12.5px);
+  white-space: pre-wrap;
+}
+
+.structure code {
+  font: inherit;
+}

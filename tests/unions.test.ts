@@ -1,34 +1,34 @@
-import { describe, expect, it } from 'vitest';
-import type * as ast from '../src/ast.ts';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
+import { describe, expect, it } from 'vitest'
+import type * as ast from '../src/ast.ts'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
 
 // Union and literal types: `string | number`, `type Filter "all" | "active"`, and narrowing them
 // with typeof, instanceof, comparisons and switch.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 /** Runs a program and returns what it printed. */
 function run(source: string): string[] {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  const output: string[] = [];
-  const log = (...args: unknown[]) => output.push(args.map(String).join(' '));
+  const output: string[] = []
+  const log = (...args: unknown[]) => output.push(args.map(String).join(' '))
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
-  const program = new Function('console', code) as (console: { log: typeof log }) => void;
+  const program = new Function('console', code) as (console: { log: typeof log }) => void
 
-  program({ log });
+  program({ log })
 
-  return output;
+  return output
 }
 
 const point = `class Point {
@@ -37,34 +37,34 @@ const point = `class Point {
         this.x = x
     }
 }
-`;
+`
 
 describe('syntax', () => {
   it('parses unions, literal types and parentheses', () => {
     const { program, diagnostics } = parse(
       'let a string | number = 1\ntype Filter "all" | "done"\nlet b (string | 2 | true)[]\nlet c ?(Filter | number)',
-    );
+    )
 
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics).toEqual([])
 
-    const first = program.body[0] as ast.VariableDeclaration;
+    const first = program.body[0] as ast.VariableDeclaration
 
-    expect(first.type?.kind).toBe('UnionType');
+    expect(first.type?.kind).toBe('UnionType')
 
-    const alias = program.body[1] as ast.TypeAliasDeclaration;
-    const union = alias.type as ast.UnionType;
+    const alias = program.body[1] as ast.TypeAliasDeclaration
+    const union = alias.type as ast.UnionType
 
-    expect(union.types.map((type) => type.kind)).toEqual(['LiteralType', 'LiteralType']);
+    expect(union.types.map((type) => type.kind)).toEqual(['LiteralType', 'LiteralType'])
 
-    const array = (program.body[2] as ast.VariableDeclaration).type as ast.ArrayType;
+    const array = (program.body[2] as ast.VariableDeclaration).type as ast.ArrayType
 
-    expect(array.element.kind).toBe('UnionType');
+    expect(array.element.kind).toBe('UnionType')
 
-    const nullable = (program.body[3] as ast.VariableDeclaration).type as ast.NullableType;
+    const nullable = (program.body[3] as ast.VariableDeclaration).type as ast.NullableType
 
-    expect(nullable.type.kind).toBe('UnionType');
-  });
-});
+    expect(nullable.type.kind).toBe('UnionType')
+  })
+})
 
 describe('type checking', () => {
   it('accepts values of any member and literals of the type', () => {
@@ -79,8 +79,8 @@ set("active")
 const either = filter == "done" ? 1 : "нет"
 const mixed = [1, "a", true]
 const n number | string = mixed.length > 2 ? 0 : ""`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     ['type Filter "all" | "done"\nlet f Filter = "al"', 'cannot use "al" as Filter'],
@@ -99,13 +99,13 @@ const n number | string = mixed.length > 2 ? 0 : ""`),
     ],
     ['let x 1 | 2 = 3', 'cannot use 3 as 1 | 2'],
   ])('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('uses members that every type of a union has', () => {
-    expect(errors('func f(x string | number) string {\n    return x.toString()\n}')).toEqual([]);
-    expect(errors('func f(x string | number[]) number {\n    return x.length\n}')).toEqual([]);
-  });
+    expect(errors('func f(x string | number) string {\n    return x.toString()\n}')).toEqual([])
+    expect(errors('func f(x string | number[]) number {\n    return x.length\n}')).toEqual([])
+  })
 
   it('narrows with typeof, in both branches and in && and ?:', () => {
     expect(
@@ -126,16 +126,16 @@ func g(value any) string {
     }
     return ""
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows the right side of && by the left one', () => {
     expect(
       errors(`func f(x string | number | bool) bool {
     return typeof x != "number" && typeof x != "string" && x
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows with instanceof', () => {
     expect(
@@ -145,8 +145,8 @@ func g(value any) string {
     }
     return p.length
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('narrows literal types with comparisons and switch', () => {
     expect(
@@ -165,8 +165,8 @@ func label(filter Filter) string {
         return done
     }
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('keeps narrowing apart from the types it does not apply to', () => {
     expect(
@@ -176,9 +176,9 @@ func label(filter Filter) string {
     }
     return x
 }`),
-    ).toEqual(['cannot use number as string in return']);
-  });
-});
+    ).toEqual(['cannot use number as string in return'])
+  })
+})
 
 describe('runtime behavior', () => {
   it('compiles narrowing to the same typeof and instanceof', () => {
@@ -196,6 +196,6 @@ func show(value Shape) string {
 for value in [new Point(2), "гуава", 3] {
     console.log(show(value))
 }`),
-    ).toEqual(['точка 2', 'ГУАВА', '3.0']);
-  });
-});
+    ).toEqual(['точка 2', 'ГУАВА', '3.0'])
+  })
+})

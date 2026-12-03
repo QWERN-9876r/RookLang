@@ -1,5 +1,5 @@
-import type * as ast from '../ast.ts';
-import { ExpressionChecker } from './expressions.ts';
+import type * as ast from '../ast.ts'
+import { ExpressionChecker } from './expressions.ts'
 import {
   ANY,
   arrayOf,
@@ -9,7 +9,7 @@ import {
   typeToString,
   UNKNOWN,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Array literals: the type of their elements is the expected one, or the common type of all of
 // them, `[1, null]` is a `(?number)[]`. A literal without spreads also keeps the types of its
@@ -18,32 +18,32 @@ import {
 
 export abstract class ArrayLiteralChecker extends ExpressionChecker {
   protected override checkArrayLiteral(node: ast.ArrayLiteral, expected: Type | null): Type {
-    const context = expected ? nonNull(expected) : null;
+    const context = expected ? nonNull(expected) : null
     const expectedElement =
-      context?.kind === 'array' ? context.element : context?.kind === 'any' ? ANY : null;
-    let element: Type = expectedElement ?? NEVER;
-    const positions: Type[] = [];
+      context?.kind === 'array' ? context.element : context?.kind === 'any' ? ANY : null
+    let element: Type = expectedElement ?? NEVER
+    const positions: Type[] = []
 
     for (const item of node.elements) {
-      let type: Type;
+      let type: Type
 
       if (item.kind === 'SpreadElement') {
-        const spread = this.checkValue(item.argument, expectedElement && arrayOf(expectedElement));
+        const spread = this.checkValue(item.argument, expectedElement && arrayOf(expectedElement))
 
-        if (spread.kind === 'array') type = spread.element;
-        else if (spread.kind === 'any' || spread.kind === 'unknown') type = spread;
+        if (spread.kind === 'array') type = spread.element
+        else if (spread.kind === 'any' || spread.kind === 'unknown') type = spread
         // JS spreads any iterable: a Set, a typed array, a `byte[]`.
-        else if (spread.kind === 'object' && spread.iterates) type = spread.iterates;
+        else if (spread.kind === 'object' && spread.iterates) type = spread.iterates
         else {
           this.error(
             `cannot spread ${typeToString(spread)}: it is not an array or an iterable`,
             item.argument,
-          );
-          type = UNKNOWN;
+          )
+          type = UNKNOWN
         }
       } else {
-        type = this.checkValue(item, expectedElement);
-        positions.push(type);
+        type = this.checkValue(item, expectedElement)
+        positions.push(type)
       }
 
       if (expectedElement) {
@@ -51,15 +51,15 @@ export abstract class ArrayLiteralChecker extends ExpressionChecker {
           type,
           expectedElement,
           item.kind === 'SpreadElement' ? item.argument : item,
-        );
+        )
       } else {
-        element = commonElement(element, type);
+        element = commonElement(element, type)
       }
     }
 
     return positions.length === node.elements.length && positions.length > 0
       ? arrayOf(element, positions)
-      : arrayOf(element);
+      : arrayOf(element)
   }
 }
 
@@ -68,7 +68,7 @@ export abstract class ArrayLiteralChecker extends ExpressionChecker {
  * so that `[["a", 1], ["b", "x"]]` gives a `V` of `number | string`.
  */
 function commonElement(element: Type, next: Type): Type {
-  const common = commonType(element, next);
+  const common = commonType(element, next)
 
   if (
     common.kind !== 'array' ||
@@ -77,11 +77,11 @@ function commonElement(element: Type, next: Type): Type {
     element.positions?.length !== next.positions?.length ||
     !element.positions
   ) {
-    return common;
+    return common
   }
 
   return arrayOf(
     common.element,
     element.positions.map((each, i) => commonType(each, next.positions![i]!)),
-  );
+  )
 }

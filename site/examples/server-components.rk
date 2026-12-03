@@ -1,59 +1,59 @@
 // The server renders the same task model as HTML or JSON; the package
 // has "rook": { "markup": "html" } in its package.json.
-import { reply, serve } from "rooklang/server"
+import { reply, serve } from 'rooklang/server'
 
-type Priority "low" | "normal" | "high"
+type Priority 'low' | 'normal' | 'high'
 
 interface Task {
-    id string
-    title string
-    done bool
-    priority Priority
+  id string
+  title string
+  done bool
+  priority Priority
 }
 
 const TASKS Task[] = [
-    { id: "model", title: "Define the task model", done: true, priority: "normal" },
-    { id: "board", title: "Render the task board", done: false, priority: "high" },
+  { id: 'model', title: 'Define the task model', done: true, priority: 'normal' },
+  { id: 'board', title: 'Render the task board', done: false, priority: 'high' },
 ]
 
 async func loadTasks() Task[] {
-    return TASKS
+  return TASKS
 }
 
 comp Layout(title string, children Content) {
-    return <html lang="en">
-        <head><title>{title}</title></head>
-        <body><main>{children}</main></body>
-    </html>
+  return <html lang="en">
+    <head><title>{title}</title></head>
+    <body><main>{children}</main></body>
+  </html>
 }
 
 comp TaskRows(tasks Task[]) {
-    return <ul>{for task in tasks {
+  return <ul>{for task in tasks {
         <li>
-            <label>
-                <input type="checkbox" checked={task.done} />
-                {task.title} <small>{task.priority}</small>
-            </label>
+          <label>
+            <input type="checkbox" checked={task.done} />
+            {task.title} <small>{task.priority}</small>
+          </label>
         </li>
-    }}</ul>
+      }}</ul>
 }
 
 comp TaskPage() {
-    const tasks = await loadTasks()
-    return <Layout title="Task board">
-        <h1>Task board</h1><TaskRows tasks={tasks} />
-    </Layout>
+  const tasks = await loadTasks()
+  return <Layout title="Task board">
+    <h1>Task board</h1><TaskRows tasks={tasks} />
+  </Layout>
 }
 
 comp App(request Request) {
-    const path = new URL(request.url).pathname
-    if path == "/api/tasks" {
-        return await loadTasks()
-    }
-    if path == "/" {
-        return <TaskPage />
-    }
-    return reply("Not found", { status: 404 })
+  const path = new URL(request.url).pathname
+  if path == '/api/tasks' {
+    return await loadTasks()
+  }
+  if path == '/' {
+    return <TaskPage />
+  }
+  return reply('Not found', { status: 404 })
 }
 
 serve(App, { port: 3000 })

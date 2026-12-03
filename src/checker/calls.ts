@@ -1,7 +1,8 @@
-import type * as ast from '../ast.ts';
-import { CallbackCallChecker } from './callback-calls.ts';
-import { listenerOverloads } from './event-listeners.ts';
-import { isUntyped, signaturesOf, callSignature } from './helpers.ts';
+import type * as ast from '../ast.ts'
+import { CallbackCallChecker } from './callback-calls.ts'
+import { listenerOverloads } from './event-listeners.ts'
+import { isUntyped, signaturesOf, callSignature } from './helpers.ts'
+import { substituteCallResults } from './promise.ts'
 import {
   ANY,
   classInstance,
@@ -19,7 +20,7 @@ import {
   type FunctionType,
   type Type,
   type TypeParam,
-} from './types.ts';
+} from './types.ts'
 
 // Calls and `new`: overloads, arguments, and the inference of type arguments.
 
@@ -30,25 +31,27 @@ export abstract class CallChecker extends CallbackCallChecker {
     expected: Type | null = null,
   ): Type {
     if (isUntyped(callee)) {
-      this.checkArgumentsLoosely(node.arguments);
+      this.checkArgumentsLoosely(node.arguments)
 
-      return callee;
+      return callee
     }
 
     if (callee.kind === 'classValue') {
-      this.error(`use "new ${callee.info.name}(...)" to create a ${callee.info.name}`, node);
-      this.checkArgumentsLoosely(node.arguments);
+      const { name, struct } = callee.info
 
-      return callee.info.instance;
+      this.error(`use "${struct ? `${name}{...}` : `new ${name}(...)`}" to create a ${name}`, node)
+      this.checkArgumentsLoosely(node.arguments)
+
+      return callee.info.instance
     }
 
-    const signature = callSignature(callee);
+    const signature = callSignature(callee)
 
     if (!signature) {
-      this.error(`${typeToString(callee)} cannot be called`, node.callee);
-      this.checkArgumentsLoosely(node.arguments);
+      this.error(`${typeToString(callee)} cannot be called`, node.callee)
+      this.checkArgumentsLoosely(node.arguments)
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
     const { results } = this.checkOverloads(
@@ -56,104 +59,111 @@ export abstract class CallChecker extends CallbackCallChecker {
       node.arguments,
       node,
       expected,
-    );
+    )
 
-    if (results.length === 0) return VOID;
-    if (results.length === 1) return results[0]!;
+    if (results.length === 0) return VOID
+    if (results.length === 1) return results[0]!
 
-    return { kind: 'tuple', types: results };
+    return { kind: 'tuple', types: results }
   }
 
   protected override checkSuperCall(node: ast.CallExpression): Type {
-    const info = this.cls?.info;
+    const info = this.cls?.info
 
     if (!info || !this.fn?.isConstructor) {
-      this.error('"super(...)" can only be called in a constructor', node);
-      this.checkArgumentsLoosely(node.arguments);
+      this.error('"super(...)" can only be called in a constructor', node)
+      this.checkArgumentsLoosely(node.arguments)
 
-      return VOID;
+      return VOID
     }
 
     if (!info.superClass) {
-      if (!hasUntypedBase(info)) this.error(`class "${info.name}" has no base class`, node);
-      this.checkArgumentsLoosely(node.arguments);
+      if (!hasUntypedBase(info)) this.error(`class "${info.name}" has no base class`, node)
+      this.checkArgumentsLoosely(node.arguments)
 
-      return VOID;
+      return VOID
     }
 
-    this.checkArguments(constructorOf(info.superClass).type, node.arguments, node);
+    this.checkArguments(constructorOf(info.superClass).type, node.arguments, node)
 
-    return VOID;
+    return VOID
   }
 
   protected override checkNew(node: ast.NewExpression, expected: Type | null = null): Type {
-    const callee = this.checkValue(node.callee);
+    const callee = this.checkValue(node.callee)
 
     if (isUntyped(callee)) {
-      this.checkArgumentsLoosely(node.arguments);
+      this.checkArgumentsLoosely(node.arguments)
 
-      return callee;
+      return callee
     }
 
-    if (callee.kind === 'object' && callee.construct) {
-      const signatures = signaturesOf(callee.construct);
+    if (!node.struct && callee.kind === 'object' && callee.construct) {
+      const signatures = signaturesOf(callee.construct)
 
-      return this.checkOverloads(signatures, node.arguments, node, expected).results[0] ?? UNKNOWN;
+      return this.checkOverloads(signatures, node.arguments, node, expected).results[0] ?? UNKNOWN
     }
 
     if (callee.kind !== 'classValue') {
-      this.error(`${typeToString(callee)} is not a class`, node.callee);
-      this.checkArgumentsLoosely(node.arguments);
+      this.error(
+        `${typeToString(callee)} is not a ${node.struct ? 'struct' : 'class'}`,
+        node.callee,
+      )
+      this.checkArgumentsLoosely(node.arguments)
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
-    const { info } = callee;
+    const { info } = callee
 
-    this.ensureClassResolved(info);
+    this.ensureClassResolved(info)
+    if (node.struct || info.struct) {
+      return this.checkStructLiteral(node, info)
+    }
+
     if (info.abstract) {
       this.error(
         `cannot create an instance of the abstract class "${info.name}": create one of a class that extends it`,
         node,
-      );
+      )
     }
 
-    const { type, owner } = constructorOf(info);
+    const { type, owner } = constructorOf(info)
 
     if (owner && owner.ctorVisibility !== 'public') {
-      const current = this.cls?.info;
+      const current = this.cls?.info
       const allowed =
         owner.ctorVisibility === 'private'
           ? current === owner
-          : current !== undefined && isSubclass(current, owner);
+          : current !== undefined && isSubclass(current, owner)
 
       if (!allowed) {
-        this.error(`the constructor of ${owner.name} is ${owner.ctorVisibility}`, node);
+        this.error(`the constructor of ${owner.name} is ${owner.ctorVisibility}`, node)
       }
     }
 
     if (info.typeParams.length === 0) {
-      this.checkOverloads(signaturesOf(type), node.arguments, node, null);
+      this.checkOverloads(signaturesOf(type), node.arguments, node, null)
 
-      return info.instance;
+      return info.instance
     }
 
     // `new Stack<number>()` is not valid syntax: the arguments come from the constructor
     // arguments, or from the expected type, as in `let s Stack<number> = new Stack()`.
-    const instance: Type = { kind: 'class', info, args: info.typeParams };
+    const instance: Type = { kind: 'class', info, args: info.typeParams }
     const signatures = signaturesOf(type).map((signature) =>
       func(signature.params, [instance], {
         required: signature.required,
         ...(signature.rest ? { rest: signature.rest } : {}),
         typeParams: [...new Set([...info.typeParams, ...signature.typeParams])],
       }),
-    );
-    const { inferred } = this.checkOverloads(signatures, node.arguments, node, expected);
+    )
+    const { inferred } = this.checkOverloads(signatures, node.arguments, node, expected)
 
     return classInstance(
       info,
       info.typeParams.map((param) => inferred.get(param) ?? UNKNOWN),
-    );
+    )
   }
 
   /**
@@ -167,43 +177,43 @@ export abstract class CallChecker extends CallbackCallChecker {
     expected: Type | null,
   ): { results: Type[]; inferred: Map<TypeParam, Type> } {
     if (signatures.length === 1) {
-      const inferred = new Map<TypeParam, Type>();
-      const results = this.checkArguments(signatures[0]!, args, node, inferred, expected);
+      const inferred = new Map<TypeParam, Type>()
+      const results = this.checkArguments(signatures[0]!, args, node, inferred, expected)
 
-      return { results, inferred };
+      return { results, inferred }
     }
 
     const takes = (signature: FunctionType) =>
       args.some((arg) => arg.kind === 'SpreadElement') ||
       (args.length >= signature.required &&
-        (args.length <= signature.params.length || signature.rest !== null));
-    const ordered = [...signatures.filter(takes), ...signatures.filter((each) => !takes(each))];
-    const errors = this.diagnostics.length;
+        (args.length <= signature.params.length || signature.rest !== null))
+    const ordered = [...signatures.filter(takes), ...signatures.filter((each) => !takes(each))]
+    const errors = this.diagnostics.length
 
     for (const signature of ordered) {
-      const inferred = new Map<TypeParam, Type>();
-      const results = this.checkArguments(signature, args, node, inferred, expected);
+      const inferred = new Map<TypeParam, Type>()
+      const results = this.checkArguments(signature, args, node, inferred, expected)
 
-      if (this.diagnostics.length === errors) return { results, inferred };
-      this.diagnostics.length = errors;
+      if (this.diagnostics.length === errors) return { results, inferred }
+      this.diagnostics.length = errors
     }
 
     // A broken argument already explains the failed call (for example, a missing property
     // passed to an overloaded console method).
-    this.checkArgumentsLoosely(args);
+    this.checkArgumentsLoosely(args)
     if (this.diagnostics.length === errors) {
-      const listed = [...new Set(signatures.map(typeToString))];
+      const listed = [...new Set(signatures.map(typeToString))]
 
-      this.error(`no overload fits these arguments: ${listed.join('; ')}`, node);
+      this.error(`no overload fits these arguments: ${listed.join('; ')}`, node)
     }
 
-    const results = signatures[0]!.results.map((result) => substitute(result, new Map(), UNKNOWN));
+    const results = signatures[0]!.results.map((result) => substitute(result, new Map(), UNKNOWN))
 
-    return { results, inferred: new Map() };
+    return { results, inferred: new Map() }
   }
 
   protected checkArgumentsLoosely(args: readonly (ast.Expression | ast.SpreadElement)[]): void {
-    for (const arg of args) this.checkValue(arg.kind === 'SpreadElement' ? arg.argument : arg, ANY);
+    for (const arg of args) this.checkValue(arg.kind === 'SpreadElement' ? arg.argument : arg, ANY)
   }
 
   /**
@@ -217,19 +227,16 @@ export abstract class CallChecker extends CallbackCallChecker {
     inferred = new Map<TypeParam, Type>(),
     expected: Type | null = null,
   ): Type[] {
-    const hasSpread = args.some((arg) => arg.kind === 'SpreadElement');
+    const hasSpread = args.some((arg) => arg.kind === 'SpreadElement')
 
     if (!hasSpread) {
       if (args.length < signature.required) {
-        this.error(
-          `not enough arguments: expected ${signature.required}, got ${args.length}`,
-          node,
-        );
+        this.error(`not enough arguments: expected ${signature.required}, got ${args.length}`, node)
       } else if (args.length > signature.params.length && signature.rest === null) {
         this.error(
           `too many arguments: expected ${signature.params.length}, got ${args.length}`,
           args[signature.params.length]!,
-        );
+        )
       }
     }
 
@@ -241,31 +248,31 @@ export abstract class CallChecker extends CallbackCallChecker {
       (arg.kind === 'ObjectLiteral' &&
         arg.properties.some(
           (property) => property.kind === 'Property' && needsContext(property.value),
-        ));
-    const inferring = this.inferring;
+        ))
+    const inferring = this.inferring
 
-    this.inferring = new Set(signature.typeParams);
+    this.inferring = new Set(signature.typeParams)
 
-    const errors = this.diagnostics.length;
+    const errors = this.diagnostics.length
 
     // What the other arguments leave open comes from the expected result, before those arrow
     // functions: `const done Promise<number> = new Promise(resolve => ...)`.
     const fromExpected = () => {
       if (expected && signature.results.length === 1) {
-        inferTypeParams(signature.results[0]!, expected, inferred);
+        inferTypeParams(signature.results[0]!, expected, inferred)
       }
-    };
-
-    try {
-      this.checkArgumentList(signature, args, inferred, needsContext, fromExpected);
-    } finally {
-      this.inferring = inferring;
     }
 
-    fromExpected();
+    try {
+      this.checkArgumentList(signature, args, inferred, needsContext, fromExpected)
+    } finally {
+      this.inferring = inferring
+    }
+
+    fromExpected()
 
     for (const param of signature.typeParams) {
-      if (!inferred.has(param) && param.default) inferred.set(param, param.default);
+      if (!inferred.has(param) && param.default) inferred.set(param, param.default)
     }
 
     // `let xs = empty()`: nothing says what T is. Not reported after errors in the arguments.
@@ -273,34 +280,34 @@ export abstract class CallChecker extends CallbackCallChecker {
       (param) =>
         !inferred.has(param) &&
         signature.results.some((result) => containsTypeParam(result, new Set([param]))),
-    );
+    )
 
     if (unknown.length > 0 && this.diagnostics.length === errors) {
-      const callee = 'callee' in node && (node as ast.CallExpression).callee;
+      const callee = 'callee' in node && (node as ast.CallExpression).callee
       // `empty<number>()`; `new` takes no type arguments.
       const give =
         callee && callee.kind === 'Identifier' && (node as ast.Node).kind === 'CallExpression'
           ? `give ${unknown.length > 1 ? 'them' : 'it'}, e.g. ${callee.name}<${unknown.map(() => 'number').join(', ')}>(), or `
-          : '';
+          : ''
 
       this.error(
         `cannot infer ${unknown.map((param) => param.name).join(', ')}: ${give}declare the type of the result`,
         node,
-      );
+      )
     }
 
     for (const param of signature.typeParams) {
-      const type = inferred.get(param);
+      const type = inferred.get(param)
 
       if (type && param.constraint && !isAssignable(type, param.constraint)) {
         this.error(
           `${typeToString(type)} does not satisfy the constraint ${typeToString(param.constraint)} of ${param.name}`,
           node,
-        );
+        )
       }
     }
 
-    return signature.results.map((result) => substitute(result, inferred, UNKNOWN));
+    return substituteCallResults(signature, inferred)
   }
 
   protected checkArgumentList(
@@ -311,40 +318,40 @@ export abstract class CallChecker extends CallbackCallChecker {
     beforeContext?: () => void,
   ): void {
     for (const contextPass of [false, true]) {
-      if (contextPass) beforeContext?.();
+      if (contextPass) beforeContext?.()
       args.forEach((arg, i) => {
-        if (needsContext(arg) !== contextPass) return;
+        if (needsContext(arg) !== contextPass) return
         if (arg.kind === 'SpreadElement') {
-          const type = this.checkValue(arg.argument);
+          const type = this.checkValue(arg.argument)
 
-          if (isUntyped(type)) return;
+          if (isUntyped(type)) return
           if (type.kind !== 'array') {
-            this.error(`cannot spread ${typeToString(type)}: it is not an array`, arg.argument);
+            this.error(`cannot spread ${typeToString(type)}: it is not an array`, arg.argument)
           } else if (signature.rest === null) {
-            this.error('a spread argument needs a "...rest" parameter', arg);
+            this.error('a spread argument needs a "...rest" parameter', arg)
           } else {
-            this.expectAssignable(type.element, signature.rest, arg.argument);
+            this.expectAssignable(type.element, signature.rest, arg.argument)
           }
 
-          return;
+          return
         }
 
-        const param = signature.params[i] ?? signature.rest;
+        const param = signature.params[i] ?? signature.rest
 
         if (!param) {
-          this.checkValue(arg);
+          this.checkValue(arg)
 
-          return;
+          return
         }
 
-        if (this.collectArgument(arg, param, i)) return;
+        if (this.collectArgument(arg, param, i)) return
 
         // What only the functions an arrow function gets have comes from their calls in it:
         // `new Promise(resolve => resolve(1))` gives a number.
         const stands =
           contextPass && arg.kind === 'ArrowFunction'
             ? this.openCallback(arg, param, signature, inferred)
-            : null;
+            : null
 
         // An expected type with parameters that are not inferred yet would reject the argument:
         // `[1, 2]` for `T[]` is checked on its own, and T is inferred from it. An object literal
@@ -352,21 +359,21 @@ export abstract class CallChecker extends CallbackCallChecker {
         const expected =
           contextPass && arg.kind === 'ObjectLiteral'
             ? substitute(param, withDefaults(signature.typeParams, inferred))
-            : substitute(param, inferred);
+            : substitute(param, inferred)
         const checked = this.checkValue(
           arg,
           arg.kind === 'ArrowFunction' || !containsTypeParam(expected, this.inferring)
             ? expected
             : null,
-        );
+        )
         const type =
           stands && arg.kind === 'ArrowFunction'
             ? this.closeCallback(arg, checked, stands, inferred)
-            : checked;
+            : checked
 
-        inferTypeParams(param, type, inferred);
-        this.expectAssignable(type, substitute(param, inferred), arg, ` in argument ${i + 1}`);
-      });
+        inferTypeParams(param, type, inferred)
+        this.expectAssignable(type, substitute(param, inferred), arg, ` in argument ${i + 1}`)
+      })
     }
   }
 }
@@ -376,11 +383,11 @@ export function withDefaults(
   params: readonly TypeParam[],
   inferred: ReadonlyMap<TypeParam, Type>,
 ): Map<TypeParam, Type> {
-  const bindings = new Map(inferred);
+  const bindings = new Map(inferred)
 
   for (const param of params) {
-    if (!bindings.has(param)) bindings.set(param, param.default ?? UNKNOWN);
+    if (!bindings.has(param)) bindings.set(param, param.default ?? UNKNOWN)
   }
 
-  return bindings;
+  return bindings
 }

@@ -2,7 +2,7 @@
 // кодом, путь за путём, и его надо вручную держать в согласии с ними;
 // чек рисуется заново при каждом изменении
 
-const COURIER = `"courier", "address": "ул. Вязов, 12", "floor": 3`;
+const COURIER = `"courier", "address": "ул. Вязов, 12", "floor": 3`
 
 const VALID = `{
   "id": 1042,
@@ -13,7 +13,7 @@ const VALID = `{
   ],
   "status": "paid",
   "delivery": { "kind": ${COURIER} }
-}`;
+}`
 
 const SAMPLES = [
   { title: 'Верный', json: VALID },
@@ -23,84 +23,84 @@ const SAMPLES = [
   { title: 'Неизвестная доставка', json: VALID.replace(`"courier"`, `"drone"`) },
   { title: 'Без email', json: VALID.replace(`, "email": "anna@example.com"`, '') },
   { title: 'Обрезан', json: VALID.slice(0, 140) },
-];
+]
 
 // То, что проверяет decode<Order>, — для одного этого типа
 class DecodeError extends Error {}
 
 function field(value, path, key, type) {
-  if (!(key in value)) throw new DecodeError(`${path}${key}: missing`);
+  if (!(key in value)) throw new DecodeError(`${path}${key}: missing`)
 
-  const found = value[key];
+  const found = value[key]
 
   if (typeof found !== type) {
-    throw new DecodeError(`${path}${key}: expected ${type}, got ${JSON.stringify(found)}`);
+    throw new DecodeError(`${path}${key}: expected ${type}, got ${JSON.stringify(found)}`)
   }
 
-  return found;
+  return found
 }
 
 function object(value, path) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new DecodeError(`${path || 'value'}: expected an object, got ${JSON.stringify(value)}`);
+    throw new DecodeError(`${path || 'value'}: expected an object, got ${JSON.stringify(value)}`)
   }
 }
 
 function parseOrder(json) {
-  let order;
+  let order
 
   try {
-    order = JSON.parse(json);
+    order = JSON.parse(json)
   } catch (error) {
-    throw new DecodeError(`invalid JSON: ${error.message}`);
+    throw new DecodeError(`invalid JSON: ${error.message}`)
   }
 
-  object(order, '');
-  field(order, '', 'id', 'number');
-  if (!('customer' in order)) throw new DecodeError('customer: missing');
-  object(order.customer, 'customer');
-  field(order.customer, 'customer.', 'name', 'string');
-  field(order.customer, 'customer.', 'email', 'string');
-  if (!Array.isArray(order.items)) throw new DecodeError('items: expected an array');
+  object(order, '')
+  field(order, '', 'id', 'number')
+  if (!('customer' in order)) throw new DecodeError('customer: missing')
+  object(order.customer, 'customer')
+  field(order.customer, 'customer.', 'name', 'string')
+  field(order.customer, 'customer.', 'email', 'string')
+  if (!Array.isArray(order.items)) throw new DecodeError('items: expected an array')
   order.items.forEach((item, i) => {
-    object(item, `items[${i}]`);
-    field(item, `items[${i}].`, 'name', 'string');
-    field(item, `items[${i}].`, 'qty', 'number');
-    field(item, `items[${i}].`, 'price', 'number');
-  });
+    object(item, `items[${i}]`)
+    field(item, `items[${i}].`, 'name', 'string')
+    field(item, `items[${i}].`, 'qty', 'number')
+    field(item, `items[${i}].`, 'price', 'number')
+  })
 
-  const status = field(order, '', 'status', 'string');
+  const status = field(order, '', 'status', 'string')
 
   if (!['new', 'paid', 'sent'].includes(status)) {
-    throw new DecodeError(`status: expected "new" | "paid" | "sent", got "${status}"`);
+    throw new DecodeError(`status: expected "new" | "paid" | "sent", got "${status}"`)
   }
 
-  if (!('delivery' in order)) throw new DecodeError('delivery: missing');
-  object(order.delivery, 'delivery');
+  if (!('delivery' in order)) throw new DecodeError('delivery: missing')
+  object(order.delivery, 'delivery')
 
-  const kind = field(order.delivery, 'delivery.', 'kind', 'string');
+  const kind = field(order.delivery, 'delivery.', 'kind', 'string')
 
   if (kind === 'pickup') {
-    field(order.delivery, 'delivery.', 'shop', 'string');
+    field(order.delivery, 'delivery.', 'shop', 'string')
   } else if (kind === 'courier') {
-    field(order.delivery, 'delivery.', 'address', 'string');
+    field(order.delivery, 'delivery.', 'address', 'string')
     if (order.delivery.floor != null && typeof order.delivery.floor !== 'number') {
       throw new DecodeError(
         `delivery.floor: expected number, got ${JSON.stringify(order.delivery.floor)}`,
-      );
+      )
     }
   } else {
-    throw new DecodeError(`delivery.kind: expected "pickup" | "courier", got "${kind}"`);
+    throw new DecodeError(`delivery.kind: expected "pickup" | "courier", got "${kind}"`)
   }
 
   if (order.note != null && typeof order.note !== 'string') {
-    throw new DecodeError(`note: expected string, got ${JSON.stringify(order.note)}`);
+    throw new DecodeError(`note: expected string, got ${JSON.stringify(order.note)}`)
   }
 
-  return order;
+  return order
 }
 
-const style = document.createElement('style');
+const style = document.createElement('style')
 
 style.textContent = `
   .orders { display: grid; gap: 12px; max-width: 480px; }
@@ -125,50 +125,50 @@ style.textContent = `
   .receipt .status { color: #6fcf8f; }
   .receipt .who { margin: 0 0 4px; color: #ffffff80; font-size: 0.85em; }
   .receipt .total { padding-top: 6px; border-top: 1px solid #ffffff1a; font-weight: 600; }
-`;
+`
 
 function element(tag, className, ...children) {
-  const node = document.createElement(tag);
+  const node = document.createElement(tag)
 
-  node.className = className;
-  node.append(...children);
+  node.className = className
+  node.append(...children)
 
-  return node;
+  return node
 }
 
-const area = element('textarea', '');
-const samples = element('div', 'samples');
-const root = element('div', 'orders', samples, area);
+const area = element('textarea', '')
+const samples = element('div', 'samples')
+const root = element('div', 'orders', samples, area)
 
-area.spellcheck = false;
-area.value = VALID;
+area.spellcheck = false
+area.value = VALID
 for (const sample of SAMPLES) {
-  const button = element('button', '', sample.title);
+  const button = element('button', '', sample.title)
 
   button.addEventListener('click', () => {
-    area.value = sample.json;
-    render();
-  });
-  samples.append(button);
+    area.value = sample.json
+    render()
+  })
+  samples.append(button)
 }
 
-document.body.append(style, root);
+document.body.append(style, root)
 
-let shown = null;
+let shown = null
 
 // Which fields a delivery has depends on its kind: nothing checks that they are read in step
 function deliveryText(delivery) {
-  if (delivery.kind === 'pickup') return `Самовывоз: ${delivery.shop}`;
+  if (delivery.kind === 'pickup') return `Самовывоз: ${delivery.shop}`
 
-  const floor = delivery.floor != null ? `, этаж ${delivery.floor}` : '';
+  const floor = delivery.floor != null ? `, этаж ${delivery.floor}` : ''
 
-  return `Курьером: ${delivery.address}${floor}`;
+  return `Курьером: ${delivery.address}${floor}`
 }
 
 function receipt(order) {
-  const total = order.items.reduce((sum, item) => sum + item.qty * item.price, 0);
+  const total = order.items.reduce((sum, item) => sum + item.qty * item.price, 0)
   const line = (left, right, className = 'line') =>
-    element('div', className, element('span', '', left), element('span', '', right));
+    element('div', className, element('span', '', left), element('span', '', right))
   const box = element(
     'div',
     'receipt',
@@ -182,28 +182,28 @@ function receipt(order) {
     element('p', 'who', deliveryText(order.delivery)),
     ...order.items.map((item) => line(`${item.qty} × ${item.name}`, `${item.qty * item.price} ₽`)),
     line('Итого', `${total} ₽`, 'line total'),
-  );
+  )
 
-  if (order.note != null) box.append(element('p', 'who', order.note));
+  if (order.note != null) box.append(element('p', 'who', order.note))
 
-  return box;
+  return box
 }
 
 // То, за чем разметка компонента следит сама
 function render() {
-  let next;
+  let next
 
   try {
-    next = receipt(parseOrder(area.value));
+    next = receipt(parseOrder(area.value))
   } catch (error) {
-    if (!(error instanceof DecodeError)) throw error;
-    next = element('p', 'problem', `decode Order: ${error.message}`);
+    if (!(error instanceof DecodeError)) throw error
+    next = element('p', 'problem', `decode Order: ${error.message}`)
   }
 
-  shown?.remove();
-  shown = next;
-  root.append(shown);
+  shown?.remove()
+  shown = next
+  root.append(shown)
 }
 
-area.addEventListener('input', render);
-render();
+area.addEventListener('input', render)
+render()

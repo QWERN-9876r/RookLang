@@ -1,18 +1,18 @@
-import { func, method, nullable, property } from './constructors.ts';
-import { instantiate } from './generics.ts';
-import { NUMBER, type ObjectType, type Type, type TypeParam } from './model.ts';
+import { func, method, nullable, property } from './constructors.ts'
+import { instantiate } from './generics.ts'
+import { NUMBER, type ObjectType, type Type, type TypeParam } from './model.ts'
 
 // `queue T`, made by `queue<T>()`: values that go in and out at both ends without moving the
 // others, as an array moves them on `shift()`. A queue type is an instance of a generic object
 // with the members of an array that a queue keeps, and only a queue is assignable to it
 // (relations.ts). The template is made on first use, since the modules of types import each other.
 
-let template: ObjectType | null = null;
+let template: ObjectType | null = null
 
 function queueTemplate(): ObjectType {
-  if (template) return template;
+  if (template) return template
 
-  const T: TypeParam = { kind: 'param', name: 'T' };
+  const T: TypeParam = { kind: 'param', name: 'T' }
 
   template = {
     kind: 'object',
@@ -30,21 +30,21 @@ function queueTemplate(): ObjectType {
     call: null,
     iterates: T,
     typeParams: [T],
-  };
+  }
 
-  return template;
+  return template
 }
 
 export function queueOf(element: Type): ObjectType {
-  return instantiate(queueTemplate(), [element]);
+  return instantiate(queueTemplate(), [element])
 }
 
 /** Whether a type is `queue T`. */
 export function isQueue(type: Type): boolean {
-  return type.kind === 'object' && template !== null && type.instanceOf?.template === template;
+  return type.kind === 'object' && template !== null && type.instanceOf?.template === template
 }
 
 /** The type of the values of a queue type. */
 export function queueElement(queue: Type): Type {
-  return (queue as ObjectType).instanceOf!.args[0]!;
+  return (queue as ObjectType).instanceOf!.args[0]!
 }

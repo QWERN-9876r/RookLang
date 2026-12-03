@@ -6,7 +6,7 @@ import type {
   Parameter,
   Program,
   TypeParameter,
-} from './declarations.ts';
+} from './declarations.ts'
 import type {
   BooleanLiteral,
   Expression,
@@ -16,7 +16,7 @@ import type {
   SpreadElement,
   StringLiteral,
   TemplateElement,
-} from './expressions.ts';
+} from './expressions.ts'
 import type {
   CatchClause,
   CssText,
@@ -28,7 +28,7 @@ import type {
   SelectCase,
   SwitchCase,
   SwitchStatement,
-} from './statements.ts';
+} from './statements.ts'
 
 // Markup, type annotations, and the union of all nodes.
 
@@ -36,32 +36,32 @@ import type {
 
 /** `<a href="/">Link {name}</a>`: creates a DOM element. `tag` is `null` for a fragment `<>...</>`. */
 export interface ElementExpression extends NodeBase {
-  kind: 'ElementExpression';
+  kind: 'ElementExpression'
   /** The tag name as written: `div`, `my-widget`, `section.content`. */
-  tag: Identifier | null;
+  tag: Identifier | null
   /**
    * A tag with a dot takes its component from a value: `section.content` in
    * `<section.content />`. A capitalized tag, `<Page />`, does so when `Page` is a variable rather
    * than a component; that depends on the scope, so this is `null` for it unless the code was
    * copied from another module and the variable renamed.
    */
-  value: Expression | null;
-  attributes: (JsxAttribute | JsxSpreadAttribute)[];
-  children: JsxChild[];
+  value: Expression | null
+  attributes: (JsxAttribute | JsxSpreadAttribute)[]
+  children: JsxChild[]
 }
 
-export type JsxChild = JsxText | JsxExpressionContainer | JsxStatementContainer | ElementExpression;
+export type JsxChild = JsxText | JsxExpressionContainer | JsxStatementContainer | ElementExpression
 
 /** Text between tags, with whitespace already cleaned up as in JSX. */
 export interface JsxText extends NodeBase {
-  kind: 'JsxText';
-  value: string;
+  kind: 'JsxText'
+  value: string
 }
 
 /** `{expression}` among the children. Empty ones (`{/* comment *\/}`) are left out. */
 export interface JsxExpressionContainer extends NodeBase {
-  kind: 'JsxExpressionContainer';
-  expression: Expression;
+  kind: 'JsxExpressionContainer'
+  expression: Expression
 }
 
 /**
@@ -69,14 +69,14 @@ export interface JsxExpressionContainer extends NodeBase {
  * hold markup statements: elements, nested if/for/switch and `const` declarations.
  */
 export interface JsxStatementContainer extends NodeBase {
-  kind: 'JsxStatementContainer';
-  statement: IfStatement | ForStatement | ForInStatement | SwitchStatement;
+  kind: 'JsxStatementContainer'
+  statement: IfStatement | ForStatement | ForInStatement | SwitchStatement
 }
 
 /** An element written as a statement inside markup control flow: it becomes content. */
 export interface JsxElementStatement extends NodeBase {
-  kind: 'JsxElementStatement';
-  element: ElementExpression;
+  kind: 'JsxElementStatement'
+  element: ElementExpression
 }
 
 /**
@@ -84,22 +84,22 @@ export interface JsxElementStatement extends NodeBase {
  * EventHandler, unless they are given a function (a name, `obj.method` or a function literal).
  */
 export interface JsxAttribute extends NodeBase {
-  kind: 'JsxAttribute';
+  kind: 'JsxAttribute'
   /** The attribute name as written: `class`, `data-id`, `onClick`. */
-  name: Identifier;
-  value: StringLiteral | Expression | EventHandler | null;
+  name: Identifier
+  value: StringLiteral | Expression | EventHandler | null
 }
 
 /** `{...attrs}` */
 export interface JsxSpreadAttribute extends NodeBase {
-  kind: 'JsxSpreadAttribute';
-  argument: Expression;
+  kind: 'JsxSpreadAttribute'
+  argument: Expression
 }
 
 /** `onClick={count++}`: statements that run when the event happens, with `event` available. */
 export interface EventHandler extends NodeBase {
-  kind: 'EventHandler';
-  body: SimpleStatement[];
+  kind: 'EventHandler'
+  body: SimpleStatement[]
 }
 
 // ─── Types ───────────────────────────────────────────────────────────────────────────────────────
@@ -115,111 +115,111 @@ export type TypeNode =
   | LiteralType
   | ChanType
   | QueueType
-  | TopicType;
+  | TopicType
 
 /**
  * `chan number`: a channel of numbers, made by `chan<number>(size)`; `chan<- number` only sends
  * and `<-chan number` only receives.
  */
 export interface ChanType extends NodeBase {
-  kind: 'ChanType';
-  element: TypeNode;
-  direction: 'both' | 'send' | 'receive';
+  kind: 'ChanType'
+  element: TypeNode
+  direction: 'both' | 'send' | 'receive'
 }
 
 /** `queue number`: a queue of numbers, made by `queue<number>()`. */
 export interface QueueType extends NodeBase {
-  kind: 'QueueType';
-  element: TypeNode;
+  kind: 'QueueType'
+  element: TypeNode
 }
 
 /** `topic CartEvent`: values that go to the other tabs of a site, made by `topic<T>(name)`. */
 export interface TopicType extends NodeBase {
-  kind: 'TopicType';
-  element: TypeNode;
+  kind: 'TopicType'
+  element: TypeNode
 }
 
 /** A named type: `number`, `User`, `Point`, `Box<number>`. */
 export interface TypeReference extends NodeBase {
-  kind: 'TypeReference';
-  name: Identifier;
+  kind: 'TypeReference'
+  name: Identifier
   /** Type arguments of a generic type: `<number>` in `Box<number>`. */
-  typeArgs: TypeNode[];
+  typeArgs: TypeNode[]
 }
 
 /** `T[]` */
 export interface ArrayType extends NodeBase {
-  kind: 'ArrayType';
-  element: TypeNode;
+  kind: 'ArrayType'
+  element: TypeNode
 }
 
 /** `?T` */
 export interface NullableType extends NodeBase {
-  kind: 'NullableType';
-  type: TypeNode;
+  kind: 'NullableType'
+  type: TypeNode
 }
 
 /** `func(number, number) bool` */
 export interface FuncType extends NodeBase {
-  kind: 'FuncType';
-  params: TypeNode[];
+  kind: 'FuncType'
+  params: TypeNode[]
   /** `func(string, ...any[])`: the array of the arguments after the others. */
-  rest?: TypeNode;
-  results: TypeNode[];
+  rest?: TypeNode
+  results: TypeNode[]
   /** `func(yield func(T) bool)`: its one parameter is named `yield`, so it is an iterator. */
-  iterator?: boolean;
+  iterator?: boolean
 }
 
 /** `comp(title string, kind ?Kind)`: a component as a value, used as a tag: `<section.content />`. */
 export interface ComponentType extends NodeBase {
-  kind: 'ComponentType';
-  params: Parameter[];
+  kind: 'ComponentType'
+  params: Parameter[]
   /** `comp(id string) User[]`: on the server, what the component gives; `Html` without it. */
-  result?: TypeNode;
+  result?: TypeNode
 }
 
 /** `string | number`; a member may be in parentheses: `(string | number)[]`. */
 export interface UnionType extends NodeBase {
-  kind: 'UnionType';
-  types: TypeNode[];
+  kind: 'UnionType'
+  types: TypeNode[]
 }
 
 /** `"all"`, `42` or `true` as a type: the only value of the type. */
 export interface LiteralType extends NodeBase {
-  kind: 'LiteralType';
-  value: StringLiteral | NumberLiteral | BooleanLiteral;
+  kind: 'LiteralType'
+  value: StringLiteral | NumberLiteral | BooleanLiteral
 }
 
 /** `{ x, y number }` — an anonymous object type. */
 export interface ObjectType extends NodeBase {
-  kind: 'ObjectType';
-  members: TypeMember[];
+  kind: 'ObjectType'
+  members: TypeMember[]
 }
 
 /** Members of interfaces and object types. */
-export type TypeMember = PropertySignature | MethodSignature | IndexSignature;
+export type TypeMember = PropertySignature | MethodSignature | IndexSignature
 
 /** `[string]: Shape`: the type of the fields an object has besides the ones listed. */
 export interface IndexSignature extends NodeBase {
-  kind: 'IndexSignature';
+  kind: 'IndexSignature'
   /** `string` or `number`. */
-  key: TypeNode;
-  type: TypeNode;
+  key: TypeNode
+  type: TypeNode
 }
 
 /** `label ?string`. A field with a nullable type may be omitted in object literals. */
 export interface PropertySignature extends NodeBase {
-  kind: 'PropertySignature';
-  name: Identifier;
-  type: TypeNode;
+  kind: 'PropertySignature'
+  name: Identifier
+  type: TypeNode
 }
 
 /** `area() number` */
 export interface MethodSignature extends NodeBase {
-  kind: 'MethodSignature';
-  name: Identifier;
-  params: Parameter[];
-  results: TypeNode[];
+  kind: 'MethodSignature'
+  name: Identifier
+  params: Parameter[]
+  results: TypeNode[]
 }
 
 // ─── All nodes ───────────────────────────────────────────────────────────────────────────────────
@@ -247,6 +247,6 @@ export type Node =
   | JsxStatementContainer
   | JsxAttribute
   | JsxSpreadAttribute
-  | EventHandler;
+  | EventHandler
 
-export type NodeKind = Node['kind'];
+export type NodeKind = Node['kind']

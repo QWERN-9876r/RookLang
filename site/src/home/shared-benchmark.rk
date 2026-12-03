@@ -1,0 +1,54 @@
+import { sectionHref, text } from '../i18n.rk'
+import { Icon } from '../../ui/icon.rk'
+import styles from './shared-benchmark.module.css'
+
+// Reference measurements supplied by the maintainer, not a benchmark run on page load.
+const RESULTS = [144.39, 4.44, 8.47]
+const MULTIPLIER = (RESULTS[0] / RESULTS[2]).toFixed(1)
+
+export comp SharedBenchmark() {
+  const h = text().home
+  const names = [h.benchmarkCopies, h.benchmarkDeltas, h.benchmarkShared]
+  state visible = false
+  ref figure
+
+  mount {
+    const observer = new IntersectionObserver(entries => {
+        if entries.some(entry => entry.isIntersecting) {
+          visible = true
+          observer.disconnect()
+        }
+      }, { threshold: 0.15 })
+    observer.observe(figure)
+    defer observer.disconnect()
+  }
+
+  return <section ref={figure} class={styles.figure} data-visible={visible} aria-label={h.benchmarkContext}>
+    <a class={styles.intro} title={h.benchmarkClaim} href={sectionHref('examples', 'catalog-relay')} aria-label={h.benchmarkLink}>
+      <span class={styles.multiplier}>{MULTIPLIER}<span class={styles.times}>×</span></span>
+      <span class={styles.claim}>{h.benchmarkClaim}</span>
+      <Icon name="arrow-right" size={12} />
+    </a>
+    <div class={styles.chart}>
+      {for i, value in RESULTS {
+          <div class={styles.row} title={names[i]} data-shared={i == 2} data-delta={i == 1}>
+            <div class={styles.label}><span>{names[i]}</span><span>{value.toFixed(2)} <small>ms</small></span></div>
+            <div class={styles.track}><div style={`width: ${value / RESULTS[0] * 100}%`}></div></div>
+          </div>
+        }}
+    </div>
+    <details class={styles.method}>
+      <summary aria-label={h.benchmarkConditions}>i</summary>
+      <div class={styles.details}>
+        <p>{h.benchmarkContext}</p>
+        <dl class={styles.legend}>
+          {for i, value in RESULTS {
+              <div><dt>{names[i]}</dt><dd>{value.toFixed(2)} ms</dd></div>
+            }}
+        </dl>
+        <p>{h.benchmarkConditions}</p>
+        <p>{h.benchmarkNote}</p>
+      </div>
+    </details>
+  </section>
+}

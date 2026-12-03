@@ -1,10 +1,10 @@
 // The entry module of the Russian guide.
 
-import { EXAMPLES, HANDWRITTEN } from "virtual:examples/ru"
-import { renderDocs } from "../docs/page.rk"
-import { setLanguage } from "../i18n.rk"
-import { SECTIONS, STAGES } from "./guide.rk"
-import { STRINGS } from "./strings.rk"
+import { COMPILED, EXAMPLES, HANDWRITTEN } from 'virtual:examples/ru'
+import { renderDocs } from '../docs/page.rk'
+import { setLanguage } from '../i18n.rk'
+import { SECTIONS, STAGES } from './guide.rk'
+import { STRINGS } from './strings.rk'
 
-const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, "docs")
+const page = setLanguage(STRINGS, EXAMPLES, HANDWRITTEN, 'docs', COMPILED)
 renderDocs(page, SECTIONS, STAGES)

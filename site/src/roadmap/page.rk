@@ -2,24 +2,24 @@
 // footer. The text is the language's own, roadmap-text.rk of en/ and ru/; docs/roadmap.md says
 // the same in the repository.
 
-import "../../ui/theme.rk"
-import { SitePageData, sitePage } from "../i18n.rk"
-import { Prose } from "../../ui/prose.rk"
-import { SiteFooter } from "../layout/footer.rk"
-import { SiteHeader } from "../layout/header.rk"
-import styles from "./page.module.css"
+import '../../ui/theme.rk'
+import { SitePageData, sitePage } from '../i18n.rk'
+import { Prose } from '../../ui/prose.rk'
+import { SiteFooter } from '../layout/footer.rk'
+import { SiteHeader } from '../layout/header.rk'
+import styles from './page.module.css'
 
 @sitePage(page)
 comp RoadmapPage(page SitePageData, content Content) {
-    return <>
-        <SiteHeader />
-        <main class={styles.main}>
-            <Prose>{content}</Prose>
-        </main>
-        <SiteFooter />
-    </>
+  return <>
+    <SiteHeader />
+    <main class={styles.main}>
+      <Prose>{content}</Prose>
+    </main>
+    <SiteFooter />
+  </>
 }
 
 export func renderRoadmap(page SitePageData, content Content) {
-    document.body.replaceChildren(<RoadmapPage page={page} content={content} />)
+  document.body.replaceChildren(<RoadmapPage page={page} content={content} />)
 }

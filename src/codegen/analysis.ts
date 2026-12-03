@@ -1,5 +1,5 @@
-import type * as ast from '../ast.ts';
-import { forEachChild } from '../walk.ts';
+import type * as ast from '../ast.ts'
+import { forEachChild } from '../walk.ts'
 
 // Questions about the syntax tree that the generator asks before writing code.
 
@@ -14,53 +14,53 @@ export type BindingKind =
   | 'class'
   | 'import'
   | 'loop'
-  | 'catch';
+  | 'catch'
 
 /** Names declared directly in a list of statements. */
 export function declarationsOf(statements: readonly ast.Statement[]): [string, BindingKind][] {
-  const bindings: [string, BindingKind][] = [];
+  const bindings: [string, BindingKind][] = []
 
   for (const statement of statements) {
     switch (statement.kind) {
       case 'VariableDeclaration':
-        for (const name of statement.names) bindings.push([name.name, statement.keyword]);
-        break;
+        for (const name of statement.names) bindings.push([name.name, statement.keyword])
+        break
 
       case 'StoreDeclaration':
       case 'FuncDeclaration':
-        bindings.push([statement.name.name, 'function']);
-        break;
+        bindings.push([statement.name.name, 'function'])
+        break
 
       case 'ClassDeclaration':
-        bindings.push([statement.name.name, 'class']);
-        break;
+        bindings.push([statement.name.name, 'class'])
+        break
 
       case 'ImportDeclaration':
-        if (statement.defaultImport) bindings.push([statement.defaultImport.name, 'import']);
-        if (statement.namespaceImport) bindings.push([statement.namespaceImport.name, 'import']);
+        if (statement.defaultImport) bindings.push([statement.defaultImport.name, 'import'])
+        if (statement.namespaceImport) bindings.push([statement.namespaceImport.name, 'import'])
         for (const specifier of statement.namedImports) {
-          bindings.push([specifier.local.name, 'import']);
+          bindings.push([specifier.local.name, 'import'])
         }
 
-        break;
+        break
 
       default:
-        break;
+        break
     }
   }
 
-  return bindings;
+  return bindings
 }
 
 /** `defer` statements of a function body, excluding those of nested functions. */
 export function findDefers(body: ast.BlockStatement): ast.DeferStatement[] {
-  const defers: ast.DeferStatement[] = [];
+  const defers: ast.DeferStatement[] = []
   const visit = (node: ast.Node): void => {
     switch (node.kind) {
       case 'DeferStatement':
-        defers.push(node);
+        defers.push(node)
 
-        return;
+        return
 
       case 'FuncDeclaration':
       case 'FuncExpression':
@@ -68,36 +68,36 @@ export function findDefers(body: ast.BlockStatement): ast.DeferStatement[] {
       case 'ClassDeclaration':
       case 'MountStatement':
       case 'EffectStatement':
-        return;
+        return
 
       default:
-        forEachChild(node, visit);
+        forEachChild(node, visit)
     }
-  };
+  }
 
-  forEachChild(body, visit);
+  forEachChild(body, visit)
 
-  return defers;
+  return defers
 }
 
 /** Whether markup appears in an expression, not counting nested functions (they handle theirs). */
 export function containsElement(node: ast.Node): boolean {
-  let found = false;
+  let found = false
   const visit = (child: ast.Node): void => {
-    if (found) return;
+    if (found) return
     if (child.kind === 'ElementExpression') {
-      found = true;
+      found = true
 
-      return;
+      return
     }
 
-    if (child.kind === 'FuncExpression' || child.kind === 'ArrowFunction') return;
-    forEachChild(child, visit);
-  };
+    if (child.kind === 'FuncExpression' || child.kind === 'ArrowFunction') return
+    forEachChild(child, visit)
+  }
 
-  visit(node);
+  visit(node)
 
-  return found;
+  return found
 }
 
 /** Whether a member chain has `?.` somewhere: then the rest of it may not be evaluated. */
@@ -105,47 +105,47 @@ export function hasOptionalLink(node: ast.Expression): boolean {
   switch (node.kind) {
     case 'MemberExpression':
     case 'IndexExpression':
-      return node.optional || hasOptionalLink(node.object);
+      return node.optional || hasOptionalLink(node.object)
 
     case 'CallExpression':
-      return node.optional || hasOptionalLink(node.callee);
+      return node.optional || hasOptionalLink(node.callee)
 
     default:
-      return false;
+      return false
   }
 }
 
 export function endsWithJump(statements: readonly ast.Statement[]): boolean {
-  const kind = statements.at(-1)?.kind;
+  const kind = statements.at(-1)?.kind
 
   return (
     kind === 'ReturnStatement' ||
     kind === 'ThrowStatement' ||
     kind === 'BreakStatement' ||
     kind === 'ContinueStatement'
-  );
+  )
 }
 
 export function startsWithObjectLiteral(node: ast.Expression): boolean {
   switch (node.kind) {
     case 'ObjectLiteral':
-      return true;
+      return true
 
     case 'CallExpression':
-      return startsWithObjectLiteral(node.callee);
+      return startsWithObjectLiteral(node.callee)
 
     case 'MemberExpression':
     case 'IndexExpression':
-      return startsWithObjectLiteral(node.object);
+      return startsWithObjectLiteral(node.object)
 
     case 'BinaryExpression':
-      return startsWithObjectLiteral(node.left);
+      return startsWithObjectLiteral(node.left)
 
     case 'ConditionalExpression':
-      return startsWithObjectLiteral(node.test);
+      return startsWithObjectLiteral(node.test)
 
     default:
-      return false;
+      return false
   }
 }
 
@@ -158,36 +158,36 @@ export function functionValues(node: ast.Expression): ast.Expression[] {
   switch (node.kind) {
     case 'ArrowFunction':
     case 'FuncExpression':
-      return [node];
+      return [node]
 
     case 'ConditionalExpression':
-      return [...functionValues(node.consequent), ...functionValues(node.alternate)];
+      return [...functionValues(node.consequent), ...functionValues(node.alternate)]
 
     case 'BinaryExpression':
       return node.operator === '??' || node.operator === '||' || node.operator === '&&'
         ? [...functionValues(node.left), ...functionValues(node.right)]
-        : [];
+        : []
 
     case 'ArrayLiteral':
       return node.elements.flatMap((element) =>
         element.kind === 'SpreadElement' ? [] : functionValues(element),
-      );
+      )
 
     case 'ObjectLiteral':
       return node.properties.flatMap((property) =>
         property.kind === 'Property' ? functionValues(property.value) : [],
-      );
+      )
 
     default:
-      return [];
+      return []
   }
 }
 
 /** The variable at the start of `a.b.c`, or `null`. */
 export function rootName(node: ast.Expression): string | null {
-  if (node.kind === 'Identifier') return node.name;
+  if (node.kind === 'Identifier') return node.name
 
-  return node.kind === 'MemberExpression' ? rootName(node.object) : null;
+  return node.kind === 'MemberExpression' ? rootName(node.object) : null
 }
 
 /** Literals, which can be put into inlined code as they are. */
@@ -197,16 +197,16 @@ export function isConstant(node: ast.Expression): boolean {
     case 'StringLiteral':
     case 'BooleanLiteral':
     case 'NullLiteral':
-      return true;
+      return true
 
     case 'TemplateLiteral':
-      return node.expressions.length === 0;
+      return node.expressions.length === 0
 
     case 'UnaryExpression':
-      return node.operator === '-' && node.argument.kind === 'NumberLiteral';
+      return node.operator === '-' && node.argument.kind === 'NumberLiteral'
 
     default:
-      return false;
+      return false
   }
 }
 
@@ -219,12 +219,12 @@ export function isSimple(node: ast.Expression): boolean {
     case 'BooleanLiteral':
     case 'NullLiteral':
     case 'ThisExpression':
-      return true;
+      return true
 
     case 'MemberExpression':
-      return isSimple(node.object);
+      return isSimple(node.object)
 
     default:
-      return false;
+      return false
   }
 }

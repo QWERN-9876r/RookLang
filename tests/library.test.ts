@@ -1,14 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { compile as compileInBrowser } from '../src/browser.ts';
-import { check } from '../src/checker/checker.ts';
-import { compile, complete } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
+import { describe, expect, it } from 'vitest'
+import { compile as compileInBrowser } from '../src/browser.ts'
+import { check } from '../src/checker/checker.ts'
+import { compile, complete } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
 
 // The standard library and the DOM from TypeScript's lib files, which compile() uses in Node.
 // Without them (in the browser), the hand-written types of builtins.ts and dom.ts are used.
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 describe('globals', () => {
@@ -18,8 +18,8 @@ describe('globals', () => {
 document.getElementById("app")?.focus()
 const width number = window.innerWidth
 document.body.append("text")`),
-    ).toEqual(['this value may be null: check it for null or use "?."']);
-  });
+    ).toEqual(['this value may be null: check it for null or use "?."'])
+  })
 
   it('types fetch and promises', () => {
     expect(
@@ -30,8 +30,8 @@ fetch(1)
 Promise.resolve(1).then(n => console.log(n.toFixed(2)))`),
     ).toEqual([
       'no overload fits these arguments: func(string | Request | URL, ?RequestInit) Promise<Response>',
-    ]);
-  });
+    ])
+  })
 
   it('types Map, Set, Date and URL with generics', () => {
     expect(
@@ -43,12 +43,12 @@ const seen = new Set([1, 2])
 const has bool = seen.has(1)
 const year number = new Date().getFullYear()
 const host string = new URL("https://example.com").host`),
-    ).toEqual(['cannot use number as string in argument 1']);
-  });
+    ).toEqual(['cannot use number as string in argument 1'])
+  })
 
   it('keeps the predeclared Rook error alongside the TypeScript globals', () => {
-    expect(errors('const e error = error("x")\nconsole.log(Math.max(1, 2))')).toEqual([]);
-  });
+    expect(errors('const e error = error("x")\nconsole.log(Math.max(1, 2))')).toEqual([])
+  })
 
   it('uses TypeScript for standard globals with hand-written definitions', () => {
     expect(
@@ -57,24 +57,24 @@ const letter string = String.fromCodePoint(65)
 console.table([product])
 JSON.parse("1", (key, value) => value)
 Math.imul("2", 3)`),
-    ).toEqual(['cannot use string as number in argument 1']);
+    ).toEqual(['cannot use string as number in argument 1'])
 
-    const text = 'const product = Math.im';
+    const text = 'const product = Math.im'
 
     expect(complete(text, text.length).items).toContainEqual({
       name: 'imul',
       kind: 'method',
       detail: 'func(number, number) number',
-    });
-  });
+    })
+  })
 
   it('has the browser-free check without a library', () => {
-    const { program } = parse('document.whatever(1)\nconst n number = window');
+    const { program } = parse('document.whatever(1)\nconst n number = window')
 
-    expect(check(program).diagnostics).toEqual([]);
-    expect(compileInBrowser('console.log(Math.max(1, 2))').diagnostics).toEqual([]);
-  });
-});
+    expect(check(program).diagnostics).toEqual([])
+    expect(compileInBrowser('console.log(Math.max(1, 2))').diagnostics).toEqual([])
+  })
+})
 
 describe('members of strings and arrays', () => {
   it('uses the methods declared by TypeScript', () => {
@@ -83,8 +83,8 @@ describe('members of strings and arrays', () => {
 const padded string = "7".padStart(3, "0")
 const code ?number = "a".codePointAt(0)
 const wrong string = [1].toSorted()`),
-    ).toEqual(['cannot use number[] as string']);
-  });
+    ).toEqual(['cannot use number[] as string'])
+  })
 
   it('uses TypeScript overloads and callback parameters for methods with fallback signatures', () => {
     expect(
@@ -94,9 +94,9 @@ const total number = xs.reduce((sum, n) => sum + n)
 const mapped number[] = xs.map((n, index, all) => n + index + all.length)
 const text string = "a".replace(/a/, match => match.toUpperCase())
 const found number = xs.find(n => n == 2)`),
-    ).toEqual(['cannot use ?number as number: it may be null, check it first']);
-  });
-});
+    ).toEqual(['cannot use ?number as number: it may be null, check it first'])
+  })
+})
 
 describe('event listeners', () => {
   it('types the callback from the event name for both window methods', () => {
@@ -105,8 +105,8 @@ describe('event listeners', () => {
 window.removeEventListener("click", event => console.log(event.clientX))
 window.addEventListener("keydown", event => console.log(event.clientX))
 window.removeEventListener("click", event => console.log(event.key))`),
-    ).toEqual(['KeyboardEvent has no member "clientX"', 'PointerEvent has no member "key"']);
-  });
+    ).toEqual(['KeyboardEvent has no member "clientX"', 'PointerEvent has no member "key"'])
+  })
 
   it('uses the receiver type and still accepts listener objects and custom event names', () => {
     expect(
@@ -116,9 +116,9 @@ window.removeEventListener("click", event => console.log(event.key))`),
 }
 document.addEventListener("click", { handleEvent: (event Event) => console.log(event.type) })
 window.addEventListener("rook-update", event => console.log(event.type))`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})
 
 describe('markup', () => {
   it('gives elements the types of HTMLElementTagNameMap', () => {
@@ -127,16 +127,16 @@ describe('markup', () => {
 input.focus()
 const start ?number = input.selectionStart
 input.value = 1`),
-    ).toEqual(['cannot use number as string']);
-  });
+    ).toEqual(['cannot use number as string'])
+  })
 
   it('gives handlers the event of HTMLElementEventMap with the element as currentTarget', () => {
     expect(
       errors(`const button = <button onClick={console.log(event.clientX, event.currentTarget.disabled)}>ok</button>
 const input = <input onKeyDown={console.log(event.key)} />
 const wrong = <button onClick={console.log(event.key)}>x</button>`),
-    ).toEqual(['PointerEvent has no member "key"']);
-  });
+    ).toEqual(['PointerEvent has no member "key"'])
+  })
 
   it('narrows DOM types with instanceof', () => {
     expect(
@@ -145,13 +145,13 @@ const wrong = <button onClick={console.log(event.key)}>x</button>`),
         console.log(node.value)
     }
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('accepts DOM nodes as content', () => {
     expect(
       errors(`const list = document.createElement("ul")
 const page = <main>{list}{document.createTextNode("text")}</main>`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})

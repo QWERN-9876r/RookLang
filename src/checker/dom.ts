@@ -10,16 +10,16 @@ import {
   type Member,
   type ObjectType,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Types of the DOM for markup: what `<input>` creates and which attributes are properties. Only
 // the commonly used members are typed; the rest of the DOM is reached through `any`.
 
-const p = property;
-const m = (...args: Parameters<typeof func>) => method(func(...args));
+const p = property
+const m = (...args: Parameters<typeof func>) => method(func(...args))
 
 function object(name: string, members: Record<string, Member>): ObjectType {
-  return { kind: 'object', name, members: new Map(Object.entries(members)), call: null };
+  return { kind: 'object', name, members: new Map(Object.entries(members)), call: null }
 }
 
 const NODE_MEMBERS: Record<string, Member> = {
@@ -44,7 +44,7 @@ const NODE_MEMBERS: Record<string, Member> = {
   addEventListener: m([STRING, ANY, ANY], [], { required: 2 }),
   removeEventListener: m([STRING, ANY, ANY], [], { required: 2 }),
   dispatchEvent: m([ANY], [BOOL]),
-};
+}
 
 /** Members of nodes that have children: elements and fragments. */
 const PARENT_MEMBERS: Record<string, Member> = {
@@ -57,7 +57,7 @@ const PARENT_MEMBERS: Record<string, Member> = {
   firstElementChild: p(ANY),
   lastElementChild: p(ANY),
   childElementCount: p(NUMBER),
-};
+}
 
 export const ELEMENT_MEMBERS: Record<string, Member> = {
   ...NODE_MEMBERS,
@@ -107,7 +107,7 @@ export const ELEMENT_MEMBERS: Record<string, Member> = {
   getBoundingClientRect: m([], [ANY]),
   scrollIntoView: m([ANY], [], { required: 0 }),
   animate: m([ANY, ANY], [ANY], { required: 1 }),
-};
+}
 
 const MEDIA_MEMBERS: Record<string, Member> = {
   src: p(STRING),
@@ -121,14 +121,14 @@ const MEDIA_MEMBERS: Record<string, Member> = {
   paused: p(BOOL),
   play: m([], [ANY]),
   pause: m([], []),
-};
+}
 
-export const NODE = object('Node', NODE_MEMBERS);
-export const HTML_ELEMENT = object('HTMLElement', ELEMENT_MEMBERS);
+export const NODE = object('Node', NODE_MEMBERS)
+export const HTML_ELEMENT = object('HTMLElement', ELEMENT_MEMBERS)
 export const DOCUMENT_FRAGMENT = object('DocumentFragment', {
   ...NODE_MEMBERS,
   ...PARENT_MEMBERS,
-});
+})
 
 /** Tags whose elements have members of their own, with the name of their type. */
 const SPECIFIC_ELEMENTS: Record<string, [string, Record<string, Member>]> = {
@@ -261,26 +261,26 @@ const SPECIFIC_ELEMENTS: Record<string, [string, Record<string, Member>]> = {
   details: ['HTMLDetailsElement', { open: p(BOOL) }],
   td: ['HTMLTableCellElement', { colSpan: p(NUMBER), rowSpan: p(NUMBER) }],
   th: ['HTMLTableCellElement', { colSpan: p(NUMBER), rowSpan: p(NUMBER) }],
-};
+}
 
-const elementTypes = new Map<string, ObjectType>();
+const elementTypes = new Map<string, ObjectType>()
 
 for (const [tag, [name, members]] of Object.entries(SPECIFIC_ELEMENTS)) {
-  const existing = [...elementTypes.values()].find((type) => type.name === name);
+  const existing = [...elementTypes.values()].find((type) => type.name === name)
 
-  elementTypes.set(tag, existing ?? object(name, { ...ELEMENT_MEMBERS, ...members }));
+  elementTypes.set(tag, existing ?? object(name, { ...ELEMENT_MEMBERS, ...members }))
 }
 
 /** The type of the element `<tag>` creates. */
 export function elementType(tag: string): ObjectType {
-  return elementTypes.get(tag) ?? HTML_ELEMENT;
+  return elementTypes.get(tag) ?? HTML_ELEMENT
 }
 
 /**
  * The type of a component's `children`: the markup between its tags. At runtime it is a
  * DocumentFragment, but only placing it as `{children}` is allowed.
  */
-export const CONTENT = object('Content', {});
+export const CONTENT = object('Content', {})
 
 /** DOM types that programs can name, e.g. `func render() HTMLLIElement`. */
 export const DOM_TYPES: ReadonlyMap<string, Type> = new Map<string, Type>([
@@ -290,7 +290,7 @@ export const DOM_TYPES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['Element', HTML_ELEMENT],
   ['DocumentFragment', DOCUMENT_FRAGMENT],
   ...[...elementTypes.values()].map((type): [string, Type] => [type.name ?? '', type]),
-]);
+])
 
 /** HTML attribute names whose DOM property is spelled differently. */
 const PROPERTY_NAMES: Readonly<Record<string, string>> = {
@@ -304,7 +304,7 @@ const PROPERTY_NAMES: Readonly<Record<string, string>> = {
   rowspan: 'rowSpan',
   contenteditable: 'contentEditable',
   novalidate: 'noValidate',
-};
+}
 
 /** Properties that cannot be assigned: attributes with these names go through setAttribute. */
 const READ_ONLY = new Set([
@@ -329,19 +329,19 @@ const READ_ONLY = new Set([
   'complete',
   'duration',
   'paused',
-]);
+])
 
-READ_ONLY.delete('textContent');
+READ_ONLY.delete('textContent')
 
 /** The DOM property that an attribute sets, e.g. `class` → `className`; `null` for setAttribute. */
 export function domProperty(tag: string, attribute: string): { name: string; type: Type } | null {
-  const name = Object.hasOwn(PROPERTY_NAMES, attribute) ? PROPERTY_NAMES[attribute]! : attribute;
+  const name = Object.hasOwn(PROPERTY_NAMES, attribute) ? PROPERTY_NAMES[attribute]! : attribute
 
-  if (READ_ONLY.has(name)) return null;
+  if (READ_ONLY.has(name)) return null
 
-  const member = elementType(tag).members.get(name);
+  const member = elementType(tag).members.get(name)
 
-  return member && !member.method ? { name, type: member.type } : null;
+  return member && !member.method ? { name, type: member.type } : null
 }
 
 const EVENT_MEMBERS: Record<string, Member> = {
@@ -387,11 +387,11 @@ const EVENT_MEMBERS: Record<string, Member> = {
   changedTouches: p(ANY),
   detail: p(ANY),
   submitter: p(ANY),
-};
+}
 
-export const EVENT = object('Event', EVENT_MEMBERS);
+export const EVENT = object('Event', EVENT_MEMBERS)
 
 /** The `event` of a handler on an element: `currentTarget` is that element. */
 export function eventType(element: Type): ObjectType {
-  return object('Event', { ...EVENT_MEMBERS, currentTarget: p(element) });
+  return object('Event', { ...EVENT_MEMBERS, currentTarget: p(element) })
 }

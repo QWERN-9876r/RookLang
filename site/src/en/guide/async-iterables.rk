@@ -1,36 +1,35 @@
 // The section "for over streams" of the English guide; guide.rk lists the sections.
 
-import { CodeBlock } from "../../../ui/code-block.rk"
-import { highlight } from "../../highlight.rk"
-import { text } from "../../i18n.rk"
+import { CodeBlock } from '../../../ui/code-block.rk'
+import { highlight } from '../../highlight.rk'
+import { text } from '../../i18n.rk'
 
 export comp AsyncIterables() {
-    const t = text()
+  const t = text()
 
-    return <>
-        <p>
-            <code>for v in x</code> goes over an async iterable too, whose values come from
-            {" "}<code>[Symbol.asyncIterator]()</code> of its <code>.d.ts</code>: a stream of Node,
-            the lines of <code>readline</code>, the body of a request, the cursor of a database. It
-            compiles to <code>for await</code> of JS, so each value waits for its Promise, as the
-            values of a channel do, and the loop is allowed where <code>await</code> is.
-            {" "}<code>break</code> closes the stream.
-        </p>
-        <p>
-            The board can process an incoming sequence of task changes with this loop, handling
-            each change as it arrives instead of waiting for the whole feed to finish.
-        </p>
-        <p>
-            The types come from TypeScript declarations, such as <code>@types/node</code>, which the
-            playground on this page does not have, so here is the code with what it compiles to:
-        </p>
-        <CodeBlock code={STREAM_ROOK} label="errors.rk" copyLabel={t.copy} copiedLabel={t.copied}>
-            {highlight(STREAM_ROOK, "rook")}
-        </CodeBlock>
-        <CodeBlock code={STREAM_JS} label="errors.js" copyLabel={t.copy} copiedLabel={t.copied}>
-            {highlight(STREAM_JS, "js")}
-        </CodeBlock>
-    </>
+  return <>
+    <p>
+      <code>for v in x</code> goes over an async iterable too, whose values come from
+      {' '}<code>[Symbol.asyncIterator]()</code> of its <code>.d.ts</code>: a stream of Node,
+      the lines of <code>readline</code>, the body of a request, the cursor of a database. It
+      compiles to <code>for await</code> of JS, so each value waits for its Promise, as the
+      values of a channel do, and the loop is allowed where <code>await</code> is.
+      {' '}<code>break</code> closes the stream.
+    </p>
+    <p>
+      Use this loop for values that arrive over time. Each iteration receives the next available value and can process it before requesting another.
+    </p>
+    <p>
+      The types come from TypeScript declarations, such as <code>@types/node</code>, which the
+      playground on this page does not have, so here is the code with what it compiles to:
+    </p>
+    <CodeBlock code={STREAM_ROOK} label="errors.rk" copyLabel={t.copy} copiedLabel={t.copied}>
+      {highlight(STREAM_ROOK, 'rook')}
+    </CodeBlock>
+    <CodeBlock code={STREAM_JS} label="errors.js" copyLabel={t.copy} copiedLabel={t.copied}>
+      {highlight(STREAM_JS, 'js')}
+    </CodeBlock>
+  </>
 }
 
 const STREAM_ROOK = `import { createReadStream } from "node:fs"

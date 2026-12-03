@@ -1,36 +1,35 @@
 // Раздел «for по потокам» русского гайда; разделы перечислены в guide.rk.
 
-import { CodeBlock } from "../../../ui/code-block.rk"
-import { highlight } from "../../highlight.rk"
-import { text } from "../../i18n.rk"
+import { CodeBlock } from '../../../ui/code-block.rk'
+import { highlight } from '../../highlight.rk'
+import { text } from '../../i18n.rk'
 
 export comp AsyncIterables() {
-    const t = text()
+  const t = text()
 
-    return <>
-        <p>
-            <code>for v in x</code> перебирает и асинхронное итерируемое, значения которого приходят
-            из <code>[Symbol.asyncIterator]()</code> в его <code>.d.ts</code>: поток Node, строки
-            {" "}<code>readline</code>, тело запроса, курсор базы данных. Цикл компилируется в
-            {" "}<code>for await</code> из JS, поэтому каждое значение ждёт своего Promise, как
-            значения канала, и цикл разрешён там, где разрешён <code>await</code>.
-            {" "}<code>break</code> закрывает поток.
-        </p>
-        <p>
-            Доска может обрабатывать входящую последовательность изменений задач этим циклом,
-            разбирая каждое изменение по мере поступления, не дожидаясь конца всей ленты.
-        </p>
-        <p>
-            Типы берутся из объявлений TypeScript, например <code>@types/node</code>, которых нет у
-            песочницы на этой странице, поэтому здесь — код и то, во что он компилируется:
-        </p>
-        <CodeBlock code={STREAM_ROOK} label="errors.rk" copyLabel={t.copy} copiedLabel={t.copied}>
-            {highlight(STREAM_ROOK, "rook")}
-        </CodeBlock>
-        <CodeBlock code={STREAM_JS} label="errors.js" copyLabel={t.copy} copiedLabel={t.copied}>
-            {highlight(STREAM_JS, "js")}
-        </CodeBlock>
-    </>
+  return <>
+    <p>
+      <code>for v in x</code> перебирает и асинхронное итерируемое, значения которого приходят
+      из <code>[Symbol.asyncIterator]()</code> в его <code>.d.ts</code>: поток Node, строки
+      {' '}<code>readline</code>, тело запроса, курсор базы данных. Цикл компилируется в
+      {' '}<code>for await</code> из JS, поэтому каждое значение ждёт своего Promise, как
+      значения канала, и цикл разрешён там, где разрешён <code>await</code>.
+      {' '}<code>break</code> закрывает поток.
+    </p>
+    <p>
+      Используйте этот цикл для значений, которые поступают со временем. Итерация получает следующее доступное значение и может обработать его до перехода к следующему.
+    </p>
+    <p>
+      Типы берутся из объявлений TypeScript, например <code>@types/node</code>, которых нет у
+      песочницы на этой странице, поэтому здесь — код и то, во что он компилируется:
+    </p>
+    <CodeBlock code={STREAM_ROOK} label="errors.rk" copyLabel={t.copy} copiedLabel={t.copied}>
+      {highlight(STREAM_ROOK, 'rook')}
+    </CodeBlock>
+    <CodeBlock code={STREAM_JS} label="errors.js" copyLabel={t.copy} copiedLabel={t.copied}>
+      {highlight(STREAM_JS, 'js')}
+    </CodeBlock>
+  </>
 }
 
 const STREAM_ROOK = `import { createReadStream } from "node:fs"

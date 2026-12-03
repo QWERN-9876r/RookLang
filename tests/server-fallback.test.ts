@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { get, handlerOf, runOnServer, serverErrors, serverJs } from './server.ts';
+import { describe, expect, it } from 'vitest'
+import { get, handlerOf, runOnServer, serverErrors, serverJs } from './server.ts'
 
 // A wrapper of a decorator that takes `Content<T>` gets the body of the component as a function
 // and decides when it runs: so a decorator catches what the body throws, an error boundary
@@ -15,7 +15,7 @@ dec fallback(view func(Error) Html) {
         return value
     }
 }
-`;
+`
 
 describe('a wrapper that takes the body', () => {
   it('runs the body when it calls it, and catches what it throws', async () => {
@@ -36,8 +36,8 @@ describe('a wrapper that takes the body', () => {
         console.log(<Feed fail={false} />)
         console.log(<Feed fail={true} />)
       `),
-    ).toEqual(['feed closed', '<main><ul></ul></main>', 'feed closed', '<p>Oops: no feed</p>']);
-  });
+    ).toEqual(['feed closed', '<main><ul></ul></main>', 'feed closed', '<p>Oops: no feed</p>'])
+  })
 
   it('lets a Response from below go up through try', async () => {
     const handle = await handlerOf(`
@@ -57,11 +57,11 @@ describe('a wrapper that takes the body', () => {
           return <div><Login /></div>
       }
       export const handle = handler(App)
-    `);
+    `)
 
-    expect((await handle(get('/'))).status).toBe(303);
-    expect(await (await handle(get('/broken'))).text()).toBe('<p>Oops</p>');
-  });
+    expect((await handle(get('/'))).status).toBe(303)
+    expect(await (await handle(get('/broken'))).text()).toBe('<p>Oops</p>')
+  })
 
   it('may skip the body', async () => {
     expect(
@@ -76,19 +76,19 @@ describe('a wrapper that takes the body', () => {
         }
         console.log(<Shop />)
       `),
-    ).toEqual(['<p>closed</p>']);
-  });
+    ).toEqual(['<p>closed</p>'])
+  })
 
   it('writes the body as an async function in the component', () => {
     const code = serverJs(`${FALLBACK}
       @fallback((err) => <p>Oops</p>)
       comp Feed() {
           return <ul />
-      }`);
+      }`)
 
-    expect(code).toContain('const $$fallback$page = async () => {');
-    expect(code).toContain('await $$fallback$page()');
-  });
+    expect(code).toContain('const $$fallback$page = async () => {')
+    expect(code).toContain('await $$fallback$page()')
+  })
 
   it('checks what the component gives against the T of Content<T>', () => {
     expect(
@@ -102,8 +102,8 @@ describe('a wrapper that takes the body', () => {
         }`),
     ).toEqual([
       '@html wraps Html, but Users gives string[]: apply @html to a component that gives Html',
-    ]);
-  });
+    ])
+  })
 
   it('allows await only in the wrapper itself, not in other functions of a return', () => {
     expect(
@@ -116,6 +116,6 @@ describe('a wrapper that takes the body', () => {
         }`),
     ).toContain(
       '"await" is allowed only in async functions and at the top level of a module; mark the function, e.g. "async func load() { ... }"',
-    );
-  });
-});
+    )
+  })
+})

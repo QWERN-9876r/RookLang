@@ -1,0 +1,148 @@
+import { Home, Packet, Patch, Unit, World } from './model.rk'
+import { region } from './world.rk'
+
+export const FULL = 0
+export const CHANGES = 1
+export const SHARED = 2
+
+export func shardCells(cells number[], size number, lane number) number[] {
+  const values number[] = []
+  const half = size / 2
+  const x = (lane % 2) * half
+  const z = Math.floor(lane / 2) * half
+  for row in z..(z + half) {
+    for col in x..(x + half) { values.push(cells[row * size + col]) }
+  }
+  return values
+}
+
+// A typed view lets the channel clone the full terrain without visiting each cell.
+func shardTyped(cells number[], size number, lane number) Float64Array {
+  const half = size / 2
+  const values = new Float64Array(half * half)
+  const x = (lane % 2) * half
+  const z = Math.floor(lane / 2) * half
+  let i = 0
+  for row in z..(z + half) {
+    for col in x..(x + half) {
+      values[i] = cells[row * size + col]
+      i++
+    }
+  }
+  return values
+}
+
+export func shard(initial World, lane number) World {
+  return {
+    ...initial,
+    cells: initial.cells.slice(),
+    homes: initial.homes.map(home =>({ ...home })),
+    units: initial.units.filter(unit => region(unit.pos, initial.size) == lane).map(unit =>({ ...unit })),
+    areas: initial.areas.slice(),
+  }
+}
+
+func homeRow(home Home) number[] {
+  return[home.id, home.type, home.pos, home.wood, home.stone]
+}
+
+func unitRow(unit Unit) number[] {
+  return[unit.id, unit.pos, unit.job, unit.cargo, unit.state, unit.delay, unit.next, unit.route, unit.trips]
+}
+
+func encode(rows number[][], previous Map<number, number[]>, delta bool) number[] {
+  const data number[] = []
+  for row in rows {
+    const id = row[0]
+    const old = delta ? previous.get(id) : null
+    let mask = 0
+    const values number[] = []
+    for i in 1..row.length {
+      if old != null && old[i] == row[i] { continue }
+      mask |= 1 << (i - 1)
+      values.push(row[i])
+    }
+    if mask != 0 { data.push(id, mask, ...values) }
+  }
+  if delta {
+    previous.clear()
+    for row in rows { previous.set(row[0], row) }
+  }
+  return data
+}
+
+func decode(data number[], rows Map<number, number[]>, width number) {
+  for let i = 0; i < data.length; {
+    const id = data[i]
+    const mask = data[i + 1]
+    i += 2
+    const row = rows.get(id) ?? [id]
+    for field in 0..width {
+      if (mask & (1 << field)) != 0 {
+        row[field + 1] = data[i]
+        i++
+      }
+    }
+    rows.set(id, row)
+  }
+}
+
+export func packet(world World, lane number, mode number, oldHomes Map<number, number[]>, oldUnits Map<number, number[]>, changed number[], includeTerrain bool) Packet {
+  const homes = world.homes.filter(home => region(home.pos, world.size) == lane)
+  const terrain = includeTerrain && mode != FULL ? shardCells(world.cells, world.size, lane) : changed
+  return {
+    tick: world.tick,
+    sequence: world.sequence,
+    version: world.areas[lane],
+    cells: mode == FULL ? [] : terrain,
+    denseCells: mode == FULL ? shardTyped(world.cells, world.size, lane) : null,
+    homes: encode(homes.map(homeRow), oldHomes, mode == CHANGES),
+    units: encode(world.units.map(unitRow), oldUnits, mode == CHANGES),
+  }
+}
+
+export class View {
+  homes Map<number, number[]>
+  units Map<number, number[]>
+
+  constructor(world World) {
+    this.homes = new Map()
+    this.units = new Map()
+    for home in world.homes { this.homes.set(home.id, homeRow(home)) }
+    for unit in world.units { this.units.set(unit.id, unitRow(unit)) }
+  }
+
+  publish(world World, lane number, message Packet, fullCells bool, readCells bool) {
+    if fullCells && readCells {
+      const half = world.size / 2
+      const x = (lane % 2) * half
+      const z = Math.floor(lane / 2) * half
+      let index = 0
+      const dense = message.denseCells
+      for row in z..(z + half) {
+        for col in x..(x + half) {
+          world.cells[row * world.size + col] = dense != null ? dense[index] : message.cells[index]
+          index++
+        }
+      }
+    } else if readCells {
+      for let i = 0; i < message.cells.length; i += 2 { world.cells[message.cells[i]] = message.cells[i + 1] }
+    }
+    decode(message.homes, this.homes, 4)
+    decode(message.units, this.units, 8)
+    world.areas[lane] = message.version
+  }
+
+  complete(world World, patch Patch, tick number, sequence number) {
+    if patch.remove >= 0 { this.homes.delete(patch.remove) }
+    world.homes = [...this.homes.values()].sort((a, b) => a[0] - b[0]).map(row =>({
+          id: row[0], type: row[1], pos: row[2], wood: row[3], stone: row[4],
+        }))
+    world.units = [...this.units.values()].sort((a, b) => a[0] - b[0]).map(row =>({
+          id: row[0], pos: row[1], job: row[2], cargo: row[3], state: row[4], delay: row[5],
+          next: row[6], route: row[7], trips: row[8],
+        }))
+    world.tick = tick
+    world.sequence = sequence
+  }
+}

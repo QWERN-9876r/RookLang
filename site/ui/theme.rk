@@ -1,4 +1,4 @@
 // RookUI theme: the tokens and base styles of theme.module.css. A page imports this module once,
 // before it draws anything; the theme is dark only.
 
-import "./theme.module.css"
+import './theme.module.css'

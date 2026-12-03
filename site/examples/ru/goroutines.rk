@@ -1,33 +1,33 @@
 // go запускает функцию горутиной, в другом потоке; она получает копии аргументов
 func isPrime(n number) bool {
-    if n < 2 {
-        return false
+  if n < 2 {
+    return false
+  }
+  for let d = 2; d * d <= n; d++ {
+    if n % d == 0 {
+      return false
     }
-    for let d = 2; d * d <= n; d++ {
-        if n % d == 0 {
-            return false
-        }
-    }
-    return true
+  }
+  return true
 }
 
 // isPrime, которой пользуется countPrimes, попадает в другой поток вместе с ней
 func countPrimes(from, to number) number {
-    let count = 0
-    for let n = from; n < to; n++ {
-        if isPrime(n) {
-            count++
-        }
+  let count = 0
+  for let n = from; n < to; n++ {
+    if isPrime(n) {
+      count++
     }
-    return count
+  }
+  return count
 }
 
 const PART = 1_000_000
 
 let started = Date.now()
-console.log("один поток:", countPrimes(0, 10 * PART), `${Date.now() - started} мс`)
+console.log('один поток:', countPrimes(0, 10 * PART), `${Date.now() - started} мс`)
 
 // go даёт Promise с результатом: десять частей считаются одновременно
 started = Date.now()
-const parts = await Promise.all(Array(10).fill(0).map((_, i) => go countPrimes(i * PART, (i + 1) * PART)))
-console.log("десять горутин:", parts.reduce((a, b) => a + b, 0), `${Date.now() - started} мс`)
+const parts = await Promise.all(Array(10).fill(0).map((_, i) => go countPrimes(i * PART,(i + 1) * PART)))
+console.log('десять горутин:', parts.reduce((a, b) => a + b, 0), `${Date.now() - started} мс`)

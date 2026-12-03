@@ -1,39 +1,39 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
 
 // Generated JS for defer and expressions, and running the generated code.
 
 /** Generated code, without type checking: the snippets use names they do not declare. */
 function js(source: string, options?: { rewriteImports?: boolean }): string {
-  const { code, diagnostics } = compile(source, { ...options, typeCheck: false });
+  const { code, diagnostics } = compile(source, { ...options, typeCheck: false })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code.trimEnd();
+  return code.trimEnd()
 }
 
 /** The JS for `x = <source>`, without the assignment around it. */
 function jsExpression(source: string): string {
-  return js(`x = ${source}`).replace(/^x = /, '').replace(/;$/, '');
+  return js(`x = ${source}`).replace(/^x = /, '').replace(/;$/, '')
 }
 
 /** Compiles and runs a program without imports or exports; returns what it printed. */
 function run(source: string): string[] {
-  const output: string[] = [];
-  const fakeConsole = { log: (...args: unknown[]) => output.push(args.map(String).join(' ')) };
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const output: string[] = []
+  const fakeConsole = { log: (...args: unknown[]) => output.push(args.map(String).join(' ')) }
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
   const program = new Function('console', `"use strict";\n${code}`) as (
     console: typeof fakeConsole,
-  ) => void;
+  ) => void
 
-  program(fakeConsole);
+  program(fakeConsole)
 
-  return output;
+  return output
 }
 
 describe('defer', () => {
@@ -58,8 +58,8 @@ describe('defer', () => {
   } finally {
     file.close();
   }
-}`);
-  });
+}`)
+  })
 
   it('saves values that may change before the deferred call', () => {
     expect(
@@ -77,8 +77,8 @@ describe('defer', () => {
   } finally {
     log($$0, $$1);
   }
-}`);
-  });
+}`)
+  })
 
   it('uses a stack of deferred calls when a defer is inside a loop', () => {
     expect(
@@ -98,9 +98,9 @@ function closeAll(files) {
   } finally {
     $$runDeferred($$defer);
   }
-}`);
-  });
-});
+}`)
+  })
+})
 
 describe('expressions', () => {
   it.each([
@@ -132,24 +132,24 @@ describe('expressions', () => {
     ['error("boom")', 'new Error("boom")'],
     ['error', 'Error'],
   ])('%s', (source, expected) => {
-    expect(jsExpression(source)).toBe(expected);
-  });
+    expect(jsExpression(source)).toBe(expected)
+  })
 
   it('compiles func literals to arrow functions', () => {
     expect(js('const double = func(x number) number {\n    return x * 2\n}')).toBe(
       'const double = (x) => {\n  return x * 2;\n};',
-    );
-  });
+    )
+  })
 
   it('wraps a statement that starts with an object literal', () => {
-    expect(js('({ a: 1 }).f()')).toBe('({ a: 1 }.f());');
-  });
+    expect(js('({ a: 1 }).f()')).toBe('({ a: 1 }.f());')
+  })
 
   it('renames names that JS reserves', () => {
     expect(js('let delete = 1\nconsole.log({ delete }, delete)')).toBe(
       'let delete$ = 1;\nconsole.log({ delete: delete$ }, delete$);',
-    );
-  });
+    )
+  })
 
   it('treats error as the predeclared function only when it is not declared', () => {
     expect(
@@ -175,9 +175,9 @@ function b() {
 }
 function c(error) {
   return error("y");
-}`);
-  });
-});
+}`)
+  })
+})
 
 // ─── Behavior ────────────────────────────────────────────────────────────────────────────────────
 
@@ -190,8 +190,8 @@ describe('runtime behavior', () => {
 let q, r = divmod(17, 5)
 q, r = r, q
 console.log(q, r)`),
-    ).toEqual(['2 3']);
-  });
+    ).toEqual(['2 3'])
+  })
 
   it('runs deferred calls in reverse order after the body', () => {
     expect(
@@ -201,8 +201,8 @@ console.log(q, r)`),
     console.log("body")
 }
 f()`),
-    ).toEqual(['body', 'second deferred', 'first deferred']);
-  });
+    ).toEqual(['body', 'second deferred', 'first deferred'])
+  })
 
   it('evaluates deferred arguments at the defer statement', () => {
     expect(
@@ -213,8 +213,8 @@ f()`),
     console.log("body", x)
 }
 f()`),
-    ).toEqual(['body 2', 'deferred 1']);
-  });
+    ).toEqual(['body 2', 'deferred 1'])
+  })
 
   it('runs deferred calls when the function throws', () => {
     expect(
@@ -227,8 +227,8 @@ try {
 } catch e {
     console.log("caught", e.message)
 }`),
-    ).toEqual(['cleanup', 'caught boom']);
-  });
+    ).toEqual(['cleanup', 'caught boom'])
+  })
 
   it('runs defers from a loop at function exit, last first', () => {
     expect(
@@ -239,8 +239,8 @@ try {
     console.log("go")
 }
 countdown()`),
-    ).toEqual(['go', '2', '1', '0']);
-  });
+    ).toEqual(['go', '2', '1', '0'])
+  })
 
   it('runs every deferred block even if one throws', () => {
     expect(
@@ -257,8 +257,8 @@ try {
 } catch e {
     console.log(e.message)
 }`),
-    ).toEqual(['deferred 2', 'deferred 1', 'failed in defer']);
-  });
+    ).toEqual(['deferred 2', 'deferred 1', 'failed in defer'])
+  })
 
   it('breaks out of an if/else switch, not the enclosing loop', () => {
     expect(
@@ -271,8 +271,8 @@ try {
         console.log("x =", x)
     }
 }`),
-    ).toEqual(['x = 1', 'x = 3']);
-  });
+    ).toEqual(['x = 1', 'x = 3'])
+  })
 
   it('gives each switch case its own scope', () => {
     expect(
@@ -289,8 +289,8 @@ try {
     }
 }
 console.log(describe(1), describe(3), describe(9))`),
-    ).toEqual(['small three big']);
-  });
+    ).toEqual(['small three big'])
+  })
 
   it('keeps this of the enclosing method inside func literals', () => {
     expect(
@@ -304,11 +304,11 @@ console.log(describe(1), describe(3), describe(9))`),
 const counter = new Counter()
 counter.incrementLater()()
 console.log(counter.count)`),
-    ).toEqual(['1']);
-  });
+    ).toEqual(['1'])
+  })
 
   it('runs examples/hello.rk', () => {
-    const source = readFileSync(new URL('../examples/hello.rk', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../examples/hello.rk', import.meta.url), 'utf8')
 
     expect(run(source)).toEqual([
       '[divide]',
@@ -324,6 +324,6 @@ console.log(counter.count)`),
       'point 2: quadrant III',
       'first negative: (-1, -1)',
       '[/points]',
-    ]);
-  });
-});
+    ])
+  })
+})

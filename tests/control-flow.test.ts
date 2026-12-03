@@ -1,32 +1,32 @@
-import { describe, expect, it } from 'vitest';
-import type * as ast from '../src/ast.ts';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
+import { describe, expect, it } from 'vitest'
+import type * as ast from '../src/ast.ts'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
 
 // Control flow in markup: `{if ...}`, `{for ...}` and `{switch ...}` whose blocks hold markup.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code.trimEnd();
+  return code.trimEnd()
 }
 
 const item = `interface Item {
     title string
     price number
 }
-`;
+`
 
 describe('syntax', () => {
   it('parses if and for among the children, with elements as statements', () => {
@@ -34,26 +34,26 @@ describe('syntax', () => {
 if product != null {
 <Product {...product} />
 }
-}}</div>`);
+}}</div>`)
 
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics).toEqual([])
 
-    const declaration = program.body[0] as ast.VariableDeclaration;
-    const div = declaration.values[0] as ast.ElementExpression;
-    const container = div.children[0] as ast.JsxStatementContainer;
+    const declaration = program.body[0] as ast.VariableDeclaration
+    const div = declaration.values[0] as ast.ElementExpression
+    const container = div.children[0] as ast.JsxStatementContainer
 
-    expect(container.kind).toBe('JsxStatementContainer');
+    expect(container.kind).toBe('JsxStatementContainer')
 
-    const loop = container.statement as ast.ForInStatement;
+    const loop = container.statement as ast.ForInStatement
 
-    expect([loop.key?.name, loop.value.name]).toEqual(['i', 'product']);
+    expect([loop.key?.name, loop.value.name]).toEqual(['i', 'product'])
 
-    const condition = loop.body.body[0] as ast.IfStatement;
-    const statement = condition.consequent.body[0] as ast.JsxElementStatement;
+    const condition = loop.body.body[0] as ast.IfStatement
+    const statement = condition.consequent.body[0] as ast.JsxElementStatement
 
-    expect(statement.kind).toBe('JsxElementStatement');
-    expect(statement.element.tag?.name).toBe('Product');
-  });
+    expect(statement.kind).toBe('JsxElementStatement')
+    expect(statement.element.tag?.name).toBe('Product')
+  })
 
   it('allows const, else, switch and nested elements in blocks', () => {
     expect(
@@ -75,8 +75,8 @@ const list = <ul>
         <li>{for i := 0; i < n; i++ {}}</li>
     }}
 </ul>`),
-    ).toEqual(['":=" is not supported: declare variables with "let" or "const"']);
-  });
+    ).toEqual(['":=" is not supported: declare variables with "let" or "const"'])
+  })
 
   it.each([
     [
@@ -100,8 +100,8 @@ const list = <ul>
       '"continue" cannot be used inside markup: put the content in an if instead',
     ],
   ])('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('keeps ordinary statements in functions inside markup', () => {
     expect(
@@ -112,9 +112,9 @@ const list = <ul>
         return z
     })}</li>
 }}</ul>`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})
 
 describe('type checking', () => {
   it('narrows types in the blocks like ordinary if', () => {
@@ -125,8 +125,8 @@ const list = <ul>{for item in items {
         <li>{item.title}</li>
     }
 }}</ul>`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('passes the fields of a spread object as properties', () => {
     expect(
@@ -137,8 +137,8 @@ const items Item[] = []
 const a = <ul>{for item in items { <Product {...item} /> }}</ul>
 const b = <Product {...items[0]} price={1} />
 const c = <Product title="x" {...{ price: 1, extra: true }} />`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     [
@@ -162,9 +162,9 @@ const c = <Product title="x" {...{ price: 1, extra: true }} />`),
       'cannot spread string into the properties of <P>',
     ],
   ])('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('code generation', () => {
   it('compiles markup that does not change into plain control flow', () => {
@@ -200,8 +200,8 @@ for (let i = 0; i < products.length; i++) {
     $$ul1.append($$li3);
   }
 }
-document.body.append($$ul1);`);
-  });
+document.body.append($$ul1);`)
+  })
 
   it('keeps blocks that depend on state with helpers', () => {
     const code = js(`comp Todos() {
@@ -218,9 +218,9 @@ document.body.append($$ul1);`);
         <li onClick={todos.push("b"); done = true}>+</li>
     </ul>
 }
-document.body.append(<Todos />)`);
+document.body.append(<Todos />)`)
 
-    expect(code).toContain('import { $$branches, $$list } from "rooklang/runtime";');
+    expect(code).toContain('import { $$branches, $$list } from "rooklang/runtime";')
     expect(code.slice(code.indexOf('// <Todos>'))).toBe(`// <Todos>
 let $$todos1;
 {
@@ -258,6 +258,6 @@ let $$todos1;
   $$ul4.append($$for5, $$if9, $$li12);
   $$todos1 = $$ul4;
 }
-document.body.append($$todos1);`);
-  });
-});
+document.body.append($$todos1);`)
+  })
+})

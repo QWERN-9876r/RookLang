@@ -1,9 +1,9 @@
-import type * as ast from './ast.ts';
-import type { CheckResult } from './checker/checker.ts';
-import type { FunctionType, ObjectType, Type, TypeParam } from './checker/types.ts';
-import { typeValueNames } from './checker/type-values.ts';
-import { JS_RESERVED } from './codegen/syntax.ts';
-import { generatorType, property, resultType, tsType } from './ts-types.ts';
+import type * as ast from './ast.ts'
+import type { CheckOptions, CheckResult } from './checker/checker.ts'
+import type { FunctionType, ObjectType, TypeParam } from './checker/types.ts'
+import { typeValueNames } from './checker/type-values.ts'
+import { accessor, expressionName, jsName, parameters } from './declaration-parts.ts'
+import { generatorType, property, resultType, tsType } from './ts-types.ts'
 
 // A TypeScript declaration file (`.d.ts`) for a compiled module, so that TypeScript code can use
 // it with types. Parameter names come from the code, types from the type checker:
@@ -16,363 +16,368 @@ import { generatorType, property, resultType, tsType } from './ts-types.ts';
 // Interfaces, type aliases and classes are declared even when they are not exported, since the
 // exported declarations may use them. Components exist only at compile time and are left out.
 
-export function printDeclarations(program: ast.Program, checked: CheckResult): string {
-  const printer = new DeclarationPrinter(checked);
+export function printDeclarations(
+  program: ast.Program,
+  checked: CheckResult,
+  rewriteImports = true,
+  importModule?: CheckOptions['importModule'],
+): string {
+  const printer = new DeclarationPrinter(checked, rewriteImports, importModule)
 
-  return printer.print(program);
+  return printer.print(program)
 }
 
 class DeclarationPrinter {
-  private readonly checked: CheckResult;
-  private readonly lines: string[] = [];
+  private readonly checked: CheckResult
+  private readonly lines: string[] = []
 
-  constructor(checked: CheckResult) {
-    this.checked = checked;
+  private readonly rewriteImports: boolean
+
+  private readonly importModule: CheckOptions['importModule']
+
+  constructor(
+    checked: CheckResult,
+    rewriteImports: boolean,
+    importModule: CheckOptions['importModule'],
+  ) {
+    this.checked = checked
+    this.rewriteImports = rewriteImports
+    this.importModule = importModule
   }
 
   print(program: ast.Program): string {
-    let exports = false;
-
     for (const statement of program.body) {
-      if ('exported' in statement && statement.exported) exports = true;
       switch (statement.kind) {
         case 'ImportDeclaration':
-          this.importDeclaration(statement);
-          break;
+          this.importDeclaration(statement)
+          break
 
         case 'ExportFromDeclaration':
-          exports = true;
-          this.exportFrom(statement);
-          break;
+          this.exportFrom(statement)
+          break
 
         case 'FuncDeclaration':
-          if (statement.exported) this.functionDeclaration(statement);
-          break;
+          if (statement.exported) this.functionDeclaration(statement)
+          break
 
         case 'VariableDeclaration':
-          if (statement.exported) this.variableDeclaration(statement);
-          break;
+          if (statement.exported) this.variableDeclaration(statement)
+          break
 
         case 'ClassDeclaration':
-          this.classDeclaration(statement);
-          break;
+          this.classDeclaration(statement)
+          break
 
         case 'StoreDeclaration':
-          this.storeDeclaration(statement);
-          break;
+          this.storeDeclaration(statement)
+          break
 
         case 'InterfaceDeclaration':
-          this.interfaceDeclaration(statement);
-          break;
+          this.interfaceDeclaration(statement)
+          break
 
         case 'TypeAliasDeclaration':
-          this.typeAlias(statement);
-          break;
+          this.typeAlias(statement)
+          break
 
         default:
-          break;
+          break
       }
     }
 
     // A declaration file without imports or exports would declare global names.
-    if (!exports) this.lines.push('export {};');
+    if (!this.lines.some((line) => line.startsWith('export '))) this.lines.push('export {};')
 
-    return this.lines.join('\n') + '\n';
+    return this.lines.join('\n') + '\n'
   }
 
   /** Imports are repeated, so that the names they bring can be used in types. */
   private importDeclaration(node: ast.ImportDeclaration): void {
-    const parts: string[] = [];
+    const parts: string[] = []
 
-    if (node.defaultImport) parts.push(node.defaultImport.name);
-    if (node.namespaceImport) parts.push(`* as ${node.namespaceImport.name}`);
-    if (node.namedImports.length > 0) {
-      const names = node.namedImports.map((specifier) =>
+    if (node.defaultImport) parts.push(node.defaultImport.name)
+    if (node.namespaceImport) parts.push(`* as ${node.namespaceImport.name}`)
+
+    const result = node.source.value.endsWith('.rk')
+      ? this.importModule?.(node.source.value)
+      : undefined
+    const exports = result && 'exports' in result ? result.exports : undefined
+    const named = exports
+      ? node.namedImports.filter(
+          ({ imported }) => exports.values.has(imported.name) || exports.types.has(imported.name),
+        )
+      : node.namedImports
+
+    if (named.length > 0) {
+      const names = named.map((specifier) =>
         specifier.imported.name === specifier.local.name
           ? specifier.local.name
           : `${specifier.imported.name} as ${specifier.local.name}`,
-      );
+      )
 
-      parts.push(`{ ${names.join(', ')} }`);
+      parts.push(`{ ${names.join(', ')} }`)
     }
 
-    if (parts.length === 0) return;
+    if (parts.length === 0) return
 
-    const source = node.source.value.replace(/\.rk$/, '.js');
+    const source = this.specifier(node.source.value)
 
-    this.lines.push(`import ${parts.join(', ')} from ${JSON.stringify(source)};`);
+    this.lines.push(`import ${parts.join(', ')} from ${JSON.stringify(source)};`)
   }
 
   /** `export { Row } from "./rows.js"`: the values and types it passes on; components have none. */
   private exportFrom(node: ast.ExportFromDeclaration): void {
-    const source = JSON.stringify(node.source.value.replace(/\.rk$/, '.js'));
+    const source = JSON.stringify(this.specifier(node.source.value))
 
     if (!node.specifiers) {
-      this.lines.push(`export * from ${source};`);
+      this.lines.push(`export * from ${source};`)
 
-      return;
+      return
     }
 
-    const { exports } = this.checked;
+    const { exports } = this.checked
     const names = node.specifiers
       .filter(({ local }) => exports.values.has(local.name) || exports.types.has(local.name))
       .map(({ imported, local }) =>
         imported.name === local.name ? local.name : `${imported.name} as ${local.name}`,
-      );
+      )
 
-    if (names.length > 0) this.lines.push(`export { ${names.join(', ')} } from ${source};`);
+    if (names.length > 0) this.lines.push(`export { ${names.join(', ')} } from ${source};`)
+  }
+
+  private specifier(source: string): string {
+    return this.rewriteImports ? source.replace(/\.rk$/, '.js') : source
   }
 
   private functionDeclaration(node: ast.FuncDeclaration): void {
-    const type = this.checked.declarations.values.get(node.name.name);
+    const type = this.checked.declarations.values.get(node.name.name)
 
-    if (type?.kind !== 'function') return;
+    if (type?.kind !== 'function') return
 
-    const name = jsName(node.name.name);
+    const name = jsName(node.name.name)
 
     // `make(T)` and `decode<T>` in it: it takes their values first (checker/type-values.ts).
     const values = (type.typeValues ?? []).map(({ param, kind }) => {
-      const names = typeValueNames(param);
+      const names = typeValueNames(param)
 
-      return kind === 'make' ? `${names.make}: () => ${param.name}` : `${names.type}: unknown`;
-    });
-    const signature = this.signature(node.params, type);
+      return kind === 'make' ? `${names.make}: () => ${param.name}` : `${names.type}: unknown`
+    })
+    const signature = this.signature(node.params, type)
     const params =
       values.length > 0
         ? `(${values.join(', ')}${signature.startsWith('()') ? '' : ', '}${signature.slice(1)}`
-        : signature;
+        : signature
 
-    this.lines.push(`export declare function ${name}${this.typeParams(type.typeParams)}${params};`);
+    this.lines.push(`export declare function ${name}${this.typeParams(type.typeParams)}${params};`)
   }
 
   private variableDeclaration(node: ast.VariableDeclaration): void {
-    const keyword = node.keyword === 'let' ? 'let' : 'const';
+    const keyword = node.keyword === 'let' ? 'let' : 'const'
 
     for (const name of node.names) {
-      if (name.name === '_') continue;
+      if (name.name === '_') continue
 
-      const type = this.checked.declarations.values.get(name.name);
+      const type = this.checked.declarations.values.get(name.name)
 
       this.lines.push(
         `export declare ${keyword} ${jsName(name.name)}: ${type ? tsType(type) : 'any'};`,
-      );
+      )
     }
   }
 
   private storeDeclaration(node: ast.StoreDeclaration): void {
-    const type = this.checked.declarations.types.get(node.name.name);
-    const factory = this.checked.declarations.values.get(node.name.name);
+    const type = this.checked.declarations.types.get(node.name.name)
+    const factory = this.checked.declarations.values.get(node.name.name)
 
-    if (type?.kind !== 'object' || factory?.kind !== 'function') return;
+    if (type?.kind !== 'object' || factory?.kind !== 'function') return
 
-    const exported = node.exported ? 'export ' : '';
+    const exported = node.exported ? 'export ' : ''
 
-    this.lines.push(`${exported}interface ${node.name.name} {`);
+    this.lines.push(`${exported}interface ${node.name.name} {`)
     for (const [name, member] of type.members)
-      this.lines.push(`    readonly ${property(name, member.type)}`);
-    this.lines.push('}');
+      this.lines.push(`    readonly ${property(name, member.type)}`)
+    this.lines.push('}')
     if (node.exported) {
       this.lines.push(
         `export declare function ${jsName(node.name.name)}${this.signature(node.params, factory)};`,
-      );
+      )
     }
   }
 
   private interfaceDeclaration(node: ast.InterfaceDeclaration): void {
-    const type = this.checked.declarations.types.get(node.name.name);
+    const type = this.checked.declarations.types.get(node.name.name)
 
-    if (type?.kind !== 'object') return;
+    if (type?.kind !== 'object') return
 
-    const exported = node.exported ? 'export ' : '';
+    const exported = node.exported ? 'export ' : ''
 
     this.lines.push(
       `${exported}interface ${node.name.name}${this.typeParams(type.typeParams ?? [])} {`,
       ...this.objectMembers(node.members, type).map((line) => `    ${line}`),
       '}',
-    );
+    )
   }
 
   private typeAlias(node: ast.TypeAliasDeclaration): void {
-    const type = this.checked.declarations.types.get(node.name.name);
+    const type = this.checked.declarations.types.get(node.name.name)
 
-    if (!type) return;
+    if (!type) return
 
-    const exported = node.exported ? 'export ' : '';
-    const params = this.typeParams(type.kind === 'object' ? (type.typeParams ?? []) : []);
+    const exported = node.exported ? 'export ' : ''
+    const params = this.typeParams(type.kind === 'object' ? (type.typeParams ?? []) : [])
 
     // `type Pair<A, B any> { ... }` names an object type; other aliases are another name.
     if (node.type.kind === 'ObjectType' && type.kind === 'object') {
-      const members = this.objectMembers(node.type.members, type);
+      const members = this.objectMembers(node.type.members, type)
 
       this.lines.push(
         `${exported}type ${node.name.name}${params} = {`,
         ...members.map((line) => `    ${line}`),
         '};',
-      );
+      )
 
-      return;
+      return
     }
 
-    this.lines.push(`${exported}type ${node.name.name}${params} = ${tsType(type, true)};`);
+    this.lines.push(`${exported}type ${node.name.name}${params} = ${tsType(type, true)};`)
   }
 
   /** Members of an interface or an object type, with the parameter names of its methods. */
   private objectMembers(members: readonly ast.TypeMember[], type: ObjectType): string[] {
     return members.map((member) => {
       if (member.kind === 'IndexSignature') {
-        return `[key: string]: ${type.index ? tsType(type.index, false) : 'any'};`;
+        return `[key: string]: ${type.index ? tsType(type.index, false) : 'any'};`
       }
 
-      const name = member.name.name;
-      const memberType = type.members.get(name)?.type;
+      const name = member.name.name
+      const memberType = type.members.get(name)?.type
 
       if (member.kind === 'MethodSignature' && memberType?.kind === 'function') {
-        return `${name}${this.signature(member.params, memberType)};`;
+        return `${name}${this.signature(member.params, memberType)};`
       }
 
-      return memberType ? property(name, memberType) : `${name}: any;`;
-    });
+      return memberType ? property(name, memberType) : `${name}: any;`
+    })
   }
 
   private classDeclaration(node: ast.ClassDeclaration): void {
-    const instance = this.checked.declarations.types.get(node.name.name);
+    const instance = this.checked.declarations.types.get(node.name.name)
 
-    if (instance?.kind !== 'class') return;
+    if (instance?.kind !== 'class') return
 
-    const { info } = instance;
-    const exported = node.exported ? 'export ' : '';
-    const base = node.superClass && expressionName(node.superClass);
-    const heritage = base ? ` extends ${base}` : '';
-    const lines: string[] = [];
+    const { info } = instance
+    const exported = node.exported ? 'export ' : ''
+    const base = node.superClass && expressionName(node.superClass)
+    const heritage = base ? ` extends ${base}` : ''
+    const lines: string[] = []
 
     for (const member of node.members) {
       switch (member.kind) {
         case 'FieldDeclaration': {
-          const found = (member.isStatic ? info.statics : info.members).get(member.name.name);
-          const modifiers = this.modifiers(member.visibility, member.isStatic, member.readonly);
+          const found = (member.isStatic ? info.statics : info.members).get(member.name.name)
+          const modifiers = this.modifiers(member.visibility, member.isStatic, member.readonly)
 
           // As in the declaration files TypeScript writes, private members have no type.
-          if (member.visibility === 'private') lines.push(`${modifiers}${member.name.name};`);
-          else if (found) lines.push(`${modifiers}${member.name.name}: ${tsType(found.type)};`);
-          break;
+          if (member.visibility === 'private') lines.push(`${modifiers}${member.name.name};`)
+          else if (found) lines.push(`${modifiers}${member.name.name}: ${tsType(found.type)};`)
+          break
         }
 
         case 'ConstructorDeclaration': {
-          const modifiers = this.modifiers(member.visibility, false);
+          const modifiers = this.modifiers(member.visibility, false)
 
           // The parameters that are properties are declared as fields, as TypeScript writes them.
           member.params.forEach((param, i) => {
-            const { property } = param;
-            const type = info.ctor?.params[i];
+            const { property } = param
+            const type = info.ctor?.params[i]
 
-            if (!property) return;
+            if (!property) return
 
-            const field = `${this.modifiers(property.visibility, false, property.readonly)}${param.name.name}`;
+            const field = `${this.modifiers(property.visibility, false, property.readonly)}${param.name.name}`
 
             lines.push(
               property.visibility === 'private' || !type
                 ? `${field};`
                 : `${field}: ${tsType(type)};`,
-            );
-          });
+            )
+          })
           if (info.ctor) {
-            lines.push(`${modifiers}constructor${parameters(member.params, info.ctor)};`);
+            lines.push(`${modifiers}constructor${parameters(member.params, info.ctor)};`)
           }
 
-          break;
+          break
         }
 
         case 'MethodDeclaration': {
-          const found = (member.isStatic ? info.statics : info.members).get(member.name.name);
+          const found = (member.isStatic ? info.statics : info.members).get(member.name.name)
           const modifiers =
             this.modifiers(member.visibility, member.isStatic) +
-            (member.abstract ? 'abstract ' : '');
+            (member.abstract ? 'abstract ' : '')
 
-          if (member.accessor) lines.push(accessor(member, modifiers, found?.type));
-          else if (member.visibility === 'private')
-            lines.push(`${modifiers}${member.name.name}();`);
+          if (member.accessor) lines.push(accessor(member, modifiers, found?.type))
+          else if (member.visibility === 'private') lines.push(`${modifiers}${member.name.name}();`)
           else if (found?.type.kind === 'function') {
             lines.push(
               `${modifiers}${member.name.name}${this.signature(member.params, found.type)};`,
-            );
+            )
           }
 
-          break;
+          break
         }
       }
+    }
+
+    if (node.struct) {
+      this.lines.push(
+        `${exported}interface ${jsName(node.name.name)} {`,
+        ...lines.filter((line) => !line.startsWith('private ')).map((line) => `    ${line}`),
+        '}',
+      )
+      if (node.exported && info.structFields) {
+        const fields = [...info.structFields.members].map(([name, member]) => {
+          const optional = info.structDefaults?.has(name) ? '?' : ''
+
+          return `${name}${optional}: ${tsType(member.type)}`
+        })
+
+        this.lines.push(
+          `export declare function ${jsName(node.name.name)}(fields: { ${fields.join('; ')} }): ${jsName(node.name.name)};`,
+        )
+      }
+
+      return
     }
 
     this.lines.push(
       `${exported}declare ${node.abstract ? 'abstract ' : ''}class ${jsName(node.name.name)}${this.typeParams(info.typeParams)}${heritage} {`,
       ...lines.map((line) => `    ${line}`),
       '}',
-    );
+    )
   }
 
   private modifiers(visibility: ast.Visibility, isStatic: boolean, readonly?: true): string {
     return (
       `${visibility === 'public' ? '' : `${visibility} `}${isStatic ? 'static ' : ''}` +
       (readonly ? 'readonly ' : '')
-    );
+    )
   }
 
   /** `<T, U extends Shape>` */
   private typeParams(params: readonly TypeParam[]): string {
-    if (params.length === 0) return '';
+    if (params.length === 0) return ''
 
     const list = params.map((param) =>
       param.constraint ? `${param.name} extends ${tsType(param.constraint)}` : param.name,
-    );
+    )
 
-    return `<${list.join(', ')}>`;
+    return `<${list.join(', ')}>`
   }
 
   /** `(a: number, b?: string): R` with the names of the parameters in the code. */
   private signature(params: readonly ast.Parameter[], type: FunctionType): string {
     // An iterator is a generator function: it takes no function and gives the generator.
-    if (type.iterator) return `(): ${generatorType(type)}`;
+    if (type.iterator) return `(): ${generatorType(type)}`
 
-    return `${parameters(params, type)}: ${resultType(type.results)}`;
+    return `${parameters(params, type)}: ${resultType(type.results)}`
   }
-}
-
-function parameters(params: readonly ast.Parameter[], type: FunctionType): string {
-  const list = type.params.map((param, i) => {
-    const name = params[i] ? jsName(params[i].name.name) : `arg${i + 1}`;
-
-    return `${name}${i < type.required ? '' : '?'}: ${tsType(param)}`;
-  });
-
-  return `(${list.join(', ')})`;
-}
-
-/** `get area(): number;` or `set area(v: number);`; a private one, as TypeScript writes it, untyped. */
-function accessor(node: ast.MethodDeclaration, modifiers: string, type: Type | undefined): string {
-  const head = `${modifiers}${node.accessor} ${node.name.name}`;
-  const param = jsName(node.params[0]?.name.name ?? 'value');
-
-  if (node.visibility === 'private' || !type) {
-    return node.accessor === 'get' ? `${head}();` : `${head}(${param});`;
-  }
-
-  return node.accessor === 'get'
-    ? `${head}(): ${tsType(type)};`
-    : `${head}(${param}: ${tsType(type)});`;
-}
-
-/** `Base` or `events.EventEmitter` in `extends`; other expressions cannot be written in types. */
-function expressionName(node: ast.Expression): string | null {
-  if (node.kind === 'Identifier') return node.name;
-  if (node.kind === 'MemberExpression') {
-    const object = expressionName(node.object);
-
-    return object && `${object}.${node.property.name}`;
-  }
-
-  return null;
-}
-
-/** Names that are reserved in JS get `$`, as in the generated code. */
-function jsName(name: string): string {
-  return JS_RESERVED.has(name) ? `${name}$` : name;
 }

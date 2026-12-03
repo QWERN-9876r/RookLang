@@ -1,6 +1,6 @@
-import type * as ast from '../ast.ts';
-import { forEachChild } from '../walk.ts';
-import { CONTENT } from './dom.ts';
+import type * as ast from '../ast.ts'
+import { forEachChild } from '../walk.ts'
+import { CONTENT } from './dom.ts'
 import {
   containsTypeParam,
   isAssignable,
@@ -10,9 +10,9 @@ import {
   type FunctionType,
   type Type,
   type TypeParam,
-} from './types.ts';
-import type { Scope } from './context.ts';
-import { type Binding } from './context.ts';
+} from './types.ts'
+import type { Scope } from './context.ts'
+import { type Binding } from './context.ts'
 
 // Functions that the layers of the checker use and that need no state of their own.
 
@@ -21,19 +21,19 @@ import { type Binding } from './context.ts';
 /** A binding as seen from a scope and its parents. */
 export function lookupIn(scope: Scope, name: string): Binding | undefined {
   for (let current: Scope | null = scope; current; current = current.parent) {
-    const binding = current.values.get(name);
+    const binding = current.values.get(name)
 
-    if (binding) return binding;
+    if (binding) return binding
   }
 
-  return undefined;
+  return undefined
 }
 
 /** Return and defer statements of a body, not counting those of nested functions. */
 export function ownStatements(body: ast.BlockStatement): ast.Statement[] {
-  const found: ast.Statement[] = [];
+  const found: ast.Statement[] = []
   const visit = (node: ast.Node): void => {
-    if (node.kind === 'ReturnStatement' || node.kind === 'DeferStatement') found.push(node);
+    if (node.kind === 'ReturnStatement' || node.kind === 'DeferStatement') found.push(node)
     if (
       node.kind === 'FuncDeclaration' ||
       node.kind === 'FuncExpression' ||
@@ -42,13 +42,13 @@ export function ownStatements(body: ast.BlockStatement): ast.Statement[] {
       node.kind === 'MountStatement' ||
       node.kind === 'EffectStatement'
     )
-      return;
-    forEachChild(node, visit);
-  };
+      return
+    forEachChild(node, visit)
+  }
 
-  forEachChild(body, visit);
+  forEachChild(body, visit)
 
-  return found;
+  return found
 }
 
 /**
@@ -56,9 +56,9 @@ export function ownStatements(body: ast.BlockStatement): ast.Statement[] {
  * the type of a DOM node), lists of them, or null.
  */
 export function isContent(given: Type, node: Type): boolean {
-  if (given === CONTENT) return true;
+  if (given === CONTENT) return true
 
-  const type = widenLiterals(given);
+  const type = widenLiterals(given)
 
   switch (type.kind) {
     case 'string':
@@ -68,23 +68,23 @@ export function isContent(given: Type, node: Type): boolean {
     case 'unknown':
     case 'never':
     case 'null':
-      return true;
+      return true
 
     case 'nullable':
-      return isContent(type.type, node);
+      return isContent(type.type, node)
 
     case 'array':
-      return isContent(type.element, node);
+      return isContent(type.element, node)
 
     case 'object':
     case 'class':
-      return isAssignable(type, node);
+      return isAssignable(type, node)
 
     case 'union':
-      return type.types.every((member) => isContent(member, node));
+      return type.types.every((member) => isContent(member, node))
 
     default:
-      return false;
+      return false
   }
 }
 
@@ -93,7 +93,7 @@ export function isContent(given: Type, node: Type): boolean {
  * one of them, and so is a union of such, `type Status "shown" | "aborted"`.
  */
 export function isAttributeValue(type: Type): boolean {
-  const value = nonNull(type);
+  const value = nonNull(type)
 
   return (
     isUntyped(value) ||
@@ -105,15 +105,15 @@ export function isAttributeValue(type: Type): boolean {
     value.kind === 'null' ||
     value.kind === 'never' ||
     (value.kind === 'union' && value.types.every(isAttributeValue))
-  );
+  )
 }
 
 export function isUntyped(type: Type): boolean {
-  return type.kind === 'any' || type.kind === 'unknown';
+  return type.kind === 'any' || type.kind === 'unknown'
 }
 
 export function isNumeric(type: Type): boolean {
-  return type.kind === 'number' || isUntyped(type);
+  return type.kind === 'number' || isUntyped(type)
 }
 
 /**
@@ -121,19 +121,19 @@ export function isNumeric(type: Type): boolean {
  * like `HTMLInputElement` (`declare var HTMLInputElement: { prototype: ...; new(): ... }`).
  */
 export function instanceTypeOf(type: Type): Type | null {
-  if (type.kind === 'classValue') return type.info.instance;
-  if (type.kind !== 'object') return null;
+  if (type.kind === 'classValue') return type.info.instance
+  if (type.kind !== 'object') return null
 
-  const prototype = type.members.get('prototype');
+  const prototype = type.members.get('prototype')
 
-  if (prototype && !isUntyped(prototype.type)) return prototype.type;
+  if (prototype && !isUntyped(prototype.type)) return prototype.type
 
-  return type.construct?.results[0] ?? null;
+  return type.construct?.results[0] ?? null
 }
 
 /** A function and its overloads, in the order they are declared. */
 export function signaturesOf(signature: FunctionType): FunctionType[] {
-  return [signature, ...(signature.overloads ?? [])];
+  return [signature, ...(signature.overloads ?? [])]
 }
 
 /**
@@ -141,22 +141,22 @@ export function signaturesOf(signature: FunctionType): FunctionType[] {
  * only function in a union, as `props` of serve() is properties or a function that gives them.
  */
 export function contextSignature(type: Type): FunctionType | null {
-  const signature = callSignature(type);
+  const signature = callSignature(type)
 
-  if (signature || type.kind !== 'union') return signature;
+  if (signature || type.kind !== 'union') return signature
 
-  const functions = type.types.map(callSignature).filter((each) => each !== null);
+  const functions = type.types.map(callSignature).filter((each) => each !== null)
 
-  return functions.length === 1 ? functions[0]! : null;
+  return functions.length === 1 ? functions[0]! : null
 }
 
 export function callSignature(type: Type): FunctionType | null {
-  if (type.kind === 'function') return type;
-  if (type.kind === 'object') return type.call;
+  if (type.kind === 'function') return type
+  if (type.kind === 'object') return type.call
   if (type.kind === 'union') {
     // A union of functions can be called when they all accept and give the same: `x.toString()`.
-    const signatures = type.types.map(callSignature);
-    const [first] = signatures;
+    const signatures = type.types.map(callSignature)
+    const [first] = signatures
     const same = signatures.every(
       (each) =>
         each !== null &&
@@ -164,31 +164,31 @@ export function callSignature(type: Type): FunctionType | null {
         first !== undefined &&
         isAssignable(each, first) &&
         isAssignable(first, each),
-    );
+    )
 
-    return same ? (first ?? null) : null;
+    return same ? (first ?? null) : null
   }
 
-  return null;
+  return null
 }
 
 /** Whether the expected type has literal members: then a literal gets a literal type. */
 export function expectsLiteral(expected: Type | null): boolean {
   return (
     expected !== null && unionMembers(nonNull(expected)).some((type) => type.kind === 'literal')
-  );
+  )
 }
 
 export function countValues(count: number): string {
-  if (count === 0) return 'no values';
+  if (count === 0) return 'no values'
 
-  return count === 1 ? '1 value' : `${count} values`;
+  return count === 1 ? '1 value' : `${count} values`
 }
 
 /** A call, `decode<T>(x)`, `try`, or `await` of a call or of `go`: it may give several values. */
 export function isCall(node: ast.Expression): boolean {
   if (node.kind === 'UnaryExpression' && node.operator === 'await') {
-    return node.argument.kind === 'CallExpression' || node.argument.kind === 'GoExpression';
+    return node.argument.kind === 'CallExpression' || node.argument.kind === 'GoExpression'
   }
 
   // `return decode<User>(body)` and `return try f()` pass on the value and the error.
@@ -196,32 +196,32 @@ export function isCall(node: ast.Expression): boolean {
     node.kind === 'CallExpression' ||
     node.kind === 'DecodeExpression' ||
     node.kind === 'TryExpression'
-  );
+  )
 }
 
 /** How to name an expression in messages: `divide()`, `stats.minMax()`, or `this expression`. */
 export function callName(node: ast.Expression): string {
   if (node.kind === 'UnaryExpression' && node.operator === 'await') {
-    return callName(node.argument);
+    return callName(node.argument)
   }
 
-  if (node.kind === 'GoExpression') return callName(node.call);
-  if (node.kind === 'StreamChanExpression') return 'chan(stream)';
-  if (node.kind === 'DecodeExpression') return 'decode';
-  if (node.kind === 'TryExpression') return 'try';
+  if (node.kind === 'GoExpression') return callName(node.call)
+  if (node.kind === 'StreamChanExpression') return 'chan(stream)'
+  if (node.kind === 'DecodeExpression') return 'decode'
+  if (node.kind === 'TryExpression') return 'try'
 
-  if (node.kind !== 'CallExpression') return 'this expression';
+  if (node.kind !== 'CallExpression') return 'this expression'
 
-  const { callee } = node;
+  const { callee } = node
 
-  if (callee.kind === 'Identifier') return `${callee.name}()`;
+  if (callee.kind === 'Identifier') return `${callee.name}()`
   if (callee.kind === 'MemberExpression') {
-    const object = callee.object.kind === 'Identifier' ? `${callee.object.name}.` : '';
+    const object = callee.object.kind === 'Identifier' ? `${callee.object.name}.` : ''
 
-    return `${object}${callee.property.name}()`;
+    return `${object}${callee.property.name}()`
   }
 
-  return 'this call';
+  return 'this call'
 }
 
 export function isSuperCall(statement: ast.Statement): boolean {
@@ -229,7 +229,7 @@ export function isSuperCall(statement: ast.Statement): boolean {
     statement.kind === 'ExpressionStatement' &&
     statement.expression.kind === 'CallExpression' &&
     statement.expression.callee.kind === 'SuperExpression'
-  );
+  )
 }
 
 /** `this.name = ...` at the top level of a constructor. */
@@ -243,7 +243,7 @@ export function assignsField(body: ast.BlockStatement, name: string): boolean {
           target.object.kind === 'ThisExpression' &&
           target.property.name === name,
       ),
-  );
+  )
 }
 
 /**
@@ -258,14 +258,14 @@ export function givenToCallback(
   signature: FunctionType,
   inferred: ReadonlyMap<TypeParam, Type>,
 ): TypeParam[] {
-  const callback = callSignature(nonNull(param));
+  const callback = callSignature(nonNull(param))
 
-  if (!callback) return [];
+  if (!callback) return []
 
-  const typesOf = (fn: FunctionType) => (fn.rest ? [...fn.params, fn.rest] : fn.params);
-  const gets = typesOf(callback).map((type) => callSignature(nonNull(type)));
+  const typesOf = (fn: FunctionType) => (fn.rest ? [...fn.params, fn.rest] : fn.params)
+  const gets = typesOf(callback).map((type) => callSignature(nonNull(type)))
   const has = (types: readonly Type[], each: TypeParam) =>
-    types.some((type) => containsTypeParam(type, new Set([each])));
+    types.some((type) => containsTypeParam(type, new Set([each])))
 
   return signature.typeParams.filter(
     (each) =>
@@ -273,5 +273,5 @@ export function givenToCallback(
       gets.some((fn) => fn !== null && has(typesOf(fn), each)) &&
       !has(callback.results, each) &&
       !typesOf(callback).some((type, i) => gets[i] === null && has([type], each)),
-  );
+  )
 }

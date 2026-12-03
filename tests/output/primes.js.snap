@@ -3,17 +3,17 @@
 // A long job on another processor. It reports how far it got
 // through a channel, the page stays free while it works, and
 // Cancel stops it even in the middle of its loop
-import { $$cancel, $$channels, $$goWorker, $$style } from "rooklang/runtime";
+import { $$cancel, $$channels, $$goWorker, $$selectPlan, $$style } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./primes.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./primes.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./primes.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -129,7 +129,7 @@ let $$primes1;
   let found = 0;
   let seconds = 0;
   let clicks = 0;
-  let report = "Count the primes up to 50 million";
+  let report = 'Count the primes up to 50 million';
   let percent = Math.round(checked / LIMIT * 100);
   let stop = $$channels.make(0, false);
 
@@ -140,7 +140,7 @@ let $$primes1;
     $$updateChecked3();
     found = 0;
     $$updateFound4();
-    report = "Counting on another processor…";
+    report = 'Counting on another processor…';
     $$updateReport7();
     stop = $$channels.make(0, false);
     const updates = $$channels.make(0, null);
@@ -148,7 +148,7 @@ let $$primes1;
     const start = performance.now();
     while (true) {
       {
-        const [$$case, $$received, $$ok] = await $$channels.select([{ channel: updates }, { channel: stop, zero: false }], false);
+        const [$$case, $$received, $$ok] = await $$selectPlan("rr", [updates, null, stop, false], false);
         switch ($$case) {
           case 0: {
             const p = $$received;
@@ -269,7 +269,7 @@ let $$primes1;
     percent = Math.round(checked / LIMIT * 100);
     if (!$$primes1) return;
     $$text16.data = percent;
-    $$primes1.style.setProperty("--rook-primes-1luw6cz-0", `${percent}%`);
+    $$primes1.style?.setProperty("--rook-primes-1luw6cz-0", `${percent}%`);
   }
 
   function $$updateFound4() {
@@ -288,7 +288,7 @@ let $$primes1;
   }
 
   $$primes1 = $$div8;
-  $$primes1.style.setProperty("--rook-primes-1luw6cz-0", `${percent}%`);
+  $$primes1.style?.setProperty("--rook-primes-1luw6cz-0", `${percent}%`);
 }
 document.body.append($$primes1);
 

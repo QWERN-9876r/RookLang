@@ -1,46 +1,46 @@
 // Three steps from nothing to a running program, near the end of the home page.
 
-import { CodeBlock } from "../../ui/code-block.rk"
-import { highlight } from "../highlight.rk"
-import { text } from "../i18n.rk"
-import { Reveal } from "../layout/reveal.rk"
-import { INSTALL, RUN } from "./code.rk"
-import common from "./section.module.css"
-import styles from "./start.module.css"
-import { Step } from "./step.rk"
+import { CodeBlock } from '../../ui/code-block.rk'
+import { highlight } from '../highlight.rk'
+import { text } from '../i18n.rk'
+import { Reveal } from '../layout/reveal.rk'
+import { INSTALL, RUN } from './code.rk'
+import common from './section.module.css'
+import styles from './start.module.css'
+import { Step } from './step.rk'
 
 export comp Start() {
-    const t = text()
-    const h = t.home
-    return <section class={common.section}>
-        <div class={common.container}>
-            <Reveal>
-                <div class={common.heading}>
-                    <h2>{h.startTitle}</h2>
-                    <p>{h.startLead}</p>
-                </div>
-            </Reveal>
-            <Reveal>
-                <div class={styles.steps}>
-                    <Step number={1} title={h.startInstall}>
-                        <CodeBlock code={INSTALL} label="Terminal" copyLabel={t.copy} copiedLabel={t.copied}>
-                            <span class={styles.prompt}>$ </span>{INSTALL}
-                        </CodeBlock>
-                    </Step>
-                    <Step number={2} title={h.startWrite}>
-                        <CodeBlock code={h.startCode} label="hello.rk" copyLabel={t.copy} copiedLabel={t.copied}>
-                            {highlight(h.startCode, "rook")}
-                        </CodeBlock>
-                    </Step>
-                    <Step number={3} title={h.startRun}>
-                        <CodeBlock code={RUN} label="Terminal" copyLabel={t.copy} copiedLabel={t.copied}>
-                            <span class={styles.prompt}>$ </span>{RUN}
-                            {"\n"}
-                            <span class={styles.output}>{h.startOutput}</span>
-                        </CodeBlock>
-                    </Step>
-                </div>
-            </Reveal>
+  const t = text()
+  const h = t.home
+  return <section class={common.section}>
+    <div class={common.container}>
+      <Reveal>
+        <div class={common.heading}>
+          <h2>{h.startTitle}</h2>
+          <p>{h.startLead}</p>
         </div>
-    </section>
+      </Reveal>
+      <Reveal>
+        <div class={styles.steps}>
+          <Step number={1} title={h.startInstall}>
+            <CodeBlock code={INSTALL} label="Terminal" copyLabel={t.copy} copiedLabel={t.copied}>
+              <span class={styles.prompt}>$ </span>{INSTALL}
+            </CodeBlock>
+          </Step>
+          <Step number={2} title={h.startWrite}>
+            <CodeBlock code={h.startCode} label="hello.rk" copyLabel={t.copy} copiedLabel={t.copied}>
+              {highlight(h.startCode, 'rook')}
+            </CodeBlock>
+          </Step>
+          <Step number={3} title={h.startRun}>
+            <CodeBlock code={RUN} label="Terminal" copyLabel={t.copy} copiedLabel={t.copied}>
+              <span class={styles.prompt}>$ </span>{RUN}
+              {'\n'}
+              <span class={styles.output}>{h.startOutput}</span>
+            </CodeBlock>
+          </Step>
+        </div>
+      </Reveal>
+    </div>
+  </section>
 }

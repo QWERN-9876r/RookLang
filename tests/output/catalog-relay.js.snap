@@ -1,0 +1,530 @@
+// catalog-relay.js
+
+import {
+  $$channels,
+  $$goWorker,
+  $$list,
+  $$numbers,
+  $$rwMutex,
+  $$structType,
+} from "rooklang/runtime";
+import { $$callStruct, $$flatLayout } from "rooklang/runtime/flatbuffers";
+
+async function $$startWorker(name) {
+  if (typeof Worker === "function") {
+    return new Worker(new URL("./catalog-relay.worker.js", import.meta.url), { type: "module", name });
+  }
+  const threads = "node:worker_threads";
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
+  const url = new URL(/* @vite-ignore */ "./catalog-relay.worker.js", import.meta.url);
+  const code = `import ${JSON.stringify(url.href)};`;
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+}
+
+const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+
+function SharedRecord($$fields = {}) {
+  const $$value = ({ __proto__: SharedRecord.prototype, mu: new $$rwMutex(), values: [], description: "", revision: 0 });
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  if (Object.hasOwn($$fields, "values")) $$value["values"] = $$fields["values"];
+  if (Object.hasOwn($$fields, "description")) $$value["description"] = $$fields["description"];
+  if (Object.hasOwn($$fields, "revision")) $$value["revision"] = $$fields["revision"];
+  return $$value;
+}
+$$structType(SharedRecord);
+
+async function copyWorker(jobs, results) {
+  for await (const record of $$channels.range(jobs)) {
+    for (let i = 0, $$end = record.values.length; i < $$end; i++) {
+      record.values[i]++;
+    }
+    record.revision++;
+    await $$channels.send(results, record);
+  }
+}
+
+async function deltaWorker(jobs, results) {
+  for await (const values of $$channels.range(jobs)) {
+    await $$channels.send(results, values.map((value) => value + 1));
+  }
+}
+
+async function sharedWorker(record, jobs, results) {
+  for await (const _ of $$channels.range(jobs)) {
+    await record.mu.muteAsync();
+    for (let i = 0, $$end = record.values.length; i < $$end; i++) {
+      record.values[i]++;
+    }
+    record.revision++;
+    record.mu.unmute();
+    await $$channels.send(results, typeof document === 'undefined');
+  }
+}
+
+// <Benchmark>
+let $$benchmark1;
+{
+  const payloadSelect = document.createElement("select");
+  const stepsSelect = document.createElement("select");
+  let busy = false;
+  let size = 1024;
+  let rounds = 256;
+  let report = 'Choose a workload and run the comparison.';
+  let timings = [];
+  let cells = Array.from({ length: 144 }, () => 0);
+  let shardRevisions = [0, 0, 0, 0];
+  let active = -1;
+  const modes = ['Copied objects', 'Delta messages', 'Shared struct'];
+
+  async function run() {
+    busy = true;
+    $$updateBusy2();
+    timings = [];
+    $$updateTimings6();
+    report = 'Warming up workers…';
+    $$updateReport5();
+    try {
+      const lanes = [0, 1, 2, 3];
+      const samples = [[], [], []];
+      for (let trial = 0; trial < 5; trial++) {
+        for (let position = 0; position < 3; position++) {
+          const mode = (position + trial) % 3;
+          active = mode;
+          $$updateActive9();
+          report = `${modes[mode]} · sample ${trial + 1} / 5`;
+          $$updateReport5();
+          await await $$channels.receive($$channels.after(20), false, 0);
+          const initial = Array.from({ length: 144 }, () => 0);
+          const description = 'Catalog metadata'.repeat(size * 64);
+          const records = lanes.map((lane) => {
+            const values = initial.filter((_, index) => index % 4 === lane);
+            return { values: values, description: description, revision: 0 };
+          });
+          const shared = records.map((record) => SharedRecord({ values: [...record.values], description: record.description, revision: 0 }));
+          const copyJobs = lanes.map((_) => $$channels.make(0, null));
+          const copyResults = lanes.map((_) => $$channels.make(0, null));
+          const deltaJobs = lanes.map((_) => $$channels.make(0, []));
+          const deltaResults = lanes.map((_) => $$channels.make(0, []));
+          const sharedJobs = lanes.map((_) => $$channels.make(0, false));
+          const sharedResults = lanes.map((_) => $$channels.make(0, false));
+          // Each long-lived goroutine owns one independent shard and its lock.
+          const tasks = lanes.map((lane) => mode === 0 ? $$go("copyWorker", [copyJobs[lane], copyResults[lane]]) : mode === 1 ? $$go("deltaWorker", [deltaJobs[lane], deltaResults[lane]]) : $$callStruct(sharedWorker, [shared[lane], sharedJobs[lane], sharedResults[lane]], ($$args) => $$go("sharedWorker", $$args), [$$flatLayout([["mu", "mutex"], ["values", { items: "double" }, 4], ["description", "string", 6], ["revision", "double", 8]], 24, 8, [4,8,16]), null, null], null));
+          try {
+            // Warm every lane with the real channel protocol, outside the timer.
+            await Promise.all(lanes.map(async (lane) => {
+              if (mode === 0) {
+                await $$channels.send(copyJobs[lane], records[lane]);
+              } else if (mode === 1) {
+                await $$channels.send(deltaJobs[lane], records[lane].values);
+              } else {
+                await $$channels.send(sharedJobs[lane], true);
+              }
+            }));
+            let runningInWorkers = true;
+            for (const lane of lanes) {
+              if (mode === 0) {
+                await $$channels.receive(copyResults[lane]);
+              } else if (mode === 1) {
+                await $$channels.receive(deltaResults[lane], false, []);
+              } else if (!await $$channels.receive(sharedResults[lane], false, false)) {
+                runningInWorkers = false;
+              }
+            }
+            if (!runningInWorkers) {
+              throw new Error('Shared memory is unavailable; enable cross-origin isolation');
+            }
+            // Warmup edits are reset before the measured workload.
+            for (const lane of lanes) {
+              shared[lane].values = [...records[lane].values];
+              shared[lane].revision = 0;
+            }
+            const start = performance.now();
+            for (let wave = 0, $$end = rounds / 4; wave < $$end; wave++) {
+              await Promise.all(lanes.map(async (lane) => {
+                if (mode === 0) {
+                  await $$channels.send(copyJobs[lane], records[lane]);
+                } else if (mode === 1) {
+                  await $$channels.send(deltaJobs[lane], records[lane].values);
+                } else {
+                  await $$channels.send(sharedJobs[lane], true);
+                }
+              }));
+              for (const lane of lanes) {
+                if (mode === 0) {
+                  const updated = await $$channels.receive(copyResults[lane]);
+                  if (updated != null) {
+                    records[lane] = updated;
+                  }
+                } else if (mode === 1) {
+                  records[lane].values = await $$channels.receive(deltaResults[lane], false, []);
+                  records[lane].revision++;
+                } else {
+                  await $$channels.receive(sharedResults[lane], false, false);
+                }
+              }
+            }
+            samples[mode].push(performance.now() - start);
+          } finally {
+            for (const lane of lanes) {
+              $$channels.close(copyJobs[lane]);
+              $$channels.close(deltaJobs[lane]);
+              $$channels.close(sharedJobs[lane]);
+            }
+            await Promise.all(tasks);
+            for (const lane of lanes) {
+              $$channels.close(copyResults[lane]);
+              $$channels.close(deltaResults[lane]);
+              $$channels.close(sharedResults[lane]);
+            }
+          }
+          const result = initial.map((_, index) => mode === 2 ? shared[index % 4].values[Math.floor(index / 4)] : records[index % 4].values[Math.floor(index / 4)]);
+          const revision = lanes.reduce((sum, lane) => sum + (mode === 2 ? shared[lane].revision : records[lane].revision), 0);
+          const matches = result.every((value, i) => value === 0 + rounds / 4);
+          if (!matches || revision !== rounds) {
+            throw new Error('Result verification failed');
+          }
+          cells = result;
+          $$updateCells7();
+          shardRevisions = lanes.map((lane) => mode === 2 ? shared[lane].revision : records[lane].revision);
+          $$updateShardRevisions8();
+          timings = samples.map((values) => values.length > 0 ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : 0);
+          $$updateTimings6();
+        }
+      }
+      timings = samples.map((values) => [...values].sort((a, b) => a - b)[2]);
+      $$updateTimings6();
+      report = 'Verified · median of 5 runs · workers and sharing warmed up';
+      $$updateReport5();
+    } catch (error) {
+      report = String(error);
+      $$updateReport5();
+    } finally {
+      active = -1;
+      $$updateActive9();
+      busy = false;
+      $$updateBusy2();
+    }
+  }
+
+  const $$attributeValue11 = busy;
+  const $$attributeValue12 = String(active);
+  const $$section10 = document.createElement("section");
+  $$section10.className = "worker-lab";
+  $$section10.setAttribute("data-memory-benchmark", "true");
+  $$section10.setAttribute("data-running", $$attributeValue11);
+  $$section10.setAttribute("data-mode", $$attributeValue12);
+  const $$header13 = document.createElement("header");
+  $$header13.className = "lab-heading";
+  const $$h214 = document.createElement("h2");
+  $$h214.append("Catalog relay");
+  const $$p15 = document.createElement("p");
+  $$p15.append("Four long-lived goroutines update independent catalog shards through channels.");
+  $$header13.append($$h214, $$p15);
+  const $$div16 = document.createElement("div");
+  $$div16.className = "lab-catalog";
+  $$div16.setAttribute("aria-label", "Catalog split into four independent shards");
+  const [$$for17, $$updateFor17] = $$list(() => [0, 1, 2, 3], (lane) => {
+    const $$block18 = document.createDocumentFragment();
+    const $$attributeValue20 = busy;
+    const $$section19 = document.createElement("section");
+    $$section19.className = "lab-shard";
+    $$section19.setAttribute("data-active", $$attributeValue20);
+    const $$header21 = document.createElement("header");
+    $$header21.className = "lab-shard-head";
+    const $$div22 = document.createElement("div");
+    $$div22.className = "lab-shard-title";
+    const $$span23 = document.createElement("span");
+    $$span23.className = "lab-rook";
+    $$span23.setAttribute("aria-hidden", "true");
+    $$span23.append("♜");
+    const $$span24 = document.createElement("span");
+    const $$strong25 = document.createElement("strong");
+    $$strong25.append("Shard ", lane + 1);
+    const $$small26 = document.createElement("small");
+    $$small26.append("Worker ", lane + 1, " · 36 records");
+    $$span24.append($$strong25, $$small26);
+    $$div22.append($$span23, $$span24);
+    const $$span27 = document.createElement("span");
+    $$span27.className = "lab-revision";
+    const $$small28 = document.createElement("small");
+    $$small28.append("rev");
+    const $$strong29 = document.createElement("strong");
+    const $$text30 = document.createTextNode(shardRevisions[lane]);
+    $$strong29.append($$text30);
+    $$span27.append($$small28, $$strong29);
+    $$header21.append($$div22, $$span27);
+    const $$attributeValue32 = `Shard ${lane + 1}: 36 records at ${cells[lane]} updates each`;
+    const $$div31 = document.createElement("div");
+    $$div31.className = "lab-tiles";
+    $$div31.setAttribute("role", "img");
+    $$div31.setAttribute("aria-label", $$attributeValue32);
+    const [$$for33, $$updateFor33] = $$list(() => $$numbers(0, 36), (item) => {
+      const $$block34 = document.createDocumentFragment();
+      let value = cells[item * 4 + lane];
+      const $$attributeValue36 = `Record ${item * 4 + lane + 1}: ${value}`;
+      const $$span35 = document.createElement("span");
+      $$span35.className = "lab-tile";
+      $$span35.title = $$attributeValue36;
+      $$span35.style.cssText = `--tile-level: ${value / Math.max(1, rounds / 4)}`;
+      $$block34.append($$span35);
+      return [$$block34, () => {
+        value = cells[item * 4 + lane];
+        $$span35.title = `Record ${item * 4 + lane + 1}: ${value}`;
+        $$span35.style.cssText = `--tile-level: ${value / Math.max(1, rounds / 4)}`;
+      }];
+    });
+    $$div31.append($$for33);
+    $$section19.append($$header21, $$div31);
+    $$block18.append($$section19);
+    return [$$block18, () => {
+      $$section19.setAttribute("data-active", busy);
+      $$text30.data = shardRevisions[lane];
+      $$div31.setAttribute("aria-label", `Shard ${lane + 1}: 36 records at ${cells[lane]} updates each`);
+      $$updateFor33();
+    }];
+  });
+  $$div16.append($$for17);
+  const $$div37 = document.createElement("div");
+  $$div37.className = "lab-controls";
+  const $$label38 = document.createElement("label");
+  payloadSelect.disabled = busy;
+  payloadSelect.value = String(size);
+  payloadSelect.addEventListener("change", () => {
+    size = Number(payloadSelect.value);
+    $$updateSize3();
+  });
+  const $$attributeValue40 = size === 8;
+  const $$option39 = document.createElement("option");
+  $$option39.selected = $$attributeValue40;
+  $$option39.value = "8";
+  $$option39.append("8 KiB");
+  const $$attributeValue42 = size === 64;
+  const $$option41 = document.createElement("option");
+  $$option41.selected = $$attributeValue42;
+  $$option41.value = "64";
+  $$option41.append("64 KiB");
+  const $$attributeValue44 = size === 256;
+  const $$option43 = document.createElement("option");
+  $$option43.selected = $$attributeValue44;
+  $$option43.value = "256";
+  $$option43.append("256 KiB");
+  const $$attributeValue46 = size === 1024;
+  const $$option45 = document.createElement("option");
+  $$option45.selected = $$attributeValue46;
+  $$option45.value = "1024";
+  $$option45.append("1 MiB");
+  payloadSelect.append($$option39, $$option41, $$option43, $$option45);
+  $$label38.append("Payload per worker ", payloadSelect);
+  const $$label47 = document.createElement("label");
+  stepsSelect.disabled = busy;
+  stepsSelect.value = String(rounds);
+  stepsSelect.addEventListener("change", () => {
+    rounds = Number(stepsSelect.value);
+    $$updateRounds4();
+  });
+  const $$attributeValue49 = rounds === 16;
+  const $$option48 = document.createElement("option");
+  $$option48.selected = $$attributeValue49;
+  $$option48.value = "16";
+  $$option48.append("16");
+  const $$attributeValue51 = rounds === 64;
+  const $$option50 = document.createElement("option");
+  $$option50.selected = $$attributeValue51;
+  $$option50.value = "64";
+  $$option50.append("64");
+  const $$attributeValue53 = rounds === 256;
+  const $$option52 = document.createElement("option");
+  $$option52.selected = $$attributeValue53;
+  $$option52.value = "256";
+  $$option52.append("256");
+  stepsSelect.append($$option48, $$option50, $$option52);
+  $$label47.append("Steps ", stepsSelect);
+  const $$attributeValue55 = busy;
+  const $$button54 = document.createElement("button");
+  $$button54.className = "lab-run";
+  $$button54.disabled = $$attributeValue55;
+  $$button54.addEventListener("click", () => {
+    run();
+  });
+  const $$text56 = document.createTextNode(busy ? 'Running…' : 'Run benchmark');
+  const $$span57 = document.createElement("span");
+  $$span57.setAttribute("aria-hidden", "true");
+  $$span57.append(" ↗");
+  $$button54.append($$text56, $$span57);
+  $$div37.append($$label38, $$label47, $$button54);
+  const $$attributeValue59 = busy;
+  const $$div58 = document.createElement("div");
+  $$div58.className = "lab-results";
+  $$div58.setAttribute("aria-busy", $$attributeValue59);
+  const $$p60 = document.createElement("p");
+  $$p60.className = "lab-status";
+  $$p60.setAttribute("role", "status");
+  const $$text61 = document.createTextNode(report);
+  $$p60.append($$text61);
+  const [$$for62, $$updateFor62] = $$list(() => modes, (mode, i) => {
+    const $$block63 = document.createDocumentFragment();
+    const $$attributeValue65 = String(i);
+    const $$attributeValue66 = active === i;
+    const $$div64 = document.createElement("div");
+    $$div64.className = "lab-result";
+    $$div64.setAttribute("data-strategy", $$attributeValue65);
+    $$div64.setAttribute("data-active", $$attributeValue66);
+    const $$div67 = document.createElement("div");
+    $$div67.className = "lab-result-label";
+    const $$strong68 = document.createElement("strong");
+    $$strong68.append(mode);
+    const $$span69 = document.createElement("span");
+    const $$text70 = document.createTextNode(timings.length > i && timings[i] > 0 ? `${timings[i].toFixed(2)} ms` : active === i ? 'Measuring…' : '—');
+    $$span69.append($$text70);
+    $$div67.append($$strong68, $$span69);
+    const $$attributeValue72 = mode;
+    const $$attributeValue73 = timings.length > 0 ? Math.max(...timings) : 1;
+    const $$attributeValue74 = timings.length > i ? timings[i] : 0;
+    const $$div71 = document.createElement("div");
+    $$div71.className = "lab-track";
+    $$div71.setAttribute("role", "meter");
+    $$div71.setAttribute("aria-label", $$attributeValue72);
+    $$div71.setAttribute("aria-valuemin", 0);
+    $$div71.setAttribute("aria-valuemax", $$attributeValue73);
+    $$div71.setAttribute("aria-valuenow", $$attributeValue74);
+    const $$div75 = document.createElement("div");
+    $$div75.style.cssText = `width: ${timings.length > i ? timings[i] / Math.max(1, ...timings) * 100 : 0}%`;
+    $$div71.append($$div75);
+    $$div64.append($$div67, $$div71);
+    $$block63.append($$div64);
+    return [$$block63, ($$index) => {
+      i = $$index;
+      $$div64.setAttribute("data-active", active === i);
+      $$text70.data = timings.length > i && timings[i] > 0 ? `${timings[i].toFixed(2)} ms` : active === i ? 'Measuring…' : '—';
+      $$div71.setAttribute("aria-valuemax", timings.length > 0 ? Math.max(...timings) : 1);
+      $$div71.setAttribute("aria-valuenow", timings.length > i ? timings[i] : 0);
+      $$div75.style.cssText = `width: ${timings.length > i ? timings[i] / Math.max(1, ...timings) * 100 : 0}%`;
+    }];
+  });
+  $$div58.append($$p60, $$for62);
+  const $$details76 = document.createElement("details");
+  $$details76.className = "lab-method";
+  const $$summary77 = document.createElement("summary");
+  $$summary77.append("How this is measured");
+  const $$p78 = document.createElement("p");
+  $$p78.append("Median of five runs with identical inputs and every cell verified. Worker warmup and initial sharing are excluded. Channels feed four long-lived goroutines, each with its own shard and mutex. Animation indicates measurement state. Result updates happen outside the timer.");
+  $$details76.append($$summary77, $$p78);
+  $$section10.append($$header13, $$div16, $$div37, $$div58, $$details76);
+
+  function $$updateBusy2() {
+    if (!$$benchmark1) return;
+    $$section10.setAttribute("data-running", busy);
+    $$updateFor17();
+    payloadSelect.disabled = busy;
+    stepsSelect.disabled = busy;
+    $$button54.disabled = busy;
+    $$text56.data = busy ? 'Running…' : 'Run benchmark';
+    $$div58.setAttribute("aria-busy", busy);
+  }
+
+  function $$updateSize3() {
+    payloadSelect.value = String(size);
+    $$option39.selected = size === 8;
+    $$option41.selected = size === 64;
+    $$option43.selected = size === 256;
+    $$option45.selected = size === 1024;
+  }
+
+  function $$updateRounds4() {
+    $$updateFor17();
+    stepsSelect.value = String(rounds);
+    $$option48.selected = rounds === 16;
+    $$option50.selected = rounds === 64;
+    $$option52.selected = rounds === 256;
+  }
+
+  function $$updateReport5() {
+    if (!$$benchmark1) return;
+    $$text61.data = report;
+  }
+
+  function $$updateTimings6() {
+    if (!$$benchmark1) return;
+    $$updateFor62();
+  }
+
+  function $$updateCells7() {
+    if (!$$benchmark1) return;
+    $$updateFor17();
+  }
+
+  function $$updateShardRevisions8() {
+    if (!$$benchmark1) return;
+    $$updateFor17();
+  }
+
+  function $$updateActive9() {
+    if (!$$benchmark1) return;
+    $$section10.setAttribute("data-mode", String(active));
+    $$updateFor62();
+  }
+
+  $$benchmark1 = $$section10;
+}
+document.body.append($$benchmark1);
+
+// catalog-relay.worker.js
+
+import { $$channels, $$rwMutex, $$serve, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
+
+function SharedRecord($$fields = {}) {
+  const $$value = ({ __proto__: SharedRecord.prototype, mu: new $$rwMutex(), values: [], description: "", revision: 0 });
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  if (Object.hasOwn($$fields, "values")) $$value["values"] = $$fields["values"];
+  if (Object.hasOwn($$fields, "description")) $$value["description"] = $$fields["description"];
+  if (Object.hasOwn($$fields, "revision")) $$value["revision"] = $$fields["revision"];
+  return $$value;
+}
+$$structType(SharedRecord);
+
+async function copyWorker(jobs, results) {
+  for await (const record of $$channels.range(jobs)) {
+    for (let i = 0, $$end = record.values.length; i < $$end; i++) {
+      record.values[i]++;
+    }
+    record.revision++;
+    await $$channels.send(results, record);
+  }
+}
+
+async function deltaWorker(jobs, results) {
+  for await (const values of $$channels.range(jobs)) {
+    await $$channels.send(results, values.map((value) => value + 1));
+  }
+}
+
+async function sharedWorker(record, jobs, results) {
+  for await (const _ of $$channels.range(jobs)) {
+    await record.mu.muteAsync();
+    for (let i = 0, $$end = record.values.length; i < $$end; i++) {
+      record.values[i]++;
+    }
+    record.revision++;
+    record.mu.unmute();
+    await $$channels.send(results, typeof document === 'undefined');
+  }
+}
+
+const $$goroutines = { copyWorker, deltaWorker, sharedWorker: $$structTarget(sharedWorker, [[$$flatLayout([["mu", "mutex"], ["values", { items: "double" }, 4], ["description", "string", 6], ["revision", "double", 8]], 24, 8, [4,8,16]), SharedRecord], null, null], null) };
+$$serve($$goroutines);
+
+// catalog-relay.d.ts
+
+interface RecordData {
+    values: number[];
+    description: string;
+    revision: number;
+}
+interface SharedRecord {
+    mu: { mute(): void; unmute(): void; readMute(): void; readUnmute(): void; read: { mute(): void; unmute(): void; }; write: { mute(): void; unmute(): void; }; };
+    values: number[];
+    description: string;
+    revision: number;
+}
+export {};

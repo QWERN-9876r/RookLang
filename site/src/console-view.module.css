@@ -16,3 +16,7 @@
   color: var(--rui-muted);
   font-size: 0.9rem;
 }
+
+.runtimeError {
+  color: var(--rui-danger);
+}

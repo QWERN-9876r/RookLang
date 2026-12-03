@@ -1,7 +1,7 @@
-import type * as ast from '../ast.ts';
-import { isIterator, isYieldCall } from '../iterators.ts';
-import { forEachChild } from '../walk.ts';
-import { GoForChecker } from './go-for.ts';
+import type * as ast from '../ast.ts'
+import { isIterator, isYieldCall } from '../iterators.ts'
+import { forEachChild } from '../walk.ts'
+import { GoForChecker } from './go-for.ts'
 import {
   ANY,
   arrayOf,
@@ -12,7 +12,7 @@ import {
   VOID,
   type FunctionType,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Iterators, `func(yield func(T) bool)`, as in Go 1.23 (src/iterators.ts). They compile to JS
 // generators, so they keep to what a generator can do: `yield` is only called, in the body of the
@@ -26,7 +26,7 @@ const NESTED: ReadonlySet<ast.Node['kind']> = new Set([
   'FuncExpression',
   'ArrowFunction',
   'ClassDeclaration',
-]);
+])
 
 export abstract class IteratorChecker extends GoForChecker {
   protected override checkCall(
@@ -35,29 +35,29 @@ export abstract class IteratorChecker extends GoForChecker {
     expected: Type | null = null,
   ): Type {
     if (callee.kind !== 'function' || !callee.iterator) {
-      return super.checkCall(node, callee, expected);
+      return super.checkCall(node, callee, expected)
     }
 
-    if (node.arguments.length === 0) return this.generatorOf(callee);
+    if (node.arguments.length === 0) return this.generatorOf(callee)
 
     this.error(
       `${typeToString(callee)} is an iterator, gone over with "for": e.g. "for value in items"; it compiles to a JS generator, which takes no function, and seq() gives it`,
       node,
-    );
+    )
 
-    return UNKNOWN;
+    return UNKNOWN
   }
 
   /** `Generator<T>` of the lib files, or `Generator<[K, V]>` for a yield of two values. */
   private generatorOf(iterator: FunctionType): Type {
-    const generator = this.options.library?.type('Generator');
-    const yieldType = iterator.params[0];
-    const taken = yieldType?.kind === 'function' ? yieldType.params : [];
-    const value = taken.length === 1 ? taken[0]! : arrayOf(union(taken));
+    const generator = this.options.library?.type('Generator')
+    const yieldType = iterator.params[0]
+    const taken = yieldType?.kind === 'function' ? yieldType.params : []
+    const value = taken.length === 1 ? taken[0]! : arrayOf(union(taken))
 
-    if (generator?.kind !== 'object' || generator.typeParams?.length !== 3) return ANY;
+    if (generator?.kind !== 'object' || generator.typeParams?.length !== 3) return ANY
 
-    return instantiate(generator, [value, VOID, ANY]);
+    return instantiate(generator, [value, VOID, ANY])
   }
 
   /** The rules of iterators in the whole program; Checker.run calls it. */
@@ -68,53 +68,53 @@ export abstract class IteratorChecker extends GoForChecker {
         node.kind === 'FuncExpression' ||
         node.kind === 'MethodDeclaration'
       ) {
-        if (isIterator(node.params)) this.checkIterator(node);
+        if (isIterator(node.params)) this.checkIterator(node)
       } else if (node.kind === 'ArrowFunction' && isIterator(node.params)) {
         this.error(
           'an iterator is written with func, not as an arrow function: JS has no arrow generators, e.g. func(yield func(number) bool) { ... }',
           node,
-        );
+        )
       }
 
-      forEachChild(node, visit);
-    };
+      forEachChild(node, visit)
+    }
 
-    visit(this.program);
+    visit(this.program)
   }
 
   private checkIterator(
     node: ast.FuncDeclaration | ast.FuncExpression | ast.MethodDeclaration,
   ): void {
-    const param = node.params[0]!;
-    const type = param.type;
+    const param = node.params[0]!
+    const type = param.type
 
     if (node.async) {
       this.error(
         'an iterator cannot be async: it compiles to a JS generator, which yields at once; wait where it is gone over instead',
         node,
-      );
+      )
     }
 
     if (node.results.length > 0) {
-      this.error('an iterator returns nothing: it gives its values to yield', node.results[0]!);
+      this.error('an iterator returns nothing: it gives its values to yield', node.results[0]!)
     }
 
-    const result = type?.kind === 'FuncType' && type.results.length === 1 ? type.results[0] : null;
+    const result = type?.kind === 'FuncType' && type.results.length === 1 ? type.results[0] : null
     const yieldsBool =
       type?.kind === 'FuncType' &&
       type.params.length >= 1 &&
       type.params.length <= 2 &&
       result?.kind === 'TypeReference' &&
-      result.name.name === 'bool';
+      result.name.name === 'bool'
 
     if (!yieldsBool) {
       this.error(
         'the yield of an iterator is func(T) bool or func(K, V) bool, e.g. func(yield func(number) bool)',
         type ?? param,
-      );
+      )
     }
 
-    if (node.body) this.checkYields(node.body, false);
+    if (node.body) this.checkYields(node.body, false)
   }
 
   /**
@@ -127,26 +127,26 @@ export abstract class IteratorChecker extends GoForChecker {
         this.error(
           'yield is called in a function inside the iterator: a JS generator yields only in its own body, so loop there, e.g. for x in items { if !yield(x) { return } }',
           node.callee,
-        );
+        )
       } else if (nested === 'try') {
         this.error(
           'yield cannot be in try, which compiles to a function: a JS generator yields only in its own body, so call yield outside of it',
           node.callee,
-        );
+        )
       }
 
-      for (const argument of node.arguments) this.checkYields(argument, nested);
+      for (const argument of node.arguments) this.checkYields(argument, nested)
 
-      return;
+      return
     }
 
     if (node.kind === 'Identifier' && node.name === 'yield') {
       this.error(
         'an iterator only calls yield, e.g. "if !yield(v) { return }": it compiles to a JS generator, where yield is not a value',
         node,
-      );
+      )
 
-      return;
+      return
     }
 
     // An iterator inside has its own yield, checked on its own.
@@ -154,13 +154,12 @@ export abstract class IteratorChecker extends GoForChecker {
       (node.kind === 'FuncExpression' || node.kind === 'FuncDeclaration') &&
       isIterator(node.params)
     ) {
-      return;
+      return
     }
 
     const inner =
-      nested ||
-      (NESTED.has(node.kind) ? 'function' : node.kind === 'TryExpression' ? 'try' : false);
+      nested || (NESTED.has(node.kind) ? 'function' : node.kind === 'TryExpression' ? 'try' : false)
 
-    forEachChild(node, (child) => this.checkYields(child, inner));
+    forEachChild(node, (child) => this.checkYields(child, inner))
   }
 }

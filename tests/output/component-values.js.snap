@@ -18,8 +18,8 @@ function $$Farewell(name) {
   let $$farewell6, $$mountNode7;
   const $$cleanups8 = [];
   $$mount(() => $$mountNode7, () => {
-    console.log("Farewell is shown");
-    $$cleanups8.push(() => console.log("Farewell is removed"));
+    console.log('Farewell is shown');
+    $$cleanups8.push(() => console.log('Farewell is removed'));
   }, $$cleanups8);
   const $$p9 = document.createElement("p");
   const $$text10 = document.createTextNode(name);
@@ -33,12 +33,12 @@ function $$Farewell(name) {
 }
 
 // Components in data: a tag takes one from a value
-const TABS = [{ title: "Hello", content: $$Greeting }, { title: "Goodbye", content: $$Farewell }];
+const TABS = [{ title: 'Hello', content: $$Greeting }, { title: 'Goodbye', content: $$Farewell }];
 
 // <Tabs>
 let $$tabs11;
 {
-  let name = "Ann";
+  let name = 'Ann';
   let Current = $$Greeting;
   const $$div14 = document.createElement("div");
   const $$input15 = document.createElement("input");

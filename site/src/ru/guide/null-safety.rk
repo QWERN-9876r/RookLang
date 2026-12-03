@@ -1,46 +1,45 @@
 // Раздел «null, union и сужение» русского гайда; разделы перечислены в guide.rk.
 
-import { Example } from "../../example.rk"
+import { Example } from '../../example.rk'
 
 export comp NullSafety() {
-    return <>
-        <p>
-            Значение типа <code>?T</code> может быть <code>null</code>, а значение типа
-            {" "}<code>T</code> — нет. Обратиться к полям <code>?T</code> без проверки нельзя:
-            ошибка будет при компиляции, а не в браузере у пользователя.
-        </p>
-        <p>
-            После проверки <code>if todo != null</code> тип сужается до <code>Todo</code>. С
-            {" "}<code>?T</code> работают и привычные <code>?.</code> и <code>??</code>.
-            Если в доске задача не выбрана, тип выбора может быть <code>?Task</code>; перед чтением
-            полей задачи его нужно проверить.
-        </p>
-        <p>
-            Там, где программа знает больше компилятора, <code>todo!</code> считает значение не
-            {" "}<code>null</code>, как в TypeScript; при выполнении это не проверяется. Функция с
-            результатом <code>never</code> — та, что бросает исключение или завершает процесс, как
-            {" "}<code>process.exit</code>, — не возвращается, поэтому код после её вызова сужен,
-            как после <code>throw</code>.
-        </p>
-        <Example name="null-safety" />
-        <p>
-            Тип может быть объединением нескольких: <code>string | number</code>. Литеральный тип
-            {" "}<code>"all"</code> допускает только это значение, поэтому
-            {" "}<code>{'type Filter "all" | "active" | "done"'}</code> ловит опечатки в строках.
-            Union сужают так же, как <code>?T</code>: через <code>typeof</code>,
-            {" "}<code>instanceof</code>, сравнение с литералом и <code>switch</code>.
-        </p>
-        <Example name="unions" />
-        <p>
-            Сообщения, события и ответы API часто бывают одним из нескольких видов, а вид задаёт
-            поле вроде <code>kind</code>: это tagged union. Сравнение метки сужает значение, и после
-            {" "}<code>{'message.kind == "photo"'}</code> можно читать поля фотографии. Объектный
-            литерал тоже выбирает свой член по метке, а несуществующий вид — ошибка. Пути полей
-            сужаются так же, как переменные, без промежуточной <code>const</code>: после
-            {" "}<code>message.caption != null</code> подпись — это <code>string</code>, а после
-            {" "}<code>{'order.delivery.kind == "courier"'}</code> <code>order.delivery</code> —
-            доставка курьером.
-        </p>
-        <Example name="tagged-unions" />
-    </>
+  return <>
+    <p>
+      Значение типа <code>?T</code> может быть <code>null</code>, а значение типа
+      {' '}<code>T</code> — нет. Обратиться к полям <code>?T</code> без проверки нельзя:
+      ошибка будет при компиляции, а не в браузере у пользователя.
+    </p>
+    <p>
+      После проверки <code>if todo != null</code> тип сужается до <code>Todo</code>. С
+      {' '}<code>?T</code> работают и привычные <code>?.</code> и <code>??</code>.
+      Если поиск может не дать результата, проверьте его перед обращением к полям.
+    </p>
+    <p>
+      Там, где программа знает больше компилятора, <code>todo!</code> считает значение не
+      {' '}<code>null</code>, как в TypeScript; при выполнении это не проверяется. Функция с
+      результатом <code>never</code> — та, что бросает исключение или завершает процесс, как
+      {' '}<code>process.exit</code>, — не возвращается, поэтому код после её вызова сужен,
+      как после <code>throw</code>.
+    </p>
+    <Example name="null-safety" />
+    <p>
+      Тип может быть объединением нескольких: <code>string | number</code>. Литеральный тип
+      {' '}<code>"all"</code> допускает только это значение, поэтому
+      {' '}<code>{'type Filter "all" | "active" | "done"'}</code> ловит опечатки в строках.
+      Union сужают так же, как <code>?T</code>: через <code>typeof</code>,
+      {' '}<code>instanceof</code>, сравнение с литералом и <code>switch</code>.
+    </p>
+    <Example name="unions" />
+    <p>
+      Сообщения, события и ответы API часто бывают одним из нескольких видов, а вид задаёт
+      поле вроде <code>kind</code>: это tagged union. Сравнение метки сужает значение, и после
+      {' '}<code>{'message.kind == "photo"'}</code> можно читать поля фотографии. Объектный
+      литерал тоже выбирает свой член по метке, а несуществующий вид — ошибка. Пути полей
+      сужаются так же, как переменные, без промежуточной <code>const</code>: после
+      {' '}<code>message.caption != null</code> подпись — это <code>string</code>, а после
+      {' '}<code>{'order.delivery.kind == "courier"'}</code> <code>order.delivery</code> —
+      доставка курьером.
+    </p>
+    <Example name="tagged-unions" />
+  </>
 }

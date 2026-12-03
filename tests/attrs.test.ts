@@ -1,32 +1,32 @@
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
-import { mountWithDom } from './fake-dom.ts';
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
+import { mountWithDom } from './fake-dom.ts'
 
 // `...attrs`: a component takes the attributes of a use that are not its properties, and
 // `{...attrs}` puts them on one of its elements. They are checked as attributes of that element.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code;
+  return code
 }
 
 const button = `comp Button(kind "primary" | "ghost" = "primary", children Content, ...attrs) {
     return <button class={kind} type="button" {...attrs}>{children}</button>
 }
-`;
+`
 
 describe('syntax', () => {
   it.each([
@@ -40,9 +40,9 @@ describe('syntax', () => {
     ],
     ['func f(...args) {}', '...args needs the type of its array, e.g. ...args any[]'],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('types', () => {
   it('checks the attributes of a use against the element', () => {
@@ -50,16 +50,16 @@ describe('types', () => {
       errors(
         `${button}let n = 0\nconst b = <Button kind="ghost" disabled type="submit" aria-label="x" onFocus={n++} class="wide">Go</Button>`,
       ),
-    ).toEqual([]);
+    ).toEqual([])
     expect(errors(`${button}const b = <Button disabled={1}>Go</Button>`)).toEqual([
       'cannot use number as bool for attribute "disabled"',
-    ]);
+    ])
     expect(
       errors(
         `${button}const b = <Button onClick={console.log(event.currentTarget.form)}>Go</Button>`,
       ),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     [
@@ -88,55 +88,55 @@ describe('types', () => {
     ],
     ['comp A() {\n    return <p />\n}\nconst a = <A title="x" />', '<A> has no property "title"'],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 describe('generated code', () => {
   it('makes a function of the attributes where the component is used', () => {
     const code = js(
       `${button}let n = 0\ndocument.body.append(<Button disabled onFocus={n++}>Go</Button>, <Button>No</Button>)`,
-    );
+    )
 
     expect(code).toContain(`const $$attrs2 = ($$target) => {
   $$target.disabled = true;
   $$target.addEventListener("focus", () => {
     n++;
   });
-};`);
-    expect(code).toContain('const attrs = $$attrs2;');
-    expect(code).toContain('const attrs = null;');
-    expect(code).toMatch(/attrs\?\.\(\$\$button\d+\);/);
-  });
+};`)
+    expect(code).toContain('const attrs = $$attrs2;')
+    expect(code).toContain('const attrs = null;')
+    expect(code).toMatch(/attrs\?\.\(\$\$button\d+\);/)
+  })
 
   it('keeps the element for the updates of attributes that read state', () => {
     const code = js(`export ${button}comp App() {
     state title = "x"
     return <p onClick={title = "y"}><Button title={title}>Go</Button></p>
 }
-document.body.append(<App />)`);
+document.body.append(<App />)`)
 
     expect(code).toContain(
       'export function $$Button(kind = "primary", children = document.createDocumentFragment(), attrs) {\n  const { $$root } = this ?? {};',
-    );
-    expect(code).toMatch(/title = "y";\n\s+\$\$attrsElement(\d+)\.title = title;/);
-    expect(code).toMatch(/= \$\$Button\(undefined, \$\$children\d+, \$\$attrs\d+\);/);
-  });
-});
+    )
+    expect(code).toMatch(/title = "y";\n\s+\$\$attrsElement(\d+)\.title = title;/)
+    expect(code).toMatch(/= \$\$Button\(undefined, \$\$children\d+, \$\$attrs\d+\);/)
+  })
+})
 
 describe('running', () => {
   it('puts the attributes on the element, after its own', () => {
     const { body, output } = mountWithDom(
       `${button}document.body.append(<Button kind="ghost" type="submit" class="wide" title="Save" onClick={console.log("clicked")}>Save</Button>)`,
-    );
-    const element = body.find('button');
+    )
+    const element = body.find('button')
 
-    element.click();
-    expect(output).toEqual(['clicked']);
-    expect(element.type).toBe('submit');
-    expect(element.className).toBe('ghost wide');
-    expect(element.title).toBe('Save');
-  });
+    element.click()
+    expect(output).toEqual(['clicked'])
+    expect(element.type).toBe('submit')
+    expect(element.className).toBe('ghost wide')
+    expect(element.title).toBe('Save')
+  })
 
   it('keeps the class passed on next to the class of the style', () => {
     const { body } = mountWithDom(`comp Tag(...attrs) {
@@ -145,8 +145,8 @@ describe('running', () => {
     }
     return <span {...attrs}>x</span>
 }
-document.body.append(<Tag class="big" />)`);
+document.body.append(<Tag class="big" />)`)
 
-    expect(String(body.find('span').className)).toMatch(/^big rook-tag-\w+$/);
-  });
-});
+    expect(String(body.find('span').className)).toMatch(/^big rook-tag-\w+$/)
+  })
+})

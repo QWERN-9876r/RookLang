@@ -1,5 +1,5 @@
 // Markup is an expression that creates a real DOM element
-const name = "Rook"
+const name = 'Rook'
 const link = <a href="#markup">Hello, {name}!</a>
 
 // on* holds code that runs on the event, not when the element is created

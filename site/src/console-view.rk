@@ -1,14 +1,33 @@
 // What a program printed to the console, under its result.
 
-import { text } from "./i18n.rk"
-import styles from "./console-view.module.css"
+import { text } from './i18n.rk'
+import styles from './console-view.module.css'
+
+const RUNTIME_LABELS = ['RookError', 'RookTypeError', 'RookRangeError']
+
+func renderLines(lines string[]) DocumentFragment {
+  const fragment = <></>
+  for i, line in lines {
+    if i > 0 {
+      fragment.append('\n')
+    }
+    const label = RUNTIME_LABELS.find(name => line.startsWith(`${name}: `))
+    if label == null {
+      fragment.append(line)
+    } else {
+      fragment.append(<strong class={styles.runtimeError}>{label}</strong>)
+      fragment.append(line.slice(label.length))
+    }
+  }
+  return fragment
+}
 
 export comp ConsoleView(lines string[]) {
-    return <>
-        {if lines.length == 0 {
-            <p class={styles.empty}>{text().emptyConsole}</p>
-        } else {
-            <pre class={styles.console}>{lines.join("\n")}</pre>
-        }}
-    </>
+  return <>
+    {if lines.length == 0 {
+        <p class={styles.empty}>{text().emptyConsole}</p>
+      } else {
+        <pre class={styles.console}>{renderLines(lines)}</pre>
+      }}
+  </>
 }

@@ -1,38 +1,38 @@
 // Декоратор добавляет компонентам логику: состояние, функции и mount. Его код
 // встраивается в каждый компонент, к которому он применён, поэтому каждый тикает сам
 dec ticker(interval number = 1000) {
-    public state ticks = 0
-    public state running = true
+  public state ticks = 0
+  public state running = true
 
-    public func toggle() {
-        running = !running
-    }
+  public func toggle() {
+    running = !running
+  }
 
-    mount {
-        const timer = setInterval(() => {
-            if running {
-                ticks++
-            }
-        }, interval)
-        defer clearInterval(timer)
-    }
+  mount {
+    const timer = setInterval(() => {
+        if running {
+          ticks++
+        }
+      }, interval)
+    defer clearInterval(timer)
+  }
 }
 
 // Компонент читает публичное состояние как @имя.член и вызывает публичные функции как @имя.f()
 @ticker
 comp Stopwatch(label string) {
-    return <p class="card">
-        {label}: {@ticker.ticks} с
-        <button onClick={@ticker.toggle()}>{@ticker.running ? "Пауза" : "Дальше"}</button>
-    </p>
+  return <p class="card">
+    {label}: {@ticker.ticks} с
+    <button onClick={@ticker.toggle()}>{@ticker.running ? 'Пауза' : 'Дальше'}</button>
+  </p>
 }
 
 // Та же логика в другом компоненте; аргумент заставляет его тикать быстрее
-const FRAMES = ["◐", "◓", "◑", "◒"]
+const FRAMES = ['◐', '◓', '◑', '◒']
 
 @ticker(150)
 comp Spinner() {
-    return <p class="card">{FRAMES[@ticker.ticks % FRAMES.length]}</p>
+  return <p class="card">{FRAMES[@ticker.ticks % FRAMES.length]}</p>
 }
 
 document.body.append(<Stopwatch label="Чай" />, <Stopwatch label="Яйца" />, <Spinner />)

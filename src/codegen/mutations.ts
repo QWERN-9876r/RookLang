@@ -1,8 +1,8 @@
-import type * as ast from '../ast.ts';
-import type { Type } from '../checker/types.ts';
-import { decoratedName } from '../decorators.ts';
-import { mayChange } from '../methods.ts';
-import { forEachChild } from '../walk.ts';
+import type * as ast from '../ast.ts'
+import type { Type } from '../checker/types.ts'
+import { decoratedName } from '../decorators.ts'
+import { mayChange } from '../methods.ts'
+import { forEachChild } from '../walk.ts'
 
 // What code reads: the names of values, and the variable a change goes into.
 
@@ -10,20 +10,20 @@ import { forEachChild } from '../walk.ts';
 export function rootName(node: ast.Expression): string | null {
   switch (node.kind) {
     case 'Identifier':
-      return node.name;
+      return node.name
 
     case 'MemberExpression':
     case 'IndexExpression':
-      return rootName(node.object);
+      return rootName(node.object)
 
     case 'CallExpression':
-      return rootName(node.callee);
+      return rootName(node.callee)
 
     case 'DecoratorMember':
-      return decoratedName(node.decorator.name, node.member.name);
+      return decoratedName(node.decorator.name, node.member.name)
 
     default:
-      return null;
+      return null
   }
 }
 
@@ -31,47 +31,47 @@ export function rootName(node: ast.Expression): string | null {
 export function readNames(node: ast.Node, names: Set<string>): void {
   switch (node.kind) {
     case 'Identifier':
-      names.add(node.name);
+      names.add(node.name)
 
-      return;
+      return
 
     case 'DecoratorMember':
-      names.add(decoratedName(node.decorator.name, node.member.name));
+      names.add(decoratedName(node.decorator.name, node.member.name))
 
-      return;
+      return
 
     case 'MemberExpression':
-      readNames(node.object, names);
+      readNames(node.object, names)
 
-      return;
+      return
 
     case 'Property':
-      readNames(node.value, names);
+      readNames(node.value, names)
 
-      return;
+      return
 
     case 'ElementExpression':
       // `<section.content />` and `<Page />` read the value they take the component from.
-      if (node.value) readNames(node.value, names);
-      else if (node.tag && /^[A-Z]/.test(node.tag.name)) names.add(node.tag.name);
-      for (const attribute of node.attributes) readNames(attribute, names);
-      for (const child of node.children) readNames(child, names);
+      if (node.value) readNames(node.value, names)
+      else if (node.tag && /^[A-Z]/.test(node.tag.name)) names.add(node.tag.name)
+      for (const attribute of node.attributes) readNames(attribute, names)
+      for (const child of node.children) readNames(child, names)
 
-      return;
+      return
 
     case 'JsxAttribute':
-      if (node.value !== null && !/^on[A-Z]/.test(node.name.name)) readNames(node.value, names);
+      if (node.value !== null && !/^on[A-Z]/.test(node.name.name)) readNames(node.value, names)
 
-      return;
+      return
 
     // Both run later, when the markup exists.
     case 'EventHandler':
     case 'MountStatement':
     case 'EffectStatement':
-      return;
+      return
 
     default:
-      forEachChild(node, (child) => readNames(child, names));
+      forEachChild(node, (child) => readNames(child, names))
   }
 }
 
@@ -83,31 +83,31 @@ export function readNames(node: ast.Node, names: Set<string>): void {
 export function calledNames(node: ast.Node, names: Set<string>): void {
   switch (node.kind) {
     case 'CallExpression':
-      if (node.callee.kind === 'Identifier') names.add(node.callee.name);
-      else calledNames(node.callee, names);
+      if (node.callee.kind === 'Identifier') names.add(node.callee.name)
+      else calledNames(node.callee, names)
       for (const arg of node.arguments) {
-        if (arg.kind === 'Identifier') names.add(arg.name);
+        if (arg.kind === 'Identifier') names.add(arg.name)
         else if (arg.kind === 'ArrowFunction' || arg.kind === 'FuncExpression') {
-          forEachChild(arg, (child) => calledNames(child, names));
-        } else calledNames(arg, names);
+          forEachChild(arg, (child) => calledNames(child, names))
+        } else calledNames(arg, names)
       }
 
-      return;
+      return
 
     case 'ArrowFunction':
     case 'FuncExpression':
     case 'EventHandler':
     case 'MountStatement':
     case 'EffectStatement':
-      return;
+      return
 
     case 'JsxAttribute':
-      if (node.value !== null && !/^on[A-Z]/.test(node.name.name)) calledNames(node.value, names);
+      if (node.value !== null && !/^on[A-Z]/.test(node.name.name)) calledNames(node.value, names)
 
-      return;
+      return
 
     default:
-      forEachChild(node, (child) => calledNames(child, names));
+      forEachChild(node, (child) => calledNames(child, names))
   }
 }
 
@@ -122,44 +122,44 @@ export function effectReads(node: ast.Node, names: Set<string>): void {
     case 'ArrowFunction':
     case 'ClassDeclaration':
     case 'DeferStatement':
-      return;
+      return
 
     case 'AssignmentStatement':
       for (const target of node.targets) {
-        if (target.kind !== 'Identifier') effectReads(target, names);
+        if (target.kind !== 'Identifier') effectReads(target, names)
       }
 
-      for (const value of node.values) effectReads(value, names);
+      for (const value of node.values) effectReads(value, names)
 
-      return;
+      return
 
     case 'IncDecStatement':
     case 'DeleteStatement':
-      if (node.target.kind !== 'Identifier') effectReads(node.target, names);
+      if (node.target.kind !== 'Identifier') effectReads(node.target, names)
 
-      return;
+      return
 
     case 'Identifier':
     case 'DecoratorMember':
     case 'ElementExpression':
     case 'JsxAttribute':
     case 'EventHandler':
-      readNames(node, names);
+      readNames(node, names)
 
-      return;
+      return
 
     case 'MemberExpression':
-      effectReads(node.object, names);
+      effectReads(node.object, names)
 
-      return;
+      return
 
     case 'Property':
-      effectReads(node.value, names);
+      effectReads(node.value, names)
 
-      return;
+      return
 
     default:
-      forEachChild(node, (child) => effectReads(child, names));
+      forEachChild(node, (child) => effectReads(child, names))
   }
 }
 
@@ -172,7 +172,7 @@ export function writeTargets(
   node: ast.Node,
   typeOf: (node: ast.Expression) => Type | undefined,
 ): ast.Expression[] {
-  const found: ast.Expression[] = [];
+  const found: ast.Expression[] = []
   const visit = (node: ast.Node): void => {
     switch (node.kind) {
       case 'BlockStatement':
@@ -181,43 +181,43 @@ export function writeTargets(
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'ClassDeclaration':
-        return;
+        return
 
       case 'SwitchCase':
-        node.tests.forEach(visit);
+        node.tests.forEach(visit)
 
-        return;
+        return
 
       case 'AssignmentStatement':
-        found.push(...node.targets);
-        break;
+        found.push(...node.targets)
+        break
 
       case 'IncDecStatement':
       case 'DeleteStatement':
-        found.push(node.target);
-        break;
+        found.push(node.target)
+        break
 
       case 'CallExpression': {
-        const { callee } = node;
+        const { callee } = node
 
         if (
           callee.kind === 'MemberExpression' &&
           mayChange(typeOf(callee.object), callee.property.name)
         ) {
-          found.push(callee.object);
+          found.push(callee.object)
         }
 
-        break;
+        break
       }
 
       default:
-        break;
+        break
     }
 
-    forEachChild(node, visit);
-  };
+    forEachChild(node, visit)
+  }
 
-  visit(node);
+  visit(node)
 
-  return found;
+  return found
 }

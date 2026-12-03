@@ -4,15 +4,15 @@
 // goroutine, and the loop waits for all of them
 import { $$goFor, $$goWorker } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./go-for.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./go-for.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./go-for.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -24,7 +24,7 @@ for (let i = 0; i < pixels.length; i++) {
 
 const contrast = 1.5;
 await $$goFor($$go, "$$goroutine0", pixels);
-console.log("contrast:", pixels[100], pixels[200]);
+console.log('contrast:', pixels[100], pixels[200]);
 
 // the body writes only its own element; neighbours come from another array
 async function smooth(values) {
@@ -33,7 +33,7 @@ async function smooth(values) {
   return out;
 }
 
-console.log("smooth:", await smooth([3, 6, 9, 12, 15]));
+console.log('smooth:', await smooth([3, 6, 9, 12, 15]));
 
 // go-for.worker.js
 

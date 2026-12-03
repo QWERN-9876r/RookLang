@@ -1,11 +1,11 @@
-import { dirname, relative, resolve, sep } from 'node:path';
-import { resolveRookModule } from './aliases.ts';
-import type * as ast from './ast.ts';
-import type { Completion, TextEdit } from './checker/checker.ts';
-import type { CompletionList } from './completion.ts';
-import { markupFor } from './config.ts';
-import { parse } from './parser/parser.ts';
-import { projectExports, type ExportSpace } from './project-modules.ts';
+import { dirname, relative, resolve, sep } from 'node:path'
+import { resolveRookModule } from './aliases.ts'
+import type * as ast from './ast.ts'
+import type { Completion, TextEdit } from './checker/checker.ts'
+import type { CompletionList } from './completion.ts'
+import { markupFor } from './config.ts'
+import { parse } from './parser/parser.ts'
+import { projectExports, type ExportSpace } from './project-modules.ts'
 
 // Imports that the editor writes: completion offers the names that other `.rk` modules of the
 // package export, and choosing one adds it to the imports of the module; a name that is not
@@ -14,8 +14,8 @@ import { projectExports, type ExportSpace } from './project-modules.ts';
 
 /** A fix of a diagnostic: the import of the name from one module. */
 export interface ImportFix {
-  title: string;
-  edit: TextEdit;
+  title: string
+  edit: TextEdit
 }
 
 const SPACES: Partial<Record<NonNullable<CompletionList['context']>, ExportSpace>> = {
@@ -23,7 +23,7 @@ const SPACES: Partial<Record<NonNullable<CompletionList['context']>, ExportSpace
   type: 'type',
   tag: 'tag',
   decorator: 'decorator',
-};
+}
 
 /** The names of other modules that fit where the cursor is and that are not in scope there. */
 export function importCompletions(
@@ -31,27 +31,27 @@ export function importCompletions(
   filename: string,
   list: CompletionList,
 ): Completion[] {
-  const space = list.context && SPACES[list.context];
+  const space = list.context && SPACES[list.context]
 
-  if (!space) return [];
+  if (!space) return []
 
-  const scope = importsOf(source, filename);
-  const known = new Set([...list.items.map((item) => item.name), ...scope.names]);
+  const scope = importsOf(source, filename)
+  const known = new Set([...list.items.map((item) => item.name), ...scope.names])
   const candidates = projectExports(filename).filter(
     (each) => each.spaces.includes(space) && !known.has(each.name),
-  );
+  )
 
-  if (candidates.length === 0) return [];
+  if (candidates.length === 0) return []
 
   return candidates.map((each) => {
-    const specifier = specifierOf(filename, each.path, scope);
+    const specifier = specifierOf(filename, each.path, scope)
 
     return {
       name: each.name,
       kind: each.kind,
       import: { specifier, edit: importEdit(source, scope, each.name, specifier, each.path) },
-    };
-  });
+    }
+  })
 }
 
 const UNDEFINED: [RegExp, ExportSpace][] = [
@@ -59,89 +59,89 @@ const UNDEFINED: [RegExp, ExportSpace][] = [
   [/^unknown type "(.+)"$/, 'type'],
   [/^unknown component <(.+)>$/, 'tag'],
   [/^unknown decorator @(.+)$/, 'decorator'],
-];
+]
 
 /** For an error about a name that is not defined, the imports of the modules that export it. */
 export function importFixes(source: string, filename: string, message: string): ImportFix[] {
   for (const [pattern, space] of UNDEFINED) {
-    const name = pattern.exec(message)?.[1];
+    const name = pattern.exec(message)?.[1]
 
-    if (name === undefined) continue;
+    if (name === undefined) continue
 
-    const scope = importsOf(source, filename);
+    const scope = importsOf(source, filename)
 
-    if (scope.names.includes(name)) return [];
+    if (scope.names.includes(name)) return []
 
     return projectExports(filename)
       .filter((each) => each.name === name && each.spaces.includes(space))
       .map((each) => {
-        const specifier = specifierOf(filename, each.path, scope);
+        const specifier = specifierOf(filename, each.path, scope)
 
         return {
           title: `Add import { ${name} } from ${JSON.stringify(specifier)}`,
           edit: importEdit(source, scope, name, specifier, each.path),
-        };
-      });
+        }
+      })
   }
 
-  return [];
+  return []
 }
 
 interface Imports {
-  nodes: [ast.ImportDeclaration, string | null][];
-  names: string[];
-  headerEnd: number;
-  statements: ast.Statement[];
+  nodes: [ast.ImportDeclaration, string | null][]
+  names: string[]
+  headerEnd: number
+  statements: ast.Statement[]
 }
 
 /** The imports of the module, including the destinations of aliases. */
 function importsOf(source: string, filename: string): Imports {
-  const { program, comments } = parse(source, { markup: markupFor(filename) });
+  const { program, comments } = parse(source, { markup: markupFor(filename) })
   const nodes = program.body.flatMap((statement): Imports['nodes'] => {
-    if (statement.kind !== 'ImportDeclaration') return [];
+    if (statement.kind !== 'ImportDeclaration') return []
 
-    const { value } = statement.source;
+    const { value } = statement.source
 
-    return [[statement, value.endsWith('.rk') ? resolveRookModule(filename, value) : null]];
-  });
+    return [[statement, value.endsWith('.rk') ? resolveRookModule(filename, value) : null]]
+  })
   const names = nodes.flatMap(([node]) =>
     [
       node.defaultImport,
       node.namespaceImport,
       ...node.namedImports.map(({ local }) => local),
     ].flatMap((name) => (name ? [name.name] : [])),
-  );
-  const bom = source.startsWith('\uFEFF') ? 1 : 0;
-  let headerEnd = bom;
+  )
+  const bom = source.startsWith('\uFEFF') ? 1 : 0
+  let headerEnd = bom
 
   for (const comment of comments) {
     if (
       source.slice(headerEnd, comment.start).trim() !== '' ||
       source.startsWith('/**', comment.start)
     )
-      break;
+      break
 
-    const eol = source.indexOf('\n', comment.end);
-    const lineEnd = eol === -1 ? source.length : eol;
+    const eol = source.indexOf('\n', comment.end)
+    const lineEnd = eol === -1 ? source.length : eol
 
-    if (source.slice(comment.end, lineEnd).trim() !== '') break;
-    headerEnd = eol === -1 ? lineEnd : eol + 1;
+    if (source.slice(comment.end, lineEnd).trim() !== '') break
+    headerEnd = eol === -1 ? lineEnd : eol + 1
   }
 
-  return { nodes, names, headerEnd, statements: program.body };
+  return { nodes, names, headerEnd, statements: program.body }
 }
 
 /** The path of a module as an import of the file `filename` writes it: "./card.rk". */
 function specifierOf(filename: string, path: string, imports: Imports): string {
-  const existing = imports.nodes.find(([, destination]) => destination === path)?.[0].source.value;
+  const existing = imports.nodes.find(([, destination]) => destination === path)?.[0].source.value
 
-  if (existing) return existing;
+  if (existing) return existing
 
   const specifier = relative(dirname(resolve(filename)), path)
     .split(sep)
-    .join('/');
+    .join('/')
 
-  return specifier.startsWith('../') ? specifier : `./${specifier}`;
+  return specifier.startsWith('../') ? specifier : `./${specifier}`
 }
 
 function importEdit(
@@ -151,32 +151,32 @@ function importEdit(
   specifier: string,
   path: string,
 ): TextEdit {
-  const same = nodes.find(([node, from]) => from === path && node.namedImports.length > 0);
-  const last = same?.[0].namedImports.at(-1);
+  const same = nodes.find(([node, from]) => from === path && node.namedImports.length > 0)
+  const last = same?.[0].namedImports.at(-1)
 
-  if (last) return { start: last.end, end: last.end, text: `, ${name}` };
+  if (last) return { start: last.end, end: last.end, text: `, ${name}` }
 
-  const line = `import { ${name} } from ${JSON.stringify(specifier)}`;
-  const eol = /\r?\n/.exec(source)?.[0] ?? '\n';
-  const after = nodes.at(-1)?.[0];
+  const line = `import { ${name} } from ${JSON.stringify(specifier)}`
+  const eol = /\r?\n/.exec(source)?.[0] ?? '\n'
+  const after = nodes.at(-1)?.[0]
 
   if (!after) {
-    const prefix = headerEnd > 0 && !/[\n\uFEFF]/.test(source[headerEnd - 1]!) ? eol : '';
-    const gap = source.startsWith(eol, headerEnd) ? '' : eol;
+    const prefix = headerEnd > 0 && !/[\n\uFEFF]/.test(source[headerEnd - 1]!) ? eol : ''
+    const gap = source.startsWith(eol, headerEnd) ? '' : eol
 
-    return { start: headerEnd, end: headerEnd, text: prefix + line + eol + gap };
+    return { start: headerEnd, end: headerEnd, text: prefix + line + eol + gap }
   }
 
-  const end = source.indexOf('\n', after.end);
-  const next = statements[statements.indexOf(after) + 1];
+  const end = source.indexOf('\n', after.end)
+  const next = statements[statements.indexOf(after) + 1]
 
   if (next && (end === -1 || next.start < end)) {
-    const whitespace = /[\t ]*$/.exec(source.slice(after.end, next.start))![0].length;
+    const whitespace = /[\t ]*$/.exec(source.slice(after.end, next.start))![0].length
 
-    return { start: next.start - whitespace, end: next.start, text: eol + line + eol };
+    return { start: next.start - whitespace, end: next.start, text: eol + line + eol }
   }
 
   return end === -1
     ? { start: source.length, end: source.length, text: eol + line }
-    : { start: end + 1, end: end + 1, text: line + eol };
+    : { start: end + 1, end: end + 1, text: line + eol }
 }

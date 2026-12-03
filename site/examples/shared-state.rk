@@ -3,22 +3,22 @@
 state cart string[] = []
 
 func add(fruit string) {
-    cart.push(fruit)
+  cart.push(fruit)
 }
 
 comp Shelf() {
-    return <div>
-        {for fruit in ["Mango", "Guava", "Lychee"] {
-            <button onClick={add(fruit)}>+ {fruit}</button>
-        }}
-    </div>
+  return <div>
+    {for fruit in['Mango', 'Guava', 'Lychee'] {
+        <button onClick={add(fruit)}>+ {fruit}</button>
+      }}
+  </div>
 }
 
 comp Basket() {
-    return <p class="card">
-        {cart.length == 0 ? "The basket is empty" : cart.join(", ")}
-        {" "}<button onClick={cart = []}>Empty</button>
-    </p>
+  return <p class="card">
+    {cart.length == 0 ? 'The basket is empty' : cart.join(', ')}
+    {' '}<button onClick={cart = []}>Empty</button>
+  </p>
 }
 
 document.body.append(<Shelf />, <Basket />)

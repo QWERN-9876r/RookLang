@@ -1,11 +1,11 @@
-import type * as ast from '../ast.ts';
-import { decorate, decoratorNames } from '../decorators.ts';
-import { isIterator } from '../iterators.ts';
-import { collectValueNames } from '../names.ts';
-import { recursiveComponents } from '../recursion.ts';
-import { type Binding, type ComponentInfo, type DecoratorInfo, Scope } from './context.ts';
-import { StoreChecker } from './stores.ts';
-import { awaited, isPromise, promiseOf } from './promise.ts';
+import type * as ast from '../ast.ts'
+import { decorate, decoratorNames } from '../decorators.ts'
+import { isIterator } from '../iterators.ts'
+import { collectValueNames } from '../names.ts'
+import { recursiveComponents } from '../recursion.ts'
+import { type Binding, type ComponentInfo, type DecoratorInfo, Scope } from './context.ts'
+import { StoreChecker } from './stores.ts'
+import { awaited, isPromise, promiseOf } from './promise.ts'
 import {
   ANY,
   createClass,
@@ -18,7 +18,7 @@ import {
   type ObjectType,
   type Type,
   type TypeParam,
-} from './types.ts';
+} from './types.ts'
 
 export abstract class DeclarationChecker extends StoreChecker {
   /**
@@ -27,43 +27,44 @@ export abstract class DeclarationChecker extends StoreChecker {
    * checked last, when every name of the list is known.
    */
   protected checkStatementList(statements: readonly ast.Statement[], topLevel: boolean): void {
-    const bodies = this.declareStatements(statements, topLevel);
+    const bodies = this.declareStatements(statements, topLevel)
 
-    for (const statement of statements) this.checkStatement(statement);
-    for (const checkBody of bodies) checkBody();
+    for (const statement of statements) this.checkStatement(statement)
+    for (const checkBody of bodies) checkBody()
   }
 
   protected declareStatements(
     statements: readonly ast.Statement[],
     topLevel: boolean,
   ): (() => void)[] {
-    const stores = this.declareStores(statements);
-    const classes: [ast.ClassDeclaration, ClassInfo][] = [];
-    const interfaces: [ast.InterfaceDeclaration, ObjectType][] = [];
-    const functions: [ast.FuncDeclaration, Binding][] = [];
-    const components: ComponentInfo[] = [];
-    const decorators: DecoratorInfo[] = [];
+    const stores = this.declareStores(statements)
+    const classes: [ast.ClassDeclaration, ClassInfo][] = []
+    const interfaces: [ast.InterfaceDeclaration, ObjectType][] = []
+    const functions: [ast.FuncDeclaration, Binding][] = []
+    const components: ComponentInfo[] = []
+    const decorators: DecoratorInfo[] = []
 
     for (const statement of statements) {
       switch (statement.kind) {
         case 'ImportDeclaration':
-          this.declareImport(statement);
-          break;
+          this.declareImport(statement)
+          break
 
         case 'ExportFromDeclaration':
-          this.declareExportFrom(statement);
-          break;
+          this.declareExportFrom(statement)
+          break
 
         case 'ClassDeclaration': {
-          const info = createClass(statement.name.name);
+          const info = createClass(statement.name.name)
 
-          info.data = statement.data;
+          info.data = statement.data
+          if (statement.struct) info.struct = true
 
-          info.typeParams = this.createTypeParams(statement.typeParams);
-          this.declareType(statement.name, info.instance);
-          this.declareValue(statement.name, 'class', info.value);
-          classes.push([statement, info]);
-          break;
+          info.typeParams = this.createTypeParams(statement.typeParams)
+          this.declareType(statement.name, info.instance)
+          this.declareValue(statement.name, 'class', info.value)
+          classes.push([statement, info])
+          break
         }
 
         case 'InterfaceDeclaration': {
@@ -72,15 +73,15 @@ export abstract class DeclarationChecker extends StoreChecker {
             name: statement.name.name,
             members: new Map(),
             call: null,
-          };
-
-          if (statement.typeParams.length > 0) {
-            object.typeParams = this.createTypeParams(statement.typeParams);
           }
 
-          this.declareType(statement.name, object);
-          interfaces.push([statement, object]);
-          break;
+          if (statement.typeParams.length > 0) {
+            object.typeParams = this.createTypeParams(statement.typeParams)
+          }
+
+          this.declareType(statement.name, object)
+          interfaces.push([statement, object])
+          break
         }
 
         case 'TypeAliasDeclaration':
@@ -91,12 +92,12 @@ export abstract class DeclarationChecker extends StoreChecker {
             params: this.createTypeParams(statement.typeParams),
             resolved: null,
             resolving: false,
-          });
-          break;
+          })
+          break
 
         case 'FuncDeclaration':
-          functions.push([statement, this.declareValue(statement.name, 'function', null)]);
-          break;
+          functions.push([statement, this.declareValue(statement.name, 'function', null)])
+          break
 
         case 'ComponentDeclaration': {
           const info: ComponentInfo = {
@@ -110,15 +111,15 @@ export abstract class DeclarationChecker extends StoreChecker {
             root: null,
             inline: null,
             expressionTypes: null,
-          };
+          }
 
-          this.declareValue(statement.name, 'component', UNKNOWN).component = info;
-          components.push(info);
-          break;
+          this.declareValue(statement.name, 'component', UNKNOWN).component = info
+          components.push(info)
+          break
         }
 
         case 'DecoratorDeclaration': {
-          const name = statement.name.name;
+          const name = statement.name.name
           const info: DecoratorInfo = {
             node: statement,
             params: [],
@@ -131,139 +132,139 @@ export abstract class DeclarationChecker extends StoreChecker {
             moduleNames: [],
             expressionTypes: null,
             inline: null,
-          };
-
-          if (this.decorators.has(name)) {
-            this.error(`the decorator @${name} is already declared`, statement.name);
-          } else {
-            this.decorators.set(name, info);
           }
 
-          decorators.push(info);
-          break;
+          if (this.decorators.has(name)) {
+            this.error(`the decorator @${name} is already declared`, statement.name)
+          } else {
+            this.decorators.set(name, info)
+          }
+
+          decorators.push(info)
+          break
         }
 
         case 'VariableDeclaration':
           // Top-level variables can be used in functions declared before them.
           if (topLevel) {
-            for (const name of statement.names) this.declareValue(name, statement.keyword, null);
+            for (const name of statement.names) this.declareValue(name, statement.keyword, null)
           }
 
-          break;
+          break
 
         default:
-          break;
+          break
       }
     }
 
     for (const [node, object] of interfaces) {
       this.withTypeParams(object.typeParams ?? [], node.typeParams, () =>
         this.fillMembers(object, node.members),
-      );
+      )
     }
 
     for (const statement of statements) {
-      if (statement.kind !== 'TypeAliasDeclaration') continue;
+      if (statement.kind !== 'TypeAliasDeclaration') continue
 
-      const entry = this.scope.types.get(statement.name.name);
+      const entry = this.scope.types.get(statement.name.name)
 
-      if (entry?.kind === 'alias') this.resolveAlias(entry);
+      if (entry?.kind === 'alias') this.resolveAlias(entry)
     }
 
     if (topLevel) {
       for (const statement of statements) {
-        if (statement.kind === 'VariableDeclaration') this.typeEarly(statement);
+        if (statement.kind === 'VariableDeclaration') this.typeEarly(statement)
       }
     }
 
     for (const [node, binding] of functions) {
-      const typeParams = this.createTypeParams(node.typeParams);
+      const typeParams = this.createTypeParams(node.typeParams)
 
       binding.type = this.withTypeParams(typeParams, node.typeParams, () => ({
         ...this.signature(node.params, node.results, node.async),
         typeParams,
-      }));
+      }))
     }
 
-    this.resolveStoreParameters(stores);
-    for (const info of components) this.resolveProps(info);
-    for (const info of decorators) this.resolveDecoratorParams(info);
+    this.resolveStoreParameters(stores)
+    for (const info of components) this.resolveProps(info)
+    for (const info of decorators) this.resolveDecoratorParams(info)
 
     const sources = new Map(
       [...this.decorators].map(([name, info]) => {
-        const moduleNames = this.importedDecorators.has(info) ? info.moduleNames : [];
+        const moduleNames = this.importedDecorators.has(info) ? info.moduleNames : []
 
-        return [name, { node: info.node, moduleNames }];
+        return [name, { node: info.node, moduleNames }]
       }),
-    );
+    )
 
     for (const info of components) {
       info.decorators = info.node.decorators.flatMap(
         (use) => this.decorators.get(use.name.name) ?? [],
-      );
+      )
       info.expanded = decorate(
         info.node,
         sources,
         undefined,
         undefined,
         this.options.server === true,
-      );
+      )
     }
 
     // The code of the decorators is part of the component: it may use components too.
     const recursive = recursiveComponents(
       new Map(components.map((info) => [info.node.name.name, info.expanded])),
-    );
+    )
 
     // A component used as a value is called by tags that take it from there.
-    const names = new Set(components.map((info) => info.node.name.name));
-    const values = new Set<string>();
+    const names = new Set(components.map((info) => info.node.name.name))
+    const values = new Set<string>()
 
-    collectValueNames(this.program, values, (name) => names.has(name));
+    collectValueNames(this.program, values, (name) => names.has(name))
     for (const info of components) {
       // Other modules call an exported component, so it is a function in its own module too.
       info.isFunction =
         recursive.has(info.expanded) ||
         info.node.htmlTag !== null ||
         info.node.exported ||
-        values.has(info.node.name.name);
+        values.has(info.node.name.name)
     }
 
     for (const [node, info] of classes) {
-      this.unresolvedClasses.set(info, () => this.resolveClass(node, info));
+      this.unresolvedClasses.set(info, () => this.resolveClass(node, info))
     }
 
-    for (const [, info] of classes) this.ensureClassResolved(info);
+    for (const [, info] of classes) this.ensureClassResolved(info)
 
     const bodies = stores.map(
       ({ instance }) =>
         () =>
           this.ensureStore(instance),
-    );
+    )
 
     for (const [node, binding] of functions) {
-      const type = binding.type as FunctionType;
+      const type = binding.type as FunctionType
 
       // A nested `func` declaration is a JS `function`: it has no `this` of its own class.
       bodies.push(() =>
         this.withClass(null, () =>
           this.checkFunction(node.params, type, type.results, node.body, { async: node.async }),
         ),
-      );
+      )
     }
 
-    for (const [node, info] of classes) bodies.push(() => this.checkClassBodies(node, info));
+    for (const [node, info] of classes) bodies.push(() => this.checkClassBodies(node, info))
     for (const info of this.orderByNeeds(decorators)) {
-      bodies.push(() => this.checkDecoratorBody(info));
+      bodies.push(() => this.checkDecoratorBody(info))
     }
 
-    for (const info of components) bodies.push(() => this.checkComponentBody(info));
+    for (const info of components) bodies.push(() => this.checkComponentBody(info))
     // The values of `style` are read once the markup exists: they see the whole body.
     for (const style of statements.filter((node) => node.kind === 'StyleStatement')) {
-      bodies.push(() => this.checkStyle(style));
+      bodies.push(() => this.checkStyle(style))
     }
 
-    return bodies;
+    return bodies
   }
 
   /** Members of an interface or object type: `name string; area() number`. */
@@ -271,12 +272,12 @@ export abstract class DeclarationChecker extends StoreChecker {
     for (const member of members) {
       // `[string]: T`: the parser allows only string and number keys, which JS objects have.
       if (member.kind === 'IndexSignature') {
-        object.index = this.resolveType(member.type);
-        continue;
+        object.index = this.resolveType(member.type)
+        continue
       }
 
       if (object.members.has(member.name.name)) {
-        this.error(`duplicate member "${member.name.name}"`, member.name);
+        this.error(`duplicate member "${member.name.name}"`, member.name)
       }
 
       object.members.set(member.name.name, {
@@ -287,13 +288,13 @@ export abstract class DeclarationChecker extends StoreChecker {
         method: member.kind === 'MethodSignature',
         visibility: 'public',
         owner: null,
-      });
+      })
     }
   }
 
   /** `[T any, U Shape]`: the parameters, with constraints resolved later by withTypeParams. */
   protected createTypeParams(nodes: readonly ast.TypeParameter[]): TypeParam[] {
-    return nodes.map((node) => ({ kind: 'param', name: node.name.name, constraint: null }));
+    return nodes.map((node) => ({ kind: 'param', name: node.name.name, constraint: null }))
   }
 
   /**
@@ -305,24 +306,24 @@ export abstract class DeclarationChecker extends StoreChecker {
     nodes: readonly ast.TypeParameter[] | null,
     check: () => T,
   ): T {
-    if (params.length === 0) return check();
+    if (params.length === 0) return check()
 
-    const saved = this.scope;
+    const saved = this.scope
 
-    this.scope = new Scope(saved);
+    this.scope = new Scope(saved)
     try {
-      for (const param of params) this.scope.types.set(param.name, param);
+      for (const param of params) this.scope.types.set(param.name, param)
       nodes?.forEach((node, i) => {
-        if (!node.constraint) return;
+        if (!node.constraint) return
 
-        const constraint = this.resolveType(node.constraint);
+        const constraint = this.resolveType(node.constraint)
 
-        params[i]!.constraint = constraint.kind === 'any' ? null : constraint;
-      });
+        params[i]!.constraint = constraint.kind === 'any' ? null : constraint
+      })
 
-      return check();
+      return check()
     } finally {
-      this.scope = saved;
+      this.scope = saved
     }
   }
 
@@ -333,31 +334,31 @@ export abstract class DeclarationChecker extends StoreChecker {
     results: readonly ast.TypeNode[],
     async = false,
   ): FunctionType {
-    const types = this.resolveResults(results);
+    const types = this.resolveResults(results)
 
     if (async) {
       types.forEach((type, i) => {
-        if (!isPromise(type)) return;
+        if (!isPromise(type)) return
         this.error(
           `an async function declares what its Promise gives: write "${typeToString(awaited(type))}", not "${typeToString(type)}"`,
           results[i]!,
-        );
-        types[i] = awaited(type);
-      });
+        )
+        types[i] = awaited(type)
+      })
     }
 
-    const last = params.at(-1);
-    const rest = last?.rest ? this.restElement(last) : undefined;
-    const plain = rest === undefined ? params : params.slice(0, -1);
-    const firstDefault = plain.findIndex((param) => param.defaultValue !== null);
-    const required = firstDefault === -1 ? plain.length : firstDefault;
+    const last = params.at(-1)
+    const rest = last?.rest ? this.restElement(last) : undefined
+    const plain = rest === undefined ? params : params.slice(0, -1)
+    const firstDefault = plain.findIndex((param) => param.defaultValue !== null)
+    const required = firstDefault === -1 ? plain.length : firstDefault
 
     for (const param of plain.slice(required)) {
       if (param.defaultValue === null) {
         this.error(
           `"${param.name.name}" comes after a parameter with a default value, so it needs one too, e.g. ${param.name.name} = ...`,
           param,
-        );
+        )
       }
     }
 
@@ -372,28 +373,28 @@ export abstract class DeclarationChecker extends StoreChecker {
       ),
       async ? [this.promiseOf(types)] : types,
       { iterator: isIterator(params), required, ...(rest ? { rest } : {}) },
-    );
+    )
   }
 
   /** `...parts any[]`: what each of the arguments it takes is, `any`. */
   private restElement(param: ast.Parameter): Type {
-    const type = param.type ? this.resolveType(param.type) : ANY;
+    const type = param.type ? this.resolveType(param.type) : ANY
 
-    if (type.kind === 'array') return type.element;
+    if (type.kind === 'array') return type.element
     if (type.kind !== 'any' && type.kind !== 'unknown') {
       this.error(
         `...${param.name.name} takes the arguments in an array: write its type as one, e.g. ...${param.name.name} ${elementToString(type)}[]`,
         param.type ?? param,
-      );
+      )
     }
 
-    return ANY;
+    return ANY
   }
 
   /** `Promise<...>` of the results of an async function, with the global `Promise` type. */
   protected promiseOf(results: readonly Type[]): Type {
-    const entry = this.globals.types.get('Promise') ?? this.options.library?.type('Promise');
+    const entry = this.globals.types.get('Promise') ?? this.options.library?.type('Promise')
 
-    return promiseOf(entry?.kind === 'alias' ? undefined : entry, results);
+    return promiseOf(entry?.kind === 'alias' ? undefined : entry, results)
   }
 }

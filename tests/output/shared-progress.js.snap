@@ -1,0 +1,232 @@
+// shared-progress.js
+
+import {
+  $$channels,
+  $$checkInteger,
+  $$goWorker,
+  $$rwMutex,
+  $$struct,
+  $$structType,
+} from "rooklang/runtime";
+import { $$callStruct, $$flatLayout } from "rooklang/runtime/flatbuffers";
+
+async function $$startWorker(name) {
+  if (typeof Worker === "function") {
+    return new Worker(new URL("./shared-progress.worker.js", import.meta.url), { type: "module", name });
+  }
+  const threads = "node:worker_threads";
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
+  const url = new URL(/* @vite-ignore */ "./shared-progress.worker.js", import.meta.url);
+  const code = `import ${JSON.stringify(url.href)};`;
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+}
+
+const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+
+function BatchReport($$fields = {}) {
+  const $$value = ({ __proto__: BatchReport.prototype, source: "", checked: 0, rejected: 0 });
+  if (Object.hasOwn($$fields, "source")) $$value["source"] = $$fields["source"];
+  if (Object.hasOwn($$fields, "checked")) $$value["checked"] = $$fields["checked"];
+  if (Object.hasOwn($$fields, "rejected")) $$value["rejected"] = $$fields["rejected"];
+  return $$value;
+}
+$$structType(BatchReport);
+
+class $$struct$159 {
+  reports = [];
+  checked = 0;
+  rejected = 0;
+  mu = new $$rwMutex();
+
+  async publish(report) {
+    await this.mu.muteAsync();
+    try {
+      this.reports[this.reports.length] = report;
+      this.checked += report.checked;
+      this.rejected += report.rejected;
+    } finally {
+      this.mu.unmute();
+    }
+  }
+
+  async summary() {
+    await this.mu.readMuteAsync();
+    try {
+      return { checked: this.checked, rejected: this.rejected, batches: this.reports.length };
+    } finally {
+      this.mu.readUnmute();
+    }
+  }
+}
+function Progress($$fields = {}) {
+  const $$value = new $$struct$159();
+  if (Object.hasOwn($$fields, "reports")) $$value["reports"] = $$fields["reports"];
+  if (Object.hasOwn($$fields, "checked")) $$value["checked"] = $$fields["checked"];
+  if (Object.hasOwn($$fields, "rejected")) $$value["rejected"] = $$fields["rejected"];
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  return $$value;
+}
+Progress.prototype = $$struct$159.prototype;
+$$structType(Progress);
+
+async function scan(progress, source, entries, delay) {
+  // Space out the batches so that updates are visible in the preview.
+  await await $$channels.receive($$channels.after(delay), false, 0);
+  let rejected = 0;
+  for (const entry of entries) {
+    if (entry < 0) {
+      rejected++;
+    }
+  }
+  await progress.publish(BatchReport({ source: source, checked: $$checkInteger(entries.length, "int32"), rejected: $$checkInteger(rejected, "int32") }));
+  return typeof document === 'undefined';
+}
+
+const progress = Progress({ reports: (() => { const $$items = new Array(2); $$items.length = 0; return $$items; })() });
+const checkedValue = document.createElement("dd");
+checkedValue.append("0");
+const rejectedValue = document.createElement("dd");
+rejectedValue.append("0");
+const batchesValue = document.createElement("dd");
+batchesValue.append("0 / 2");
+const status = document.createElement("dl");
+status.setAttribute("data-shared-progress", "true");
+status.setAttribute("aria-live", "polite");
+status.setAttribute("aria-atomic", "true");
+const $$div1 = document.createElement("div");
+const $$dt2 = document.createElement("dt");
+$$dt2.append("Checked");
+$$div1.append($$dt2, checkedValue);
+const $$div3 = document.createElement("div");
+const $$dt4 = document.createElement("dt");
+$$dt4.append("Rejected");
+$$div3.append($$dt4, rejectedValue);
+const $$div5 = document.createElement("div");
+const $$dt6 = document.createElement("dt");
+$$dt6.append("Batches");
+$$div5.append($$dt6, batchesValue);
+status.append($$div1, $$div3, $$div5);
+const bar = document.createElement("progress");
+bar.value = 0;
+bar.max = 2;
+bar.setAttribute("aria-label", "Batches");
+const log = document.createElement("ol");
+const mode = document.createElement("p");
+mode.hidden = true;
+mode.setAttribute("data-mode", "true");
+document.body.append(status, bar, log, mode);
+
+async function showBatch(source) {
+  const counts = await progress.summary();
+  checkedValue.textContent = String(counts.checked);
+  rejectedValue.textContent = String(counts.rejected);
+  batchesValue.textContent = `${counts.batches} / 2`;
+  bar.value = counts.batches;
+  const $$attributeValue8 = String(counts.checked);
+  const $$attributeValue9 = String(counts.rejected);
+  const $$attributeValue10 = String(counts.batches);
+  const $$li7 = document.createElement("li");
+  $$li7.setAttribute("data-checked", $$attributeValue8);
+  $$li7.setAttribute("data-rejected", $$attributeValue9);
+  $$li7.setAttribute("data-batches", $$attributeValue10);
+  $$li7.append(source, " · Checked ", counts.checked, " · rejected ", counts.rejected);
+  log.append($$li7);
+}
+
+const north = $$callStruct(scan, [progress, 'North', new Int32Array([10, -1, 18]), 160], ($$args) => $$go("scan", $$args), [$$flatLayout([["reports", { items: { fields: $$flatLayout([["source", "string", 4], ["checked", "int32", 6], ["rejected", "int32", 8]], 16, 4, [4,8,12]), factory: BatchReport } }, 4], ["checked", "double", 6], ["rejected", "double", 8], ["mu", "mutex"]], 24, 8, [4,8,16]), null, null, null], null);
+const south = $$callStruct(scan, [progress, 'South', new Int32Array([-5, 22]), 850], ($$args) => $$go("scan", $$args), [$$flatLayout([["reports", { items: { fields: $$flatLayout([["source", "string", 4], ["checked", "int32", 6], ["rejected", "int32", 8]], 16, 4, [4,8,12]), factory: BatchReport } }, 4], ["checked", "double", 6], ["rejected", "double", 8], ["mu", "mutex"]], 24, 8, [4,8,16]), null, null, null], null);
+
+const worker = await north;
+mode.textContent = worker ? 'Web Worker · shared memory' : 'Owning thread · shared memory unavailable';
+mode.hidden = false;
+await showBatch('North');
+
+await south;
+await showBatch('South');
+console.log($$struct.toObject(progress));
+
+// shared-progress.worker.js
+
+import { $$channels, $$checkInteger, $$rwMutex, $$serve, $$structType } from "rooklang/runtime";
+import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
+
+function BatchReport($$fields = {}) {
+  const $$value = ({ __proto__: BatchReport.prototype, source: "", checked: 0, rejected: 0 });
+  if (Object.hasOwn($$fields, "source")) $$value["source"] = $$fields["source"];
+  if (Object.hasOwn($$fields, "checked")) $$value["checked"] = $$fields["checked"];
+  if (Object.hasOwn($$fields, "rejected")) $$value["rejected"] = $$fields["rejected"];
+  return $$value;
+}
+$$structType(BatchReport);
+
+class $$struct$159 {
+  reports = [];
+  checked = 0;
+  rejected = 0;
+  mu = new $$rwMutex();
+
+  async publish(report) {
+    await this.mu.muteAsync();
+    try {
+      this.reports[this.reports.length] = report;
+      this.checked += report.checked;
+      this.rejected += report.rejected;
+    } finally {
+      this.mu.unmute();
+    }
+  }
+
+  async summary() {
+    await this.mu.readMuteAsync();
+    try {
+      return { checked: this.checked, rejected: this.rejected, batches: this.reports.length };
+    } finally {
+      this.mu.readUnmute();
+    }
+  }
+}
+function Progress($$fields = {}) {
+  const $$value = new $$struct$159();
+  if (Object.hasOwn($$fields, "reports")) $$value["reports"] = $$fields["reports"];
+  if (Object.hasOwn($$fields, "checked")) $$value["checked"] = $$fields["checked"];
+  if (Object.hasOwn($$fields, "rejected")) $$value["rejected"] = $$fields["rejected"];
+  if (Object.hasOwn($$fields, "mu")) $$value["mu"] = $$fields["mu"];
+  return $$value;
+}
+Progress.prototype = $$struct$159.prototype;
+$$structType(Progress);
+
+async function scan(progress, source, entries, delay) {
+  // Space out the batches so that updates are visible in the preview.
+  await await $$channels.receive($$channels.after(delay), false, 0);
+  let rejected = 0;
+  for (const entry of entries) {
+    if (entry < 0) {
+      rejected++;
+    }
+  }
+  await progress.publish(BatchReport({ source: source, checked: $$checkInteger(entries.length, "int32"), rejected: $$checkInteger(rejected, "int32") }));
+  return typeof document === 'undefined';
+}
+
+const $$goroutines = { scan: $$structTarget(scan, [[$$flatLayout([["reports", { items: { fields: $$flatLayout([["source", "string", 4], ["checked", "int32", 6], ["rejected", "int32", 8]], 16, 4, [4,8,12]), factory: BatchReport } }, 4], ["checked", "double", 6], ["rejected", "double", 8], ["mu", "mutex"]], 24, 8, [4,8,16]), Progress], null, null, null], null) };
+$$serve($$goroutines);
+
+// shared-progress.d.ts
+
+interface BatchReport {
+    source: string;
+    checked: number;
+    rejected: number;
+}
+interface Counts {
+    checked: number;
+    rejected: number;
+    batches: number;
+}
+interface Progress {
+    reports: BatchReport[];
+    publish(report: BatchReport): Promise<void>;
+    summary(): Promise<Counts>;
+}
+export {};

@@ -1,11 +1,11 @@
-import * as monaco from 'monaco-editor/editor/editor.api';
-import * as oniguruma from 'vscode-oniguruma';
-import onigUrl from 'vscode-oniguruma/release/onig.wasm?url';
-import * as textmate from 'vscode-textmate';
-import mainGrammar from '../../../editors/vscode/syntaxes/rook.tmLanguage.json?raw';
-import cssGrammar from '../../../editors/vscode/syntaxes/rook-css.tmLanguage.json?raw';
-import declarationsGrammar from '../../../editors/vscode/syntaxes/rook-declarations.tmLanguage.json?raw';
-import markupGrammar from '../../../editors/vscode/syntaxes/rook-markup.tmLanguage.json?raw';
+import * as monaco from 'monaco-editor/editor/editor.api'
+import * as oniguruma from 'vscode-oniguruma'
+import onigUrl from 'vscode-oniguruma/release/onig.wasm?url'
+import * as textmate from 'vscode-textmate'
+import mainGrammar from '../../../editors/vscode/syntaxes/rook.tmLanguage.json?raw'
+import cssGrammar from '../../../editors/vscode/syntaxes/rook-css.tmLanguage.json?raw'
+import declarationsGrammar from '../../../editors/vscode/syntaxes/rook-declarations.tmLanguage.json?raw'
+import markupGrammar from '../../../editors/vscode/syntaxes/rook-markup.tmLanguage.json?raw'
 
 // Highlighting in the editor of the playground: the grammar of the VS Code extension, run by the
 // engine of VS Code (vscode-textmate with the Oniguruma regular expressions in WebAssembly). Its
@@ -18,7 +18,7 @@ const GRAMMARS: Record<string, string> = {
   'source.rook.declarations': declarationsGrammar,
   'source.rook.markup': markupGrammar,
   'source.rook.css': cssGrammar,
-};
+}
 
 /** Classes of tokens by the start of their scope; the first match from the innermost scope wins. */
 const CLASSES: [string, string][] = [
@@ -44,43 +44,43 @@ const CLASSES: [string, string][] = [
   ['support.type', 'type'],
   ['support.class', 'type'],
   ['entity.other.attribute-name', 'attr'],
-];
+]
 
 /** Code inside a string or markup: a scope of these stops the search for a class outside it. */
-const EMBEDDED = ['meta.embedded', 'meta.template.expression', 'meta.jsx.children'];
+const EMBEDDED = ['meta.embedded', 'meta.template.expression', 'meta.jsx.children']
 
 function classOf(scopes: string[]): string {
   for (let i = scopes.length - 1; i >= 0; i--) {
-    const scope = scopes[i]!;
-    const match = CLASSES.find(([prefix]) => scope === prefix || scope.startsWith(`${prefix}.`));
+    const scope = scopes[i]!
+    const match = CLASSES.find(([prefix]) => scope === prefix || scope.startsWith(`${prefix}.`))
 
-    if (match) return match[1];
-    if (EMBEDDED.some((prefix) => scope.startsWith(prefix))) return '';
+    if (match) return match[1]
+    if (EMBEDDED.some((prefix) => scope.startsWith(prefix))) return ''
   }
 
-  return '';
+  return ''
 }
 
 /** The state of the grammar at the end of a line, as Monaco keeps it between lines. */
 class State implements monaco.languages.IState {
-  readonly stack: textmate.StateStack;
+  readonly stack: textmate.StateStack
 
   constructor(stack: textmate.StateStack) {
-    this.stack = stack;
+    this.stack = stack
   }
 
   clone(): State {
-    return new State(this.stack.clone());
+    return new State(this.stack.clone())
   }
 
   equals(other: monaco.languages.IState): boolean {
-    return other instanceof State && other.stack.equals(this.stack);
+    return other instanceof State && other.stack.equals(this.stack)
   }
 }
 
 async function loadGrammar(): Promise<textmate.IGrammar> {
   // Bytes, not the response: compiling a response needs the server to send application/wasm.
-  await oniguruma.loadWASM(await (await fetch(onigUrl)).arrayBuffer());
+  await oniguruma.loadWASM(await (await fetch(onigUrl)).arrayBuffer())
 
   const registry = new textmate.Registry({
     onigLib: Promise.resolve({
@@ -88,28 +88,28 @@ async function loadGrammar(): Promise<textmate.IGrammar> {
       createOnigString: (text) => new oniguruma.OnigString(text),
     }),
     loadGrammar: (scopeName) => {
-      const grammar = GRAMMARS[scopeName];
+      const grammar = GRAMMARS[scopeName]
 
       return Promise.resolve(
         grammar === undefined ? null : textmate.parseRawGrammar(grammar, `${scopeName}.json`),
-      );
+      )
     },
-  });
-  const grammar = await registry.loadGrammar('source.rook');
+  })
+  const grammar = await registry.loadGrammar('source.rook')
 
-  if (!grammar) throw new Error('the grammar of Rook did not load');
+  if (!grammar) throw new Error('the grammar of Rook did not load')
 
-  return grammar;
+  return grammar
 }
 
 /** Highlights `language` with the grammar of the VS Code extension. */
 export async function registerHighlighting(language: string): Promise<void> {
-  const grammar = await loadGrammar();
+  const grammar = await loadGrammar()
 
   monaco.languages.setTokensProvider(language, {
     getInitialState: () => new State(textmate.INITIAL),
     tokenize(line, state) {
-      const result = grammar.tokenizeLine(line, (state as State).stack);
+      const result = grammar.tokenizeLine(line, (state as State).stack)
 
       return {
         tokens: result.tokens.map((token) => ({
@@ -117,7 +117,7 @@ export async function registerHighlighting(language: string): Promise<void> {
           scopes: classOf(token.scopes),
         })),
         endState: new State(result.ruleStack),
-      };
+      }
     },
-  });
+  })
 }

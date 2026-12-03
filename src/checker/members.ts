@@ -1,8 +1,8 @@
-import type * as ast from '../ast.ts';
-import { bigintMember } from './bigint.ts';
-import { boolMember, numberMember, stringMember } from './builtins.ts';
-import { ServerDecoratorChecker } from './server-decorators.ts';
-import { isUntyped, isNumeric } from './helpers.ts';
+import type * as ast from '../ast.ts'
+import { bigintMember } from './bigint.ts'
+import { boolMember, numberMember, stringMember } from './builtins.ts'
+import { ServerDecoratorChecker } from './server-decorators.ts'
+import { isUntyped, isNumeric } from './helpers.ts'
 import {
   ANY,
   findClassMember,
@@ -26,7 +26,7 @@ import {
   type Member,
   type ObjectType,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Member access and indexing, with `?.` chains.
 
@@ -41,63 +41,63 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
     expected: Type | null = null,
   ): [Type, boolean] {
     if (node.kind === 'CallExpression') {
-      if (node.callee.kind === 'SuperExpression') return [this.checkSuperCall(node), false];
+      if (node.callee.kind === 'SuperExpression') return [this.checkSuperCall(node), false]
 
-      let [callee, shortCircuits] = this.chainPart(node.callee);
+      let [callee, shortCircuits] = this.chainPart(node.callee)
 
-      this.checkDecoratorMutation(node);
-      this.checkSharedMutation(node);
-      this.checkPropMutation(node);
+      this.checkDecoratorMutation(node)
+      this.checkSharedMutation(node)
+      this.checkPropMutation(node)
       if (isNullable(callee)) {
-        if (node.optional) shortCircuits = true;
-        else this.nullError(node.callee);
-        callee = nonNull(callee);
+        if (node.optional) shortCircuits = true
+        else this.nullError(node.callee)
+        callee = nonNull(callee)
       }
 
-      return [this.checkCall(node, callee, expected), shortCircuits];
+      return [this.checkCall(node, callee, expected), shortCircuits]
     }
 
-    if (node.kind === 'MemberExpression' && this.decoratorWithoutAt(node)) return [UNKNOWN, false];
+    if (node.kind === 'MemberExpression' && this.decoratorWithoutAt(node)) return [UNKNOWN, false]
 
     let [object, shortCircuits] =
       node.object.kind === 'SuperExpression'
         ? [this.superType(node.object), false]
-        : this.chainPart(node.object);
+        : this.chainPart(node.object)
 
     if (isNullable(object)) {
-      if (node.optional) shortCircuits = true;
-      else this.nullError(node.object);
-      object = nonNull(object);
+      if (node.optional) shortCircuits = true
+      else this.nullError(node.object)
+      object = nonNull(object)
     }
 
     if (node.kind === 'MemberExpression') {
-      const member = this.findMember(object, node.property.name, node.property);
-      const { name } = node.property;
+      const member = this.findMember(object, node.property.name, node.property)
+      const { name } = node.property
 
       if (member !== 'any' && member?.accessor === 'set') {
-        this.error(`cannot read "${name}": it has a setter and no getter`, node.property);
+        this.error(`cannot read "${name}": it has a setter and no getter`, node.property)
       } else if (member !== 'any' && member?.abstract && node.object.kind === 'SuperExpression') {
         this.error(
           `super.${name} is abstract in ${member.owner?.name ?? 'the base class'}: it has no code to run`,
           node.property,
-        );
+        )
       }
 
-      const type = member === 'any' ? ANY : (member?.type ?? UNKNOWN);
+      const type = member === 'any' ? ANY : (member?.type ?? UNKNOWN)
 
-      return [this.pathType(node, object, type), shortCircuits];
+      return [this.pathType(node, object, type), shortCircuits]
     }
 
-    const keyed = this.keyedIndex(object, node.index);
+    const keyed = this.keyedIndex(object, node.index)
 
-    if (keyed) return [keyed, shortCircuits];
-    this.expectIndex(node.index);
-    if (object.kind === 'array') return [object.element, shortCircuits];
-    if (object.kind === 'string') return [STRING, shortCircuits];
-    if (object.kind === 'object' && object.numberIndex) return [object.numberIndex, shortCircuits];
-    this.error(`cannot index ${typeToString(object)}`, node);
+    if (keyed) return [keyed, shortCircuits]
+    this.expectIndex(node.index)
+    if (object.kind === 'array') return [object.element, shortCircuits]
+    if (object.kind === 'string') return [STRING, shortCircuits]
+    if (object.kind === 'object' && object.numberIndex) return [object.numberIndex, shortCircuits]
+    this.error(`cannot index ${typeToString(object)}`, node)
 
-    return [UNKNOWN, shortCircuits];
+    return [UNKNOWN, shortCircuits]
   }
 
   protected chainPart(node: ast.Expression): [Type, boolean] {
@@ -106,21 +106,23 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
       node.kind === 'IndexExpression' ||
       node.kind === 'CallExpression'
     ) {
-      const [type, shortCircuits] = this.checkChain(node);
+      const [type, shortCircuits] = this.checkChain(node)
 
-      return [this.single(type, node), shortCircuits];
+      this.checkedTypes.set(node, type)
+
+      return [this.single(type, node), shortCircuits]
     }
 
-    return [this.checkValue(node), false];
+    return [this.checkValue(node), false]
   }
 
   /** The value of an object that must not be null, e.g. before a member assignment. */
   protected override nonNullValue(node: ast.Expression): Type {
-    const [type] = this.chainPart(node);
+    const [type] = this.chainPart(node)
 
-    if (isNullable(type)) this.nullError(node);
+    if (isNullable(type)) this.nullError(node)
 
-    return nonNull(type);
+    return nonNull(type)
   }
 
   /**
@@ -129,20 +131,20 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
    */
   protected override keyedIndex(object: Type, index: ast.Expression): Type | null {
     if (object.kind === 'object' && !object.index && !object.numberIndex) {
-      return this.fieldsByKey(object, index);
+      return this.fieldsByKey(object, index)
     }
 
-    const type = isUntyped(object) ? object : object.kind === 'object' ? object.index : undefined;
+    const type = isUntyped(object) ? object : object.kind === 'object' ? object.index : undefined
 
-    if (!type) return null;
+    if (!type) return null
 
-    const key = this.checkValue(index);
+    const key = this.checkValue(index)
 
     if (!isUntyped(key) && !isComparable(key, STRING) && !isNumeric(key)) {
-      this.error(`a key must be a string or a number, not ${typeToString(key)}`, index);
+      this.error(`a key must be a string or a number, not ${typeToString(key)}`, index)
     }
 
-    return type;
+    return type
   }
 
   /**
@@ -152,31 +154,31 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
   private fieldsByKey(object: ObjectType, index: ast.Expression): Type | null {
     const names = [...memberNames(object.members)].filter(
       (name) => object.members.get(name)?.method === false,
-    );
+    )
 
-    if (names.length === 0) return null;
+    if (names.length === 0) return null
 
     // A string literal gets a literal type where one of the names is expected.
-    const key = this.checkValue(index, union(names.map((name) => literal(name))));
-    const keys = unionMembers(key);
+    const key = this.checkValue(index, union(names.map((name) => literal(name))))
+    const keys = unionMembers(key)
 
     if (!keys.every((each) => each.kind === 'literal' && typeof each.value === 'string')) {
-      return null;
+      return null
     }
 
     return union(
       keys.map((each) => {
-        const member = this.findMember(object, String((each as LiteralType).value), index);
+        const member = this.findMember(object, String((each as LiteralType).value), index)
 
-        return member === 'any' ? ANY : (member?.type ?? UNKNOWN);
+        return member === 'any' ? ANY : (member?.type ?? UNKNOWN)
       }),
-    );
+    )
   }
 
   protected override expectIndex(node: ast.Expression): void {
-    const type = this.checkValue(node, NUMBER);
+    const type = this.checkValue(node, NUMBER)
 
-    if (!isNumeric(type)) this.error(`index must be a number, not ${typeToString(type)}`, node);
+    if (!isNumeric(type)) this.error(`index must be a number, not ${typeToString(type)}`, node)
   }
 
   /** The member `name` of a value of type `object`; `'any'` for untyped values. */
@@ -185,43 +187,43 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
     name: string,
     node: ast.NodeBase,
   ): Member | 'any' | undefined {
-    let member: Member | undefined;
+    let member: Member | undefined
 
-    this.ensureStore(object);
+    this.ensureStore(object)
     switch (object.kind) {
       case 'any':
       case 'unknown':
       case 'never':
-        return 'any';
+        return 'any'
 
       case 'literal':
-        return this.findMember(literalBase(object), name, node);
+        return this.findMember(literalBase(object), name, node)
 
       case 'param':
         // A value of a type parameter has the members of its constraint.
-        if (object.constraint) return this.findMember(object.constraint, name, node);
+        if (object.constraint) return this.findMember(object.constraint, name, node)
         this.error(
           `${object.name} has no member "${name}": give the type parameter a constraint, e.g. [${object.name} Shape]`,
           node,
-        );
+        )
 
-        return undefined;
+        return undefined
 
       case 'union': {
         // A member of a union is one that every type in it has.
-        const found = object.types.map((type) => this.memberOf(type, name));
+        const found = object.types.map((type) => this.memberOf(type, name))
 
-        if (found.includes('any')) return 'any';
+        if (found.includes('any')) return 'any'
 
-        const members = found.filter((each): each is Member => each !== undefined);
+        const members = found.filter((each): each is Member => each !== undefined)
 
         if (members.length < found.length) {
           this.error(
             `${typeToString(object)} has no member "${name}" in every type: narrow it with typeof or instanceof`,
             node,
-          );
+          )
 
-          return undefined;
+          return undefined
         }
 
         return {
@@ -229,69 +231,69 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
           method: members.every((each) => each.method),
           visibility: 'public',
           owner: null,
-        };
+        }
       }
 
       case 'number':
-        member = this.primitiveMember('number', name) ?? numberMember(name);
-        break;
+        member = this.primitiveMember('number', name) ?? numberMember(name)
+        break
 
       case 'bigint':
-        member = this.primitiveMember('bigint', name) ?? bigintMember(name);
-        break;
+        member = this.primitiveMember('bigint', name) ?? bigintMember(name)
+        break
 
       case 'string':
-        member = this.primitiveMember('string', name) ?? stringMember(name);
-        break;
+        member = this.primitiveMember('string', name) ?? stringMember(name)
+        break
 
       case 'bool':
-        member = this.primitiveMember('bool', name) ?? boolMember(name);
-        break;
+        member = this.primitiveMember('bool', name) ?? boolMember(name)
+        break
 
       case 'array':
-        member = this.arrayMemberOf(object.element, name);
-        break;
+        member = this.arrayMemberOf(object.element, name)
+        break
 
       case 'object':
-        member = object.members.get(name) ?? (object.index && property(object.index));
-        break;
+        member = object.members.get(name) ?? (object.index && property(object.index))
+        break
 
       case 'class':
-        this.ensureClassResolved(object.info);
-        member = findClassMember(object.info, name, false);
-        if (!member && hasUntypedBase(object.info)) return 'any';
-        if (member && object.args) member = { ...member, type: memberTypeOf(object, member) };
-        break;
+        this.ensureClassResolved(object.info)
+        member = findClassMember(object.info, name, false)
+        if (!member && hasUntypedBase(object.info)) return 'any'
+        if (member && object.args) member = { ...member, type: memberTypeOf(object, member) }
+        break
 
       case 'classValue':
-        this.ensureClassResolved(object.info);
-        member = findClassMember(object.info, name, true);
-        if (!member && hasUntypedBase(object.info)) return 'any';
-        break;
+        this.ensureClassResolved(object.info)
+        member = findClassMember(object.info, name, true)
+        if (!member && hasUntypedBase(object.info)) return 'any'
+        break
 
       default:
-        break;
+        break
     }
 
     if (!member) {
-      this.error(`${typeToString(object)} has no member "${name}"`, node);
+      this.error(`${typeToString(object)} has no member "${name}"`, node)
 
-      return undefined;
+      return undefined
     }
 
-    const { owner, visibility } = member;
+    const { owner, visibility } = member
 
     if (owner && visibility !== 'public') {
-      const current = this.cls?.info;
+      const current = this.cls?.info
       const allowed =
         visibility === 'private'
           ? current === owner
-          : current !== undefined && isSubclass(current, owner);
+          : current !== undefined && isSubclass(current, owner)
 
-      if (!allowed) this.error(`"${name}" is ${visibility} in ${owner.name}`, node);
+      if (!allowed) this.error(`"${name}" is ${visibility} in ${owner.name}`, node)
     }
 
-    return member;
+    return member
   }
 
   /** The public member `name` of a type, without reporting anything; for members of unions. */
@@ -300,45 +302,45 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
       case 'any':
       case 'unknown':
       case 'never':
-        return 'any';
+        return 'any'
 
       case 'literal':
-        return this.memberOf(literalBase(type), name);
+        return this.memberOf(literalBase(type), name)
 
       case 'param':
-        return type.constraint ? this.memberOf(type.constraint, name) : undefined;
+        return type.constraint ? this.memberOf(type.constraint, name) : undefined
 
       case 'number':
-        return this.primitiveMember('number', name) ?? numberMember(name);
+        return this.primitiveMember('number', name) ?? numberMember(name)
 
       case 'bigint':
-        return this.primitiveMember('bigint', name) ?? bigintMember(name);
+        return this.primitiveMember('bigint', name) ?? bigintMember(name)
 
       case 'string':
-        return this.primitiveMember('string', name) ?? stringMember(name);
+        return this.primitiveMember('string', name) ?? stringMember(name)
 
       case 'bool':
-        return this.primitiveMember('bool', name) ?? boolMember(name);
+        return this.primitiveMember('bool', name) ?? boolMember(name)
 
       case 'array':
-        return this.arrayMemberOf(type.element, name);
+        return this.arrayMemberOf(type.element, name)
 
       case 'object':
-        return type.members.get(name) ?? (type.index && property(type.index));
+        return type.members.get(name) ?? (type.index && property(type.index))
 
       case 'class': {
-        this.ensureClassResolved(type.info);
+        this.ensureClassResolved(type.info)
 
-        const member = findClassMember(type.info, name, false);
+        const member = findClassMember(type.info, name, false)
 
-        if (!member && hasUntypedBase(type.info)) return 'any';
-        if (member?.visibility !== 'public') return undefined;
+        if (!member && hasUntypedBase(type.info)) return 'any'
+        if (member?.visibility !== 'public') return undefined
 
-        return type.args ? { ...member, type: memberTypeOf(type, member) } : member;
+        return type.args ? { ...member, type: memberTypeOf(type, member) } : member
       }
 
       default:
-        return undefined;
+        return undefined
     }
   }
 }

@@ -1,5 +1,5 @@
-import type * as ast from './ast.ts';
-import { containsReturn } from './recursion.ts';
+import type * as ast from './ast.ts'
+import { containsReturn } from './recursion.ts'
 
 // Replacing the `return`s of a body, as decorators do: each `return` of a component goes through
 // the wrappers of its decorators.
@@ -11,26 +11,26 @@ export function mapReturns(
 ): ast.Statement[] {
   return statements.flatMap((statement) =>
     statement.kind === 'ReturnStatement' ? replace(statement) : [withReplaced(statement, replace)],
-  );
+  )
 }
 
 function withReplaced(
   statement: ast.Statement,
   replace: (node: ast.ReturnStatement) => ast.Statement[],
 ): ast.Statement {
-  if (!containsReturn(statement)) return statement;
+  if (!containsReturn(statement)) return statement
 
   const block = (node: ast.BlockStatement): ast.BlockStatement => ({
     ...node,
     body: mapReturns(node.body, replace),
-  });
+  })
 
   switch (statement.kind) {
     case 'BlockStatement':
-      return block(statement);
+      return block(statement)
 
     case 'IfStatement': {
-      const { alternate } = statement;
+      const { alternate } = statement
 
       return {
         ...statement,
@@ -41,12 +41,12 @@ function withReplaced(
             : alternate.kind === 'IfStatement'
               ? (withReplaced(alternate, replace) as ast.IfStatement)
               : block(alternate),
-      };
+      }
     }
 
     case 'ForStatement':
     case 'ForInStatement':
-      return { ...statement, body: block(statement.body) };
+      return { ...statement, body: block(statement.body) }
 
     case 'SwitchStatement':
       return {
@@ -55,7 +55,7 @@ function withReplaced(
           ...switchCase,
           body: mapReturns(switchCase.body, replace),
         })),
-      };
+      }
 
     case 'TryStatement':
       return {
@@ -63,9 +63,9 @@ function withReplaced(
         block: block(statement.block),
         handler: statement.handler && { ...statement.handler, body: block(statement.handler.body) },
         finalizer: statement.finalizer && block(statement.finalizer),
-      };
+      }
 
     default:
-      return statement;
+      return statement
   }
 }

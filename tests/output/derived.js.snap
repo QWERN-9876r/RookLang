@@ -11,7 +11,7 @@ let $$basket1;
   const $$computeNote3 = () => {
     const room = 10 - total;
     if (room <= 0) {
-      return "That is a lot of guavas";
+      return 'That is a lot of guavas';
     }
     return `There is room for ${room} more`;
   };
@@ -19,7 +19,7 @@ let $$basket1;
 
   // effect runs once the markup is created, and again when what it reads changes
   const $$effect4 = () => {
-    console.log("total:", total);
+    console.log('total:', total);
   };
 
   const $$div5 = document.createElement("div");

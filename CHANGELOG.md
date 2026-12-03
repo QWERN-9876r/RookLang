@@ -8,12 +8,65 @@ extension. The road to 1.0 is in [docs/roadmap.md](docs/roadmap.md).
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
 
-**Deprecating a stable form.** In the minor release that starts the deprecation, list the old form
-and its replacement under **Deprecated**. The compiler keeps accepting the old form with the same
-behavior and emits a warning that shows the replacement. Use an automatic edit when the
-replacement can be applied safely. A later minor release can remove the form after at least one
-minor version with the warning. List the removal under **Breaking**, with the same migration
-instructions.
+## 1.0.0
+
+The [1.x compatibility contract](docs/spec.md#compatibility-in-1x) defines the stable language,
+commands and package APIs.
+
+- Browser components can return `null`. Control flow in markup supports nullable and list
+  refs. A ref can bind to the same root tag in every `return`.
+- `rook build --explain` explains component function calls. `rook build --css` and the Vite
+  plugin can emit CSS separately. Scope classes are added where selectors can match.
+- `rook run` on Node reports deadlocks. `--trace` lists remaining goroutines, and workers
+  use the names of their functions.
+- Added benchmarks and fast paths for ready local channel and `select` operations.
+- The playground checks standard JavaScript and DOM APIs against types generated from `.d.ts`.
+- VS Code adds references, rename, parameter hints and formatting.
+- `rook fmt` formats sources, and `rook init` scaffolds a Vite, Vitest and VS Code project.
+- Vite generates `.d.rk.ts` declarations for TypeScript.
+- Added `struct` values, mutexes and `Struct` snapshots. Sharing structures through `go`, `go for`
+  and channels is part of the stable language contract. The generated `.fbs` schemas are
+  implementation details. Server components remain experimental.
+
+### Upgrading from 0.8.0
+
+Replace the transitional forms removed in 1.0.
+
+| 0.8.0                     | 1.0.0                     |
+| ------------------------- | ------------------------- |
+| `let names []string = []` | `let names string[] = []` |
+| `[]byte(text)`            | `byte[](text)`            |
+| `make([]float64, n)`      | `make(float64[], n)`      |
+| `mount() { ... }`         | `mount { ... }`           |
+| `get(@visible.shown)`     | `@visible.shown`          |
+
+`JSON.parse` now returns `unknown`, and `unknown` in TypeScript declarations stays `unknown`
+in Rook. Narrow a parsed scalar before using it, or decode JSON text directly into a checked
+record. `decode<T>` returns both a value and an error.
+
+```go
+const value = JSON.parse("\"rook\"")
+if typeof value == "string" {
+    console.log(value.length)
+}
+
+interface User {
+    name string
+}
+
+const user, err = decode<User>(`{"name":"Rook"}`)
+if err == null {
+    console.log(user.name)
+}
+```
+
+`handler` and `serve` also check the props against the root component. Supply its required props
+and match their declared types.
+
+Update the `rooklang` dependency, run `rook check` over your Rook sources, then rebuild the whole
+project with the updated package. For `rook build`, replace the generated JS, workers and
+declarations together. For Vite, rebuild the bundle so it includes the updated runtime. Deploy
+the rebuilt files and the runtime of the same version together.
 
 ## 0.8.0 — 2026-11-28
 

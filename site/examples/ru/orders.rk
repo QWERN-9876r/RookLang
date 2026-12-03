@@ -3,35 +3,35 @@
 // говорит, где именно JSON не подходит
 
 interface Customer {
-    name string
-    email string
+  name string
+  email string
 }
 
 interface Item {
-    name string
-    qty number
-    price number
+  name string
+  qty number
+  price number
 }
 
 // Tagged union: kind говорит, какая из двух это доставка
 interface Pickup {
-    kind "pickup"
-    shop string
+  kind 'pickup'
+  shop string
 }
 
 interface Courier {
-    kind "courier"
-    address string
-    floor ?number
+  kind 'courier'
+  address string
+  floor ?number
 }
 
 interface Order {
-    id number
-    customer Customer
-    items Item[]
-    status "new" | "paid" | "sent"
-    delivery Pickup | Courier
-    note ?string                    // может отсутствовать
+  id number
+  customer Customer
+  items Item[]
+  status 'new' | 'paid' | 'sent'
+  delivery Pickup | Courier
+  note ?string // может отсутствовать
 }
 
 // Доставка верного заказа; в образцах её заменяет самовывоз
@@ -50,34 +50,34 @@ const VALID = `{
 
 // Что API может прислать вместо этого — попробуйте
 const SAMPLES = [
-    { title: "Верный", json: VALID },
-    { title: "Цена строкой", json: VALID.replace(`"price": 750`, `"price": "750"`) },
-    { title: "Неизвестный статус", json: VALID.replace(`"paid"`, `"lost"`) },
-    { title: "Самовывоз", json: VALID.replace(COURIER, `"pickup", "shop": "ул. Ленина, 1"`) },
-    { title: "Неизвестная доставка", json: VALID.replace(`"courier"`, `"drone"`) },
-    { title: "Без email", json: VALID.replace(`, "email": "anna@example.com"`, "") },
-    { title: "Обрезан", json: VALID.slice(0, 140) },
+  { title: 'Верный', json: VALID },
+  { title: 'Цена строкой', json: VALID.replace(`"price": 750`, `"price": "750"`) },
+  { title: 'Неизвестный статус', json: VALID.replace(`"paid"`, `"lost"`) },
+  { title: 'Самовывоз', json: VALID.replace(COURIER, `"pickup", "shop": "ул. Ленина, 1"`) },
+  { title: 'Неизвестная доставка', json: VALID.replace(`"courier"`, `"drone"`) },
+  { title: 'Без email', json: VALID.replace(`, "email": "anna@example.com"`, '') },
+  { title: 'Обрезан', json: VALID.slice(0, 140) },
 ]
 
 // decode даёт (Order, error); страница показывает одно из двух
 interface Checked {
-    order ?Order
-    problem string
+  order ?Order
+  problem string
 }
 
 func check(json string) Checked {
-    const order, err = decode<Order>(json)
-    if err != null {
-        return { order: null, problem: err.message }
-    }
-    return { order, problem: "" }   // err равен null, значит, order — это Order
+  const order, err = decode<Order>(json)
+  if err != null {
+    return { order: null, problem: err.message }
+  }
+  return { order, problem: '' } // err равен null, значит, order — это Order
 }
 
 // Получает Order, а не JSON: его поля на месте и у них свои типы
 comp Receipt(order Order) {
-    derived total = order.items.reduce((sum, item) => sum + item.qty * item.price, 0)
+  derived total = order.items.reduce((sum, item) => sum + item.qty * item.price, 0)
 
-    style {
+  style {
         .receipt {
             display: grid;
             gap: 6px;
@@ -92,42 +92,42 @@ comp Receipt(order Order) {
         .total { padding-top: 6px; border-top: 1px solid #ffffff1a; font-weight: 600; }
     }
 
-    // Ниже order.delivery сужается по своему kind, как переменная
-    return <div class="receipt">
-        <div class="head">
-            <b>Заказ №{order.id}</b>
-            <span class="status">{order.status}</span>
-        </div>
-        <p class="who">{order.customer.name} · {order.customer.email}</p>
-        {if order.delivery.kind == "pickup" {
-            <p class="who">Самовывоз: {order.delivery.shop}</p>
-        } else if order.delivery.floor != null {
-            <p class="who">Курьером: {order.delivery.address}, этаж {order.delivery.floor}</p>
-        } else {
-            <p class="who">Курьером: {order.delivery.address}</p>
-        }}
-        {for item in order.items {
-            <div class="line">
-                <span>{item.qty} × {item.name}</span>
-                <span>{item.qty * item.price} ₽</span>
-            </div>
-        }}
-        <div class="line total">
-            <span>Итого</span>
-            <span>{total} ₽</span>
-        </div>
-        {if order.note != null {
-            <p class="who">{order.note}</p>
-        }}
+  // Ниже order.delivery сужается по своему kind, как переменная
+  return <div class="receipt">
+    <div class="head">
+      <b>Заказ №{order.id}</b>
+      <span class="status">{order.status}</span>
     </div>
+    <p class="who">{order.customer.name} · {order.customer.email}</p>
+    {if order.delivery.kind == 'pickup' {
+        <p class="who">Самовывоз: {order.delivery.shop}</p>
+      } else if order.delivery.floor != null {
+        <p class="who">Курьером: {order.delivery.address}, этаж {order.delivery.floor}</p>
+      } else {
+        <p class="who">Курьером: {order.delivery.address}</p>
+      }}
+    {for item in order.items {
+        <div class="line">
+          <span>{item.qty} × {item.name}</span>
+          <span>{item.qty * item.price} ₽</span>
+        </div>
+      }}
+    <div class="line total">
+      <span>Итого</span>
+      <span>{total} ₽</span>
+    </div>
+    {if order.note != null {
+        <p class="who">{order.note}</p>
+      }}
+  </div>
 }
 
 comp Orders() {
-    state json = VALID
-    derived checked = check(json)
-    derived order = checked.order
+  state json = VALID
+  derived checked = check(json)
+  derived order = checked.order
 
-    style {
+  style {
         .orders { display: grid; gap: 12px; max-width: 480px; }
         .samples { display: flex; flex-wrap: wrap; gap: 6px; }
         .samples button {
@@ -161,19 +161,19 @@ comp Orders() {
         }
     }
 
-    return <div class="orders">
-        <div class="samples">
-            {for sample in SAMPLES {
-                <button onClick={json = sample.json}>{sample.title}</button>
-            }}
-        </div>
-        <textarea bind:value={json} spellcheck={false} />
-        {if order != null {
-            <Receipt order={order} />
-        } else {
-            <p class="problem">{checked.problem}</p>
+  return <div class="orders">
+    <div class="samples">
+      {for sample in SAMPLES {
+          <button onClick={json = sample.json}>{sample.title}</button>
         }}
     </div>
+    <textarea bind:value={json} spellcheck={false} />
+    {if order != null {
+        <Receipt order={order} />
+      } else {
+        <p class="problem">{checked.problem}</p>
+      }}
+  </div>
 }
 
 document.body.append(<Orders />)

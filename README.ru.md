@@ -34,6 +34,9 @@ close(results)
   массив между процессорами. Компилятор проверяет, что уходящее в другой поток можно туда
   скопировать, и предупреждает о канале, который никогда не закрывают; экземпляр `data class`
   уходит вместе с классом и методами.
+- **Общие структуры.** Передайте именованную `struct` в `go`, и горутины смогут обновлять одни
+  и те же типизированные данные. Изменения видны по исходной ссылке. Блокировки `rwMutex`
+  защищают связанные записи и чтения. [Попробуйте демо прогресса импорта](https://rooklang.tech/ru/examples/shared-progress/).
 - **Топики между вкладками.** `topic<CartEvent>("cart")` передаёт значения между вкладками сайта
   поверх `BroadcastChannel`: `cart <- e` отправляет и никого не ждёт, `for e in cart` принимает то,
   что шлют другие вкладки. В `Channel` и `Topic` лежит то, во что компилируются каналы и топики, по
@@ -57,10 +60,15 @@ close(results)
   настоящие DOM-элементы, а компоненты исчезают при компиляции.
 
 Руководство с примерами и песочницей: <https://rooklang.tech/ru/>.
+[Справочник языка](https://rooklang.tech/ru/reference/).
 Спецификация: [docs/spec.ru.md](docs/spec.ru.md), концепция компонентов:
-[docs/components.ru.md](docs/components.ru.md), пример: [examples/hello.rk](examples/hello.rk).
+[docs/components.ru.md](docs/components.ru.md), [структуры и общая память](docs/structs.ru.md),
+[пример программы](examples/hello.rk).
 Где Rook сейчас и путь к 1.0: [docs/roadmap.ru.md](docs/roadmap.ru.md); что изменилось в каждой
 версии: [CHANGELOG.ru.md](CHANGELOG.ru.md).
+
+См. [контракт совместимости 1.x](docs/spec.ru.md#совместимость-в-1x) и
+[переход с 0.8.0](CHANGELOG.ru.md#переход-с-080).
 
 ## Установка
 
@@ -68,12 +76,34 @@ close(results)
 
 ```sh
 npm install rooklang
+npx rook init my-app                 # шаблон проекта Vite, Vitest и VS Code
+npx rook fmt src                     # форматировать исходники Rook
+npx rook fmt --check src             # проверить форматирование в CI
 npx rook build app.rk                # app.js рядом с исходником
 npx rook build src --out-dir dist       # все модули папки
 npx rook check src                    # проверить папку и её импорты в CI
 npx rook run app.rk                  # скомпилировать и запустить
 npx rook run --watch app.rk          # и запускать снова, когда меняется его файл
 ```
+
+В пустой папке запускайте `npx --package rooklang rook init`. Если вызвать `npm run rook -- init` из подпапки
+этого репозитория, проект создастся в этой подпапке. В созданном проекте выполните
+`npm install`, затем `npm run dev` для разработки или `npm run build` для сборки Vite в `dist/`.
+
+Prettier может форматировать файлы `.rk` с помощью парсера Rook. Установите Prettier в проект:
+
+```sh
+npm install --save-dev prettier
+```
+
+Затем добавьте плагин в конфигурацию:
+
+```json
+{ "plugins": ["rooklang/prettier"] }
+```
+
+Затем запустите `npx prettier --write "src/**/*.rk"`. Плагин учитывает настройку разметки пакета,
+а также параметры отступов и кавычек из Prettier.
 
 Скомпилированный код импортирует то, что нужно каналам, горутинам и разметке, из
 `rooklang/runtime`, поэтому пакет — зависимость проекта, а не только его сборки.
@@ -122,11 +152,14 @@ Node.js ≥ 24 (`nvm use`). Компилятор написан на TypeScript,
 
 ## Релизы
 
-Релиз — это новая версия в `package.json` в `main`: `npm version minor --no-git-tag-version` (или
-`patch`) меняет её, а пуш в `main` выпускает релиз. Workflow
-[.github/workflows/publish.yml](.github/workflows/publish.yml) видит, что такой версии в npm ещё
-нет, запускает `npm run check`, собирает `dist/`, публикует пакет в npm и ставит на коммит тег
-`v0.2.0`. Пуш без новой версии ничего не публикует.
+Релиз — это новая версия в `package.json` в `main`. Обновите манифест и lock-файл командой
+`npm version <версия> --no-git-tag-version` и откройте pull request. [Проверки релиза](.github/workflows/release-check.yml)
+запускают тесты, собирают сайт и VSIX, устанавливают npm-пакет в новый проект и запускают
+браузерные бенчмарки.
+
+При пуше в `main` [Publish](.github/workflows/publish.yml) повторяет проверки на коммите релиза.
+Если версия новая, workflow публикует пакет в npm, ставит тег и запускает сборку сайта для
+того же коммита.
 
 ## VS Code
 
@@ -139,16 +172,19 @@ Node.js ≥ 24 (`nvm use`). Компилятор написан на TypeScript,
 
 Релиз расширения — это новая `version` в `editors/vscode/package.json` в `main`: workflow
 [.github/workflows/vscode.yml](.github/workflows/vscode.yml) видит, что в магазине такой версии ещё
-нет, запускает `npm run check`, публикует расширение в Marketplace и Open VSX и ставит на коммит тег
+нет, запускает проверки релиза, публикует расширение в Marketplace и Open VSX и ставит на коммит тег
 `vscode-v0.1.1`. Как настроены магазины — в
 [editors/vscode/DEVELOPMENT.ru.md](editors/vscode/DEVELOPMENT.ru.md#публикация).
 
 ## Сайт с документацией
 
-В [site/](site/) лежит сайт Rook на английском и русском (в `ru/`), в каждом по три страницы:
-главная (`index.html`), руководство (`docs/`) и песочница (`playground/`). И страницы, и сервер
-написаны на Rook, а компилятор работает прямо в браузере: у каждого примера руководства есть
-вкладка с JavaScript, который из него получается, и кнопка запуска, а песочница — маленькая IDE.
+В В [site/](site/) находятся английская и русская версии сайта Rook. Руководство состоит из
+самостоятельных глав с запускаемыми примерами. Страница «Примеры» показывает полные программы,
+а песочница работает как небольшая IDE. Полный справочник собирается в HTML и Markdown из [docs/](docs/).
+
+Автоматические клиенты могут получить оглавление по `/llms.txt` или `/ru/llms.txt`, а полный
+справочник по `/llms-full.txt` или `/ru/llms-full.txt`. Каждая глава справочника также
+доступна как `index.md` рядом с HTML.
 
 - [site/src/en/](site/src/en/) и [site/src/ru/](site/src/ru/) — входной модуль каждой страницы
   (`home.rk`, `docs.rk`, `playground.rk`), тексты (`strings.rk`, `home-strings.rk`) и разделы
@@ -189,10 +225,10 @@ npm run site        # собирает сайт в site/dist и запускае
 Vite:
 
 ```ts
-import { defineConfig } from 'vite';
-import { rook } from 'rooklang/vite';
+import { defineConfig } from 'vite'
+import { rook } from 'rooklang/vite'
 
-export default defineConfig({ plugins: [rook()] });
+export default defineConfig({ plugins: [rook()] })
 ```
 
 После этого `.rk`-файлы можно импортировать из JS, TS и других `.rk`-модулей. Ошибки типов
@@ -201,19 +237,56 @@ export default defineConfig({ plugins: [rook()] });
 есть; включить их можно через `"rook": { "markup": true }` в `package.json` или
 `rook({ markup: true })`.
 
+## Webpack
+
+Плагин `rooklang/webpack` добавляет `.rk`-модули в сборку webpack 5:
+
+```js
+import { rook } from 'rooklang/webpack'
+
+export default {
+  entry: './src/main.rk',
+  plugins: [rook()],
+}
+```
+
+По умолчанию плагин проверяет типы и генерирует декларации `.d.rk.ts`; каждую из этих возможностей
+можно отключить через `rook({ typeCheck: false })` или `rook({ declarations: false })`.
+Разметка и компоненты настраиваются ближайшим `package.json` или включаются для всех файлов через
+`rook({ markup: true })`. Горутины собираются в worker-чанки. Стили компонентов применяются
+runtime Rook, а не выделяются в отдельный CSS-файл.
+
 ### Тесты
 
-Своего запускателя тестов у Rook нет: Vitest с тем же плагином в `vitest.config.ts` запускает тесты
-`.rk`-модулей, написанные на JS или TS. Горутины там тоже работают: поток воркера Vitest загружает
-`.rk`-модули загрузчиком `rook run`.
+Плагин генерирует `app.d.rk.ts` рядом с `app.rk` при запуске сервера разработки и сборке.
+Включите `allowArbitraryExtensions` в TypeScript. Эту настройку уже включает `rook init`.
+
+Vitest запускает тесты на Rook через плагин `rooklang/vite`. Шаблон `rook init` уже
+включает поиск файлов `.test.rk` и `.spec.rk` и добавляет тест для счётчика.
+В существующем проекте добавьте маску Rook к стандартным маскам Vitest.
 
 ```ts
-// math.test.ts
-import { expect, it } from 'vitest';
-import { add } from './math.rk';
+// vite.config.ts or vitest.config.ts
+import { defaultInclude, defineConfig } from 'vitest/config'
+import { rook } from 'rooklang/vite'
 
-it('adds', () => expect(add(1, 2)).toBe(3));
+export default defineConfig({
+  plugins: [rook()],
+  test: { include: [...defaultInclude, '**/*.{test,spec}.rk'] },
+})
 ```
+
+```go
+// math.test.rk
+import { expect, it } from "vitest"
+import { add } from "./math.rk"
+
+it("adds", () => {
+    expect(add(1, 2)).toBe(3)
+})
+```
+
+В тестах горутины работают в потоках Node. Поток загружает `.rk`-модули загрузчиком `rook run`.
 
 ## Bun
 
@@ -237,10 +310,10 @@ preload = ["rooklang/bun/register"]
 
 ```ts
 // math.test.ts
-import { expect, test } from 'bun:test';
-import { add } from './math.rk';
+import { expect, test } from 'bun:test'
+import { add } from './math.rk'
 
-test('adds', () => expect(add(1, 2)).toBe(3));
+test('adds', () => expect(add(1, 2)).toBe(3))
 ```
 
 ## Соглашения

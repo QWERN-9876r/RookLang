@@ -16,7 +16,7 @@ function add(fruit) {
 let $$shelf1;
 {
   $$shelf1 = document.createElement("div");
-  for (const fruit of ["Mango", "Guava", "Lychee"]) {
+  for (const fruit of ['Mango', 'Guava', 'Lychee']) {
     const $$button2 = document.createElement("button");
     $$button2.addEventListener("click", () => {
       add(fruit);
@@ -30,17 +30,17 @@ let $$basket3;
 {
   const $$p5 = document.createElement("p");
   $$p5.className = "card";
-  const $$text6 = document.createTextNode(cart.length === 0 ? "The basket is empty" : cart.join(", "));
+  const $$text6 = document.createTextNode(cart.length === 0 ? 'The basket is empty' : cart.join(', '));
   const $$button7 = document.createElement("button");
   $$button7.addEventListener("click", () => {
     cart = [];
     $$changed($$listeners$cart);
   });
   $$button7.append("Empty");
-  $$p5.append($$text6, " ", $$button7);
+  $$p5.append($$text6, ' ', $$button7);
 
   function $$updateCart4() {
-    $$text6.data = cart.length === 0 ? "The basket is empty" : cart.join(", ");
+    $$text6.data = cart.length === 0 ? 'The basket is empty' : cart.join(', ');
   }
 
   $$basket3 = $$p5;

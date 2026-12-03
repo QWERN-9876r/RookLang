@@ -1,6 +1,6 @@
-import { readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import type { Markup } from './compile.ts';
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import type { Markup } from './compile.ts'
 
 // The settings of a package, in the "rook" field of its package.json:
 //
@@ -14,57 +14,62 @@ import type { Markup } from './compile.ts';
 // strings of HTML and components those of the server (docs/server.md).
 
 interface PackageSettings {
-  markup: Markup;
+  markup: Markup
+  strictSharedAccess: boolean
 }
 
-const DEFAULTS: PackageSettings = { markup: false };
+const DEFAULTS: PackageSettings = { markup: false, strictSharedAccess: false }
 
 /** package.json files read, with the time they were changed: the language server runs long. */
-const read = new Map<string, { changed: number; settings: PackageSettings }>();
+const read = new Map<string, { changed: number; settings: PackageSettings }>()
 
 /** Whether markup and components are on for a file, and whether they are those of the server. */
 export function markupFor(filename: string | undefined): Markup {
-  return settingsFor(resolve(filename ? dirname(filename) : '.')).markup;
+  return packageSettingsFor(filename).markup
 }
 
-function settingsFor(start: string): PackageSettings {
-  let dir = start;
+export function packageSettingsFor(filename: string | undefined): PackageSettings {
+  let dir = resolve(filename ? dirname(filename) : '.')
 
   while (true) {
-    const settings = readSettings(join(dir, 'package.json'));
+    const settings = readSettings(join(dir, 'package.json'))
 
-    if (settings) return settings;
-    if (dirname(dir) === dir) return DEFAULTS;
-    dir = dirname(dir);
+    if (settings) return settings
+    if (dirname(dir) === dir) return DEFAULTS
+    dir = dirname(dir)
   }
 }
 
 /** The settings in a package.json, or null if there is none. */
 function readSettings(path: string): PackageSettings | null {
-  let changed: number;
+  let changed: number
 
   try {
-    changed = statSync(path).mtimeMs;
+    changed = statSync(path).mtimeMs
   } catch {
-    return null;
+    return null
   }
 
-  const cached = read.get(path);
+  const cached = read.get(path)
 
-  if (cached?.changed === changed) return cached.settings;
+  if (cached?.changed === changed) return cached.settings
 
-  let field: unknown;
+  let field: unknown
 
   try {
-    field = (JSON.parse(readFileSync(path, 'utf8')) as { rook?: unknown }).rook;
+    field = (JSON.parse(readFileSync(path, 'utf8')) as { rook?: unknown }).rook
   } catch {
-    field = undefined;
+    field = undefined
   }
 
-  const markup = typeof field === 'object' && field !== null && 'markup' in field && field.markup;
-  const settings = { markup: markup === 'html' ? ('html' as const) : markup === true };
+  const rook = typeof field === 'object' && field !== null ? field : {}
+  const markup = 'markup' in rook && rook.markup
+  const settings: PackageSettings = {
+    markup: markup === 'html' ? 'html' : markup === true,
+    strictSharedAccess: 'strictSharedAccess' in rook && rook.strictSharedAccess === true,
+  }
 
-  read.set(path, { changed, settings });
+  read.set(path, { changed, settings })
 
-  return settings;
+  return settings
 }

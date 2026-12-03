@@ -1,8 +1,9 @@
 // The entry module of the English home page.
 
-import { renderHome } from "../home/page.rk"
-import { setLanguage } from "../i18n.rk"
-import { STRINGS } from "./strings.rk"
+import progress from '../../examples/shared-progress.rk?raw'
+import { renderHome } from '../home/page.rk'
+import { setLanguage } from '../i18n.rk'
+import { STRINGS } from './strings.rk'
 
-const page = setLanguage(STRINGS, {}, {}, "home")
+const page = setLanguage(STRINGS, { 'shared-progress': progress }, {}, 'home')
 renderHome(page)

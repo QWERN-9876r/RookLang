@@ -1,19 +1,25 @@
-import { holdsBigInts, TYPED_ELEMENTS } from '../typed-arrays.ts';
-import { BIGINT_OBJECT } from './bigint.ts';
-import { DOM_TYPES, EVENT } from './dom.ts';
-import { SVG_TYPES } from './dom-svg.ts';
-import { chanOf } from './channel.ts';
-import { CHANNEL_OBJECT, TOPIC_OBJECT } from './channel-objects.ts';
-import { PROMISE } from './promise.ts';
-import { BUFFERS } from './transfer.ts';
-import { UNTYPED_CLASSES, UNTYPED_GLOBALS } from './untyped-globals.ts';
+import { holdsBigInts, TYPED_ELEMENTS } from '../typed-arrays.ts'
+import { BIGINT_OBJECT } from './bigint.ts'
+import { DOM_TYPES, EVENT } from './dom.ts'
+import { SVG_TYPES } from './dom-svg.ts'
+import { chanOf } from './channel.ts'
+import { CHANNEL_OBJECT, TOPIC_OBJECT } from './channel-objects.ts'
+import { STRUCT_OBJECT } from './struct-methods.ts'
+import { MUTEX_TYPES } from './mutex.ts'
+import { PROMISE } from './promise.ts'
+import { BUFFERS } from './transfer.ts'
+import { HTTP_CLASSES } from './web-http.ts'
+import { FALLBACK_GLOBALS, UNTYPED_CLASSES, UNTYPED_GLOBALS } from './untyped-globals.ts'
 import {
   ANY,
+  OPAQUE,
   arrayOf,
   BIGINT,
   BOOL,
   ERROR,
   ERROR_CLASS,
+  INT,
+  INT32,
   func,
   method,
   NEVER,
@@ -29,46 +35,43 @@ import {
   type ObjectType,
   type Type,
   type TypeParam,
-} from './types.ts';
-
-// Types of the JS standard library that Rook programs use most. Anything not listed here
-// can still be reached through the untyped globals below.
+} from './types.ts'
 
 function object(name: string, members: Record<string, Member>, call?: FunctionType): ObjectType {
-  return { kind: 'object', name, members: new Map(Object.entries(members)), call: call ?? null };
+  return { kind: 'object', name, members: new Map(Object.entries(members)), call: call ?? null }
 }
 
-const numberToNumber = method(func([NUMBER], [NUMBER]));
+const numberToNumber = method(func([NUMBER], [NUMBER]))
 
 export function stringMember(name: string): Member | undefined {
   switch (name) {
     case 'length':
-      return property(NUMBER);
+      return property(NUMBER)
 
     case 'at':
-      return method(func([NUMBER], [nullable(STRING)]));
+      return method(func([NUMBER], [nullable(STRING)]))
 
     case 'charAt':
-      return method(func([NUMBER], [STRING]));
+      return method(func([NUMBER], [STRING]))
 
     case 'charCodeAt':
-      return method(func([NUMBER], [NUMBER]));
+      return method(func([NUMBER], [NUMBER]))
 
     case 'codePointAt':
-      return method(func([NUMBER], [nullable(NUMBER)]));
+      return method(func([NUMBER], [nullable(NUMBER)]))
 
     case 'indexOf':
     case 'lastIndexOf':
-      return method(func([STRING, NUMBER], [NUMBER], { required: 1 }));
+      return method(func([STRING, NUMBER], [NUMBER], { required: 1 }))
 
     case 'includes':
     case 'startsWith':
     case 'endsWith':
-      return method(func([STRING, NUMBER], [BOOL], { required: 1 }));
+      return method(func([STRING, NUMBER], [BOOL], { required: 1 }))
 
     case 'slice':
     case 'substring':
-      return method(func([NUMBER, NUMBER], [STRING], { required: 0 }));
+      return method(func([NUMBER, NUMBER], [STRING], { required: 0 }))
 
     case 'toUpperCase':
     case 'toLowerCase':
@@ -77,33 +80,33 @@ export function stringMember(name: string): Member | undefined {
     case 'trimEnd':
     case 'normalize':
     case 'toString':
-      return method(func([], [STRING]));
+      return method(func([], [STRING]))
 
     case 'split':
-      return method(func([ANY, NUMBER], [arrayOf(STRING)], { required: 0 }));
+      return method(func([ANY, NUMBER], [arrayOf(STRING)], { required: 0 }))
 
     case 'replace':
     case 'replaceAll':
-      return method(func([ANY, ANY], [STRING]));
+      return method(func([ANY, ANY], [STRING]))
 
     case 'repeat':
-      return method(func([NUMBER], [STRING]));
+      return method(func([NUMBER], [STRING]))
 
     case 'padStart':
     case 'padEnd':
-      return method(func([NUMBER, STRING], [STRING], { required: 1 }));
+      return method(func([NUMBER, STRING], [STRING], { required: 1 }))
 
     case 'concat':
-      return method(func([], [STRING], { rest: STRING }));
+      return method(func([], [STRING], { rest: STRING }))
 
     case 'localeCompare':
-      return method(func([STRING], [NUMBER]));
+      return method(func([STRING], [NUMBER]))
 
     case 'match':
-      return method(func([ANY], [ANY]));
+      return method(func([ANY], [ANY]))
 
     default:
-      return undefined;
+      return undefined
   }
 }
 
@@ -112,111 +115,111 @@ export function numberMember(name: string): Member | undefined {
     case 'toFixed':
     case 'toPrecision':
     case 'toString':
-      return method(func([NUMBER], [STRING], { required: 0 }));
+      return method(func([NUMBER], [STRING], { required: 0 }))
 
     case 'toLocaleString':
-      return method(func([], [STRING]));
+      return method(func([], [STRING]))
 
     default:
-      return undefined;
+      return undefined
   }
 }
 
 export function boolMember(name: string): Member | undefined {
-  return name === 'toString' ? method(func([], [STRING])) : undefined;
+  return name === 'toString' ? method(func([], [STRING])) : undefined
 }
 
 export function arrayMember(element: Type, name: string): Member | undefined {
-  const array = arrayOf(element);
-  const U: TypeParam = { kind: 'param', name: 'U' };
+  const array = arrayOf(element)
+  const U: TypeParam = { kind: 'param', name: 'U' }
   /** `func(value T, index number) R`; callbacks may declare fewer parameters. */
-  const callback = (result: Type) => func([element, NUMBER], [result]);
+  const callback = (result: Type) => func([element, NUMBER], [result])
 
   switch (name) {
     case 'length':
-      return property(NUMBER);
+      return property(NUMBER)
 
     case 'push':
     case 'unshift':
-      return method(func([], [NUMBER], { rest: element }));
+      return method(func([], [NUMBER], { rest: element }))
 
     case 'pop':
     case 'shift':
-      return method(func([], [nullable(element)]));
+      return method(func([], [nullable(element)]))
 
     case 'at':
-      return method(func([NUMBER], [nullable(element)]));
+      return method(func([NUMBER], [nullable(element)]))
 
     // The second parameter is where the search starts, `fromIndex`.
     case 'indexOf':
     case 'lastIndexOf':
-      return method(func([element, NUMBER], [NUMBER], { required: 1 }));
+      return method(func([element, NUMBER], [NUMBER], { required: 1 }))
 
     case 'includes':
-      return method(func([element, NUMBER], [BOOL], { required: 1 }));
+      return method(func([element, NUMBER], [BOOL], { required: 1 }))
 
     case 'join':
-      return method(func([STRING], [STRING], { required: 0 }));
+      return method(func([STRING], [STRING], { required: 0 }))
 
     case 'slice':
-      return method(func([NUMBER, NUMBER], [array], { required: 0 }));
+      return method(func([NUMBER, NUMBER], [array], { required: 0 }))
 
     case 'splice':
-      return method(func([NUMBER, NUMBER], [array], { required: 1, rest: element }));
+      return method(func([NUMBER, NUMBER], [array], { required: 1, rest: element }))
 
     case 'concat':
-      return method(func([], [array], { rest: array }));
+      return method(func([], [array], { rest: array }))
 
     case 'reverse':
-      return method(func([], [array]));
+      return method(func([], [array]))
 
     case 'fill':
-      return method(func([element, NUMBER, NUMBER], [array], { required: 1 }));
+      return method(func([element, NUMBER, NUMBER], [array], { required: 1 }))
 
     case 'sort':
-      return method(func([func([element, element], [NUMBER])], [array], { required: 0 }));
+      return method(func([func([element, element], [NUMBER])], [array], { required: 0 }))
 
     case 'map':
-      return method(func([callback(U)], [arrayOf(U)], { typeParams: [U] }));
+      return method(func([callback(U)], [arrayOf(U)], { typeParams: [U] }))
 
     case 'flatMap':
-      return method(func([callback(arrayOf(U))], [arrayOf(U)], { typeParams: [U] }));
+      return method(func([callback(arrayOf(U))], [arrayOf(U)], { typeParams: [U] }))
 
     case 'filter':
-      return method(func([callback(BOOL)], [array]));
+      return method(func([callback(BOOL)], [array]))
 
     case 'find':
     case 'findLast':
-      return method(func([callback(BOOL)], [nullable(element)]));
+      return method(func([callback(BOOL)], [nullable(element)]))
 
     case 'findIndex':
     case 'findLastIndex':
-      return method(func([callback(BOOL)], [NUMBER]));
+      return method(func([callback(BOOL)], [NUMBER]))
 
     case 'some':
     case 'every':
-      return method(func([callback(BOOL)], [BOOL]));
+      return method(func([callback(BOOL)], [BOOL]))
 
     case 'forEach':
-      return method(func([func([element, NUMBER], [])], []));
+      return method(func([func([element, NUMBER], [])], []))
 
     case 'reduce':
-      return method(func([func([U, element, NUMBER], [U]), U], [U], { typeParams: [U] }));
+      return method(func([func([U, element, NUMBER], [U]), U], [U], { typeParams: [U] }))
 
     case 'entries':
     case 'keys':
     case 'values':
-      return method(func([], [ANY]));
+      return method(func([], [ANY]))
 
     case 'toString':
-      return method(func([], [STRING]));
+      return method(func([], [STRING]))
 
     default:
-      return undefined;
+      return undefined
   }
 }
 
-const log = method(func([], [], { rest: ANY }));
+const log = method(func([], [], { rest: ANY }))
 
 const console = object('console', {
   log,
@@ -224,7 +227,7 @@ const console = object('console', {
   warn: log,
   info: log,
   debug: log,
-});
+})
 
 const math = object('Math', {
   PI: property(NUMBER),
@@ -256,12 +259,12 @@ const math = object('Math', {
   max: method(func([], [NUMBER], { rest: NUMBER })),
   hypot: method(func([], [NUMBER], { rest: NUMBER })),
   random: method(func([], [NUMBER])),
-});
+})
 
 const json = object('JSON', {
-  parse: method(func([STRING], [ANY])),
+  parse: method(func([STRING], [OPAQUE])),
   stringify: method(func([ANY], [STRING], { rest: ANY })),
-});
+})
 
 const numberObject = object(
   'Number',
@@ -282,22 +285,20 @@ const numberObject = object(
     NaN: property(NUMBER),
   },
   func([ANY], [NUMBER]),
-);
+)
 
 const stringObject = object(
   'String',
   { fromCharCode: method(func([], [STRING], { rest: NUMBER })) },
   func([ANY], [STRING]),
-);
+)
 
-const booleanObject = object('Boolean', {}, func([ANY], [BOOL]));
+const booleanObject = object('Boolean', {}, func([ANY], [BOOL]))
 
-const timer = func([func([], []), NUMBER], [ANY], { required: 1, rest: ANY });
+const timer = func([func([], []), NUMBER], [ANY], { required: 1, rest: ANY })
 
-/** The type parameter of `transfer`: it gives back what it takes. */
-const MOVED: TypeParam = { kind: 'param', name: 'T' };
+const MOVED: TypeParam = { kind: 'param', name: 'T' }
 
-/** Rook's predeclared values, including the Error constructor of Rook's error type. */
 export const ROOK_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['Error', ERROR_CLASS.value],
   // `error("message")` creates an Error, so the result is never null; `error("load user", err)`
@@ -321,8 +322,9 @@ export const ROOK_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   // `cancel(task)` stops a goroutine: it takes the Promise of `go` (channels.ts).
   ['cancel', func([ANY], [])],
   ['Channel', CHANNEL_OBJECT],
+  ['Struct', STRUCT_OBJECT],
   ['Topic', TOPIC_OBJECT],
-]);
+])
 
 export const GLOBAL_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ...ROOK_VALUES,
@@ -333,6 +335,7 @@ export const GLOBAL_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['BigInt', BIGINT_OBJECT],
   ['String', stringObject],
   ['Boolean', booleanObject],
+  ...HTTP_CLASSES.map(({ name, value }): [string, Type] => [name, value]),
   ['parseInt', func([STRING, NUMBER], [NUMBER], { required: 1 })],
   ['parseFloat', func([STRING], [NUMBER])],
   ['isNaN', func([NUMBER], [BOOL])],
@@ -346,13 +349,13 @@ export const GLOBAL_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['clearInterval', func([ANY], [])],
   ['NaN', NUMBER],
   ['Infinity', NUMBER],
-  ...[...UNTYPED_GLOBALS, ...UNTYPED_CLASSES, ...BUFFERS].map((name): [string, Type] => [
+  ...UNTYPED_GLOBALS.map((name): [string, Type] => [
     name,
-    ANY,
+    FALLBACK_GLOBALS.has(name) ? ANY : OPAQUE,
   ]),
-]);
+  ...[...UNTYPED_CLASSES, ...BUFFERS].map((name): [string, Type] => [name, ANY]),
+])
 
-/** Built-in types that a library from TypeScript's lib files replaces: untyped ones and the DOM. */
 export const LIBRARY_TYPES: ReadonlySet<string> = new Set([
   'Date',
   'RegExp',
@@ -362,26 +365,27 @@ export const LIBRARY_TYPES: ReadonlySet<string> = new Set([
   'URL',
   'Event',
   ...UNTYPED_CLASSES,
+  ...HTTP_CLASSES.map(({ name }) => name),
   ...BUFFERS,
   ...[...DOM_TYPES.keys()].filter((name) => name !== 'Content'),
   ...SVG_TYPES.keys(),
-]);
+])
 
 export const GLOBAL_TYPES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['number', NUMBER],
-  // A number from 0 to 255; `byte[]` is a Uint8Array, and `float64[]` a Float64Array
-  // (typed-arrays.ts). The ranges of the elements are not checked.
+  ...MUTEX_TYPES,
   ...[...TYPED_ELEMENTS].map(([name, array]): [string, Type] => [
     name,
     holdsBigInts(array) ? BIGINT : NUMBER,
   ]),
+  ['int', INT],
+  ['int32', INT32],
   ['bigint', BIGINT],
   ['string', STRING],
   ['bool', BOOL],
   ['any', ANY],
-  // A function whose result is `never` does not end: it throws or exits, as `process.exit`.
+  ['unknown', OPAQUE],
   ['never', NEVER],
-  // The value of `Promise<void>`; as the result of a function, `void` is no result.
   ['void', VOID],
   ['error', ERROR],
   ['Error', ERROR_CLASS.instance],
@@ -389,7 +393,8 @@ export const GLOBAL_TYPES: ReadonlyMap<string, Type> = new Map<string, Type>([
     (name): [string, Type] => [name, ANY],
   ),
   ['Promise', PROMISE],
+  ...HTTP_CLASSES.map(({ name, instance }): [string, Type] => [name, instance]),
   ...DOM_TYPES,
   ...SVG_TYPES,
   ['Event', EVENT],
-]);
+])

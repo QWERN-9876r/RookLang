@@ -1,36 +1,34 @@
 // Раздел «select» русского гайда; разделы перечислены в guide.rk.
 
-import { Example } from "../../example.rk"
-import { GoNote } from "../../source-language.rk"
-import { ConcurrencyStage } from "../../stage/concurrency.rk"
+import { Example } from '../../example.rk'
+import { GoNote } from '../../source-language.rk'
+import { ConcurrencyStage } from '../../stage/concurrency.rk'
 
 export comp Select() {
-    return <>
-        <p>
-            <code>select</code> ждёт первую из нескольких операций с каналами и запускает её ветку,
-            как в Go: <code>{"case text = <-fast:"}</code> получает значение в новую переменную
-            ветки, <code>{"case out <- v:"}</code> отправляет, а <code>default</code> срабатывает,
-            когда сразу ничего не готово. <code>after(ms)</code> — канал, в который один раз
-            приходит время через <code>ms</code>, поэтому он даёт тайм-аут, а ветка, чей канал
-            равен <code>null</code>, никогда не выполняется.
-        </p>
-        <GoNote message="Форма `select` в Rook похожа на Go, но работает внутри async-функции; операции с каналами в ветках компилятор ожидает сам." />
-        <Example name="select" />
-        <p>
-            Воркер доски может использовать <code>select</code>, чтобы выбрать между следующей
-            командой задачи и тайм-аутом. Он сразу реагирует на новую работу, но периодически
-            просыпается, если очередь пока пуста.
-        </p>
-        <p>
-            <code>tick(ms)</code> присылает время каждые <code>ms</code>, пока не вызван
-            {" "}<code>close(ticks)</code>. <code>cancel(task)</code> останавливает горутину по
-            Promise из <code>go</code>: она останавливается сразу, даже посреди цикла, а
-            Promise завершается ошибкой «goroutine cancelled».
-        </p>
-        <Example name="timers" />
-    </>
+  return <>
+    <p>
+      <code>select</code> ждёт первую из нескольких операций с каналами и запускает её ветку,
+      как в Go: <code>{'case text = <-fast:'}</code> получает значение в новую переменную
+      ветки, <code>{'case out <- v:'}</code> отправляет, а <code>default</code> срабатывает,
+      когда сразу ничего не готово. <code>after(ms)</code> — канал, в который один раз
+      приходит время через <code>ms</code>, поэтому он даёт тайм-аут, а ветка, чей канал
+      равен <code>null</code>, никогда не выполняется.
+    </p>
+    <GoNote message="Форма `select` в Rook похожа на Go, но работает внутри async-функции; операции с каналами в ветках компилятор ожидает сам." />
+    <Example name="select" />
+    <p>
+      Чтобы получить следующее сообщение или обработать тайм-аут, объедините операцию канала и таймер в <code>select</code>.
+    </p>
+    <p>
+      <code>tick(ms)</code> присылает время каждые <code>ms</code>, пока не вызван
+      {' '}<code>close(ticks)</code>. <code>cancel(task)</code> останавливает горутину по
+      Promise из <code>go</code>: она останавливается сразу, даже посреди цикла, а
+      Promise завершается ошибкой «goroutine cancelled».
+    </p>
+    <Example name="timers" />
+  </>
 }
 
 export comp SelectStage() {
-    return <ConcurrencyStage name="select" title="select" />
+  return <ConcurrencyStage name="select" title="select" />
 }

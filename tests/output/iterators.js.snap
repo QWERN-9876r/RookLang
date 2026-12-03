@@ -29,13 +29,13 @@ function numbered(words) {
   };
 }
 
-for (const [place, fruit] of numbered(["guava", "papaya", "lychee"])()) {
+for (const [place, fruit] of numbered(['guava', 'papaya', 'lychee'])()) {
   console.log(place, fruit);
 }
 
 // It compiles to a JS generator: called, it gives a lazy JS iterator
 const evens = fibonacci()().filter((n) => n % 2 === 0).take(5).toArray();
-console.log("even:", evens.join(", "));
+console.log('even:', evens.join(', '));
 
 // iterators.d.ts
 

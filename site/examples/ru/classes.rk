@@ -1,33 +1,33 @@
 interface Shape {
-    area() number
+  area() number
 }
 
 class Circle implements Shape {
-    private radius number
+  private radius number
 
-    constructor(radius number) {
-        this.radius = radius
-    }
+  constructor(radius number) {
+    this.radius = radius
+  }
 
-    area() number {
-        return Math.PI * this.radius ** 2
-    }
+  area() number {
+    return Math.PI * this.radius ** 2
+  }
 }
 
 class Square implements Shape {
-    private side number
+  private side number
 
-    constructor(side number) {
-        this.side = side
-    }
+  constructor(side number) {
+    this.side = side
+  }
 
-    area() number {
-        return this.side * this.side
-    }
+  area() number {
+    return this.side * this.side
+  }
 }
 
 // Интерфейсы структурные: подходит любой объект с методом area()
-const shapes Shape[] = [new Circle(1), new Square(2), { area: () => 10 }]
+const shapes Shape[] = [new Circle(1), new Square(2), { area:() => 10 }]
 for shape in shapes {
-    console.log(shape.area().toFixed(2))
+  console.log(shape.area().toFixed(2))
 }

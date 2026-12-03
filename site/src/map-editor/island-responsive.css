@@ -1,0 +1,262 @@
+.island-benchmark,
+.island-warning,
+.island-help {
+  margin: 0;
+  padding: 9px 12px;
+  border-top: 1px solid var(--island-line);
+  color: var(--island-quiet);
+  font-size: 0.77rem;
+}
+
+.island-benchmark > summary {
+  color: var(--island-ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.island-benchmark .island-runbar {
+  padding-inline: 0;
+  align-items: center;
+}
+
+.island-live {
+  margin-top: 4px;
+  color: var(--island-teal);
+}
+
+.island-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.island-timing {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.island-timing caption {
+  padding: 5px 0 7px;
+  text-align: left;
+}
+
+.island-timing th,
+.island-timing td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--island-line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.island-timing th {
+  color: var(--island-ink);
+  font-weight: 580;
+}
+
+.island-timing td small {
+  display: block;
+  color: var(--island-quiet);
+}
+
+.island-timing .island-timing-delta {
+  color: var(--island-teal);
+}
+
+.island-results > details > summary {
+  cursor: pointer;
+}
+
+.island-run-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.island-result {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--island-line);
+  border-radius: 6px;
+  background: var(--island-surface);
+}
+
+.island-result h3 {
+  margin: 0;
+  color: var(--island-ink);
+  font-size: 0.83rem;
+}
+
+.island-result[data-strategy='2'] h3,
+.island-canonical {
+  color: var(--island-teal) !important;
+}
+
+.island-canonical {
+  grid-column: 1 / -1;
+}
+
+.island-result dl {
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 0.45fr);
+}
+
+.island-result dd {
+  overflow-wrap: normal;
+}
+
+.island-result ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.island-warning {
+  color: #ffcc91;
+}
+
+.island-help {
+  line-height: 1.5;
+}
+
+.island-source-toolbar {
+  border-bottom: 1px solid var(--island-line);
+}
+
+.island-sources pre {
+  max-height: 70dvh;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font-family: var(--rui-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  tab-size: 4;
+}
+
+@media (max-width: 1150px) {
+  .island-run-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .island-stage {
+    position: relative;
+    grid-template-columns: 106px minmax(0, 1fr);
+  }
+
+  .island-inspect {
+    position: absolute;
+    z-index: 3;
+    top: 8px;
+    right: 9px;
+    display: none;
+    width: min(178px, calc(100% - 135px));
+    max-height: calc(100% - 16px);
+    padding: 10px;
+    overflow: auto;
+    border: 1px solid var(--island-line);
+    border-radius: 8px;
+    background: var(--island-panel);
+    box-shadow: 0 6px 22px #0005;
+  }
+
+  .island-inspect[data-open='true'] {
+    display: flex;
+  }
+
+  .island-viewport {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .island-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto clamp(300px, 45dvh, 470px);
+    min-height: 0;
+  }
+
+  .island-map-panel {
+    grid-template-rows: auto auto;
+  }
+
+  .island-tools {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .island-tool-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .island-tool-list button {
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 2px;
+    font-size: 0.73rem;
+  }
+
+  .island-editor button,
+  .island-editor select {
+    min-height: 42px;
+  }
+
+  .island-camera button {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .island-viewport {
+    border-inline: 0;
+    border-top: 1px solid var(--island-line);
+  }
+
+  .island-inspect {
+    top: auto;
+    right: auto;
+    left: 8px;
+    bottom: 49px;
+    width: min(208px, calc(100% - 78px));
+    max-height: min(260px, 52%);
+  }
+
+  .island-close {
+    min-width: 42px;
+    min-height: 42px !important;
+  }
+
+  .island-run-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .island-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 7px;
+  }
+
+  .island-controls label:last-of-type {
+    grid-column: span 2;
+  }
+
+  .island-controls select {
+    width: 100%;
+  }
+
+  .island-counts {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-top: 8px;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-spinner {
+    animation: none;
+  }
+}

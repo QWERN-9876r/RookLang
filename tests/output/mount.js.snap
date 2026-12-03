@@ -4,7 +4,7 @@
 // program, when the markup is already on the page
 import { $$mount } from "rooklang/runtime";
 
-console.log("creating the list");
+console.log('creating the list');
 const $$ul1 = document.createElement("ul");
 // <Fruit>
 let $$fruit2, $$mountNode3;
@@ -13,7 +13,7 @@ let $$fruit2, $$mountNode3;
   const item = document.createElement("li");
   item.append(name);
   $$mount(() => $$mountNode3, () => {
-    console.log("mount:", name, "on the page:", item.isConnected);
+    console.log('mount:', name, 'on the page:', item.isConnected);
   });
   $$fruit2 = item;
   $$mountNode3 = $$fruit2?.nodeType === 11 ? $$fruit2.firstChild : $$fruit2;
@@ -25,14 +25,14 @@ let $$fruit4, $$mountNode5;
   const item = document.createElement("li");
   item.append(name);
   $$mount(() => $$mountNode5, () => {
-    console.log("mount:", name, "on the page:", item.isConnected);
+    console.log('mount:', name, 'on the page:', item.isConnected);
   });
   $$fruit4 = item;
   $$mountNode5 = $$fruit4?.nodeType === 11 ? $$fruit4.firstChild : $$fruit4;
 }
 $$ul1.append($$fruit2, $$fruit4);
 document.body.append($$ul1);
-console.log("the list is inserted");
+console.log('the list is inserted');
 
 // mount.d.ts
 

@@ -37,24 +37,23 @@ let $$ripeness1;
   $$div5.className = "fill rook-ripeness-yyw973";
   $$div4.append($$div5);
   const $$button6 = document.createElement("button");
-  $$button6.className = "rook-ripeness-yyw973";
   $$button6.addEventListener("click", () => {
     percent = percent >= 100 ? 0 : percent + 35;
     $$updatePercent2();
   });
-  const $$text7 = document.createTextNode(percent < 70 ? "green" : "ripe");
+  const $$text7 = document.createTextNode(percent < 70 ? 'green' : 'ripe');
   $$button6.append("Ripen: ", $$text7);
   $$div3.append($$div4, $$button6);
 
   function $$updatePercent2() {
-    $$text7.data = percent < 70 ? "green" : "ripe";
-    $$ripeness1.style.setProperty("--rook-ripeness-yyw973-0", `${percent}%`);
-    $$ripeness1.style.setProperty("--rook-ripeness-yyw973-1", percent < 70 ? "#8fcf6f" : "#ffad42");
+    $$text7.data = percent < 70 ? 'green' : 'ripe';
+    $$ripeness1.style?.setProperty("--rook-ripeness-yyw973-0", `${percent}%`);
+    $$ripeness1.style?.setProperty("--rook-ripeness-yyw973-1", percent < 70 ? '#8fcf6f' : '#ffad42');
   }
 
   $$ripeness1 = $$div3;
-  $$ripeness1.style.setProperty("--rook-ripeness-yyw973-0", `${percent}%`);
-  $$ripeness1.style.setProperty("--rook-ripeness-yyw973-1", percent < 70 ? "#8fcf6f" : "#ffad42");
+  $$ripeness1.style?.setProperty("--rook-ripeness-yyw973-0", `${percent}%`);
+  $$ripeness1.style?.setProperty("--rook-ripeness-yyw973-1", percent < 70 ? '#8fcf6f' : '#ffad42');
 }
 document.body.append($$ripeness1);
 

@@ -1,26 +1,26 @@
 // derived — значение, вычисленное из состояния: когда состояние меняется, оно вычисляется
 // заново, до обновления разметки, которая его читает
 comp Basket() {
-    state prices number[] = [120, 90]
-    derived total = prices.reduce((sum, price) => sum + price, 0)
-    // Блок вычисляет его в несколько шагов и возвращает значение
-    derived note {
-        const room = 400 - total
-        if room <= 0 {
-            return "Гуавы уже много"
-        }
-        return `Можно взять ещё на ${room} ₽`
+  state prices number[] = [120, 90]
+  derived total = prices.reduce((sum, price) => sum + price, 0)
+  // Блок вычисляет его в несколько шагов и возвращает значение
+  derived note {
+    const room = 400 - total
+    if room <= 0 {
+      return 'Гуавы уже много'
+    }
+    return `Можно взять ещё на ${room} ₽`
     }
 
-    // effect выполняется, когда разметка создана, и снова, когда меняется то, что он читает
-    effect {
-        console.log("итого:", total)
-    }
+  // effect выполняется, когда разметка создана, и снова, когда меняется то, что он читает
+  effect {
+    console.log('итого:', total)
+  }
 
-    return <div>
-        <button onClick={prices.push(120)}>Добавить гуаву</button>
-        <p>Фруктов: {prices.length}, на {total} ₽. {note}</p>
-    </div>
+  return <div>
+    <button onClick={prices.push(120)}>Добавить гуаву</button>
+    <p>Фруктов: {prices.length}, на {total} ₽. {note}</p>
+  </div>
 }
 
 document.body.append(<Basket />)

@@ -1,19 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import type * as ast from '../src/ast.ts';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { runWithDom } from './fake-dom.ts';
-import { tokenize } from '../src/lexer/lexer.ts';
-import { parse } from '../src/parser/parser.ts';
+import { describe, expect, it } from 'vitest'
+import type * as ast from '../src/ast.ts'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { runWithDom } from './fake-dom.ts'
+import { tokenize } from '../src/lexer/lexer.ts'
+import { parse } from '../src/parser/parser.ts'
 
 // Markup: `<a href="/">Ссылка {name}</a>` creates a DOM element.
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────────────────────────
 
 function tokens(source: string): string[] {
-  const { tokens, diagnostics } = tokenize(source);
+  const { tokens, diagnostics } = tokenize(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
   return tokens
     .filter((t) => t.kind !== 'EOF')
@@ -23,62 +23,62 @@ function tokens(source: string): string[] {
         : t.kind.startsWith('Jsx')
           ? `${t.kind.slice(3)}:${t.text}`
           : t.text,
-    );
+    )
 }
 
 /** The element in `x = <...>`. */
 function element(source: string): ast.ElementExpression {
-  const { program, diagnostics } = parse(`x = ${source}`);
+  const { program, diagnostics } = parse(`x = ${source}`)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  const statement = program.body[0] as ast.AssignmentStatement;
+  const statement = program.body[0] as ast.AssignmentStatement
 
-  return statement.values[0] as ast.ElementExpression;
+  return statement.values[0] as ast.ElementExpression
 }
 
 /** Markup printed back in a compact form, to check the tree. */
 function markup(node: ast.ElementExpression): string {
   const attributes = node.attributes.map((attribute) => {
-    if (attribute.kind === 'JsxSpreadAttribute') return '{...}';
+    if (attribute.kind === 'JsxSpreadAttribute') return '{...}'
 
-    const { value } = attribute;
-    const name = attribute.name.name;
+    const { value } = attribute
+    const name = attribute.name.name
 
-    if (value === null) return name;
-    if (value.kind === 'StringLiteral') return `${name}=${JSON.stringify(value.value)}`;
+    if (value === null) return name
+    if (value.kind === 'StringLiteral') return `${name}=${JSON.stringify(value.value)}`
     if (value.kind === 'EventHandler') {
-      return `${name}={${value.body.map((statement) => statement.kind).join('; ')}}`;
+      return `${name}={${value.body.map((statement) => statement.kind).join('; ')}}`
     }
 
-    return `${name}={${value.kind}}`;
-  });
+    return `${name}={${value.kind}}`
+  })
   const children = node.children.map((child) => {
-    if (child.kind === 'JsxText') return JSON.stringify(child.value);
-    if (child.kind === 'JsxExpressionContainer') return `{${child.expression.kind}}`;
-    if (child.kind === 'JsxStatementContainer') return `{${child.statement.kind}}`;
+    if (child.kind === 'JsxText') return JSON.stringify(child.value)
+    if (child.kind === 'JsxExpressionContainer') return `{${child.expression.kind}}`
+    if (child.kind === 'JsxStatementContainer') return `{${child.statement.kind}}`
 
-    return markup(child);
-  });
-  const tag = node.tag?.name ?? '';
+    return markup(child)
+  })
+  const tag = node.tag?.name ?? ''
 
-  return `<${[tag, ...attributes].join(' ')}>${children.join('')}</${tag}>`;
+  return `<${[tag, ...attributes].join(' ')}>${children.join('')}</${tag}>`
 }
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code.trimEnd();
+  return code.trimEnd()
 }
 
 // ─── Lexer ───────────────────────────────────────────────────────────────────────────────────────
@@ -89,15 +89,15 @@ describe('lexer', () => {
       ...['x', '=', 'TagOpen:<', 'Name:a', 'Name:href', '=', 'String:"/"', 'Name:class'],
       ...['=', '{', 'c', '}', 'TagEnd:>', 'Text:Ссылка ', '{', 'name', '}'],
       ...['CloseTagOpen:</', 'Name:a', 'TagEnd:>', '⏎'],
-    ]);
-  });
+    ])
+  })
 
   it.each(['a < b', 'f() < 3', 'xs[0] < n', 'x < y && y < z'])(
     'reads %j as comparisons',
     (source) => {
-      expect(tokens(source)).not.toContain('TagOpen:<');
+      expect(tokens(source)).not.toContain('TagOpen:<')
     },
-  );
+  )
 
   it.each([
     'return <b />',
@@ -107,48 +107,48 @@ describe('lexer', () => {
     'x = ok ? <b /> : null',
     'f(() => <b />)',
   ])('starts markup in %j', (source) => {
-    expect(tokens(source)).toContain('TagOpen:<');
-  });
+    expect(tokens(source)).toContain('TagOpen:<')
+  })
 
   it('reads fragments, self-closing tags and names with - and :', () => {
     expect(tokens('x = <><my-widget aria-label="a" bind:value={v} /></>')).toEqual([
       ...['x', '=', 'TagOpen:<', 'TagEnd:>', 'TagOpen:<', 'Name:my-widget', 'Name:aria-label'],
       ...['=', 'String:"a"', 'Name:bind:value', '=', '{', 'v', '}', 'SelfClose:/>'],
       ...['CloseTagOpen:</', 'TagEnd:>', '⏎'],
-    ]);
-  });
+    ])
+  })
 
   it('decodes entities but keeps text as written', () => {
-    const { tokens: list } = tokenize('x = <p title="a &amp; b">1 &lt; 2 &#169;</p>');
-    const values = list.filter((t) => 'value' in t).map((t) => (t as { value: string }).value);
+    const { tokens: list } = tokenize('x = <p title="a &amp; b">1 &lt; 2 &#169;</p>')
+    const values = list.filter((t) => 'value' in t).map((t) => (t as { value: string }).value)
 
-    expect(values).toEqual(['a & b', '1 < 2 ©']);
-  });
+    expect(values).toEqual(['a & b', '1 < 2 ©'])
+  })
 
   it('handles braces and templates inside expressions', () => {
-    const list = tokens('x = <p>{f({ a: `${<b>{1}</b>}` })}</p>');
+    const list = tokens('x = <p>{f({ a: `${<b>{1}</b>}` })}</p>')
 
-    expect(list.filter((t) => t.startsWith('CloseTagOpen'))).toHaveLength(2);
-    expect(list.at(-1)).toBe('⏎');
-  });
+    expect(list.filter((t) => t.startsWith('CloseTagOpen'))).toHaveLength(2)
+    expect(list.at(-1)).toBe('⏎')
+  })
 
   it('inserts no semicolons inside markup, but after it', () => {
     expect(tokens('x = <ul>\n  <li>a</li>\n</ul>\ny = 1')).toEqual([
       ...['x', '=', 'TagOpen:<', 'Name:ul', 'TagEnd:>', 'Text:\n  ', 'TagOpen:<', 'Name:li'],
       ...['TagEnd:>', 'Text:a', 'CloseTagOpen:</', 'Name:li', 'TagEnd:>', 'Text:\n'],
       ...['CloseTagOpen:</', 'Name:ul', 'TagEnd:>', '⏎', 'y', '=', '1', '⏎'],
-    ]);
-  });
+    ])
+  })
 
   it('reports unterminated markup', () => {
     expect(tokenize('x = <div>text').diagnostics.map((d) => d.message)).toEqual([
       'unterminated element',
-    ]);
+    ])
     expect(tokenize('x = <div title="a>').diagnostics.map((d) => d.message)).toContain(
       'unterminated attribute value',
-    );
-  });
-});
+    )
+  })
+})
 
 // ─── Parser ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -166,8 +166,8 @@ describe('parser', () => {
       '<ul><li>"one"</li><li>"two lines"</li></ul>',
     ],
   ])('%s', (source, expected) => {
-    expect(markup(element(source))).toBe(expected);
-  });
+    expect(markup(element(source))).toBe(expected)
+  })
 
   it.each([
     ['onClick={count++}', 'onClick={IncDecStatement}'],
@@ -183,8 +183,8 @@ describe('parser', () => {
   ])('reads the handler %s', (attribute, expected) => {
     expect(markup(element(`<button ${attribute}>x</button>`))).toBe(
       `<button ${expected}>"x"</button>`,
-    );
-  });
+    )
+  })
 
   it.each([
     ['x = <div>text</span>', 'expected </div> to close <div>'],
@@ -194,17 +194,17 @@ describe('parser', () => {
     ],
     ['x = <button onClick=go>x</button>', 'expected "..." or {...} after "onClick=", found "go"'],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('parses markup over several lines after return', () => {
     const { diagnostics } = parse(
       'func f() HTMLElement {\n    return <div>\n        <p>a</p>\n    </div>\n}',
-    );
+    )
 
-    expect(diagnostics).toEqual([]);
-  });
-});
+    expect(diagnostics).toEqual([])
+  })
+})
 
 // ─── Types ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -240,8 +240,8 @@ describe('types', () => {
       'func item(title string) HTMLLIElement {\n    return <li>{title}</li>\n}',
     ],
   ])('accepts %s', (_, source) => {
-    expect(errors(source)).toEqual([]);
-  });
+    expect(errors(source)).toEqual([])
+  })
 
   it.each([
     ['const i = <input checked={1} />', 'cannot use number as bool for attribute "checked"'],
@@ -276,9 +276,9 @@ describe('types', () => {
     ],
     ['const c = <Counter />', 'unknown component <Counter>'],
   ])('rejects %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
-});
+    expect(errors(source)).toEqual([message])
+  })
+})
 
 // ─── Code generation ─────────────────────────────────────────────────────────────────────────────
 
@@ -290,16 +290,16 @@ const link = document.createElement("a");
 link.href = "/";
 link.className = "nav";
 link.append("Home ", name);`,
-    );
-  });
+    )
+  })
 
   it('creates elements inside an expression before the statement', () => {
     expect(js('document.body.append(<p>Привет</p>)')).toBe(
       `const $$p1 = document.createElement("p");
 $$p1.append("Привет");
 document.body.append($$p1);`,
-    );
-  });
+    )
+  })
 
   it('creates elements in a branch only when the branch runs', () => {
     expect(js('func f(ok bool) any {\n    return ok ? <b>да</b> : null\n}')).toBe(
@@ -310,8 +310,8 @@ document.body.append($$p1);`,
     return $$b1;
   })() : null;
 }`,
-    );
-  });
+    )
+  })
 
   it('turns arrow functions that return markup into blocks', () => {
     expect(js('const items = ["a"]\nconst lis = items.map(i => <li>{i}</li>)')).toBe(
@@ -321,8 +321,8 @@ const lis = items.map((i) => {
   $$li1.append(i);
   return $$li1;
 });`,
-    );
-  });
+    )
+  })
 
   it('sets properties, attributes, styles and events', () => {
     expect(
@@ -342,8 +342,8 @@ x.addEventListener("dblclick", (event) => {
   console.log(event.type);
 });
 x.append("a");`,
-    );
-  });
+    )
+  })
 
   it('checks values that may be null before using them', () => {
     expect(
@@ -355,9 +355,9 @@ x.append("a");`,
   if (note != null) $$p1.append(note);
   return $$p1;
 }`,
-    );
-  });
-});
+    )
+  })
+})
 
 // ─── Behavior ────────────────────────────────────────────────────────────────────────────────────
 
@@ -376,8 +376,8 @@ console.log(clicks)`),
     ).toEqual([
       '<ul className=list><li>one</li><li>two</li><button type=button>Нажато 0</button></ul>',
       '2',
-    ]);
-  });
+    ])
+  })
 
   it('skips null children and attributes', () => {
     expect(
@@ -386,6 +386,6 @@ console.log(clicks)`),
 }
 console.log(card("A", null))
 console.log(card("B", "есть"))`),
-    ).toEqual(['<div><h2>A</h2></div>', '<div data-note=есть><h2>B</h2>есть</div>']);
-  });
-});
+    ).toEqual(['<div><h2>A</h2></div>', '<div data-note=есть><h2>B</h2>есть</div>'])
+  })
+})

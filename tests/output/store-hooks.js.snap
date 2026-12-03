@@ -33,14 +33,14 @@ let $$cartForm3;
   const cart = $$0;
   const $$observed = $$observeStore($$updateObserved4);
   let $$hook1$form$cart = cart;
-  let $$hook1$form$draft = "";
-  let $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+  let $$hook1$form$draft = '';
+  let $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(', ')}`;
 
   function $$hook1$form$add() {
     const name = $$hook1$form$draft.trim();
-    if (name !== "") {
+    if (name !== '') {
       $$hook1$form$cart.add(name);
-      $$hook1$form$draft = "";
+      $$hook1$form$draft = '';
       $$updateHook1$form$draft6();
     }
   }
@@ -64,7 +64,7 @@ let $$cartForm3;
   $$section7.append($$label8, $$button10, $$p11);
 
   function $$updateObserved4() {
-    $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+    $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(', ')}`;
     $$text12.data = $$hook1$form$summary;
   }
 
@@ -83,14 +83,14 @@ let $$cartForm13;
   const cart = $$1;
   const $$observed = $$observeStore($$updateObserved14);
   let $$hook1$form$cart = cart;
-  let $$hook1$form$draft = "";
-  let $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+  let $$hook1$form$draft = '';
+  let $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(', ')}`;
 
   function $$hook1$form$add() {
     const name = $$hook1$form$draft.trim();
-    if (name !== "") {
+    if (name !== '') {
       $$hook1$form$cart.add(name);
-      $$hook1$form$draft = "";
+      $$hook1$form$draft = '';
       $$updateHook1$form$draft16();
     }
   }
@@ -114,7 +114,7 @@ let $$cartForm13;
   $$section17.append($$label18, $$button20, $$p21);
 
   function $$updateObserved14() {
-    $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? "The cart is empty" : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(", ")}`;
+    $$hook1$form$summary = $$observed(0, $$hook1$form$cart).count === 0 ? 'The cart is empty' : `In the cart (${$$observed(1, $$hook1$form$cart).count}): ${$$observed(2, $$hook1$form$cart).items.join(', ')}`;
     $$text22.data = $$hook1$form$summary;
   }
 

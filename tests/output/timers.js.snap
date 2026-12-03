@@ -1,17 +1,17 @@
 // timers.js
 
 // tick(ms) gets the time every ms until it is closed; cancel(task) stops a goroutine
-import { $$cancel, $$channels, $$goWorker } from "rooklang/runtime";
+import { $$cancel, $$channels, $$goWorker, $$selectPlan } from "rooklang/runtime";
 
-async function $$startWorker() {
+async function $$startWorker(name) {
   if (typeof Worker === "function") {
-    return new Worker(new URL("./timers.worker.js", import.meta.url), { type: "module" });
+    return new Worker(new URL("./timers.worker.js", import.meta.url), { type: "module", name });
   }
   const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* @vite-ignore */ threads);
+  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
   const url = new URL(/* @vite-ignore */ "./timers.worker.js", import.meta.url);
   const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
@@ -42,22 +42,22 @@ const timeout = $$channels.after(450);
 let waiting = true;
 while (waiting) {
   {
-    const [$$case, $$received, $$ok] = await $$channels.select([{ channel: done, zero: 0 }, { channel: ticks, zero: 0 }, { channel: timeout, zero: 0 }], false);
+    const [$$case, $$received, $$ok] = await $$selectPlan("rrr", [done, 0, ticks, 0, timeout, 0], false);
     switch ($$case) {
       case 0: {
         const n = $$received;
-        console.log("primes:", n);
+        console.log('primes:', n);
         waiting = false;
         break;
       }
       case 1: {
-        console.log("still counting");
+        console.log('still counting');
         break;
       }
       case 2: {
         // The goroutine stops at once, even in the middle of a loop
         $$cancel(task);
-        console.log("too slow: cancelled");
+        console.log('too slow: cancelled');
         waiting = false;
         break;
       }

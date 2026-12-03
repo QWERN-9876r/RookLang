@@ -1,47 +1,47 @@
-import { existsSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
-import type * as TS from 'typescript';
-import type { ImportResult, Library } from '../checker/checker.ts';
-import { TypeConverter, type SharedTypes } from './convert.ts';
-import { LibraryTypes } from './library.ts';
+import { existsSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import type * as TS from 'typescript'
+import type { ImportResult, Library } from '../checker/checker.ts'
+import { TypeConverter, type SharedTypes } from './convert.ts'
+import { LibraryTypes } from './library.ts'
 
 // Types of imports that are not `.rk` modules: npm packages, `node:` modules and `.ts` files.
 // The TypeScript compiler reads those declarations and the standard library used by default.
 // An import without declarations stays untyped (`any`).
 
-const TYPESCRIPT_EXTENSIONS = ['.d.ts', '.d.mts', '.d.cts', '.ts', '.mts', '.cts', '.tsx'];
+const TYPESCRIPT_EXTENSIONS = ['.d.ts', '.d.mts', '.d.cts', '.ts', '.mts', '.cts', '.tsx']
 
 export class DeclarationImporter {
-  private ts: typeof TS | null | undefined;
+  private ts: typeof TS | null | undefined
   /** Files with declarations that imports resolved to; the program is rebuilt when one is added. */
-  private readonly roots = new Set<string>();
+  private readonly roots = new Set<string>()
   /** `node_modules/@types` folders above the importing files: `@types/node` gives `node:fs`. */
-  private readonly typeRoots = new Set<string>();
+  private readonly typeRoots = new Set<string>()
   /** The packages in them; TypeScript 6 does not include them by itself. */
-  private readonly typePackages = new Set<string>();
-  private program: TS.Program | undefined;
-  private stale = true;
-  private converter: TypeConverter | undefined;
+  private readonly typePackages = new Set<string>()
+  private program: TS.Program | undefined
+  private stale = true
+  private converter: TypeConverter | undefined
   /** Types of lib files and packages, shared by the converters of every program. */
-  private readonly shared: SharedTypes = new Map();
-  private libraryTypes: LibraryTypes | undefined;
-  private readonly results = new Map<string, ImportResult>();
+  private readonly shared: SharedTypes = new Map()
+  private libraryTypes: LibraryTypes | undefined
+  private readonly results = new Map<string, ImportResult>()
   /** The paths of each tsconfig.json, by its path. */
-  private readonly configPaths = new Map<string, TS.CompilerOptions>();
+  private readonly configPaths = new Map<string, TS.CompilerOptions>()
 
   /** The exports of the module `specifier` imported from the file `fromFile`. */
   import(fromFile: string, specifier: string): ImportResult {
-    const key = `${dirname(fromFile)}\0${specifier}`;
+    const key = `${dirname(fromFile)}\0${specifier}`
 
-    if (this.results.has(key)) return this.results.get(key);
+    if (this.results.has(key)) return this.results.get(key)
 
-    const ts = this.loadTypeScript();
-    const result = ts ? this.resolve(ts, fromFile, specifier) : undefined;
+    const ts = this.loadTypeScript()
+    const result = ts ? this.resolve(ts, fromFile, specifier) : undefined
 
-    this.results.set(key, result);
+    this.results.set(key, result)
 
-    return result;
+    return result
   }
 
   /**
@@ -49,12 +49,12 @@ export class DeclarationImporter {
    * above it. The globals come from the program as it is when they are used.
    */
   library(fromFile: string): Library | undefined {
-    const ts = this.loadTypeScript();
+    const ts = this.loadTypeScript()
 
-    if (!ts) return undefined;
-    this.addTypeRoots(fromFile);
+    if (!ts) return undefined
+    this.addTypeRoots(fromFile)
 
-    const current = () => this.current(ts).library;
+    const current = () => this.current(ts).library
 
     return {
       value: (name) => current().value(name),
@@ -64,96 +64,96 @@ export class DeclarationImporter {
       element: (tag, svg) => current().element(tag, svg),
       event: (name) => current().event(name),
       names: (of) => current().names(of),
-    };
+    }
   }
 
   private loadTypeScript(): typeof TS | null {
     if (this.ts === undefined) {
       try {
-        this.ts = createRequire(import.meta.url)('typescript') as typeof TS;
+        this.ts = createRequire(import.meta.url)('typescript') as typeof TS
       } catch {
-        this.ts = null;
+        this.ts = null
       }
     }
 
-    return this.ts;
+    return this.ts
   }
 
   private resolve(ts: typeof TS, fromFile: string, specifier: string): ImportResult {
-    this.addTypeRoots(fromFile);
+    this.addTypeRoots(fromFile)
 
-    const options = { ...this.options(ts), ...this.pathsFor(ts, fromFile) };
-    const { resolvedModule } = ts.resolveModuleName(specifier, fromFile, options, ts.sys);
+    const options = { ...this.options(ts), ...this.pathsFor(ts, fromFile) }
+    const { resolvedModule } = ts.resolveModuleName(specifier, fromFile, options, ts.sys)
 
     if (resolvedModule) {
-      const file = resolvedModule.resolvedFileName;
+      const file = resolvedModule.resolvedFileName
 
       // A JS file without declarations next to it.
-      if (!TYPESCRIPT_EXTENSIONS.some((extension) => file.endsWith(extension))) return undefined;
+      if (!TYPESCRIPT_EXTENSIONS.some((extension) => file.endsWith(extension))) return undefined
       if (!this.roots.has(file)) {
-        this.roots.add(file);
-        this.stale = true;
+        this.roots.add(file)
+        this.stale = true
       }
 
-      const { program, converter } = this.current(ts);
-      const source = program.getSourceFile(file);
-      const module = source && program.getTypeChecker().getSymbolAtLocation(source);
+      const { program, converter } = this.current(ts)
+      const source = program.getSourceFile(file)
+      const module = source && program.getTypeChecker().getSymbolAtLocation(source)
 
-      if (module) return { exports: converter.moduleExports(module) };
+      if (module) return { exports: converter.moduleExports(module) }
       // `@types/bun` only refers to `bun-types`, whose `declare module "bun"` declares the module.
     }
 
     // `node:fs`, `fs`: modules declared with `declare module "..."`, as in @types/node.
-    const { program, converter } = this.current(ts);
-    const name = JSON.stringify(specifier);
+    const { program, converter } = this.current(ts)
+    const name = JSON.stringify(specifier)
     const ambient = program
       .getTypeChecker()
       .getAmbientModules()
-      .find((module) => module.name === name);
+      .find((module) => module.name === name)
 
-    return ambient ? { exports: converter.moduleExports(ambient) } : undefined;
+    return ambient ? { exports: converter.moduleExports(ambient) } : undefined
   }
 
   /** `paths` of the nearest tsconfig.json, `@/lib/*`, which imports of the file may use. */
   private pathsFor(ts: typeof TS, fromFile: string): TS.CompilerOptions {
-    const config = ts.findConfigFile(dirname(fromFile), (path) => ts.sys.fileExists(path));
+    const config = ts.findConfigFile(dirname(fromFile), (path) => ts.sys.fileExists(path))
 
-    if (!config) return {};
+    if (!config) return {}
 
-    let options = this.configPaths.get(config);
+    let options = this.configPaths.get(config)
 
     if (!options) {
       const { config: json } = ts.readConfigFile(config, (path) => ts.sys.readFile(path)) as {
-        config?: { compilerOptions?: { baseUrl?: string; paths?: TS.MapLike<string[]> } };
-      };
-      const compilerOptions = json?.compilerOptions;
+        config?: { compilerOptions?: { baseUrl?: string; paths?: TS.MapLike<string[]> } }
+      }
+      const compilerOptions = json?.compilerOptions
 
       options = compilerOptions?.paths
         ? {
             paths: compilerOptions.paths,
             baseUrl: resolve(dirname(config), compilerOptions.baseUrl ?? '.'),
           }
-        : {};
-      this.configPaths.set(config, options);
+        : {}
+      this.configPaths.set(config, options)
     }
 
-    return options;
+    return options
   }
 
   private addTypeRoots(fromFile: string): void {
     for (let directory = dirname(fromFile); ; directory = dirname(directory)) {
-      const types = join(directory, 'node_modules', '@types');
+      const types = join(directory, 'node_modules', '@types')
 
       if (!this.typeRoots.has(types) && existsSync(types)) {
-        this.typeRoots.add(types);
+        this.typeRoots.add(types)
         for (const name of readdirSync(types)) {
-          if (!name.startsWith('.')) this.typePackages.add(name);
+          if (!name.startsWith('.')) this.typePackages.add(name)
         }
 
-        this.stale = true;
+        this.stale = true
       }
 
-      if (dirname(directory) === directory) break;
+      if (dirname(directory) === directory) break
     }
   }
 
@@ -170,7 +170,7 @@ export class DeclarationImporter {
       noEmit: true,
       typeRoots: [...this.typeRoots],
       types: [...this.typePackages],
-    };
+    }
   }
 
   /**
@@ -178,40 +178,40 @@ export class DeclarationImporter {
    * already imported keep coming from the old one.
    */
   private current(ts: typeof TS): {
-    program: TS.Program;
-    converter: TypeConverter;
-    library: LibraryTypes;
+    program: TS.Program
+    converter: TypeConverter
+    library: LibraryTypes
   } {
     if (this.stale || !this.program || !this.converter || !this.libraryTypes) {
-      const options = this.options(ts);
+      const options = this.options(ts)
 
       this.program = ts.createProgram({
         // Without a root file, a program reads neither the lib nor the `types` packages.
         rootNames: [ts.getDefaultLibFilePath(options), ...this.roots],
         options,
         ...(this.program ? { oldProgram: this.program } : {}),
-      });
-      this.converter = new TypeConverter(ts, this.program, this.shared);
-      this.libraryTypes = new LibraryTypes(ts, this.program, this.converter);
-      this.stale = false;
+      })
+      this.converter = new TypeConverter(ts, this.program, this.shared)
+      this.libraryTypes = new LibraryTypes(ts, this.program, this.converter)
+      this.stale = false
     }
 
-    return { program: this.program, converter: this.converter, library: this.libraryTypes };
+    return { program: this.program, converter: this.converter, library: this.libraryTypes }
   }
 }
 
-let shared: DeclarationImporter | undefined;
+let shared: DeclarationImporter | undefined
 
 /** Imports with declarations, shared by every compilation in this process. */
 export function importDeclarations(fromFile: string, specifier: string): ImportResult {
-  shared ??= new DeclarationImporter();
+  shared ??= new DeclarationImporter()
 
-  return shared.import(fromFile, specifier);
+  return shared.import(fromFile, specifier)
 }
 
 /** The standard library and the DOM for a file, shared like the imports. */
 export function libraryFor(fromFile: string): Library | undefined {
-  shared ??= new DeclarationImporter();
+  shared ??= new DeclarationImporter()
 
-  return shared.library(fromFile);
+  return shared.library(fromFile)
 }

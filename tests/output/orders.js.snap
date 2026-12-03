@@ -3,36 +3,36 @@
 // JSON from outside, an answer of an API or a file, has no types:
 // decode checks it against a type when the program runs, and either
 // gives the order or says exactly where the JSON does not fit
-import { $$branches, $$decodeJson, $$list, $$style, $$type } from "rooklang/runtime";
+import { $$branches, $$decodeJson, $$list, $$style, $$typePlan } from "rooklang/runtime";
 
 const $$styles = [];
 
-const $$typeOrder = $$type("Order", () => ({
-  id: "number",
-  customer: $$typeCustomer,
-  items: { array: $$typeItem },
-  status: { literal: ["new", "paid", "sent"] },
-  delivery: { union: [$$typePickup, $$typeCourier] },
-  note: { nullable: "string" },
-}));
-const $$typeCustomer = $$type("Customer", () => ({
-  name: "string",
-  email: "string",
-}));
-const $$typeItem = $$type("Item", () => ({
-  name: "string",
-  qty: "number",
-  price: "number",
-}));
-const $$typePickup = $$type("Pickup", () => ({
-  kind: { literal: ["pickup"] },
-  shop: "string",
-}));
-const $$typeCourier = $$type("Courier", () => ({
-  kind: { literal: ["courier"] },
-  address: "string",
-  floor: { nullable: "number" },
-}));
+const $$typeOrder = $$typePlan("Order", () => [
+  ["id", "number"],
+  ["customer", $$typeCustomer],
+  ["items", { array: $$typeItem }],
+  ["status", { literal: ["new", "paid", "sent"] }],
+  ["delivery", { union: [$$typePickup, $$typeCourier] }],
+  ["note", { nullable: "string" }],
+], [3, 0, 1, 2, 4, 5]);
+const $$typeCustomer = $$typePlan("Customer", () => [
+  ["name", "string"],
+  ["email", "string"],
+]);
+const $$typeItem = $$typePlan("Item", () => [
+  ["name", "string"],
+  ["qty", "number"],
+  ["price", "number"],
+]);
+const $$typePickup = $$typePlan("Pickup", () => [
+  ["kind", { literal: ["pickup"] }],
+  ["shop", "string"],
+]);
+const $$typeCourier = $$typePlan("Courier", () => [
+  ["kind", { literal: ["courier"] }],
+  ["address", "string"],
+  ["floor", { nullable: "number" }],
+]);
 
 $$style($$styles, "rook-orders-1l85dq6", `.orders.rook-orders-1l85dq6 {
   display: grid;
@@ -116,7 +116,7 @@ const VALID = `{
 }`;
 
 // What an API might send instead, to try
-const SAMPLES = [{ title: "Valid", json: VALID }, { title: "Price as text", json: VALID.replace(`"price": 7.5`, `"price": "7.50"`) }, { title: "Unknown status", json: VALID.replace(`"paid"`, `"lost"`) }, { title: "Pickup", json: VALID.replace(COURIER, `"pickup", "shop": "Main st."`) }, { title: "Unknown delivery", json: VALID.replace(`"courier"`, `"drone"`) }, { title: "No email", json: VALID.replace(`, "email": "ann@example.com"`, "") }, { title: "Cut off", json: VALID.slice(0, 140) }];
+const SAMPLES = [{ title: 'Valid', json: VALID }, { title: 'Price as text', json: VALID.replace(`"price": 7.5`, `"price": "7.50"`) }, { title: 'Unknown status', json: VALID.replace(`"paid"`, `"lost"`) }, { title: 'Pickup', json: VALID.replace(COURIER, `"pickup", "shop": "Main st."`) }, { title: 'Unknown delivery', json: VALID.replace(`"courier"`, `"drone"`) }, { title: 'No email', json: VALID.replace(`, "email": "ann@example.com"`, '') }, { title: 'Cut off', json: VALID.slice(0, 140) }];
 
 // decode gives (Order, error); the page shows one or the other
 function check(json) {
@@ -124,7 +124,7 @@ function check(json) {
   if (err != null) {
     return { order: null, problem: err.message };
   }
-  return { order, problem: "" }; // err is null, so order is an Order
+  return { order, problem: '' }; // err is null, so order is an Order
 }
 
 // <Orders>
@@ -173,7 +173,6 @@ let $$orders1;
       const $$div13 = document.createElement("div");
       $$div13.className = "head rook-receipt-1nonkdw";
       const $$b14 = document.createElement("b");
-      $$b14.className = "rook-receipt-1nonkdw";
       const $$text15 = document.createTextNode(order.id);
       $$b14.append("Order #", $$text15);
       const $$span16 = document.createElement("span");
@@ -186,7 +185,7 @@ let $$orders1;
       const $$text19 = document.createTextNode(order.customer.name);
       const $$text20 = document.createTextNode(order.customer.email);
       $$p18.append($$text19, " · ", $$text20);
-      const [$$if21, $$updateIf21] = $$branches(() => order.delivery.kind === "pickup" ? 0 : order.delivery.floor != null ? 1 : 2, [() => {
+      const [$$if21, $$updateIf21] = $$branches(() => order.delivery.kind === 'pickup' ? 0 : order.delivery.floor != null ? 1 : 2, [() => {
         const $$block22 = document.createDocumentFragment();
         const $$p23 = document.createElement("p");
         $$p23.className = "who rook-receipt-1nonkdw";
@@ -224,12 +223,10 @@ let $$orders1;
         const $$div34 = document.createElement("div");
         $$div34.className = "line rook-receipt-1nonkdw";
         const $$span35 = document.createElement("span");
-        $$span35.className = "rook-receipt-1nonkdw";
         const $$text36 = document.createTextNode(item.qty);
         const $$text37 = document.createTextNode(item.name);
         $$span35.append($$text36, " × ", $$text37);
         const $$span38 = document.createElement("span");
-        $$span38.className = "rook-receipt-1nonkdw";
         const $$text39 = document.createTextNode((item.qty * item.price).toFixed(2));
         $$span38.append("€", $$text39);
         $$div34.append($$span35, $$span38);
@@ -243,10 +240,8 @@ let $$orders1;
       const $$div40 = document.createElement("div");
       $$div40.className = "line total rook-receipt-1nonkdw";
       const $$span41 = document.createElement("span");
-      $$span41.className = "rook-receipt-1nonkdw";
       $$span41.append("Total");
       const $$span42 = document.createElement("span");
-      $$span42.className = "rook-receipt-1nonkdw";
       const $$text43 = document.createTextNode(total.toFixed(2));
       $$span42.append("€", $$text43);
       $$div40.append($$span41, $$span42);

@@ -6,113 +6,113 @@
 
 export class $$deque {
   constructor(items = []) {
-    this.$$queue = [...items];
-    this.$$start = 0;
-    this.$$length = this.$$queue.length;
+    this.$$queue = [...items]
+    this.$$start = 0
+    this.$$length = this.$$queue.length
   }
 
   get length() {
-    return this.$$length;
+    return this.$$length
   }
 
   push(...items) {
     for (const item of items) {
-      if (this.$$length === this.$$queue.length) this.$$resize();
-      this.$$queue[(this.$$start + this.$$length++) % this.$$queue.length] = item;
+      if (this.$$length === this.$$queue.length) this.$$resize()
+      this.$$queue[(this.$$start + this.$$length++) % this.$$queue.length] = item
     }
 
-    return this.$$length;
+    return this.$$length
   }
 
   unshift(...items) {
     for (let i = items.length - 1; i >= 0; i--) {
-      if (this.$$length === this.$$queue.length) this.$$resize();
-      this.$$start = (this.$$start || this.$$queue.length) - 1;
-      this.$$queue[this.$$start] = items[i];
-      this.$$length++;
+      if (this.$$length === this.$$queue.length) this.$$resize()
+      this.$$start = (this.$$start || this.$$queue.length) - 1
+      this.$$queue[this.$$start] = items[i]
+      this.$$length++
     }
 
-    return this.$$length;
+    return this.$$length
   }
 
   // An empty queue gives null; a value that is taken out is not held any more.
   shift() {
-    if (this.$$length === 0) return null;
+    if (this.$$length === 0) return null
 
-    const item = this.$$queue[this.$$start];
+    const item = this.$$queue[this.$$start]
 
-    this.$$queue[this.$$start] = undefined;
-    this.$$start = (this.$$start + 1) % this.$$queue.length;
-    this.$$length--;
-    this.$$shrink();
+    this.$$queue[this.$$start] = undefined
+    this.$$start = (this.$$start + 1) % this.$$queue.length
+    this.$$length--
+    this.$$shrink()
 
-    return item;
+    return item
   }
 
   pop() {
-    if (this.$$length === 0) return null;
+    if (this.$$length === 0) return null
 
-    const at = (this.$$start + --this.$$length) % this.$$queue.length;
-    const item = this.$$queue[at];
+    const at = (this.$$start + --this.$$length) % this.$$queue.length
+    const item = this.$$queue[at]
 
-    this.$$queue[at] = undefined;
-    this.$$shrink();
+    this.$$queue[at] = undefined
+    this.$$shrink()
 
-    return item;
+    return item
   }
 
   // A position from the start, or from the end if it is negative, as with an array.
   at(index) {
-    const i = Math.trunc(index) || 0;
-    const at = i < 0 ? i + this.$$length : i;
+    const i = Math.trunc(index) || 0
+    const at = i < 0 ? i + this.$$length : i
 
-    if (at < 0 || at >= this.$$length) return null;
+    if (at < 0 || at >= this.$$length) return null
 
-    return this.$$queue[(this.$$start + at) % this.$$queue.length];
+    return this.$$queue[(this.$$start + at) % this.$$queue.length]
   }
 
   clear() {
-    this.$$queue = [];
-    this.$$start = 0;
-    this.$$length = 0;
+    this.$$queue = []
+    this.$$start = 0
+    this.$$length = 0
   }
 
   *[Symbol.iterator]() {
     for (let i = 0; i < this.$$length; i++) {
-      yield this.$$queue[(this.$$start + i) % this.$$queue.length];
+      yield this.$$queue[(this.$$start + i) % this.$$queue.length]
     }
   }
 
   // Removes a value, for the channels: at the start it costs a step, elsewhere the whole queue.
   $$delete(item) {
-    if (this.$$length > 0 && this.$$queue[this.$$start] === item) return this.shift();
+    if (this.$$length > 0 && this.$$queue[this.$$start] === item) return this.shift()
 
-    const items = [...this];
-    const at = items.indexOf(item);
+    const items = [...this]
+    const at = items.indexOf(item)
 
-    if (at >= 0) this.$$keep((_, i) => i !== at);
+    if (at >= 0) this.$$keep((_, i) => i !== at)
   }
 
   // Keeps the values that pass the test, in their order.
   $$keep(test) {
-    const items = [...this].filter(test);
+    const items = [...this].filter(test)
 
-    this.$$queue = items;
-    this.$$start = 0;
-    this.$$length = items.length;
-    this.$$shrink();
+    this.$$queue = items
+    this.$$start = 0
+    this.$$length = items.length
+    this.$$shrink()
   }
 
   // The values from the start of a new ring with room for as many again, and at least 8.
   $$resize() {
-    const items = [...this];
+    const items = [...this]
 
-    items.length = Math.max(8, this.$$length * 2);
-    this.$$queue = items;
-    this.$$start = 0;
+    items.length = Math.max(8, this.$$length * 2)
+    this.$$queue = items
+    this.$$start = 0
   }
 
   $$shrink() {
-    if (this.$$queue.length > 8 && this.$$length * 4 <= this.$$queue.length) this.$$resize();
+    if (this.$$queue.length > 8 && this.$$length * 4 <= this.$$queue.length) this.$$resize()
   }
 }

@@ -1,6 +1,6 @@
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
 
 // `never` and `void`, which come from TypeScript declarations and can be written in Rook too, and
 // constants of a module that the fields of classes use.
@@ -9,7 +9,7 @@ import { compile } from '../src/index.ts';
 function errors(source: string): string[] {
   return compile(source, { filename: join(import.meta.dirname, 'main.rk') }).diagnostics.map(
     (d) => d.message,
-  );
+  )
 }
 
 describe('never', () => {
@@ -34,15 +34,15 @@ func host(value ?string) string {
 func last() number {
     fail("unreachable")
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('does not let a function whose result is never reach its end', () => {
     expect(errors('func bad() never {\n    console.log("x")\n}')).toEqual([
       'a function whose result is never must not reach its end: throw, or call one that never returns, e.g. process.exit(1)',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('void', () => {
   it('is the value of a Promise without one, and no result of a function', () => {
@@ -62,9 +62,9 @@ async func shut(p Pool) {
 func count(p Pool) number {
     return p.stop()
 }`),
-    ).toEqual(['p.stop() does not return a value']);
-  });
-});
+    ).toEqual(['p.stop() does not return a value'])
+  })
+})
 
 describe('constants of a module in the fields of a class', () => {
   it('gives a field the type of a constant with a written type or a literal value', () => {
@@ -78,12 +78,12 @@ class Box {
     delay number = RETRIES.delay
     label string = LIMIT
 }`),
-    ).toEqual(['cannot use number as string']);
-  });
+    ).toEqual(['cannot use number as string'])
+  })
 
   it('still reports a constant used at the top level before its declaration', () => {
     expect(errors('console.log(LIMIT)\nconst LIMIT = 5')).toEqual([
       '"LIMIT" is used before its declaration',
-    ]);
-  });
-});
+    ])
+  })
+})

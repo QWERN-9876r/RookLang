@@ -1,32 +1,30 @@
 // The section "Streams" of the English guide; guide.rk lists the sections.
 
-import { Example } from "../../example.rk"
-import { ConcurrencyStage } from "../../stage/concurrency.rk"
+import { Example } from '../../example.rk'
+import { ConcurrencyStage } from '../../stage/concurrency.rk'
 
 export comp Streams() {
-    return <>
-        <p>
-            <code>chan(stream, size)</code> turns a <code>ReadableStream</code>, such as the body
-            of a <code>fetch</code> response, into a channel of its chunks, and gives a second
-            channel that gets the error of the stream, or <code>null</code> at its end. The next
-            chunk is read only when the last one is in the channel, so the room of the channel
-            is the backpressure of the stream, and a goroutine in another thread can read it.
-            {" "}<code>close(chunks)</code> cancels the stream.
-        </p>
-        <p>
-            <code>stream(ch)</code> is the other way: a <code>ReadableStream</code> of the values
-            of a channel, which ends when the channel is closed, to give as the body of a
-            {" "}<code>Response</code> or to <code>pipeTo</code> somewhere.
-        </p>
-        <p>
-            The task board can use a stream for its activity feed: incoming chunks become events
-            for the app to process, while the channel's capacity provides backpressure if the
-            worker falls behind.
-        </p>
-        <Example name="streams" />
-    </>
+  return <>
+    <p>
+      <code>chan(stream, size)</code> turns a <code>ReadableStream</code>, such as the body
+      of a <code>fetch</code> response, into a channel of its chunks, and gives a second
+      channel that gets the error of the stream, or <code>null</code> at its end. The next
+      chunk is read only when the last one is in the channel, so the room of the channel
+      is the backpressure of the stream, and a goroutine in another thread can read it.
+      {' '}<code>close(chunks)</code> cancels the stream.
+    </p>
+    <p>
+      <code>stream(ch)</code> is the other way: a <code>ReadableStream</code> of the values
+      of a channel, which ends when the channel is closed, to give as the body of a
+      {' '}<code>Response</code> or to <code>pipeTo</code> somewhere.
+    </p>
+    <p>
+      A stream can process a response body incrementally. A bounded channel makes a producer wait when the consumer falls behind.
+    </p>
+    <Example name="streams" />
+  </>
 }
 
 export comp StreamsStage() {
-    return <ConcurrencyStage name="streams" title="Streams" />
+  return <ConcurrencyStage name="streams" title="Streams" />
 }

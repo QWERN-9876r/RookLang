@@ -1,14 +1,15 @@
-import type * as ast from '../ast.ts';
-import { holdsBigInts, TYPED_ELEMENTS } from '../typed-arrays.ts';
-import { chanOf } from './channel.ts';
-import { ClassChecker } from './classes.ts';
-import type { AliasEntry } from './context.ts';
-import { CONTENT } from './dom.ts';
-import { contentOf, contentResult, HTML } from './server.ts';
+import type * as ast from '../ast.ts'
+import { holdsBigInts, TYPED_ELEMENTS } from '../typed-arrays.ts'
+import { chanOf } from './channel.ts'
+import type { AliasEntry } from './context.ts'
+import { CONTENT } from './dom.ts'
+import { contentOf, contentResult, HTML } from './server.ts'
+import { StructChecker } from './structs.ts'
 import {
   ANY,
   arrayOf,
   BIGINT,
+  INT32,
   bindParams,
   builtInTypedArray,
   classInstance,
@@ -28,11 +29,11 @@ import {
   type ComponentParam,
   type ObjectType,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Type annotations as types: names, aliases, generics with their arguments; and the type a variable gets from its value.
 
-export abstract class TypeResolver extends ClassChecker {
+export abstract class TypeResolver extends StructChecker {
   protected override resolveType(node: ast.TypeNode): Type {
     switch (node.kind) {
       case 'TypeReference':
@@ -43,34 +44,34 @@ export abstract class TypeResolver extends ClassChecker {
           this.lookupType('Content') === CONTENT &&
           node.typeArgs.length <= 1
         ) {
-          const [arg] = node.typeArgs;
+          const [arg] = node.typeArgs
 
-          return contentOf(arg ? this.resolveType(arg) : HTML);
+          return contentOf(arg ? this.resolveType(arg) : HTML)
         }
 
-        return this.resolveTypeName(node.name, node.typeArgs);
+        return this.resolveTypeName(node.name, node.typeArgs)
 
       case 'ArrayType': {
-        const typed = this.typedArrayClass(node.element);
+        const typed = this.typedArrayClass(node.element)
 
-        return typed === null ? arrayOf(this.resolveType(node.element)) : this.typedArray(typed);
+        return typed === null ? arrayOf(this.resolveType(node.element)) : this.typedArray(typed)
       }
 
       case 'ChanType':
-        return chanOf(this.resolveType(node.element), node.direction);
+        return chanOf(this.resolveType(node.element), node.direction)
 
       case 'QueueType':
-        return queueOf(this.resolveType(node.element));
+        return queueOf(this.resolveType(node.element))
 
       case 'TopicType':
-        return topicOf(this.resolveType(node.element));
+        return topicOf(this.resolveType(node.element))
 
       case 'NullableType':
-        return nullable(this.resolveType(node.type));
+        return nullable(this.resolveType(node.type))
 
       case 'FuncType': {
         // `func(string, ...any[])`: the rest is an array of what each argument is.
-        const rest = node.rest ? this.resolveType(node.rest) : null;
+        const rest = node.rest ? this.resolveType(node.rest) : null
 
         return func(
           node.params.map((param) => this.resolveType(param)),
@@ -79,55 +80,55 @@ export abstract class TypeResolver extends ClassChecker {
             iterator: node.iterator === true,
             ...(rest ? { rest: rest.kind === 'array' ? rest.element : ANY } : {}),
           },
-        );
+        )
       }
 
       case 'ComponentType':
-        return this.resolveComponentType(node);
+        return this.resolveComponentType(node)
 
       case 'ObjectType': {
-        const object: ObjectType = { kind: 'object', name: null, members: new Map(), call: null };
+        const object: ObjectType = { kind: 'object', name: null, members: new Map(), call: null }
 
-        this.fillMembers(object, node.members);
+        this.fillMembers(object, node.members)
 
-        return object;
+        return object
       }
 
       case 'UnionType':
-        return union(node.types.map((type) => this.resolveType(type)));
+        return union(node.types.map((type) => this.resolveType(type)))
 
       case 'LiteralType':
-        return literal(node.value.value);
+        return literal(node.value.value)
     }
   }
 
   /** `comp(title string, children Content)`: properties of type `?T` and `children` may be left out. */
   private resolveComponentType(node: ast.ComponentType): Type {
-    const params: ComponentParam[] = [];
+    const params: ComponentParam[] = []
 
     for (const param of node.params) {
-      const name = param.name.name;
-      const type = param.type ? this.resolveType(param.type) : UNKNOWN;
+      const name = param.name.name
+      const type = param.type ? this.resolveType(param.type) : UNKNOWN
 
       if (name === 'children' && !isContent(type)) {
-        this.error('the "children" property has the type Content', param.type ?? param);
+        this.error('the "children" property has the type Content', param.type ?? param)
       }
 
       if (params.some((other) => other.name === name)) {
-        this.error(`duplicate property "${name}"`, param.name);
+        this.error(`duplicate property "${name}"`, param.name)
       }
 
-      params.push({ name, type, optional: isNullable(type) || name === 'children' });
+      params.push({ name, type, optional: isNullable(type) || name === 'children' })
     }
 
     // On the server a component gives a value: Html, unless the type says what.
-    if (this.options.server !== true) return { kind: 'component', params };
+    if (this.options.server !== true) return { kind: 'component', params }
 
     return {
       kind: 'component',
       params,
       result: node.result ? this.resolveType(node.result) : HTML,
-    };
+    }
   }
 
   /**
@@ -135,48 +136,48 @@ export abstract class TypeResolver extends ClassChecker {
    * program declares a type of that name: `Float64Array`.
    */
   private typedArrayClass(node: ast.TypeNode): string | null {
-    if (node.kind !== 'TypeReference' || node.typeArgs.length > 0) return null;
+    if (node.kind !== 'TypeReference' || node.typeArgs.length > 0) return null
 
-    const typed = TYPED_ELEMENTS.get(node.name.name);
+    const typed = TYPED_ELEMENTS.get(node.name.name)
 
-    if (typed === undefined) return null;
+    if (typed === undefined) return null
 
-    return this.lookupType(node.name.name) === (holdsBigInts(typed) ? BIGINT : NUMBER)
-      ? typed
-      : null;
+    const element = typed === 'Int32Array' ? INT32 : holdsBigInts(typed) ? BIGINT : NUMBER
+
+    return this.lookupType(node.name.name) === element ? typed : null
   }
 
   /** A typed array of the lib files, with its default type argument, or the built-in one. */
   protected typedArray(name: string): Type {
-    const library = this.options.library?.type(name);
+    const library = this.options.library?.type(name)
 
     if (library?.kind === 'object' && library.typeParams) {
       return instantiate(
         library,
         library.typeParams.map((param) => param.default ?? ANY),
-      );
+      )
     }
 
-    return library ?? builtInTypedArray(name);
+    return library ?? builtInTypedArray(name)
   }
 
   /** `byte[]`, a Uint8Array. */
   protected bytes(): Type {
-    return this.typedArray('Uint8Array');
+    return this.typedArray('Uint8Array')
   }
 
   /** The results of a function: `void` alone, as in `close() void`, is no result. */
   protected override resolveResults(results: readonly ast.TypeNode[]): Type[] {
-    const types = results.map((result) => this.resolveType(result));
+    const types = results.map((result) => this.resolveType(result))
 
-    return types.length === 1 && types[0]!.kind === 'void' ? [] : types;
+    return types.length === 1 && types[0]!.kind === 'void' ? [] : types
   }
 
   protected override resolveTypeName(
     name: ast.Identifier,
     typeArgs: readonly ast.TypeNode[] = [],
   ): Type {
-    const entry = this.lookupType(name.name);
+    const entry = this.lookupType(name.name)
 
     if (entry === undefined) {
       this.error(
@@ -186,13 +187,13 @@ export abstract class TypeResolver extends ClassChecker {
             ? `a ${name.name} type is written with the type of its values after it, e.g. "${name.name} number"`
             : `unknown type "${name.name}"`,
         name,
-      );
+      )
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
-    const args = typeArgs.map((arg) => this.resolveType(arg));
-    const type = entry.kind === 'alias' ? this.resolveAlias(entry) : entry;
+    const args = typeArgs.map((arg) => this.resolveType(arg))
+    const type = entry.kind === 'alias' ? this.resolveAlias(entry) : entry
     const params =
       entry.kind === 'alias'
         ? entry.params
@@ -203,19 +204,19 @@ export abstract class TypeResolver extends ClassChecker {
               type.args
               ? []
               : type.info.typeParams
-            : [];
+            : []
 
     if (params.length === 0) {
-      if (args.length > 0) this.error(`"${name.name}" is not generic`, typeArgs[0]!);
+      if (args.length > 0) this.error(`"${name.name}" is not generic`, typeArgs[0]!)
 
-      return type;
+      return type
     }
 
     // Parameters with defaults (from a `.d.ts`) may be left out: `Buffer` is `Buffer<ArrayBufferLike>`.
-    const required = params.filter((param) => !param.default).length;
+    const required = params.filter((param) => !param.default).length
 
     if (args.length >= required && args.length < params.length) {
-      args.push(...params.slice(args.length).map((param) => param.default!));
+      args.push(...params.slice(args.length).map((param) => param.default!))
     }
 
     if (args.length !== params.length) {
@@ -224,9 +225,9 @@ export abstract class TypeResolver extends ClassChecker {
           ? `"${name.name}" needs type arguments: ${name.name}<${params.map((param) => param.name).join(', ')}>`
           : `"${name.name}" takes ${params.length} type argument${params.length === 1 ? '' : 's'}, got ${args.length}`,
         name,
-      );
+      )
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
     params.forEach((param, i) => {
@@ -234,39 +235,39 @@ export abstract class TypeResolver extends ClassChecker {
         this.error(
           `${typeToString(args[i]!)} does not satisfy the constraint ${typeToString(param.constraint)} of ${param.name}`,
           typeArgs[i]!,
-        );
+        )
       }
-    });
-    if (type.kind === 'class') return classInstance(type.info, args);
-    if (type.kind === 'object' && type.typeParams) return instantiate(type, args);
+    })
+    if (type.kind === 'class') return classInstance(type.info, args)
+    if (type.kind === 'object' && type.typeParams) return instantiate(type, args)
 
-    return substitute(type, bindParams(params, args));
+    return substitute(type, bindParams(params, args))
   }
 
   protected override resolveAlias(entry: AliasEntry): Type {
-    if (entry.resolved) return entry.resolved;
+    if (entry.resolved) return entry.resolved
 
-    const { node } = entry;
+    const { node } = entry
 
     if (entry.resolving) {
-      this.error(`type "${node.name.name}" refers to itself`, node.name);
+      this.error(`type "${node.name.name}" refers to itself`, node.name)
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
-    const saved = this.scope;
+    const saved = this.scope
 
-    this.scope = entry.scope;
+    this.scope = entry.scope
     try {
-      return this.withTypeParams(entry.params, node.typeParams, () => this.resolveAliasType(entry));
+      return this.withTypeParams(entry.params, node.typeParams, () => this.resolveAliasType(entry))
     } finally {
-      entry.resolving = false;
-      this.scope = saved;
+      entry.resolving = false
+      this.scope = saved
     }
   }
 
   protected resolveAliasType(entry: AliasEntry): Type {
-    const { node } = entry;
+    const { node } = entry
 
     if (node.type.kind === 'ObjectType') {
       // Registered before its members, so that they can refer to the type itself.
@@ -275,20 +276,20 @@ export abstract class TypeResolver extends ClassChecker {
         name: node.name.name,
         members: new Map(),
         call: null,
-      };
+      }
 
-      if (entry.params.length > 0) object.typeParams = entry.params;
-      entry.resolved = object;
-      this.fillMembers(object, node.type.members);
+      if (entry.params.length > 0) object.typeParams = entry.params
+      entry.resolved = object
+      this.fillMembers(object, node.type.members)
 
-      return object;
+      return object
     }
 
-    entry.resolving = true;
+    entry.resolving = true
 
-    const resolved = this.resolveType(node.type);
+    const resolved = this.resolveType(node.type)
 
-    const name = node.name.name;
+    const name = node.name.name
 
     // A union keeps the alias name for messages: `cannot use "activ" as Filter`; an instance of a
     // generic type, for a `.d.ts`.
@@ -298,33 +299,33 @@ export abstract class TypeResolver extends ClassChecker {
         : (resolved.kind === 'class' && resolved.args) ||
             (resolved.kind === 'object' && resolved.instanceOf)
           ? { ...resolved, alias: name }
-          : resolved;
+          : resolved
 
-    return entry.resolved;
+    return entry.resolved
   }
 
   /** The type of a variable initialized with a value of type `type`. */
   protected override inferredType(type: Type, node: ast.Expression): Type {
     if (type.kind === 'null') {
-      this.error('cannot infer a type from null: declare it, e.g. "let x ?User = null"', node);
+      this.error('cannot infer a type from null: declare it, e.g. "let x ?User = null"', node)
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
     if (type.kind === 'array' && type.element.kind === 'never') {
       this.error(
         'cannot infer the type of an empty array: declare it, e.g. "let xs number[]"',
         node,
-      );
+      )
 
-      return UNKNOWN;
+      return UNKNOWN
     }
 
-    return type;
+    return type
   }
 }
 
 /** The type of `children`: Content, or Content<T> of the server. */
 export function isContent(type: Type): boolean {
-  return type === CONTENT || type.kind === 'unknown' || contentResult(type) !== null;
+  return type === CONTENT || type.kind === 'unknown' || contentResult(type) !== null
 }

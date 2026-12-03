@@ -23,7 +23,7 @@ class Person {
 
 // A class has no zero value: null goes together with an error
 function parsePerson(line) {
-  const parts = line.split(" ");
+  const parts = line.split(' ');
   const [age, err] = parseAge(parts[1]);
   if (err != null) {
     return [null, $$wrap(`"${line}"`, err)]; // wraps it: its message ends with that of err
@@ -31,13 +31,13 @@ function parsePerson(line) {
   return [new Person(parts[0], age), null];
 }
 
-for (const line of ["Ann 42", "Bob forty-two"]) {
+for (const line of ['Ann 42', 'Bob forty-two']) {
   const [person, err] = parsePerson(line);
   if (err != null) {
-    console.log("error:", err.message);
+    console.log('error:', err.message);
     continue;
   }
-  console.log(person.name, "is", person.age); // err is null, so person is not
+  console.log(person.name, 'is', person.age); // err is null, so person is not
 }
 
 // errors.d.ts

@@ -1,72 +1,76 @@
-import type * as ast from './ast.ts';
-import { inferContext } from './context-needs.ts';
+import type * as ast from './ast.ts'
+import { inferContext } from './context-needs.ts'
 import {
   check,
   type CheckOptions,
   type ImportResult,
   type Library,
   type ModuleExports,
-} from './checker/checker.ts';
-import { property, STRING, type Type } from './checker/types.ts';
-import type { TypeValues } from './checker/type-values.ts';
-import type { ImportedDecorator } from './codegen/options.ts';
-import type { ImportedComponent } from './codegen/imported.ts';
-import { generateJs } from './codegen/js.ts';
-import { workerComments } from './codegen/comments.ts';
-import type { RuntimeMode } from './codegen/runtime.ts';
-import { printDeclarations } from './declarations.ts';
-import type { Diagnostic } from './diagnostics.ts';
-import { goroutines, goTarget, workerProgram } from './goroutines.ts';
-import { withoutMarks, type SourceMap } from './source-map.ts';
-import { parse } from './parser/parser.ts';
-import { isStyleModule, styleModule, unusedClasses, type StyleModule } from './style-modules.ts';
-import { reexportedNames } from './reexports.ts';
-
-// Compiling one module, without access to files: the browser uses this directly (src/browser.ts),
-// Node adds reading imported modules from disk (src/index.ts).
+} from './checker/checker.ts'
+import { property, STRING, type Type } from './checker/types.ts'
+import type { TypeValues } from './checker/type-values.ts'
+import type { JsOptions, ImportedDecorator } from './codegen/options.ts'
+import type { ImportedComponent } from './codegen/imported.ts'
+import { generateJs } from './codegen/js.ts'
+import { workerComments } from './codegen/comments.ts'
+import type { RuntimeMode } from './codegen/runtime.ts'
+import { printDeclarations } from './declarations.ts'
+import type { Diagnostic } from './diagnostics.ts'
+import { flatBufferSchemas, type FlatBufferSchema } from './flatbuffer-schema.ts'
+import { goroutines, goTarget, workerProgram } from './goroutines.ts'
+import { withoutMarks, type SourceMap } from './source-map.ts'
+import { parse } from './parser/parser.ts'
+import { isStyleModule, styleModule, unusedClasses, type StyleModule } from './style-modules.ts'
+import { reexportedNames } from './reexports.ts'
+import { snapshotGoroutines } from './struct-snapshots.ts'
 
 /**
  * Markup and components: off, on (`true`, the DOM of the browser), or `"html"`, strings of HTML
  * and the components of the server (docs/server.md).
  */
-export type Markup = boolean | 'html';
+export type Markup = boolean | 'html'
 
 export interface CoreCompileOptions {
   /** Replace `.rk` with `.js` in relative import paths. Defaults to `true`. */
-  rewriteImports?: boolean;
+  rewriteImports?: boolean
   /** Check types before generating code. Defaults to `true`. */
-  typeCheck?: boolean;
-  /** Generate code and declarations. Defaults to `true`. */
-  emit?: boolean;
+  typeCheck?: boolean
+  /** Generate code, only declarations, or neither. Defaults to `true`. */
+  emit?: boolean | 'declarations'
   /** Markup and components; read unless false (the entries decide it, see src/config.ts). */
-  markup?: Markup;
+  markup?: Markup
   /** The exports of an imported `.rk` module; without it, imports are untyped (`any`). */
-  importModule?: ((specifier: string) => ImportResult) | undefined;
+  importModule?: ((specifier: string) => ImportResult) | undefined
   /** The exports of other imports, from TypeScript declarations; without it, they are untyped. */
-  importDeclarations?: ((specifier: string) => ImportResult) | undefined;
+  importDeclarations?: ((specifier: string) => ImportResult) | undefined
   /** Types of the standard library and the DOM. */
-  library?: Library | undefined;
+  library?: Library | undefined
   /** Also write a TypeScript declaration file; needs type checking. */
-  declarations?: boolean;
+  declarations?: boolean
+  schemas?: boolean
+  strictSharedAccess?: boolean
+  css?: JsOptions['css']
+  explain?: JsOptions['explain']
   /** The text of an imported CSS module, `./button.module.css`, or null if it cannot be read. */
-  readStyleModule?: ((specifier: string) => string | null) | undefined;
+  readStyleModule?: ((specifier: string) => string | null) | undefined
   /** Where the worker module of `go` is, relative to the module; see workerUrl(). */
-  workerUrl?: string | undefined;
+  workerUrl?: string | undefined
   /** A module that a worker of Node or Bun imports first, to load `.rk` files (vite.ts, bun.ts). */
-  nodeLoader?: string | undefined;
+  nodeLoader?: string | undefined
   /**
    * How the code gets the runtime of Rook: `import`, the default, imports it from
    * "rooklang/runtime"; `inline` puts the parts it uses into the module, for code that runs
    * without imports (src/codegen/runtime.ts).
    */
-  runtime?: RuntimeMode | undefined;
+  runtime?: RuntimeMode | undefined
   /** The name of the source in the source maps, `app.rk`. */
-  sourceName?: string | undefined;
+  sourceName?: string | undefined
   /**
    * Pass the line of each operation of goroutines and channels, and the names of the channels, to
-   * the runtime, for a listener of tracing (src/runtime/trace.js). Not a public API before 1.0.
+   * the runtime for a trace listener. The event format can change between releases.
    */
-  trace?: boolean | undefined;
+  trace?: boolean | undefined
+  traceFile?: string | undefined
 }
 
 /**
@@ -75,115 +79,134 @@ export interface CoreCompileOptions {
  * the query of a worker's URL, so its plugin gives another path (vite.ts).
  */
 export function workerUrl(file: string, rewriteImports: boolean): string {
-  const base = file.replace(/^.*[\\/]/, '').replace(/\.rk$/, '');
+  const base = file.replace(/^.*[\\/]/, '').replace(/\.rk$/, '')
 
-  return rewriteImports ? `./${base}.worker.js` : `./${base}.rk?goroutines`;
+  return rewriteImports ? `./${base}.worker.js` : `./${base}.rk?goroutines`
 }
 
 export interface CompileResult {
   /** The generated ES module; empty when there are diagnostics or emission is disabled. */
-  code: string;
-  diagnostics: Diagnostic[];
+  code: string
+  diagnostics: Diagnostic[]
   /** Problems that do not stop compilation, sorted by position. */
-  warnings: Diagnostic[];
+  warnings: Diagnostic[]
   /** Relative Rook and CSS imports; check-only mode also includes Rook aliases and re-exports. */
-  dependencies: string[];
+  dependencies: string[]
   /** The `.d.ts` for the module, with the `declarations` option. */
-  declarations?: string;
+  declarations?: string
+  schemas?: FlatBufferSchema[]
+  css?: string
   /** Where the lines of `code` come from in the source, when there is code. */
-  map?: SourceMap;
-  /** That of the worker module. */
-  workerMap?: SourceMap;
-  /** The worker module that runs the functions `go` calls, when the module has `go`. */
-  worker?: string;
+  map?: SourceMap
+  workerMap?: SourceMap
+  worker?: string
 }
 
 export function compileModule(source: string, options: CoreCompileOptions = {}): CompileResult {
-  const { program, comments, diagnostics, warnings } = parse(source, {
+  const { program, comments, diagnostics } = parse(source, {
     markup: options.markup ?? true,
-  });
+  })
 
-  if (diagnostics.length > 0) return { code: '', diagnostics, warnings, dependencies: [] };
+  const warnings: Diagnostic[] = []
 
-  const dependencies = localImports(program, options.emit === false);
-  const { styleModules, problems, checkOptions } = prepareCheck(program, options);
+  if (diagnostics.length > 0) return { code: '', diagnostics, warnings, dependencies: [] }
 
-  if (problems.length > 0) return { code: '', diagnostics: problems, warnings, dependencies };
+  const dependencies = localImports(
+    program,
+    options.emit === false || options.emit === 'declarations',
+  )
+  const { styleModules, problems, checkOptions } = prepareCheck(program, options)
 
-  let types: WeakMap<ast.Expression, Type> | undefined;
-  let typeValues: TypeValues | undefined;
-  let declarations: string | undefined;
+  if (problems.length > 0) return { code: '', diagnostics: problems, warnings, dependencies }
+
+  let types: WeakMap<ast.Expression, Type> | undefined
+  let typeValues: TypeValues | undefined
+  let declarations: string | undefined
   // Without the checker, only the data classes that the module declares are known.
   let dataClasses: ReadonlySet<string> = new Set(
     program.body.flatMap((each) =>
       each.kind === 'ClassDeclaration' && each.data ? [each.name.name] : [],
     ),
-  );
+  )
 
   if (options.typeCheck ?? true) {
-    const checked = check(program, checkOptions);
+    const checked = check(program, checkOptions)
 
-    warnings.push(...checked.warnings, ...unusedStyleClasses(program, styleModules));
-    warnings.sort((a, b) => a.start - b.start);
+    warnings.push(...checked.warnings, ...unusedStyleClasses(program, styleModules))
+    warnings.sort((a, b) => a.start - b.start)
     if (checked.diagnostics.length > 0) {
-      return { code: '', diagnostics: checked.diagnostics, warnings, dependencies };
+      return { code: '', diagnostics: checked.diagnostics, warnings, dependencies }
     }
 
-    types = checked.types;
-    typeValues = checked.typeValues;
-    dataClasses = checked.dataClasses;
-    if (options.emit !== false && options.declarations)
-      declarations = printDeclarations(program, checked);
-  } else inferContext(program, checkOptions.importModule);
+    types = checked.types
+    typeValues = checked.typeValues
+    dataClasses = checked.dataClasses
+    if (options.emit === 'declarations' || (options.emit !== false && options.declarations))
+      declarations = printDeclarations(
+        program,
+        checked,
+        options.rewriteImports,
+        options.importModule,
+      )
+  } else inferContext(program, checkOptions.importModule)
 
-  if (options.emit === false) return { code: '', diagnostics: [], warnings, dependencies };
+  if (options.emit === false || options.emit === 'declarations') {
+    return {
+      code: '',
+      diagnostics: [],
+      warnings,
+      dependencies,
+      ...(declarations && { declarations }),
+    }
+  }
 
-  const rewriteImports = options.rewriteImports ?? true;
+  const snapshots = snapshotGoroutines(program)
+  const rewriteImports = options.rewriteImports ?? true
   const jsOptions = {
     source,
     rewriteImports,
     types,
     typeValues,
     styleModules,
+    css: options.css,
+    explain: options.explain,
     runtime: options.runtime,
     trace: options.trace,
-    dataClasses,
+    traceFile: options.traceFile,
+    dataClasses: new Set([...dataClasses, ...snapshots.factories]),
+    snapshots,
     server: options.markup === 'html',
     ...importedCode(program, options.importModule),
     reexports: reexportedNames(program, options.importModule),
-  };
-  const sourceName = options.sourceName ?? 'main.rk';
-  const main = withoutMarks(
-    generateJs(
-      program,
-      {
-        ...jsOptions,
-        goroutines: {
-          workerUrl: options.workerUrl ?? workerUrl('main.rk', rewriteImports),
-          nodeLoader: options.nodeLoader,
-        },
+  }
+  const sourceName = options.sourceName ?? 'main.rk'
+  const generated = generateJs(
+    program,
+    {
+      ...jsOptions,
+      goroutines: {
+        workerUrl: options.workerUrl ?? workerUrl('main.rk', rewriteImports),
+        nodeLoader: options.nodeLoader,
       },
-      comments,
-    ),
-    source,
-    sourceName,
-  );
-  const targets = [
-    ...new Set(goroutines(program).flatMap((node) => goTarget(program, node) ?? [])),
-  ];
-  const workerAst = targets.length > 0 ? workerProgram(program, targets, dataClasses) : undefined;
+    },
+    comments,
+  )
+  const main = withoutMarks(generated, source, sourceName)
+  const targets = [...new Set(goroutines(program).flatMap((node) => goTarget(program, node) ?? []))]
+  const workerAst =
+    targets.length > 0 ? workerProgram(program, targets, jsOptions.dataClasses) : undefined
   const worker = workerAst
     ? withoutMarks(
         generateJs(
           workerAst,
-          { ...jsOptions, goroutines: { targets } },
+          { ...jsOptions, css: undefined, explain: undefined, goroutines: { targets } },
           workerComments(comments, program, workerAst, source),
           program.body[0]?.start ?? program.end,
         ),
         source,
         sourceName,
       )
-    : undefined;
+    : undefined
 
   return {
     code: main.code,
@@ -191,9 +214,11 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
     warnings,
     dependencies,
     ...(declarations ? { declarations } : {}),
+    ...(options.schemas && { schemas: flatBufferSchemas(snapshots.targets, snapshots.loops) }),
     map: main.map,
+    ...(generated.css === undefined ? {} : { css: generated.css }),
     ...(worker === undefined ? {} : { worker: worker.code, workerMap: worker.map }),
-  };
+  }
 }
 
 /**
@@ -204,16 +229,16 @@ export function prepareCheck(
   program: ast.Program,
   options: CoreCompileOptions,
 ): { styleModules: Map<string, StyleModule>; problems: Diagnostic[]; checkOptions: CheckOptions } {
-  const { styleModules, problems } = readStyleModules(program, options.readStyleModule);
-  const { importModule, importDeclarations, library } = options;
+  const { styleModules, problems } = readStyleModules(program, options.readStyleModule)
+  const { importModule, importDeclarations, library } = options
   // A CSS module has a default export: an object with a string for each of its classes.
   const importStyles = (specifier: string): ImportResult => {
-    const module = styleModules.get(specifier);
+    const module = styleModules.get(specifier)
 
     return module
       ? { exports: styleModuleExports(specifier, module) }
-      : importDeclarations?.(specifier);
-  };
+      : importDeclarations?.(specifier)
+  }
 
   return {
     styleModules,
@@ -223,8 +248,9 @@ export function prepareCheck(
       importDeclarations: importStyles,
       ...(library ? { library } : {}),
       ...(options.markup === 'html' ? { server: true } : {}),
+      ...(options.strictSharedAccess && { strictSharedAccess: true }),
     },
-  };
+  }
 }
 
 /**
@@ -235,28 +261,28 @@ function importedCode(
   program: ast.Program,
   importModule: CoreCompileOptions['importModule'],
 ): {
-  decorators: Map<string, ImportedDecorator>;
-  components: Map<string, ImportedComponent>;
-  shared: Map<string, string>;
+  decorators: Map<string, ImportedDecorator>
+  components: Map<string, ImportedComponent>
+  shared: Map<string, string>
 } {
-  const found = new Map<string, ImportedDecorator>();
-  const components = new Map<string, ImportedComponent>();
-  const shared = new Map<string, string>();
+  const found = new Map<string, ImportedDecorator>()
+  const components = new Map<string, ImportedComponent>()
+  const shared = new Map<string, string>()
 
   for (const statement of program.body) {
     if (statement.kind !== 'ImportDeclaration' || !statement.source.value.endsWith('.rk')) {
-      continue;
+      continue
     }
 
-    const result = importModule?.(statement.source.value);
-    const exports = result && 'exports' in result ? result.exports : undefined;
-    const decorators = exports?.decorators;
+    const result = importModule?.(statement.source.value)
+    const exports = result && 'exports' in result ? result.exports : undefined
+    const decorators = exports?.decorators
 
     for (const specifier of statement.namedImports) {
-      const component = exports?.components?.get(specifier.imported.name);
+      const component = exports?.components?.get(specifier.imported.name)
 
       if (exports?.shared?.has(specifier.imported.name)) {
-        shared.set(specifier.local.name, specifier.imported.name);
+        shared.set(specifier.local.name, specifier.imported.name)
       }
 
       if (component) {
@@ -265,22 +291,22 @@ function importedCode(
           inline: component.inline,
           types: component.expressionTypes,
           root: component.root ?? 'is not known in advance',
-        });
+        })
       }
 
-      const info = decorators?.get(specifier.imported.name);
+      const info = decorators?.get(specifier.imported.name)
 
-      if (!info) continue;
+      if (!info) continue
       found.set(specifier.local.name, {
         node: info.node,
         moduleNames: info.moduleNames,
         types: info.expressionTypes,
         inline: info.inline,
-      });
+      })
     }
   }
 
-  return { decorators: found, components, shared };
+  return { decorators: found, components, shared }
 }
 
 /** The CSS modules that the program imports, read and parsed, or what is wrong with them. */
@@ -288,89 +314,85 @@ function readStyleModules(
   program: ast.Program,
   read: CoreCompileOptions['readStyleModule'],
 ): { styleModules: Map<string, StyleModule>; problems: Diagnostic[] } {
-  const styleModules = new Map<string, StyleModule>();
-  const problems: Diagnostic[] = [];
+  const styleModules = new Map<string, StyleModule>()
+  const problems: Diagnostic[] = []
 
   for (const statement of program.body) {
-    if (statement.kind !== 'ImportDeclaration' || !isStyleModule(statement.source.value)) continue;
+    if (statement.kind !== 'ImportDeclaration' || !isStyleModule(statement.source.value)) continue
 
-    const { source } = statement;
-    const text = read?.(source.value) ?? null;
+    const { source } = statement
+    const text = read?.(source.value) ?? null
     const problem = (message: string) =>
-      problems.push({ message, start: source.start, end: source.end });
+      problems.push({ message, start: source.start, end: source.end })
 
     if (text === null) {
       problem(
         read
           ? `cannot read the CSS module "${source.value}"`
           : 'CSS modules need files: build the program with rook build or Vite',
-      );
-      continue;
+      )
+      continue
     }
 
-    const module = styleModule(text);
+    const module = styleModule(text)
 
-    for (const message of module.problems) problem(`${source.value}: ${message}`);
-    styleModules.set(source.value, module);
+    for (const message of module.problems) problem(`${source.value}: ${message}`)
+    styleModules.set(source.value, module)
   }
 
-  return { styleModules, problems };
+  return { styleModules, problems }
 }
 
 function styleModuleExports(specifier: string, module: StyleModule): ModuleExports {
-  const members = new Map([...module.classes.keys()].map((name) => [name, property(STRING)]));
-  const name = specifier.split('/').at(-1)!;
+  const members = new Map([...module.classes.keys()].map((name) => [name, property(STRING)]))
+  const name = specifier.split('/').at(-1)!
 
   return {
     values: new Map([['default', { kind: 'object', name, members, call: null }]]),
     types: new Map(),
-  };
+  }
 }
 
 function unusedStyleClasses(
   program: ast.Program,
   styleModules: ReadonlyMap<string, StyleModule>,
 ): Diagnostic[] {
-  const found: Diagnostic[] = [];
+  const found: Diagnostic[] = []
 
   for (const statement of program.body) {
-    if (statement.kind !== 'ImportDeclaration' || !statement.defaultImport) continue;
+    if (statement.kind !== 'ImportDeclaration' || !statement.defaultImport) continue
 
-    const module = styleModules.get(statement.source.value);
+    const module = styleModules.get(statement.source.value)
 
-    if (!module) continue;
+    if (!module) continue
     for (const name of unusedClasses(program, statement.defaultImport.name, module)) {
       found.push({
         message: `class "${name}" of ${statement.source.value} is never used`,
         start: statement.source.start,
         end: statement.source.end,
-      });
+      })
     }
   }
 
-  return found;
+  return found
 }
 
-/** Check-only mode follows all Rook module edges, including aliases and re-exports. */
 function localImports(program: ast.Program, checkOnly: boolean): string[] {
-  const specifiers = new Set<string>();
+  const specifiers = new Set<string>()
 
   for (const statement of program.body) {
-    if (
-      statement.kind !== 'ImportDeclaration' &&
-      !(checkOnly && statement.kind === 'ExportFromDeclaration')
-    )
-      continue;
+    if (statement.kind !== 'ImportDeclaration' && statement.kind !== 'ExportFromDeclaration')
+      continue
 
-    const path = statement.source.value;
+    const path = statement.source.value
 
     if (
       (checkOnly && path.endsWith('.rk')) ||
       (/^\.{1,2}\//.test(path) && (path.endsWith('.rk') || isStyleModule(path)))
     ) {
-      specifiers.add(path);
+      specifiers.add(path)
     }
   }
 
-  return [...specifiers];
+  return [...specifiers]
 }

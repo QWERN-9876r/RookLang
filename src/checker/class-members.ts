@@ -1,6 +1,6 @@
-import type * as ast from '../ast.ts';
-import { DeclarationChecker } from './declarations.ts';
-import { notCopied } from './transfer.ts';
+import type * as ast from '../ast.ts'
+import { DeclarationChecker } from './declarations.ts'
+import { notCopied } from './transfer.ts'
 import {
   findClassMember,
   isAssignable,
@@ -9,14 +9,14 @@ import {
   type ClassInfo,
   type FunctionType,
   type Member,
-} from './types.ts';
+} from './types.ts'
 
 // The members of classes that are more than a field or a method: getters and setters, the
 // properties of constructor parameters, abstract methods; ClassChecker declares and checks them.
 
 export abstract class ClassMemberChecker extends DeclarationChecker {
   /** The signatures of getters and setters: their members have the type of the value. */
-  protected readonly accessorSignatures = new Map<ast.MethodDeclaration, FunctionType>();
+  protected readonly accessorSignatures = new Map<ast.MethodDeclaration, FunctionType>()
 
   protected declareMember(
     info: ClassInfo,
@@ -24,10 +24,10 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
     name: ast.Identifier,
     member: Member,
   ): void {
-    const members = isStatic ? info.statics : info.members;
+    const members = isStatic ? info.statics : info.members
 
-    if (members.has(name.name)) this.error(`duplicate member "${name.name}"`, name);
-    members.set(name.name, member);
+    if (members.has(name.name)) this.error(`duplicate member "${name.name}"`, name)
+    members.set(name.name, member)
   }
 
   /** `get area() number` and `set area(v number)` make one member, of the type of the value. */
@@ -36,30 +36,30 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
     node: ast.MethodDeclaration,
     accessor: 'get' | 'set',
   ): void {
-    const signature = this.signature(node.params, node.results);
-    const type = (accessor === 'get' ? signature.results[0] : signature.params[0]) ?? UNKNOWN;
-    const members = node.isStatic ? info.statics : info.members;
-    const other = members.get(node.name.name);
+    const signature = this.signature(node.params, node.results)
+    const type = (accessor === 'get' ? signature.results[0] : signature.params[0]) ?? UNKNOWN
+    const members = node.isStatic ? info.statics : info.members
+    const other = members.get(node.name.name)
 
-    this.accessorSignatures.set(node, signature);
+    this.accessorSignatures.set(node, signature)
     if (
       other?.owner === info &&
       (other.accessor === 'get' || other.accessor === 'set') &&
       other.accessor !== accessor
     ) {
-      const [getter, setter] = accessor === 'get' ? [type, other.type] : [other.type, type];
+      const [getter, setter] = accessor === 'get' ? [type, other.type] : [other.type, type]
 
       if (!isAssignable(getter, setter) || !isAssignable(setter, getter)) {
         this.error(
           `the getter and the setter of "${node.name.name}" have different types: ` +
             `${typeToString(getter)} and ${typeToString(setter)}`,
           node.name,
-        );
+        )
       }
 
-      members.set(node.name.name, { ...other, type: getter, accessor: 'both' });
+      members.set(node.name.name, { ...other, type: getter, accessor: 'both' })
 
-      return;
+      return
     }
 
     this.declareMember(info, node.isStatic, node.name, {
@@ -69,7 +69,7 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
       owner: info,
       accessor,
       ...(node.abstract ? { abstract: true } : {}),
-    });
+    })
   }
 
   /** `constructor(private name string)`: the parameters that are properties of the class too. */
@@ -79,16 +79,16 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
     ctor: FunctionType,
   ): void {
     node.params.forEach((param, i) => {
-      if (!param.property) return;
+      if (!param.property) return
 
-      const type = ctor.params[i] ?? UNKNOWN;
-      const reason = info.data === true ? notCopied(type) : null;
+      const type = ctor.params[i] ?? UNKNOWN
+      const reason = info.data === true ? notCopied(type) : null
 
       if (reason !== null) {
         this.error(
           `the fields of a data class go to other threads as copies: ${reason}`,
           param.type ?? param.name,
-        );
+        )
       }
 
       this.declareMember(info, false, param.name, {
@@ -97,8 +97,8 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
         visibility: param.property.visibility,
         owner: info,
         ...(param.property.readonly ? { readonly: true } : {}),
-      });
-    });
+      })
+    })
   }
 
   /**
@@ -106,32 +106,32 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
    * those of its bases.
    */
   protected checkAbstract(node: ast.ClassDeclaration, info: ClassInfo): void {
-    if (node.abstract) return;
+    if (node.abstract) return
 
     for (const member of node.members) {
-      if (member.kind !== 'MethodDeclaration' || !member.abstract) continue;
+      if (member.kind !== 'MethodDeclaration' || !member.abstract) continue
       this.error(
         `"${member.name.name}" is abstract, so its class must be too: abstract class ${info.name}`,
         member.name,
-      );
+      )
     }
 
-    const missing = new Set<string>();
+    const missing = new Set<string>()
 
     for (let base = info.superClass; base; base = base.superClass) {
       for (const [name, member] of base.members) {
-        const found = member.abstract ? findClassMember(info, name, false) : undefined;
+        const found = member.abstract ? findClassMember(info, name, false) : undefined
 
-        if (found?.abstract) missing.add(`${found.owner?.name ?? base.name}.${name}`);
+        if (found?.abstract) missing.add(`${found.owner?.name ?? base.name}.${name}`)
       }
     }
 
-    if (missing.size === 0) return;
+    if (missing.size === 0) return
     this.error(
       `class "${info.name}" does not implement ${[...missing].join(', ')}: implement ` +
         `${missing.size === 1 ? 'it' : 'them'} or make the class abstract, e.g. abstract class ${info.name}`,
       node.name,
-    );
+    )
   }
 
   /**
@@ -139,23 +139,23 @@ export abstract class ClassMemberChecker extends DeclarationChecker {
    * field and an accessor of the same name in a class and its base would not work together.
    */
   protected checkAccessorOverride(info: ClassInfo, name: ast.Identifier, isStatic: boolean): void {
-    const own = (isStatic ? info.statics : info.members).get(name.name);
-    const base = info.superClass && findClassMember(info.superClass, name.name, isStatic);
+    const own = (isStatic ? info.statics : info.members).get(name.name)
+    const base = info.superClass && findClassMember(info.superClass, name.name, isStatic)
 
     // Only the classes of Rook have `data` set: lib.dom declares many accessors as fields.
-    if (!own || !base || own.method || base.method || base.owner?.data === undefined) return;
+    if (!own || !base || own.method || base.method || base.owner?.data === undefined) return
     if (own.accessor && !base.accessor) {
       this.error(
         `"${name.name}" is a field in ${base.owner.name}, which would hide a getter or setter ` +
           'here: the field is set on each instance; override it with a field',
         name,
-      );
+      )
     } else if (!own.accessor && base.accessor) {
       this.error(
         `"${name.name}" is a getter or setter in ${base.owner.name}, which a field here would ` +
           'hide: override it with a getter or setter',
         name,
-      );
+      )
     }
   }
 }

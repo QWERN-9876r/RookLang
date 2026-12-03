@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import ts from 'typescript';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { build } from '../src/build.ts';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import ts from 'typescript'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { build } from '../src/build.ts'
 
 // `.d.ts` files that `rook build` writes next to the `.js`, so that TypeScript code can use
 // Rook modules with types. They are checked by the TypeScript compiler itself.
@@ -26,7 +26,7 @@ export interface Wrap<T> {
 
 export type NumberPair Pair<number>
 export type NumberWrap Wrap<number>
-`;
+`
 
 const TODOS = `import { Point, NumberPair, NumberWrap } from "./geom.rk"
 
@@ -135,29 +135,29 @@ export abstract class Shape {
         console.log(value)
     }
 }
-`;
+`
 
-let dir: string;
+let dir: string
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'rook-dts-'));
-  writeFileSync(join(dir, 'geom.rk'), GEOM);
-  writeFileSync(join(dir, 'todos.rk'), TODOS);
+  dir = mkdtempSync(join(tmpdir(), 'rook-dts-'))
+  writeFileSync(join(dir, 'geom.rk'), GEOM)
+  writeFileSync(join(dir, 'todos.rk'), TODOS)
 
-  const { outputs, errors } = build([join(dir, 'todos.rk')]);
+  const { outputs, errors } = build([join(dir, 'todos.rk')])
 
-  expect(errors).toEqual([]);
+  expect(errors).toEqual([])
   for (const output of outputs) {
-    writeFileSync(output.output, output.code);
-    if (output.declarations) writeFileSync(output.declarations.output, output.declarations.code);
+    writeFileSync(output.output, output.code)
+    if (output.declarations) writeFileSync(output.declarations.output, output.declarations.code)
   }
-});
+})
 
 /** Errors of a TypeScript file that imports the built modules, the `.d.ts` files included. */
 function typescriptErrors(source: string): string[] {
-  const file = join(dir, `consumer-${Math.random().toString(36).slice(2)}.ts`);
+  const file = join(dir, `consumer-${Math.random().toString(36).slice(2)}.ts`)
 
-  writeFileSync(file, source);
+  writeFileSync(file, source)
 
   const program = ts.createProgram([file], {
     strict: true,
@@ -166,11 +166,11 @@ function typescriptErrors(source: string): string[] {
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     types: [],
-  });
+  })
 
   return ts
     .getPreEmitDiagnostics(program)
-    .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n').split('\n')[0]!);
+    .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n').split('\n')[0]!)
 }
 
 describe('declaration files', () => {
@@ -223,8 +223,8 @@ export declare abstract class Shape {
     get name(): string;
     set name(value: string);
 }
-`);
-  });
+`)
+  })
 
   it('are accepted by the TypeScript compiler', () => {
     expect(
@@ -248,8 +248,8 @@ const x: number = origin().x;
 const version: string = VERSION;
 console.log(q, error, head, filter, box, top, sound, x, version, sum);
 `),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('let TypeScript find type errors in code that uses the module', () => {
     expect(
@@ -269,6 +269,6 @@ new Shape(3, "triangle");
       `Argument of type 'string' is not assignable to parameter of type 'number'.`,
       `Cannot assign to 'sides' because it is a read-only property.`,
       `Cannot create an instance of an abstract class.`,
-    ]);
-  });
-});
+    ])
+  })
+})

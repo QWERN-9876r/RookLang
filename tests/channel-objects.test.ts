@@ -1,39 +1,39 @@
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { compile } from '../src/index.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { compile } from '../src/index.ts'
+import { moduleProject } from './project.ts'
 
 // `Channel` and `Topic`: the functions that channels and topics compile to, by name, and
 // `Channel.EMPTY` and `Topic.EMPTY`, the zero values of their types, which are closed.
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code;
+  return code
 }
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Runs a program in the main thread only; returns what it printed. */
 async function run(source: string): Promise<string[]> {
-  const output: string[] = [];
-  const log = (...args: unknown[]) => output.push(args.map(String).join(' '));
-  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown };
+  const output: string[] = []
+  const log = (...args: unknown[]) => output.push(args.map(String).join(' '))
+  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown }
   const AsyncFunction = prototype.constructor as new (
     ...args: string[]
-  ) => (console: unknown) => Promise<void>;
+  ) => (console: unknown) => Promise<void>
 
-  await new AsyncFunction('console', js(source))({ log });
+  await new AsyncFunction('console', js(source))({ log })
 
-  return output;
+  return output
 }
 
 describe('the zero values', () => {
@@ -42,14 +42,14 @@ describe('the zero values', () => {
 let t topic string
 let q chan number[] = Channel.EMPTY
 const s topic ?string = Topic.EMPTY
-let n chan chan number`);
+let n chan chan number`)
 
-    expect(code).toContain('let c = $$channels.EMPTY;');
-    expect(code).toContain('let t = $$topics.EMPTY;');
+    expect(code).toContain('let c = $$channels.EMPTY;')
+    expect(code).toContain('let t = $$topics.EMPTY;')
     expect(errors('const x chan number = Topic.EMPTY')).toEqual([
       'cannot use topic any as chan number',
-    ]);
-  });
+    ])
+  })
 
   it('receives the zero value of the type from them at once, and drops what is sent', async () => {
     expect(
@@ -82,12 +82,12 @@ case s = <-t:
     console.log("topic gets", s == "")
 }
 console.log(stream(c) instanceof ReadableStream)`),
-    ).toEqual(['0 false true 0 0 true', 'select gets 0', 'topic gets true', 'true']);
-  });
+    ).toEqual(['0 false true 0 0 true', 'select gets 0', 'topic gets true', 'true'])
+  })
 
   it('gives them to a goroutine, where they are closed as well', () => {
-    const dir = moduleProject('rook-empty-');
-    const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
+    const dir = moduleProject('rook-empty-')
+    const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
 
     writeFileSync(
       join(dir, 'main.rk'),
@@ -101,11 +101,11 @@ let t topic string
 const n, ok, s = await go first(c, t)
 console.log(n, ok, s == "")
 `,
-    );
-    expect(spawnSync(process.execPath, [cli, 'build', 'main.rk'], options).stderr).toBe('');
-    expect(spawnSync(process.execPath, ['main.js'], options).stdout).toBe('0 false true\n');
-  });
-});
+    )
+    expect(spawnSync(process.execPath, [cli, 'build', 'main.rk'], options).stderr).toBe('')
+    expect(spawnSync(process.execPath, ['main.js'], options).stdout).toBe('0 false true\n')
+  })
+})
 
 describe('Channel and Topic', () => {
   it('types their functions', () => {
@@ -124,8 +124,8 @@ const l <-chan string = Topic.listen(t)`),
       'cannot use string as number in argument 2',
       'cannot use ?number as number: it may be null, check it first',
       'cannot use number as string in argument 2',
-    ]);
-  });
+    ])
+  })
 
   it('runs them, and keeps the names a program declares', async () => {
     expect(
@@ -140,7 +140,7 @@ const ticks = Channel.tick(5)
 <-ticks
 Channel.close(ticks)
 console.log("done")`),
-    ).toEqual(['5 0 6', 'done']);
-    expect(js('const Channel = 1\nconsole.log(Channel)')).toContain('console.log(Channel);');
-  });
-});
+    ).toEqual(['5 0 6', 'done'])
+    expect(js('const Channel = 1\nconsole.log(Channel)')).toContain('console.log(Channel);')
+  })
+})

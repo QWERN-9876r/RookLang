@@ -5,19 +5,19 @@ import { $$branches, $$list } from "rooklang/runtime";
 // <TaskBoard>
 let $$taskBoard1;
 {
-  let tasks = [{ id: 1, title: "Define the task model", done: true, priority: "normal" }, { id: 2, title: "Build the task board", done: false, priority: "high" }];
-  let title = "";
-  let filter = "open";
+  let tasks = [{ id: 1, title: 'Define the task model', done: true, priority: 'normal' }, { id: 2, title: 'Build the task board', done: false, priority: 'high' }];
+  let title = '';
+  let filter = 'open';
   let nextId = 3;
 
   function add() {
     {
       const trimmed = title.trim();
-      if (trimmed !== "") {
-        tasks.push({ id: nextId, title: trimmed, done: false, priority: "normal" });
+      if (trimmed !== '') {
+        tasks.push({ id: nextId, title: trimmed, done: false, priority: 'normal' });
         $$updateTasks2();
         nextId++;
-        title = "";
+        title = '';
         $$updateTitle3();
       }
     }
@@ -43,21 +43,21 @@ let $$taskBoard1;
   const $$button11 = document.createElement("button");
   $$button11.type = "button";
   $$button11.addEventListener("click", () => {
-    filter = "all";
+    filter = 'all';
     $$updateFilter4();
   });
   $$button11.append("All");
   const $$button12 = document.createElement("button");
   $$button12.type = "button";
   $$button12.addEventListener("click", () => {
-    filter = "open";
+    filter = 'open';
     $$updateFilter4();
   });
   $$button12.append("Open");
   const $$button13 = document.createElement("button");
   $$button13.type = "button";
   $$button13.addEventListener("click", () => {
-    filter = "done";
+    filter = 'done';
     $$updateFilter4();
   });
   $$button13.append("Done");
@@ -68,7 +68,7 @@ let $$taskBoard1;
   const $$ul16 = document.createElement("ul");
   const [$$for17, $$updateFor17] = $$list(() => tasks, (task) => {
     const $$block18 = document.createDocumentFragment();
-    const [$$if19, $$updateIf19] = $$branches(() => filter === "all" || filter === "open" && !task.done || filter === "done" && task.done ? 0 : -1, [() => {
+    const [$$if19, $$updateIf19] = $$branches(() => filter === 'all' || filter === 'open' && !task.done || filter === 'done' && task.done ? 0 : -1, [() => {
       const $$block20 = document.createDocumentFragment();
       const $$li21 = document.createElement("li");
       const $$label22 = document.createElement("label");

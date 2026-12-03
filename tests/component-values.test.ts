@@ -1,58 +1,58 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
-import { mountWithDom } from './fake-dom.ts';
-import { expr, first, sx, ty } from './parser-helpers.ts';
-import { markupProject } from './project.ts';
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
+import { mountWithDom } from './fake-dom.ts'
+import { expr, first, sx, ty } from './parser-helpers.ts'
+import { markupProject } from './project.ts'
 
 // Components as values: `content: Intro` has the type `comp()`, and a tag takes the component from
 // a value, `<section.content />`, or `<Page />` when `Page` is a variable. The tag passes the
 // properties in the order of the type, so a component used as a value is a function.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code.trimEnd();
+  return code.trimEnd()
 }
 
 const card = `comp Card(title string, kind string = "primary", children Content) {
     return <div class={kind}><h2>{title}</h2>{children}</div>
 }
-`;
+`
 
 describe('parser', () => {
   it('reads component types with the names of their properties', () => {
     expect(
       ty(first('type Header comp(title string, kind ?Kind)', 'TypeAliasDeclaration').type),
-    ).toBe('comp(title string, kind ?Kind)');
-    expect(ty(first('type Page comp()', 'TypeAliasDeclaration').type)).toBe('comp()');
-  });
+    ).toBe('comp(title string, kind ?Kind)')
+    expect(ty(first('type Page comp()', 'TypeAliasDeclaration').type)).toBe('comp()')
+  })
 
   it('reads a tag with a dot as the value it takes the component from', () => {
-    expect(sx(expr('<section.content title="a" />'))).toBe('<(. section content)>');
-    expect(sx(expr('<a.b.c />'))).toBe('<(. (. a b) c)>');
-    expect(sx(expr('<Page />'))).toBe('<Page>');
-  });
+    expect(sx(expr('<section.content title="a" />'))).toBe('<(. section content)>')
+    expect(sx(expr('<a.b.c />'))).toBe('<(. (. a b) c)>')
+    expect(sx(expr('<Page />'))).toBe('<Page>')
+  })
 
   it('rejects a tag with a dot that is not a value', () => {
     expect(errors('const x = <a.b-c />')).toEqual([
       '"a.b-c" is not a value: a tag with a dot is written like <section.content />',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('types', () => {
   it('gives a component used as a value its type, which a tag uses', () => {
@@ -65,8 +65,8 @@ const sections Section[] = [{ content: Card }]
 func f(section Section) Node {
     return <section.content title="a"><p /></section.content>
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     // The names and the order must be those of the component.
@@ -80,24 +80,24 @@ func f(section Section) Node {
   ])('rejects %s for Card', (type) => {
     expect(errors(`${card}const c ${type} = Card`)).toEqual([
       `cannot use comp(title string, kind ?string, children Content) as ${type}`,
-    ]);
-  });
+    ])
+  })
 
   it('lets a property with a default value take a nullable one, and more that may be left out', () => {
-    expect(errors(`${card}const c comp(title string, kind ?string) = Card`)).toEqual([]);
-    expect(errors(`${card}const c comp(title string) = Card`)).toEqual([]);
-  });
+    expect(errors(`${card}const c comp(title string, kind ?string) = Card`)).toEqual([])
+    expect(errors(`${card}const c comp(title string) = Card`)).toEqual([])
+  })
 
   it('lets a component have fewer properties at the end than the type', () => {
     expect(
       errors(
         `${card}const c comp(title string, kind ?string, children Content, size number) = Card`,
       ),
-    ).toEqual([]);
+    ).toEqual([])
     expect(
       errors(`comp Health() {\n    return <p />\n}\nconst c comp(id string) = Health`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('calls a component with fewer properties, which does not take the others', () => {
     // A ref points to Health, so it takes the element of the ref, as this, apart from the
@@ -120,12 +120,12 @@ comp App() {
     </main>
 }
 document.body.append(<App />)
-`);
+`)
 
-    expect(String(body)).toBe('<body><main><b>ok</b><i>a</i></main></body>');
-    body.find('main').click();
-    expect(String(body)).toBe('<body><main><b>ok</b><i>b</i></main></body>');
-  });
+    expect(String(body)).toBe('<body><main><b>ok</b><i>a</i></main></body>')
+    body.find('main').click()
+    expect(String(body)).toBe('<body><main><b>ok</b><i>b</i></main></body>')
+  })
 
   it.each([
     ['<page.content />', '<page.content> needs the property "title"'],
@@ -162,10 +162,10 @@ document.body.append(<App />)
 }
 func f(page Holder, element any) {
     const x = ${tag}
-}`;
+}`
 
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('shows a nullable component with {if}', () => {
     expect(
@@ -179,8 +179,8 @@ func f(page Holder) Node {
         {if page.other != null { <page.other /> }}
     </div>
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('takes the component of a capitalized tag from a variable', () => {
     expect(
@@ -189,9 +189,9 @@ func f() Node {
     const Page comp(title string) = Card
     return <Page title="a" />
 }`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})
 
 describe('generated code', () => {
   it('makes a component used as a value a function and calls it by the type', () => {
@@ -202,30 +202,30 @@ interface Section {
 const SECTIONS Section[] = [{ content: Card }]
 for section in SECTIONS {
     document.body.append(<section.content title="a"><b /></section.content>)
-}`);
+}`)
 
     expect(code).toContain(
       'function $$Card(title, kind = "primary", children = document.createDocumentFragment()) {',
-    );
-    expect(code).toContain('const SECTIONS = [{ content: $$Card }];');
+    )
+    expect(code).toContain('const SECTIONS = [{ content: $$Card }];')
     // `kind` is left out, so the default value applies.
     expect(code).toMatch(
       /const \[\$\$sectionContent\d+\] = section\.content\("a", undefined, \$\$children\d+\);/,
-    );
-  });
+    )
+  })
 
   it('passes null for a nullable property as undefined, so that a default value applies', () => {
     const code = js(`${card}
 func f(kind ?string) Node {
     const Page comp(title string, kind ?string, children Content) = Card
     return <Page title="a" kind={kind} />
-}`);
+}`)
 
     expect(code).toMatch(
       /const \[\$\$page\d+\] = Page\("a", kind \?\? undefined, \$\$children\d+\);/,
-    );
-  });
-});
+    )
+  })
+})
 
 describe('without type checking', () => {
   it('cannot compile a tag that takes its component from a value', () => {
@@ -235,9 +235,9 @@ describe('without type checking', () => {
       }),
     ).toThrow(
       '<Page> takes its component from a value, whose type gives the order of the properties: compile it with type checking',
-    );
-  });
-});
+    )
+  })
+})
 
 describe('running', () => {
   const app = `${card}
@@ -278,30 +278,30 @@ comp Page(sections Section[]) {
     </main>
 }
 
-document.body.append(<Page sections={SECTIONS} />)`;
+document.body.append(<Page sections={SECTIONS} />)`
 
   it('creates the component again when the value changes, and sets its properties otherwise', async () => {
-    const { body, output } = mountWithDom(app);
-    const main = () => String(body.find('main')).replace(/<\/?main>/g, '');
+    const { body, output } = mountWithDom(app)
+    const main = () => String(body.find('main')).replace(/<\/?main>/g, '')
 
     expect(main()).toBe(
       '<p>intro</p><div className=primary><h2>a</h2></div><button>counter</button><button>card</button><button>title</button>',
-    );
-    body.find('button', 2).click(); // title
-    expect(main()).toContain('<div className=primary><h2>a!</h2></div>');
-    body.find('button', 0).click(); // switches to Counter
-    await Promise.resolve();
-    expect(main()).toContain('<button>a!:-:0</button>');
-    expect(output).toEqual(['mount a!']);
+    )
+    body.find('button', 2).click() // title
+    expect(main()).toContain('<div className=primary><h2>a!</h2></div>')
+    body.find('button', 0).click() // switches to Counter
+    await Promise.resolve()
+    expect(main()).toContain('<button>a!:-:0</button>')
+    expect(output).toEqual(['mount a!'])
     // The counter is the first button now, and keeps its state when the title changes.
-    body.find('button', 0).click();
-    body.find('button', 3).click();
-    expect(main()).toContain('<button>a!!:-:1</button>');
-    body.find('button', 2).click(); // back to Card: the counter is removed
-    expect(output).toEqual(['mount a!', 'unmount a!!']);
-    expect(main()).toContain('<div className=primary><h2>a!!</h2></div>');
-  });
-});
+    body.find('button', 0).click()
+    body.find('button', 3).click()
+    expect(main()).toContain('<button>a!!:-:1</button>')
+    body.find('button', 2).click() // back to Card: the counter is removed
+    expect(output).toEqual(['mount a!', 'unmount a!!'])
+    expect(main()).toContain('<div className=primary><h2>a!!</h2></div>')
+  })
+})
 
 describe('modules', () => {
   const pages = `export comp Card(title string) {
@@ -323,69 +323,69 @@ export comp Menu() {
     const items (comp())[] = [Item]
     return <ul>{for Entry in items { <Entry /> }}</ul>
 }
-`;
+`
 
   function compileMain(main: string) {
-    const dir = markupProject('rook-values-');
+    const dir = markupProject('rook-values-')
 
-    writeFileSync(join(dir, 'pages.rk'), pages);
-    writeFileSync(join(dir, 'main.rk'), main);
+    writeFileSync(join(dir, 'pages.rk'), pages)
+    writeFileSync(join(dir, 'main.rk'), main)
 
-    const filename = join(dir, 'main.rk');
-    const result = compile(readFileSync(filename, 'utf8'), { filename });
+    const filename = join(dir, 'main.rk')
+    const result = compile(readFileSync(filename, 'utf8'), { filename })
 
-    expect(result.diagnostics).toEqual([]);
+    expect(result.diagnostics).toEqual([])
 
-    return result.code;
+    return result.code
   }
 
   it('imports the function of a component used as a value, not the component', () => {
     const code = compileMain(`import { Card } from "./pages.rk"
-const all (comp(title string))[] = [Card]`);
+const all (comp(title string))[] = [Card]`)
 
-    expect(code).toMatch(/^import \{ \$\$Card \} from "\.\/pages\.js";$/m);
-    expect(code).toContain('const all = [$$Card];');
-  });
+    expect(code).toMatch(/^import \{ \$\$Card \} from "\.\/pages\.js";$/m)
+    expect(code).toContain('const all = [$$Card];')
+  })
 
   it('imports a variable of a component type like any other', () => {
     const code = compileMain(`import { Default } from "./pages.rk"
-document.body.append(<Default title="a" />)`);
+document.body.append(<Default title="a" />)`)
 
-    expect(code).toMatch(/^import \{ Default \} from "\.\/pages\.js";$/m);
-    expect(code).toContain('= Default("a");');
-  });
+    expect(code).toMatch(/^import \{ Default \} from "\.\/pages\.js";$/m)
+    expect(code).toContain('= Default("a");')
+  })
 
   it('calls a component of another module whose code uses a component as a value', () => {
     const code = compileMain(`import { Menu } from "./pages.rk"
-document.body.append(<Menu />)`);
+document.body.append(<Menu />)`)
 
-    expect(code).toMatch(/^import \{ \$\$Menu \} from "\.\/pages\.js";$/m);
-    expect(code).not.toContain('// <Menu>');
-  });
+    expect(code).toMatch(/^import \{ \$\$Menu \} from "\.\/pages\.js";$/m)
+    expect(code).not.toContain('// <Menu>')
+  })
 
   it('declares a component type as the type of its function', () => {
-    const dir = markupProject('rook-values-');
-    const filename = join(dir, 'pages.rk');
+    const dir = markupProject('rook-values-')
+    const filename = join(dir, 'pages.rk')
 
-    writeFileSync(filename, pages);
+    writeFileSync(filename, pages)
 
-    const result = compile(pages, { filename, declarations: true });
+    const result = compile(pages, { filename, declarations: true })
 
     expect(result.declarations).toContain(
       'export declare const Default: (title: string) => [Node, ...unknown[]];',
-    );
-  });
+    )
+  })
 
   it('calls a property of an inlined component of another module', () => {
     const code = compileMain(`import { Layout } from "./pages.rk"
 comp Intro(title string) {
     return <p>{title}</p>
 }
-document.body.append(<Layout Page={Intro} />)`);
+document.body.append(<Layout Page={Intro} />)`)
 
-    expect(code).toContain('// <Layout>');
-    expect(code).toContain('function $$Intro(title) {');
-    expect(code).toContain('const Page = $$Intro;');
-    expect(code).toMatch(/= Page\("inside"\);/);
-  });
-});
+    expect(code).toContain('// <Layout>')
+    expect(code).toContain('function $$Intro(title) {')
+    expect(code).toContain('const Page = $$Intro;')
+    expect(code).toMatch(/= Page\("inside"\);/)
+  })
+})

@@ -1,61 +1,61 @@
-import type * as ast from '../ast.ts';
-import { isIterator } from '../iterators.ts';
-import { declarationsOf, findDefers } from './analysis.ts';
-import type { DeferMode } from './emitter.ts';
-import { WebComponentEmitter } from './web-components.ts';
-import { ARROW, POSTFIX } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { isIterator } from '../iterators.ts'
+import { declarationsOf, findDefers } from './analysis.ts'
+import type { DeferMode } from './emitter.ts'
+import { WebComponentEmitter } from './web-components.ts'
+import { ARROW, POSTFIX } from './syntax.ts'
 
 /** Function bodies and `defer`. */
 export abstract class FunctionEmitter extends WebComponentEmitter {
   /** `a, times = 1, ...parts`: default values and the rest parameter are those of JS. */
   protected override params(params: ast.Parameter[]): string {
-    const names = super.params(params).split(', ');
+    const names = super.params(params).split(', ')
 
     return params
       .map((param, i) => {
-        if (param.rest) return `...${names[i]!}`;
+        if (param.rest) return `...${names[i]!}`
 
         return param.defaultValue
           ? `${names[i]!} = ${this.expression(param.defaultValue, ARROW)}`
-          : names[i]!;
+          : names[i]!
       })
-      .join(', ');
+      .join(', ')
   }
 
   /** Parameters and body of a function, method or func literal. */
   protected override func(params: ast.Parameter[], body: ast.BlockStatement): [string, string] {
-    const defers = findDefers(body);
+    const defers = findDefers(body)
     const mode: DeferMode =
       defers.length === 0
         ? 'none'
         : defers.every((defer) => body.body.includes(defer))
           ? 'try'
-          : 'stack';
+          : 'stack'
 
     return this.withFunction(mode, params, () => {
       // An iterator is a generator: it takes no function, and `yield(v)` yields (calls.ts).
-      this.fn.iterator = isIterator(params);
+      this.fn.iterator = isIterator(params)
 
-      const paramList = this.fn.iterator ? '' : this.params(params);
+      const paramList = this.fn.iterator ? '' : this.params(params)
       const text = this.block(() => {
         this.withScope(declarationsOf(body.body), () => {
           if (mode === 'try') {
-            this.statementsWithDefers(body.body);
+            this.statementsWithDefers(body.body)
           } else if (mode === 'stack') {
-            this.line('const $$defer = [];');
+            this.line('const $$defer = [];')
 
-            const statements = this.block(() => this.statements(body.body));
-            const finalizer = this.block(() => this.line('$$runDeferred($$defer);'));
+            const statements = this.block(() => this.statements(body.body))
+            const finalizer = this.block(() => this.line('$$runDeferred($$defer);'))
 
-            this.line(`try ${statements} finally ${finalizer}`);
+            this.line(`try ${statements} finally ${finalizer}`)
           } else {
-            this.statements(body.body);
+            this.scalarFunctionBody(body.body)
           }
-        });
-      });
+        })
+      })
 
-      return [paramList, text];
-    });
+      return [paramList, text]
+    })
   }
 
   /**
@@ -64,28 +64,28 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
    * it runs again, and when `{if}`, `{switch}` or `{for}` removes the component.
    */
   protected override effectStatement(node: ast.EffectStatement): void {
-    const id = this.nextId();
-    const name = `$$effect${id}`;
-    const cleanups = findDefers(node.body).length > 0 ? `$$cleanups${id}` : null;
+    const id = this.nextId()
+    const name = `$$effect${id}`
+    const cleanups = findDefers(node.body).length > 0 ? `$$cleanups${id}` : null
 
-    this.inHandler++;
+    this.inHandler++
 
-    const observing = this.observing;
+    const observing = this.observing
 
-    this.observing = !this.returnedEarly;
+    this.observing = !this.returnedEarly
     try {
       const body = this.withRendering(0, () =>
         cleanups === null ? this.func([], node.body)[1] : this.deferringBody(node.body, cleanups),
-      );
+      )
 
-      if (cleanups !== null) this.line(`const ${cleanups} = [];`);
-      this.line(`const ${name} = () => ${body};`);
+      if (cleanups !== null) this.line(`const ${cleanups} = [];`)
+      this.line(`const ${name} = () => ${body};`)
     } finally {
-      this.observing = observing;
-      this.inHandler--;
+      this.observing = observing
+      this.inHandler--
     }
 
-    this.addEffect({ name, node, cleanups });
+    this.addEffect({ name, node, cleanups })
   }
 
   /**
@@ -94,25 +94,25 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
    * runs when `{if}`, `{switch}` or `{for}` removes the component.
    */
   protected override mountStatement(node: ast.MountStatement): void {
-    const cleanups = findDefers(node.body).length > 0 ? `$$cleanups${this.nextId()}` : null;
+    const cleanups = findDefers(node.body).length > 0 ? `$$cleanups${this.nextId()}` : null
 
-    this.inHandler++;
+    this.inHandler++
     try {
       const body = this.withRendering(0, () =>
         cleanups === null
           ? this.func([], node.body)[1]
           : this.deferringBody(node.body, cleanups, false),
-      );
-      const args = [`() => ${this.mountNode ?? 'null'}`, `() => ${body}`];
+      )
+      const args = [`() => ${this.mountNode ?? 'null'}`, `() => ${body}`]
 
       if (cleanups !== null) {
-        this.line(`const ${cleanups} = [];`);
-        args.push(cleanups);
+        this.line(`const ${cleanups} = [];`)
+        args.push(cleanups)
       }
 
-      this.line(`$$mount(${args.join(', ')});`);
+      this.line(`$$mount(${args.join(', ')});`)
     } finally {
-      this.inHandler--;
+      this.inHandler--
     }
   }
 
@@ -122,63 +122,63 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
    */
   private deferringBody(body: ast.BlockStatement, cleanups: string, again = true): string {
     return this.withFunction('effect', [], () => {
-      this.fn.deferList = cleanups;
+      this.fn.deferList = cleanups
 
       return this.block(() =>
         this.withScope(declarationsOf(body.body), () => {
-          if (again) this.line(`$$runDeferred(${cleanups}.splice(0));`);
-          this.statements(body.body);
+          if (again) this.line(`$$runDeferred(${cleanups}.splice(0));`)
+          this.statements(body.body)
         }),
-      );
-    });
+      )
+    })
   }
 
   /** A `defer` in 'stack' and 'effect' modes; in 'try' mode statementsWithDefers handles them. */
   protected override deferStatement(node: ast.DeferStatement): void {
-    const { body } = node;
+    const { body } = node
 
     if (body.kind === 'BlockStatement') {
-      const block = this.block(() => this.blockStatements(body.body));
+      const block = this.block(() => this.blockStatements(body.body))
 
-      this.line(`${this.fn.deferList}.push(() => ${block});`);
+      this.line(`${this.fn.deferList}.push(() => ${block});`)
 
-      return;
+      return
     }
 
     // Temporaries for the arguments go into a block so that each loop iteration gets its own.
     const lines = this.capture(() =>
       this.line(`${this.fn.deferList}.push(() => ${this.deferredCall(body)});`),
-    );
+    )
 
-    if (lines.length === 1) this.line(lines[0]!.trimStart());
-    else this.line(`{\n${lines.join('\n')}\n${this.indent()}}`);
+    if (lines.length === 1) this.line(lines[0]!.trimStart())
+    else this.line(`{\n${lines.join('\n')}\n${this.indent()}}`)
   }
 
   /** Statements of a body whose `defer`s are all at its top level: one try/finally per `defer`. */
   private statementsWithDefers(list: readonly ast.Statement[]): void {
-    const index = list.findIndex((statement) => statement.kind === 'DeferStatement');
+    const index = list.findIndex((statement) => statement.kind === 'DeferStatement')
 
     if (index === -1) {
-      this.statements(list);
+      this.statements(list)
 
-      return;
+      return
     }
 
-    this.statements(list.slice(0, index));
+    this.statements(list.slice(0, index))
 
-    const runDeferred = this.prepareDeferred(list[index] as ast.DeferStatement);
-    const rest = list.slice(index + 1);
+    const runDeferred = this.prepareDeferred(list[index] as ast.DeferStatement)
+    const rest = list.slice(index + 1)
 
     if (rest.length === 0) {
       // Nothing can happen between the `defer` and the end of the function.
-      runDeferred();
+      runDeferred()
 
-      return;
+      return
     }
 
-    const body = this.block(() => this.statementsWithDefers(rest));
+    const body = this.block(() => this.statementsWithDefers(rest))
 
-    this.line(`try ${body} finally ${this.block(runDeferred)}`);
+    this.line(`try ${body} finally ${this.block(runDeferred)}`)
   }
 
   /**
@@ -187,51 +187,51 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
    * Returns a function that writes the deferred code.
    */
   private prepareDeferred(node: ast.DeferStatement): () => void {
-    const { body } = node;
+    const { body } = node
 
-    if (body.kind === 'BlockStatement') return () => this.blockStatements(body.body);
+    if (body.kind === 'BlockStatement') return () => this.blockStatements(body.body)
 
-    const call = this.deferredCall(body);
+    const call = this.deferredCall(body)
 
-    return () => this.line(`${call};`);
+    return () => this.line(`${call};`)
   }
 
   private deferredCall(call: ast.CallExpression): string {
-    const { callee } = call;
-    let target: string;
+    const { callee } = call
+    let target: string
 
     if (callee.kind === 'MemberExpression') {
-      const object = this.memberObject(callee.object, (o) => this.stable(o, POSTFIX));
+      const object = this.memberObject(callee.object, (o) => this.stable(o, POSTFIX))
 
-      target = `${object}${callee.optional ? '?.' : '.'}${callee.property.name}`;
+      target = `${object}${callee.optional ? '?.' : '.'}${callee.property.name}`
     } else if (callee.kind === 'IndexExpression') {
-      const object = this.memberObject(callee.object, (o) => this.stable(o, POSTFIX));
+      const object = this.memberObject(callee.object, (o) => this.stable(o, POSTFIX))
 
-      target = `${object}${callee.optional ? '?.[' : '['}${this.stable(callee.index, 0)}]`;
+      target = `${object}${callee.optional ? '?.[' : '['}${this.stable(callee.index, 0)}]`
     } else if (this.isBuiltinError(callee)) {
-      target = 'Error';
+      target = 'Error'
     } else {
-      target = this.stable(callee, POSTFIX);
+      target = this.stable(callee, POSTFIX)
     }
 
     const args = call.arguments.map((arg) =>
       arg.kind === 'SpreadElement'
         ? `...${this.stable(arg.argument, ARROW)}`
         : this.stable(arg, ARROW),
-    );
+    )
 
-    return `${target}${call.optional ? '?.' : ''}(${args.join(', ')})`;
+    return `${target}${call.optional ? '?.' : ''}(${args.join(', ')})`
   }
 
   /** The expression itself if its value cannot change before the deferred call runs. */
   private stable(node: ast.Expression, precedence: number): string {
-    if (this.isStable(node)) return this.expression(node, precedence);
+    if (this.isStable(node)) return this.expression(node, precedence)
 
-    const temp = this.temp();
+    const temp = this.temp()
 
-    this.line(`const ${temp} = ${this.expression(node, ARROW)};`);
+    this.line(`const ${temp} = ${this.expression(node, ARROW)};`)
 
-    return temp;
+    return temp
   }
 
   private isStable(node: ast.Expression): boolean {
@@ -242,25 +242,25 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
       case 'NullLiteral':
       case 'ThisExpression':
       case 'SuperExpression':
-        return true;
+        return true
 
       case 'TemplateLiteral':
-        return node.expressions.every((expression) => this.isStable(expression));
+        return node.expressions.every((expression) => this.isStable(expression))
 
       case 'Identifier': {
-        const kind = this.lookup(node.name);
+        const kind = this.lookup(node.name)
 
         // A derived value is computed again by the updates, not by the code.
-        if (kind === 'derived') return false;
+        if (kind === 'derived') return false
         if (kind === 'let' || kind === 'state' || kind === 'param' || kind === 'catch') {
-          return !this.assigned.has(node.name);
+          return !this.assigned.has(node.name)
         }
 
-        return true;
+        return true
       }
 
       default:
-        return false;
+        return false
     }
   }
 }

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import type { HtmlTagDescriptor, Plugin } from 'vite';
+import { readFileSync } from 'node:fs'
+import type { HtmlTagDescriptor, Plugin } from 'vite'
 
 // What search engines and social networks read from the site. The pages are drawn by their
 // scripts, so the HTML of a page has only its <title> and description; this plugin adds to each
@@ -13,47 +13,47 @@ import type { HtmlTagDescriptor, Plugin } from 'vite';
 // tags must be absolute: they start with the "homepage" of package.json.
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-  homepage: string;
-  description: string;
-  repository: { url: string };
-};
+  homepage: string
+  description: string
+  repository: { url: string }
+}
 
 /** The address of the site, with a trailing slash. */
-export const SITE = pkg.homepage.endsWith('/') ? pkg.homepage : `${pkg.homepage}/`;
+export const SITE = pkg.homepage.endsWith('/') ? pkg.homepage : `${pkg.homepage}/`
 
 /** The languages of the site; the first is at its root and the default. */
-export const LANGUAGES = ['en', 'ru'];
+export const LANGUAGES = ['en', 'ru']
 
-const LOCALES: Record<string, string> = { en: 'en_US', ru: 'ru_RU' };
+const LOCALES: Record<string, string> = { en: 'en_US', ru: 'ru_RU' }
 
 /** The alternative text of the picture of each language. */
 const IMAGE_ALT: Record<string, string> = {
   en: 'Rook: JavaScript on every core',
   ru: 'Rook: JavaScript на всех ядрах',
-};
+}
 
 /**
  * A page of the site: its language and its folder from the root of the language: '', 'docs', or
  * that of a section, 'docs/goroutines'.
  */
 export interface Page {
-  language: string;
-  page: string;
+  language: string
+  page: string
 }
 
 /** The path of a page from the root of the site: '', 'docs/', 'ru/', 'ru/docs/'. */
 export function pagePath({ language, page }: Page): string {
-  const root = language === LANGUAGES[0] ? '' : `${language}/`;
+  const root = language === LANGUAGES[0] ? '' : `${language}/`
 
-  return page === '' ? root : `${root}${page}/`;
+  return page === '' ? root : `${root}${page}/`
 }
 
 /** The page of an index.html by its path from the root of the site, e.g. 'ru/docs/index.html'. */
 export function pageOf(path: string): Page {
-  const folders = path.split('/').slice(0, -1);
-  const language = LANGUAGES.includes(folders[0]!) ? folders.shift()! : LANGUAGES[0]!;
+  const folders = path.split('/').slice(0, -1)
+  const language = LANGUAGES.includes(folders[0]!) ? folders.shift()! : LANGUAGES[0]!
 
-  return { language, page: folders.join('/') };
+  return { language, page: folders.join('/') }
 }
 
 const ENTITIES: Record<string, string> = {
@@ -63,7 +63,7 @@ const ENTITIES: Record<string, string> = {
   lt: '<',
   gt: '>',
   nbsp: '\u00a0',
-};
+}
 
 /** Text from the HTML, with its entities decoded: Vite escapes the attributes it writes. */
 const text = (html: string, pattern: RegExp, what: string, page: Page): string => {
@@ -71,41 +71,45 @@ const text = (html: string, pattern: RegExp, what: string, page: Page): string =
     .exec(html)?.[1]
     ?.replace(/\s+/g, ' ')
     .trim()
-    .replace(/&(\w+);/g, (entity, name: string) => ENTITIES[name] ?? entity);
+    .replace(/&(\w+);/g, (entity, name: string) => ENTITIES[name] ?? entity)
 
-  if (!value) throw new Error(`site/${pagePath(page)}index.html has no ${what}`);
+  if (!value) throw new Error(`site/${pagePath(page)}index.html has no ${what}`)
 
-  return value;
-};
+  return value
+}
 
 const meta = (key: 'name' | 'property', name: string, content: string): HtmlTagDescriptor => ({
   tag: 'meta',
   attrs: { [key]: name, content },
   injectTo: 'head',
-});
+})
 
 const link = (attrs: Record<string, string>): HtmlTagDescriptor => ({
   tag: 'link',
   attrs,
   injectTo: 'head',
-});
+})
 
 /** The tags of a page from its HTML. */
 export function headTags(html: string, page: Page): HtmlTagDescriptor[] {
-  const title = text(html, /<title>([^<]+)<\/title>/, '<title>', page);
+  const title = text(html, /<title>([^<]+)<\/title>/, '<title>', page)
   const description = text(
     html,
     /<meta\s+name="description"\s+content="([^"]+)"/,
     'description',
     page,
-  );
-  const url = SITE + pagePath(page);
-  const image = `${SITE}og-${page.language}.png`;
+  )
+  const url = SITE + pagePath(page)
+  const image = `${SITE}og-${page.language}.png`
+  const locale = pagePath({ ...page, page: '' })
+  const reference = page.page === 'reference' || page.page.startsWith('reference/')
   // Files of site/public, relative like the other assets: the site works from any folder.
-  const up = '../'.repeat(pagePath(page).split('/').length - 1) || './';
+  const up = '../'.repeat(pagePath(page).split('/').length - 1) || './'
 
   return [
     link({ rel: 'canonical', href: url }),
+    link({ rel: 'describedby', href: `${up}${locale}llms.txt` }),
+    ...(reference ? [link({ rel: 'alternate', type: 'text/markdown', href: './index.md' })] : []),
     ...LANGUAGES.map((language) =>
       link({ rel: 'alternate', hreflang: language, href: SITE + pagePath({ ...page, language }) }),
     ),
@@ -132,29 +136,30 @@ export function headTags(html: string, page: Page): HtmlTagDescriptor[] {
     meta('name', 'twitter:card', 'summary_large_image'),
     ...(page.page === '' ? [structuredData(page, description)] : []),
     ...(page.page.includes('/') ? [sectionData(page, title, description)] : []),
-  ];
+  ]
 }
 
 /** The names of the pages with sections, for the breadcrumbs of search results. */
 const PAGE_NAMES: Record<string, Record<string, string>> = {
-  en: { docs: 'Documentation', examples: 'Examples' },
-  ru: { docs: 'Документация', examples: 'Примеры' },
-};
+  en: { docs: 'Documentation', examples: 'Examples', reference: 'Reference' },
+  ru: { docs: 'Документация', examples: 'Примеры', reference: 'Справочник' },
+}
 
 /**
  * JSON-LD of a section of the guide, an article, or of an example, a program in Rook, with the
  * breadcrumbs from the home page; the title of the page is "Goroutines — Rook documentation".
  */
 function sectionData(page: Page, title: string, description: string): HtmlTagDescriptor {
-  const [parent = ''] = page.page.split('/');
-  const url = SITE + pagePath(page);
-  const headline = title.split(' — ')[0]!;
-  const home = SITE + pagePath({ ...page, page: '' });
+  const [parent = ''] = page.page.split('/')
+  const url = SITE + pagePath(page)
+  const end = title.lastIndexOf(' — ')
+  const headline = end === -1 ? title : title.slice(0, end)
+  const home = SITE + pagePath({ ...page, page: '' })
   const crumbs = [
     { name: 'Rook', item: home },
     { name: PAGE_NAMES[page.language]?.[parent] ?? parent, item: `${home}${parent}/` },
     { name: headline, item: url },
-  ];
+  ]
   const about = {
     headline,
     name: headline,
@@ -162,7 +167,7 @@ function sectionData(page: Page, title: string, description: string): HtmlTagDes
     url,
     inLanguage: page.language,
     isPartOf: { '@type': 'WebSite', name: 'Rook', url: home },
-  };
+  }
   const main =
     parent === 'examples'
       ? {
@@ -171,7 +176,7 @@ function sectionData(page: Page, title: string, description: string): HtmlTagDes
           programmingLanguage: 'Rook',
           runtimePlatform: 'Browser',
         }
-      : { '@type': 'TechArticle', ...about, proficiencyLevel: 'Beginner' };
+      : { '@type': 'TechArticle', ...about }
 
   return jsonLd({
     '@context': 'https://schema.org',
@@ -186,7 +191,7 @@ function sectionData(page: Page, title: string, description: string): HtmlTagDes
         })),
       },
     ],
-  });
+  })
 }
 
 function jsonLd(data: object): HtmlTagDescriptor {
@@ -196,11 +201,11 @@ function jsonLd(data: object): HtmlTagDescriptor {
     injectTo: 'head',
     // `<` cannot end the script early.
     children: JSON.stringify(data).replace(/</g, '\\u003c'),
-  };
+  }
 }
 
 const escape = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /** The tags as HTML, for the pages that scripts/prerender.ts writes. */
 export function tagsHtml(tags: readonly HtmlTagDescriptor[]): string {
@@ -208,27 +213,27 @@ export function tagsHtml(tags: readonly HtmlTagDescriptor[]): string {
     .map((tag) => {
       const attrs = Object.entries(tag.attrs ?? {})
         .map(([name, value]) => ` ${name}="${escape(String(value))}"`)
-        .join('');
+        .join('')
 
       return tag.tag === 'script'
         ? `<script${attrs}>${typeof tag.children === 'string' ? tag.children : ''}</script>`
-        : `<${tag.tag}${attrs}>`;
+        : `<${tag.tag}${attrs}>`
     })
-    .join('\n    ');
+    .join('\n    ')
 }
 
 /** The HTML without the tags that headTags() gives, so that a page can get them anew. */
 export function withoutTags(html: string): string {
   return html
-    .replace(/\s*<link rel="(?:canonical|alternate|apple-touch-icon)"[^>]*>/g, '')
+    .replace(/\s*<link rel="(?:canonical|alternate|apple-touch-icon|describedby)"[^>]*>/g, '')
     .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
-    .replace(/\s*<script type="application\/ld\+json">.*?<\/script>/gs, '');
+    .replace(/\s*<script type="application\/ld\+json">.*?<\/script>/gs, '')
 }
 
 /** JSON-LD of a home page: the name of the site for search results, and what Rook is. */
 function structuredData(page: Page, description: string): HtmlTagDescriptor {
-  const url = SITE + pagePath(page);
-  const repository = pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
+  const url = SITE + pagePath(page)
+  const repository = pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '')
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -245,9 +250,9 @@ function structuredData(page: Page, description: string): HtmlTagDescriptor {
         sameAs: [repository, 'https://www.npmjs.com/package/rooklang'],
       },
     ],
-  };
+  }
 
-  return jsonLd(data);
+  return jsonLd(data)
 }
 
 /** sitemap.xml: each page with its addresses in every language. */
@@ -257,16 +262,16 @@ export function sitemap(pages: string[]): string {
       const alternates = LANGUAGES.map(
         (other) =>
           `    <xhtml:link rel="alternate" hreflang="${other}" href="${SITE}${pagePath({ language: other, page })}"/>`,
-      );
+      )
 
       return [
         '  <url>',
         `    <loc>${SITE}${pagePath({ language, page })}</loc>`,
         ...alternates,
         '  </url>',
-      ].join('\n');
+      ].join('\n')
     }),
-  );
+  )
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -274,7 +279,7 @@ export function sitemap(pages: string[]): string {
     ...entries,
     '</urlset>',
     '',
-  ].join('\n');
+  ].join('\n')
 }
 
 /**
@@ -282,7 +287,7 @@ export function sitemap(pages: string[]): string {
  * in a folder, it does nothing, and the sitemap is given to search engines by hand; it serves when
  * the site is at the root of a host, as with site/server/main.rk or a domain of its own.
  */
-export const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;
+export const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`
 
 /** The plugin; `root` is the folder of the site, `pages` the folders of the pages of a language. */
 export function seo(root: string, pages: string[]): Plugin {
@@ -291,13 +296,13 @@ export function seo(root: string, pages: string[]): Plugin {
     transformIndexHtml(html, context) {
       const path = context.filename.startsWith(root)
         ? context.filename.slice(root.length).replace(/^\//, '')
-        : context.path.replace(/^\//, '');
+        : context.path.replace(/^\//, '')
 
-      return headTags(html, pageOf(path));
+      return headTags(html, pageOf(path))
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap(pages) });
-      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: ROBOTS });
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap(pages) })
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: ROBOTS })
     },
-  };
+  }
 }

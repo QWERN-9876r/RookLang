@@ -1,10 +1,15 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
-import { scenes } from './site/scenes.ts';
-import { sections } from './site/sections.ts';
-import { seo } from './site/seo.ts';
-import { rook } from './src/vite.ts';
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, posix } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
+import { reference } from './site/reference/assets.ts'
+import { REFERENCE_PAGES } from './site/reference/catalog.ts'
+import { scenes } from './site/scenes.ts'
+import { languageChunks } from './site/language-chunks.ts'
+import { sections } from './site/sections.ts'
+import { seo } from './site/seo.ts'
+import { markupOf } from './site/src/server-programs.ts'
+import { compile } from './src/browser.ts'
+import { rook } from './src/vite.ts'
 
 // The documentation site (site/): its pages are Rook modules compiled by the plugin from
 // src/vite.ts. `npm run site:dev` serves it with Vite, `npm run site:build` builds it to site/dist.
@@ -15,16 +20,16 @@ import { rook } from './src/vite.ts';
 // the code of the examples that the guide and the page of examples show. Files of site/public (the
 // pictures for links, drawn by `npm run site:images`) are copied to the site as they are.
 
-const site = new URL('./site/', import.meta.url).pathname;
+const site = new URL('./site/', import.meta.url).pathname
 
 /** The pages of each language, as folders from its root. */
-const PAGES = ['', 'docs', 'examples', 'playground', 'roadmap'];
+const PAGES = ['', 'docs', 'examples', 'playground', 'roadmap']
 
 /** Folders of the examples of each language. */
 const EXAMPLES: Record<string, string> = {
   en: join(site, 'examples'),
   ru: join(site, 'examples', 'ru'),
-};
+}
 
 /**
  * `virtual:examples/en` and `virtual:examples/ru`: the code of the examples of a language by name.
@@ -32,50 +37,72 @@ const EXAMPLES: Record<string, string> = {
  * first drawn. Loaded later, they would grow after the browser had scrolled to a link like
  * `#state`, and the text would jump.
  *
+ * `COMPILED` contains the output of the browser compiler for the read-only JavaScript tab.
  * `HANDWRITTEN` has the same programs written in JavaScript by hand, for the examples that compare
  * the two: the files of js/<name>/, `<name>.js` first.
  */
 function examples(): Plugin {
-  const prefix = 'virtual:examples/';
+  const prefix = 'virtual:examples/'
 
   return {
     name: 'rooklang-examples',
     resolveId: (source) =>
       source.startsWith(prefix) && source.slice(prefix.length) in EXAMPLES ? `\0${source}` : null,
     load(id) {
-      if (!id.startsWith(`\0${prefix}`)) return null;
+      if (!id.startsWith(`\0${prefix}`)) return null
 
-      const dir = EXAMPLES[id.slice(prefix.length + 1)]!;
+      const dir = EXAMPLES[id.slice(prefix.length + 1)]!
       const read = (path: string) => {
-        this.addWatchFile(path);
+        this.addWatchFile(path)
 
-        return readFileSync(path, 'utf8').trimEnd();
-      };
-      const code: Record<string, string> = {};
-      const handwritten: Record<string, { name: string; code: string }[]> = {};
+        return readFileSync(path, 'utf8').trimEnd()
+      }
+      const code: Record<string, string> = {}
+      const compiled: Record<string, string> = {}
+      const handwritten: Record<string, { name: string; code: string }[]> = {}
 
       for (const file of readdirSync(dir).sort()) {
-        if (file.endsWith('.rk')) code[file.slice(0, -'.rk'.length)] = read(join(dir, file));
+        if (!file.endsWith('.rk') || file === 'map-editor.rk') continue
+
+        const path = join(dir, file)
+        const name = file.slice(0, -'.rk'.length)
+        const source = read(path)
+        const result = compile(source, null, { markup: markupOf(source) })
+
+        if (result.diagnostics.length > 0) {
+          this.error(
+            result.diagnostics
+              .map(({ line, column, message }) => `${path}:${line}:${column}: ${message}`)
+              .join('\n'),
+          )
+        }
+
+        code[name] = source
+        compiled[name] = result.code
       }
 
       for (const example of readdirSync(join(dir, 'js'))) {
+        // The island's source files are loaded on demand by its own tabs.
+        if (example === 'map-editor') continue
+
         const files = readdirSync(join(dir, 'js', example)).sort((a, b) =>
           a === `${example}.js` ? -1 : b === `${example}.js` ? 1 : a.localeCompare(b),
-        );
+        )
 
         handwritten[example] = files.map((name) => ({
           name,
           code: read(join(dir, 'js', example, name)),
-        }));
+        }))
       }
 
       return [
         `export const EXAMPLES = ${JSON.stringify(code)};`,
+        `export const COMPILED = ${JSON.stringify(compiled)};`,
         `export const HANDWRITTEN = ${JSON.stringify(handwritten)};`,
         '',
-      ].join('\n');
+      ].join('\n')
     },
-  };
+  }
 }
 
 /** Inline font-face declarations so font requests start with the document, not a CSS request. */
@@ -85,63 +112,62 @@ function inlineFontStyles(): Plugin {
     enforce: 'post',
     generateBundle(_options, bundle) {
       const fonts = Object.values(bundle).find((output) => {
-        if (output.type !== 'asset' || !output.fileName.endsWith('.css')) return false;
+        if (output.type !== 'asset' || !output.fileName.endsWith('.css')) return false
 
         const css =
           typeof output.source === 'string'
             ? output.source
-            : new TextDecoder().decode(output.source);
+            : new TextDecoder().decode(output.source)
 
-        return css.includes('@font-face') && css.includes('Geist Variable');
-      });
+        return css.includes('@font-face') && css.includes('Geist Variable')
+      })
 
       if (!fonts || fonts.type !== 'asset')
-        throw new Error('Vite did not emit the font-face stylesheet');
+        throw new Error('Vite did not emit the font-face stylesheet')
 
       const css =
-        typeof fonts.source === 'string' ? fonts.source : new TextDecoder().decode(fonts.source);
-      let rewritten = 0;
+        typeof fonts.source === 'string' ? fonts.source : new TextDecoder().decode(fonts.source)
+      // Keep the emitted stylesheet for dynamic imports that still preload it.
+      let rewritten = 0
 
       for (const [fileName, output] of Object.entries(bundle)) {
-        if (output.type !== 'asset' || !fileName.endsWith('.html')) continue;
+        if (output.type !== 'asset' || !fileName.endsWith('.html')) continue
 
         const html =
           typeof output.source === 'string'
             ? output.source
-            : new TextDecoder().decode(output.source);
+            : new TextDecoder().decode(output.source)
         const updated = html.replace(
           /<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/g,
           (tag, href: string) => {
             if (posix.normalize(posix.join(posix.dirname(fileName), href)) !== fonts.fileName)
-              return tag;
+              return tag
 
-            rewritten++;
+            rewritten++
 
             const inlineCss = css.replace(
               /url\((['"]?)([^'")]+)\1\)/g,
               (match: string, quote: string, value: string) => {
-                if (/^(?:data:|https?:|\/)/.test(value)) return match;
+                if (/^(?:data:|https?:|\/)/.test(value)) return match
 
-                const asset = posix.normalize(posix.join(posix.dirname(fonts.fileName), value));
-                const relative = posix.relative(posix.dirname(fileName), asset);
-                const path = relative.startsWith('.') ? relative : `./${relative}`;
+                const asset = posix.normalize(posix.join(posix.dirname(fonts.fileName), value))
+                const relative = posix.relative(posix.dirname(fileName), asset)
+                const path = relative.startsWith('.') ? relative : `./${relative}`
 
-                return `url(${quote}${path}${quote})`;
+                return `url(${quote}${path}${quote})`
               },
-            );
+            )
 
-            return `<style>${inlineCss}</style>`;
+            return `<style>${inlineCss}</style>`
           },
-        );
+        )
 
-        output.source = updated;
+        output.source = updated
       }
 
-      if (rewritten === 0) throw new Error('No HTML page references the font-face stylesheet');
-
-      delete bundle[fonts.fileName];
+      if (rewritten === 0) throw new Error('No HTML page references the font-face stylesheet')
     },
-  };
+  }
 }
 
 export default defineConfig({
@@ -161,5 +187,20 @@ export default defineConfig({
       ),
     },
   },
-  plugins: [rook(), examples(), scenes(site), seo(site, PAGES), sections(), inlineFontStyles()],
-});
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+  },
+  plugins: [
+    rook({ declarations: false }),
+    examples(),
+    languageChunks(site),
+    scenes(site),
+    seo(site, [...PAGES, ...REFERENCE_PAGES]),
+    reference(),
+    sections(),
+    inlineFontStyles(),
+  ],
+})

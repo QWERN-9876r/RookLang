@@ -1,10 +1,10 @@
-import type * as ast from './ast.ts';
-import { hash } from './css/hash.ts';
-import { parseCss, SLOT, type CssDeclaration, type CssNode, type CssProblem } from './css/parse.ts';
-import { holdsRules } from './css/parse.ts';
-import { printCss, valueText } from './css/print.ts';
-import { requirements, scopeSelector, splitComplex, splitList } from './css/selectors.ts';
-import { forEachChild } from './walk.ts';
+import type * as ast from './ast.ts'
+import { hash } from './css/hash.ts'
+import { parseCss, SLOT, type CssDeclaration, type CssNode, type CssProblem } from './css/parse.ts'
+import { holdsRules } from './css/parse.ts'
+import { printCss, valueText } from './css/print.ts'
+import { requirements, scopeSelector, splitComplex, splitList } from './css/selectors.ts'
+import { forEachChild } from './walk.ts'
 
 // `style { ... }` of components and decorators: the class that their elements get, the CSS with
 // that class in the selectors, and the values from code, which become CSS variables set on the
@@ -12,62 +12,62 @@ import { forEachChild } from './walk.ts';
 
 export interface ComponentStyle {
   /** `rook-product-card-1x9k2az`: the class of the elements of the component's own markup. */
-  scope: string;
-  nodes: CssNode[];
+  scope: string
+  nodes: CssNode[]
   /** Problems of the CSS, with offsets in the source of the module. */
-  problems: CssProblem[];
+  problems: CssProblem[]
   /** The values from code, in the order they are numbered in the declarations. */
-  values: ast.Expression[];
+  values: ast.Expression[]
   /** Declarations with values from code and the CSS variables they become. */
-  variables: Map<CssDeclaration, string>;
+  variables: Map<CssDeclaration, string>
   /** The offset in the source of an offset in the parsed text. */
-  sourceOffset: (offset: number) => number;
+  sourceOffset: (offset: number) => number
 }
 
 /** The `style` blocks at the top level of the body of a component or a decorator. */
 export function styleBlocks(body: ast.BlockStatement): ast.StyleStatement[] {
-  return body.body.filter((statement) => statement.kind === 'StyleStatement');
+  return body.body.filter((statement) => statement.kind === 'StyleStatement')
 }
 
 /** The style of a component or a decorator, or null if it has no `style` block. */
 export function componentStyle(name: string, body: ast.BlockStatement): ComponentStyle | null {
-  const blocks = styleBlocks(body);
+  const blocks = styleBlocks(body)
 
-  if (blocks.length === 0) return null;
+  if (blocks.length === 0) return null
 
   // The blocks as one text, values from code as SLOT; `segments` map it back to the source.
-  let text = '';
-  const segments: { at: number; offset: number }[] = [];
-  const values: ast.Expression[] = [];
+  let text = ''
+  const segments: { at: number; offset: number }[] = []
+  const values: ast.Expression[] = []
 
   for (const block of blocks) {
     for (const part of block.parts) {
-      segments.push({ at: text.length, offset: part.start });
+      segments.push({ at: text.length, offset: part.start })
       if (part.kind === 'CssText') {
-        text += part.value;
+        text += part.value
       } else {
-        text += SLOT;
-        values.push(part);
+        text += SLOT
+        values.push(part)
       }
     }
 
-    text += '\n';
+    text += '\n'
   }
 
   const sourceOffset = (offset: number) => {
-    const segment = segments.findLast((each) => each.at <= offset) ?? { at: 0, offset: 0 };
+    const segment = segments.findLast((each) => each.at <= offset) ?? { at: 0, offset: 0 }
 
-    return segment.offset + offset - segment.at;
-  };
-  const scope = `rook-${kebabCase(name)}-${hash(text)}`;
-  const sheet = parseCss(text);
-  const variables = new Map<CssDeclaration, string>();
+    return segment.offset + offset - segment.at
+  }
+  const scope = `rook-${kebabCase(name)}-${hash(text)}`
+  const sheet = parseCss(text)
+  const variables = new Map<CssDeclaration, string>()
 
   visitDeclarations(sheet.nodes, (declaration) => {
     if (declaration.value.some((part) => typeof part === 'number')) {
-      variables.set(declaration, `--${scope}-${variables.size}`);
+      variables.set(declaration, `--${scope}-${variables.size}`)
     }
-  });
+  })
 
   return {
     scope,
@@ -80,7 +80,7 @@ export function componentStyle(name: string, body: ast.BlockStatement): Componen
     values,
     variables,
     sourceOffset,
-  };
+  }
 }
 
 /** The CSS of a style: the class of the component in the selectors, variables for the values. */
@@ -88,11 +88,11 @@ export function scopedCss(style: ComponentStyle): string {
   return printCss(style.nodes, {
     selector: (selector) => scopeSelector(selector, style.scope),
     value: (declaration) => {
-      const variable = style.variables.get(declaration);
+      const variable = style.variables.get(declaration)
 
-      return variable ? `var(${variable})` : valueText(declaration, () => '');
+      return variable ? `var(${variable})` : valueText(declaration, () => '')
     },
-  });
+  })
 }
 
 /** `ProductCard` → `product-card`. */
@@ -100,13 +100,13 @@ export function kebabCase(name: string): string {
   return name
     .replace(/[^\w-]/g, '')
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .toLowerCase();
+    .toLowerCase()
 }
 
 function visitDeclarations(nodes: readonly CssNode[], visit: (node: CssDeclaration) => void): void {
   for (const node of nodes) {
-    if (node.kind === 'declaration') visit(node);
-    else if (node.body) visitDeclarations(node.body, visit);
+    if (node.kind === 'declaration') visit(node)
+    else if (node.body) visitDeclarations(node.body, visit)
   }
 }
 
@@ -114,21 +114,21 @@ function visitDeclarations(nodes: readonly CssNode[], visit: (node: CssDeclarati
 export function hasClass(node: ast.ElementExpression): boolean {
   return node.attributes.some(
     (attribute) => attribute.kind === 'JsxAttribute' && attribute.name.name === 'class',
-  );
+  )
 }
 
 /** What an element of the markup can match: its tag, its classes and id if they are known. */
 interface MarkupElement {
-  tag: string;
+  tag: string
   /** Null when `class={...}` or a spread may give it any class. */
-  classes: Set<string> | null;
+  classes: Set<string> | null
   /** Undefined when it is not known. */
-  id: string | null | undefined;
+  id: string | null | undefined
 }
 
 /** The elements of the markup of a body: those that get the class of its style. */
 export function ownElements(body: ast.Node): ast.ElementExpression[] {
-  const found: ast.ElementExpression[] = [];
+  const found: ast.ElementExpression[] = []
   const visit = (node: ast.Node): void => {
     // The use of a component is not an element, but what is passed to it is the markup here.
     if (
@@ -137,39 +137,107 @@ export function ownElements(body: ast.Node): ast.ElementExpression[] {
       node.value === null &&
       !/^[A-Z]/.test(node.tag.name)
     ) {
-      found.push(node);
+      found.push(node)
     }
 
-    forEachChild(node, visit);
-  };
+    forEachChild(node, visit)
+  }
 
-  visit(body);
+  visit(body)
 
-  return found;
+  return found
 }
 
 function describe(node: ast.ElementExpression): MarkupElement {
-  let classes: Set<string> | null = new Set();
-  let id: string | null | undefined = null;
+  let classes: Set<string> | null = new Set()
+  let id: string | null | undefined = null
 
   for (const attribute of node.attributes) {
     if (attribute.kind === 'JsxSpreadAttribute') {
-      classes = null;
-      id = undefined;
-      continue;
+      classes = null
+      id = undefined
+      continue
     }
 
-    const { name, value } = attribute;
-    const text = value?.kind === 'StringLiteral' ? value.value : undefined;
+    const { name, value } = attribute
+    const text = value?.kind === 'StringLiteral' ? value.value : undefined
 
     if (name.name === 'class' && classes !== null) {
-      classes = text === undefined ? null : new Set(text.split(/\s+/).filter(Boolean));
+      classes = text === undefined ? null : new Set(text.split(/\s+/).filter(Boolean))
     } else if (name.name === 'id') {
-      id = text;
+      id = text
     }
   }
 
-  return { tag: node.tag!.name.toLowerCase(), classes, id };
+  return { tag: node.tag!.name.toLowerCase(), classes, id }
+}
+
+/** The compounds to which the printer adds the scope, with their source rules. */
+function visitSelectors(
+  style: ComponentStyle,
+  visit: (selector: string, compounds: readonly string[], start: number, end: number) => void,
+): void {
+  const walk = (nodes: readonly CssNode[]): void => {
+    for (const node of nodes) {
+      if (node.kind === 'rule') {
+        for (const selector of splitList(node.selector)) {
+          const compounds = splitComplex(selector).filter(
+            (part, i) =>
+              i % 2 === 0 && part !== '' && !part.includes('&') && !part.includes(':global('),
+          )
+
+          visit(selector, compounds, node.start, node.end)
+        }
+
+        walk(node.body)
+      } else if (node.kind === 'at-rule' && node.body && holdsRules(node)) {
+        walk(node.body)
+      }
+    }
+  }
+
+  walk(style.nodes)
+}
+
+function mayMatch(compound: string, element: MarkupElement): boolean {
+  // Escaped identifiers and namespaces are outside the simple selector analysis.
+  if (/[\\|]/.test(compound)) return true
+
+  const { tag, classes, ids } = requirements(compound)
+
+  return (
+    (tag === null || tag.toLowerCase() === element.tag) &&
+    (element.classes === null || classes.every((name) => element.classes!.has(name))) &&
+    (element.id === undefined || ids.every((id) => id === element.id))
+  )
+}
+
+/** The types of elements each scoped compound can match, including ancestor and sibling clauses. */
+export function scopeTargets(
+  style: ComponentStyle,
+  elements: readonly ast.ElementExpression[],
+): Set<ast.ElementExpression> {
+  const compounds = new Set<string>()
+  const targets = new Set<ast.ElementExpression>()
+
+  visitSelectors(style, (_, parts) => parts.forEach((part) => compounds.add(part)))
+  for (const node of elements) {
+    const element = describe(node)
+
+    // A ref or an attribute forwarding function gives code access to change the element.
+    if (
+      node.attributes.some(
+        (attribute) => attribute.kind !== 'JsxAttribute' || attribute.name.name === 'ref',
+      )
+    ) {
+      element.classes = null
+      element.id = undefined
+    }
+
+    if ([...compounds].some((compound) => mayMatch(compound, element))) targets.add(node)
+  }
+
+  return targets
 }
 
 /**
@@ -180,43 +248,14 @@ export function unmatchedSelectors(
   style: ComponentStyle,
   body: ast.Node,
 ): { selector: string; start: number; end: number }[] {
-  const elements = ownElements(body).map(describe);
-  const found: { selector: string; start: number; end: number }[] = [];
-  const matches = (compound: string): boolean => {
-    if (compound === '' || compound.includes('&') || compound.includes(':global(')) return true;
+  const elements = ownElements(body).map(describe)
+  const found: { selector: string; start: number; end: number }[] = []
 
-    const { tag, classes, ids } = requirements(compound);
-
-    return elements.some(
-      (element) =>
-        (tag === null || tag.toLowerCase() === element.tag) &&
-        (element.classes === null || classes.every((name) => element.classes!.has(name))) &&
-        (element.id === undefined || ids.every((id) => id === element.id)),
-    );
-  };
-  const visit = (nodes: readonly CssNode[]): void => {
-    for (const node of nodes) {
-      if (node.kind === 'rule') {
-        for (const complex of splitList(node.selector)) {
-          const compounds = splitComplex(complex).filter((_, i) => i % 2 === 0);
-
-          if (!compounds.every(matches)) {
-            found.push({
-              selector: complex,
-              start: style.sourceOffset(node.start),
-              end: style.sourceOffset(node.end),
-            });
-          }
-        }
-
-        visit(node.body);
-      } else if (node.kind === 'at-rule' && node.body && holdsRules(node)) {
-        visit(node.body);
-      }
+  visitSelectors(style, (selector, compounds, start, end) => {
+    if (compounds.some((compound) => !elements.some((element) => mayMatch(compound, element)))) {
+      found.push({ selector, start: style.sourceOffset(start), end: style.sourceOffset(end) })
     }
-  };
+  })
 
-  visit(style.nodes);
-
-  return found;
+  return found
 }

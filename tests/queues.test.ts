@@ -1,87 +1,87 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { build } from '../src/build.ts';
-import { compile } from '../src/index.ts';
-import { mountWithDom } from './fake-dom.ts';
-import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts';
-import { moduleProject } from './project.ts';
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { build } from '../src/build.ts'
+import { compile } from '../src/index.ts'
+import { mountWithDom } from './fake-dom.ts'
+import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts'
+import { moduleProject } from './project.ts'
 
 // Queues: `queue T`, made by `queue<T>()` or `queue<T>(items)`, with the methods of an array that
 // a queue keeps; `shift()` and `unshift()` do not move the other values.
 
 function errors(source: string): string[] {
-  return compile(source).diagnostics.map((d) => d.message);
+  return compile(source).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source, { runtime: 'inline' });
+  const { code, diagnostics } = compile(source, { runtime: 'inline' })
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code;
+  return code
 }
 
 /** Runs a program in the main thread only; returns what it printed. */
 async function run(source: string): Promise<string[]> {
-  const output: string[] = [];
-  const log = (...args: unknown[]) => output.push(args.map(String).join(' '));
-  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown };
+  const output: string[] = []
+  const log = (...args: unknown[]) => output.push(args.map(String).join(' '))
+  const prototype = Object.getPrototypeOf(async () => {}) as { constructor: unknown }
   const AsyncFunction = prototype.constructor as new (
     ...args: string[]
-  ) => (console: unknown) => Promise<void>;
+  ) => (console: unknown) => Promise<void>
 
-  await new AsyncFunction('console', js(source))({ log });
+  await new AsyncFunction('console', js(source))({ log })
 
-  return output;
+  return output
 }
 
-const cli = new URL('../src/cli.ts', import.meta.url).pathname;
+const cli = new URL('../src/cli.ts', import.meta.url).pathname
 
 /** Builds a program with `rook build` and runs it with Node, with workers. */
 function runBuilt(source: string): { stdout: string; stderr: string } {
-  const dir = moduleProject('rook-queue-');
-  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 };
+  const dir = moduleProject('rook-queue-')
+  const options = { cwd: dir, encoding: 'utf8' as const, timeout: 20_000 }
 
-  writeFileSync(join(dir, 'main.rk'), source);
+  writeFileSync(join(dir, 'main.rk'), source)
   // Warnings, such as of channels that are never closed, do not stop the build.
   expect(spawnSync(process.execPath, [cli, 'build', 'main.rk'], options).stderr).not.toContain(
     'error:',
-  );
+  )
 
-  return spawnSync(process.execPath, ['main.js'], options);
+  return spawnSync(process.execPath, ['main.js'], options)
 }
 
 describe('parsing', () => {
   it('reads queue types and making queues', () => {
-    const declaration = first('let q queue number[] = queue<number[]>([])', 'VariableDeclaration');
+    const declaration = first('let q queue number[] = queue<number[]>([])', 'VariableDeclaration')
 
-    expect(ty(declaration.type!)).toBe('queue number[]');
-    expect(sx(declaration.values[0]!)).toBe('(queue number[] [])');
-    expect(sx(expr('queue<string>()'))).toBe('(queue string)');
-    expect(sx(expr('queue<queue number>()'))).toBe('(queue queue number)');
-    expect(sx(expr('queue<chan<- number>()'))).toBe('(queue chan<- number)');
+    expect(ty(declaration.type!)).toBe('queue number[]')
+    expect(sx(declaration.values[0]!)).toBe('(queue number[] [])')
+    expect(sx(expr('queue<string>()'))).toBe('(queue string)')
+    expect(sx(expr('queue<queue number>()'))).toBe('(queue queue number)')
+    expect(sx(expr('queue<chan<- number>()'))).toBe('(queue chan<- number)')
     expect(ty(first('let q queue ?(string | number)', 'VariableDeclaration').type!)).toBe(
       'queue ?(string | number)',
-    );
-  });
+    )
+  })
 
   it('keeps queue a name elsewhere', () => {
-    expect(sx(expr('queue < 2'))).toBe('(< queue 2)');
-    expect(sx(expr('queue < 2 >> 1'))).toBe('(< queue (>> 2 1))');
-    expect(sx(expr('queue.length'))).toBe('(. queue length)');
-    expect(ty(first('let q queue', 'VariableDeclaration').type!)).toBe('queue');
-    expect(syntaxErrors('const queue = 1\nconsole.log(queue < 2, queue)')).toEqual([]);
-  });
+    expect(sx(expr('queue < 2'))).toBe('(< queue 2)')
+    expect(sx(expr('queue < 2 >> 1'))).toBe('(< queue (>> 2 1))')
+    expect(sx(expr('queue.length'))).toBe('(. queue length)')
+    expect(ty(first('let q queue', 'VariableDeclaration').type!)).toBe('queue')
+    expect(syntaxErrors('const queue = 1\nconsole.log(queue < 2, queue)')).toEqual([])
+  })
 
   it('wants one argument', () => {
     expect(syntaxErrors('const q = queue<number>([1], [2])')).toEqual([
       'expected ")": a queue takes its first values as one array, e.g. queue<number>([1, 2]), found "["',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('checking', () => {
   it('types the members', () => {
@@ -96,8 +96,8 @@ for v in q {
     const x number = v
 }
 const all number[] = [...q]`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it.each([
     ['const q = queue<number>()\nq.push("a")', 'cannot use string as number in argument 1'],
@@ -122,8 +122,8 @@ const all number[] = [...q]`),
       'queue number has no keys: loop over its values, e.g. "for value in items"',
     ],
   ])('reports %j', (source, message) => {
-    expect(errors(source)).toEqual([message]);
-  });
+    expect(errors(source)).toEqual([message])
+  })
 
   it('takes the values of another iterable and gives a queue where an interface is expected', () => {
     expect(
@@ -132,8 +132,8 @@ const r = queue<?number>([1, null])
 let more queue ?number = q
 interface Sized { length number }
 const s Sized = q`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('copies a queue to a worker if its values can be copied', () => {
     expect(
@@ -144,20 +144,20 @@ go count(queue<number>())
 go runAll(queue<Job>())`),
     ).toEqual([
       '"runAll" runs in a worker, which gets a copy of argument 1, but a copy of Job would lose its class and methods: mark it to keep them, e.g. data class Job',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('generated code', () => {
   it('makes a queue of the class of the module', () => {
-    const code = js('const q = queue<number>([1, 2])\nlet empty queue string');
+    const code = js('const q = queue<number>([1, 2])\nlet empty queue string')
 
-    expect(code).toContain('class $$deque {');
-    expect(code).toContain('const q = new $$deque([1, 2]);');
-    expect(code).toContain('let empty = new $$deque();');
-    expect(js('const n = 1')).not.toContain('$$deque');
-  });
-});
+    expect(code).toContain('class $$deque {')
+    expect(code).toContain('const q = new $$deque([1, 2]);')
+    expect(code).toContain('let empty = new $$deque();')
+    expect(js('const n = 1')).not.toContain('$$deque')
+  })
+})
 
 describe('runtime', () => {
   it('takes values out at both ends and goes round its ring', async () => {
@@ -178,8 +178,8 @@ for v in q {
 console.log(sum, [...q].length)
 q.clear()
 console.log(q.length, q.shift(), q.pop(), q.at(0))`),
-    ).toEqual(['50 0 100 1 101 25 149 null null', '-2 -1 149 49', '4201 49', '0 null null null']);
-  });
+    ).toEqual(['50 0 100 1 101 25 149 null null', '-2 -1 149 49', '4201 49', '0 null null null'])
+  })
 
   it('keeps the order through growing and shrinking', async () => {
     expect(
@@ -208,8 +208,8 @@ for big.length > 0 {
     total += big.shift() ?? 0
 }
 console.log(total)`),
-    ).toEqual(['true 0', '4999950000']);
-  });
+    ).toEqual(['true 0', '4999950000'])
+  })
 
   it('gives a zero value of its own to each variable and field', async () => {
     expect(
@@ -221,9 +221,9 @@ const b = new Box()
 a.items.push("x")
 let c queue string
 console.log(a.items.length, b.items.length, c.length)`),
-    ).toEqual(['1 0 0']);
-  });
-});
+    ).toEqual(['1 0 0'])
+  })
+})
 
 describe('markup', () => {
   it('follows the changes of a queue in state', () => {
@@ -235,17 +235,17 @@ describe('markup', () => {
         {waiting.length}: {[...waiting].join(",")}
     </p>
 }
-document.body.append(<Line />)`);
-    const [add, take] = body.findAll('button');
-    const line = () => String(body.find('p')).replace(/<button>.<\/button>/g, '');
+document.body.append(<Line />)`)
+    const [add, take] = body.findAll('button')
+    const line = () => String(body.find('p')).replace(/<button>.<\/button>/g, '')
 
-    add!.click();
-    add!.click();
-    expect(line()).toBe('<p>3: a,b,b</p>');
-    take!.click();
-    expect(line()).toBe('<p>2: b,b</p>');
-  });
-});
+    add!.click()
+    add!.click()
+    expect(line()).toBe('<p>3: a,b,b</p>')
+    take!.click()
+    expect(line()).toBe('<p>2: b,b</p>')
+  })
+})
 
 // Processes with workers take seconds while the other tests run too.
 describe('threads', { timeout: 30_000 }, () => {
@@ -280,28 +280,28 @@ const got = <-ch
 console.log([...got].join(""), got.pop())
 const closed = <-ch
 closed.push("y")
-console.log(closed.length, (<-ch).length)`);
+console.log(closed.length, (<-ch).length)`)
 
-    expect(stderr).toBe('');
-    expect(stdout).toBe('19 209 3 19\nzab b\n1 0\n');
-  });
-});
+    expect(stderr).toBe('')
+    expect(stdout).toBe('19 209 3 19\nzab b\n1 0\n')
+  })
+})
 
 describe('declaration files', () => {
   it('gives TypeScript the members of a queue', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'rook-queue-dts-'));
+    const dir = mkdtempSync(join(tmpdir(), 'rook-queue-dts-'))
 
     writeFileSync(
       join(dir, 'jobs.rk'),
       'export func next(q queue ?string) ?string {\n    return q.shift()\n}\n',
-    );
+    )
 
-    const { outputs, errors: failures } = build([join(dir, 'jobs.rk')]);
+    const { outputs, errors: failures } = build([join(dir, 'jobs.rk')])
 
-    expect(failures).toEqual([]);
+    expect(failures).toEqual([])
     expect(outputs[0]!.declarations!.code).toContain(
       'export declare function next(q: { readonly length: number; push(...items: (string | null)[]): number; unshift(...items: (string | null)[]): number; shift(): string | null; pop(): string | null; at(index: number): string | null; clear(): void; [Symbol.iterator](): Iterator<string | null> }): string | null;',
-    );
-    expect(readFileSync(join(dir, 'jobs.rk'), 'utf8')).toContain('queue ?string');
-  });
-});
+    )
+    expect(readFileSync(join(dir, 'jobs.rk'), 'utf8')).toContain('queue ?string')
+  })
+})

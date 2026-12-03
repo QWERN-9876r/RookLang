@@ -4,5 +4,5 @@
 
 /** The markup to compile a program of the page with. */
 export function markupOf(source: string): true | 'html' {
-  return /^import .* from "rooklang\/server"$/m.test(source) ? 'html' : true;
+  return /^import .* from (["'])rooklang\/server\1$/m.test(source) ? 'html' : true
 }

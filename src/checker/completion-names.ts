@@ -31,13 +31,13 @@ export const STRING_MEMBERS = [
   'concat',
   'localeCompare',
   'match',
-];
+]
 
-export const NUMBER_MEMBERS = ['toFixed', 'toPrecision', 'toString', 'toLocaleString'];
+export const NUMBER_MEMBERS = ['toFixed', 'toPrecision', 'toString', 'toLocaleString']
 
-export const BOOL_MEMBERS = ['toString'];
+export const BOOL_MEMBERS = ['toString']
 
-export const BIGINT_MEMBERS = ['toString', 'toLocaleString', 'valueOf'];
+export const BIGINT_MEMBERS = ['toString', 'toLocaleString', 'valueOf']
 
 export const ARRAY_MEMBERS = [
   'length',
@@ -71,7 +71,7 @@ export const ARRAY_MEMBERS = [
   'keys',
   'values',
   'toString',
-];
+]
 
 /** HTML tags, for completion without TypeScript's `HTMLElementTagNameMap`. */
 export const HTML_TAGS = [
@@ -84,7 +84,7 @@ export const HTML_TAGS = [
   ...['s', 'samp', 'search', 'section', 'select', 'slot', 'small', 'source', 'span', 'strong'],
   ...['sub', 'summary', 'sup', 'svg', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot'],
   ...['th', 'thead', 'time', 'tr', 'track', 'u', 'ul', 'var', 'video', 'wbr'],
-];
+]
 
 /** Event attributes as programs write them: `on` and the event in camel case. */
 export const EVENT_ATTRIBUTES = [
@@ -99,10 +99,10 @@ export const EVENT_ATTRIBUTES = [
   ...['onCopy', 'onCut', 'onPaste', 'onLoad', 'onError', 'onToggle', 'onClose', 'onCancel'],
   ...['onAnimationStart', 'onAnimationEnd', 'onTransitionEnd'],
   ...['onPlay', 'onPause', 'onEnded', 'onTimeUpdate', 'onVolumeChange'],
-];
+]
 
 /** DOM properties that attributes spell differently. */
 export const ATTRIBUTE_NAMES: ReadonlyMap<string, string> = new Map([
   ['className', 'class'],
   ['htmlFor', 'for'],
-]);
+])

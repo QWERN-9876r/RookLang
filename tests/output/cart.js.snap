@@ -8,18 +8,18 @@ let $$cart1;
   const $$section3 = document.createElement("section");
   const $$button4 = document.createElement("button");
   $$button4.addEventListener("click", () => {
-    items.push("Mango");
+    items.push('Mango');
     $$updateItems2();
   });
   $$button4.append("Add mango");
   const $$button5 = document.createElement("button");
   $$button5.addEventListener("click", () => {
-    items.push("Guava");
+    items.push('Guava');
     $$updateItems2();
   });
   $$button5.append("Add guava");
   const $$p6 = document.createElement("p");
-  const $$text7 = document.createTextNode(items.length === 0 ? "The cart is empty" : items.join(", "));
+  const $$text7 = document.createTextNode(items.length === 0 ? 'The cart is empty' : items.join(', '));
   $$p6.append($$text7);
   const $$attributeValue9 = items.length === 0;
   const $$button8 = document.createElement("button");
@@ -32,7 +32,7 @@ let $$cart1;
   $$section3.append($$button4, $$button5, $$p6, $$button8);
 
   function $$updateItems2() {
-    $$text7.data = items.length === 0 ? "The cart is empty" : items.join(", ");
+    $$text7.data = items.length === 0 ? 'The cart is empty' : items.join(', ');
     $$button8.disabled = items.length === 0;
   }
 

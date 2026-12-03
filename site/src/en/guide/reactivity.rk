@@ -1,63 +1,61 @@
 // The section "State" of the English guide; guide.rk lists the sections.
 
-import { Example } from "../../example.rk"
+import { Example } from '../../example.rk'
 
 export comp Reactivity() {
-    return <>
-        <p>
-            <code>state</code> declares a variable that the markup depends on. The compiler knows
-            which parts of the markup read it and where it changes, and after each change it updates
-            exactly those parts. There are no subscriptions and no DOM diffing, as the
-            {" "}<b>JavaScript</b> tab shows.
-        </p>
-        <p>
-            The cart stores product names in a reactive array. Adding a product or clearing
-            the cart updates the list and the clear button.
-        </p>
-        <Example name="cart" />
-        <p>
-            <code>bind:value</code> and <code>bind:checked</code> bind an input to state both ways.
-        </p>
-        <Example name="bind" />
-        <p>
-            <code>{"{if ...}"}</code> and <code>{"{for ...}"}</code> update too. A branch is created
-            again only when the condition changes, and the blocks of a list are found by the array
-            item itself and moved, not created again.
-        </p>
-        <p>
-            The task list is now the board's first working version: adding or removing a task
-            changes the list, and its empty state follows the same data. The example below is that
-            small app.
-        </p>
-        <Example name="todos" />
-        <p>
-            A list that comes again as new objects with the same data, as one loaded again from a
-            server, has no item that stays, so all its blocks are made again and the components in
-            them lose their state. <code>with key fruit.id</code> after the items finds the blocks
-            by the key instead, a string or a number: star a fruit in both lists, then load them
-            again.
-        </p>
-        <Example name="keys" />
-        <p>
-            <code>derived</code> declares a value computed from state, read-only. When the state
-            changes, the value is computed again right before the markup that reads it is updated.
-            A value that takes several statements is a block that returns it:
-            {" "}<code>{"derived note { ...; return text }"}</code>.
-            {" "}<code>effect</code> runs its code once the markup is created, and again when what
-            it reads changes; it cleans up with <code>defer</code>, which runs before the effect
-            runs again and when the component is removed.
-        </p>
-        <Example name="derived" />
-        <p>
-            State that several components need is a <code>state</code> at the top level of a
-            module. The components that read it are updated when it changes anywhere in the
-            module: in a function, a handler or a timer. Other modules import it and read it, and
-            change it with the functions of its module: <code>items.push(x)</code> there is an
-            error that says so.
-        </p>
-        <Example name="shared-state" />
-        <p>
-            Learn to <a href="../stores/">save a cart in localStorage</a> with a store.
-        </p>
-    </>
+  return <>
+    <p>
+      <code>state</code> declares a variable that the markup depends on. The compiler knows
+      which parts of the markup read it and where it changes, and after each change it updates
+      exactly those parts. There are no subscriptions and no DOM diffing, as the
+      {' '}<b>JavaScript</b> tab shows.
+    </p>
+    <p>
+      The cart stores product names in a reactive array. Adding a product or clearing
+      the cart updates the list and the clear button.
+    </p>
+    <Example name="cart" />
+    <p>
+      <code>bind:value</code> and <code>bind:checked</code> bind an input to state both ways.
+    </p>
+    <Example name="bind" />
+    <p>
+      <code>{'{if ...}'}</code> and <code>{'{for ...}'}</code> update too. A branch is created
+      again only when the condition changes, and the blocks of a list are found by the array
+      item itself and moved, not created again.
+    </p>
+    <p>
+      The list example shows how <code>state</code> drives both the rows and the empty view. A change to the collection updates its dependent markup.
+    </p>
+    <Example name="todos" />
+    <p>
+      A list that comes again as new objects with the same data, as one loaded again from a
+      server, has no item that stays, so all its blocks are made again and the components in
+      them lose their state. <code>with key fruit.id</code> after the items finds the blocks
+      by the key instead, a string or a number: star a fruit in both lists, then load them
+      again.
+    </p>
+    <Example name="keys" />
+    <p>
+      <code>derived</code> declares a value computed from state, read-only. When the state
+      changes, the value is computed again right before the markup that reads it is updated.
+      A value that takes several statements is a block that returns it:
+      {' '}<code>{'derived note { ...; return text }'}</code>.
+      {' '}<code>effect</code> runs its code once the markup is created, and again when what
+      it reads changes; it cleans up with <code>defer</code>, which runs before the effect
+      runs again and when the component is removed.
+    </p>
+    <Example name="derived" />
+    <p>
+      State that several components need is a <code>state</code> at the top level of a
+      module. The components that read it are updated when it changes anywhere in the
+      module: in a function, a handler or a timer. Other modules import it and read it, and
+      change it with the functions of its module: <code>items.push(x)</code> there is an
+      error that says so.
+    </p>
+    <Example name="shared-state" />
+    <p>
+      Learn to <a href="../stores/">save a cart in localStorage</a> with a store.
+    </p>
+  </>
 }

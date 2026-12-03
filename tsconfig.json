@@ -30,6 +30,7 @@
     "src",
     "tests",
     "scripts",
+    "bench",
     "editors/vscode/src",
     "site/src/*.ts",
     "site/seo.ts",

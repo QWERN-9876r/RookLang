@@ -1,0 +1,30 @@
+struct Totals {
+    private count = 0
+    private sum = 0
+    private mu rwMutex
+
+    async add(value number) {
+        await mu.write.mute()
+        defer mu.write.unmute()
+        count++
+        sum += value
+    }
+
+    async snapshot() string {
+        await mu.read.mute()
+        defer mu.read.unmute()
+        return Struct.toString(this)
+    }
+}
+
+async func accumulate(totals Totals, batch number[]) {
+    for value in batch {
+        await totals.add(value)
+    }
+}
+
+const totals = Totals{}
+const first = go accumulate(totals, [10, 20])
+const second = go accumulate(totals, [30, 40])
+await Promise.all([first, second])
+console.log(await totals.snapshot())

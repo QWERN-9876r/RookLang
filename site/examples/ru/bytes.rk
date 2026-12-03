@@ -1,6 +1,6 @@
 // byte[] — это Uint8Array; byte[]("...") даёт байты строки в UTF-8
-const bytes = byte[]("ладья ♜")
-console.log(bytes.length, "байт:", bytes.join(" "))
+const bytes = byte[]('ладья ♜')
+console.log(bytes.length, 'байт:', bytes.join(' '))
 
 // string(bytes) читает их обратно как текст
 console.log(string(bytes))
@@ -11,6 +11,6 @@ console.log(string(header.subarray(1)))
 
 // В горутину он уходит без копии, через transfer
 func checksum(data byte[]) number {
-    return data.reduce((sum, b) => (sum + b) % 256, 0)
+  return data.reduce((sum, b) =>(sum + b) % 256, 0)
 }
-console.log("сумма:", await go checksum(transfer(bytes)), "осталось здесь:", bytes.length)
+console.log('сумма:', await go checksum(transfer(bytes)), 'осталось здесь:', bytes.length)

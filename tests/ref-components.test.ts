@@ -1,38 +1,38 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
-import { mountWithDom } from './fake-dom.ts';
-import { markupProject } from './project.ts';
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
+import { mountWithDom } from './fake-dom.ts'
+import { markupProject } from './project.ts'
 
 // `<Card ref={card} />` points to the element at the top of what Card returns: the ref creates it
 // in advance, and Card fills it in, whether it is inlined or a function. The children of a
 // component are created once by the markup that uses it, so refs in them work as anywhere there.
 
 function errors(source: string): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  return check(program).diagnostics.map((d) => d.message);
+  return check(program).diagnostics.map((d) => d.message)
 }
 
 function js(source: string): string {
-  const { code, diagnostics } = compile(source);
+  const { code, diagnostics } = compile(source)
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([])
 
-  return code;
+  return code
 }
 
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 const field = `comp Field(label string) {
     return <label class="field">{label}<input /></label>
 }
-`;
+`
 
 describe('types', () => {
   it('gives a ref the type of what the component creates', () => {
@@ -40,26 +40,26 @@ describe('types', () => {
       errors(
         `${field}comp A() {\n    ref f\n    const l HTMLLabelElement = f\n    return <Field ref={f} label="a" />\n}`,
       ),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('reports components whose element is not known in advance', () => {
     const many =
-      'comp Many(early bool) {\n    if early {\n        return <p />\n    }\n    return <b />\n}\n';
+      'comp Many(early bool) {\n    if early {\n        return <p />\n    }\n    return <b />\n}\n'
     const use = (tag: string) =>
-      `comp A() {\n    ref r\n    return <div><${tag} ref={r} /></div>\n}\n`;
+      `comp A() {\n    ref r\n    return <div><${tag} ref={r} /></div>\n}\n`
 
     expect(errors(`${many}${use('Many early={true}')}`)).toEqual([
       'ref cannot point to <Many>: it has several returns, so its element is not known in advance',
-    ]);
+    ])
     expect(errors(`comp Frag() {\n    return <>text</>\n}\n${use('Frag')}`)).toEqual([
       'ref cannot point to <Frag>: it returns a fragment, which is empty once inserted',
-    ]);
+    ])
     expect(
       errors(`${many}comp Outer() {\n    return <Many early={false} />\n}\n${use('Outer')}`),
     ).toEqual([
       'ref cannot point to <Outer>: it returns <Many>, which has several returns, so its element is not known in advance',
-    ]);
+    ])
     expect(
       errors(`dec choose() {
     state missing = false
@@ -72,15 +72,15 @@ comp Page() {
 ${use('Page')}`),
     ).toEqual([
       'ref cannot point to <Page>: it does not return markup of its own, so its element is not known in advance',
-    ]);
-  });
+    ])
+  })
 
   it('keeps the property "ref" for refs', () => {
     expect(errors('comp A(ref string) {\n    return <p />\n}')).toEqual([
       'a component cannot have the property "ref": ref={...} binds a ref',
-    ]);
-  });
-});
+    ])
+  })
+})
 
 describe('inlined components', () => {
   it('creates the element at the top of the component where the ref is declared', async () => {
@@ -93,22 +93,22 @@ describe('inlined components', () => {
     return <form><Field ref={name} label="Name" /></form>
 }
 document.body.append(<Form />)
-`;
-    const code = js(source);
+`
+    const code = js(source)
 
     expect(code).toContain(
       '  const name = document.createElement("label");\n  name.className = "field";',
-    );
-    expect(code).toContain('    name.append(label, $$input');
+    )
+    expect(code).toContain('    name.append(label, $$input')
 
-    const { output, body } = mountWithDom(source);
+    const { output, body } = mountWithDom(source)
 
-    await flush();
-    expect(output).toEqual(['body field 0', 'mount 2']);
+    await flush()
+    expect(output).toEqual(['body field 0', 'mount 2'])
     expect(String(body)).toBe(
       '<body><form><label className=field>Name<input></input></label></form></body>',
-    );
-  });
+    )
+  })
 
   it('gives the element a name of its own where the component could hide the ref', () => {
     const code = js(`comp Field(name string) {
@@ -119,10 +119,10 @@ comp Form() {
     return <form><Field ref={name} name="Name" /></form>
 }
 document.body.append(<Form />)
-`);
+`)
 
-    expect(code).toMatch(/const (\$\$root\d+) = name;\n[^]*\1\.append\(name\);/);
-  });
+    expect(code).toMatch(/const (\$\$root\d+) = name;\n[^]*\1\.append\(name\);/)
+  })
 
   it('follows the components a component returns, and its own ref to the element', () => {
     const { output, body } = mountWithDom(`comp Inner() {
@@ -139,11 +139,11 @@ comp A() {
     return <main><Outer ref={outer} /></main>
 }
 document.body.append(<A />)
-`);
+`)
 
-    expect(output).toEqual(['a inner', 'inner inner']);
-    expect(String(body)).toBe('<body><main><section className=inner></section></main></body>');
-  });
+    expect(output).toEqual(['a inner', 'inner inner'])
+    expect(String(body)).toBe('<body><main><section className=inner></section></main></body>')
+  })
 
   it('follows the wrapper of a decorator, or what the wrapper gets', () => {
     const { output, body } = mountWithDom(`dec framed() {
@@ -170,13 +170,13 @@ comp A() {
     return <main><Framed ref={framed} /><Logged ref={logged} /></main>
 }
 document.body.append(<A />)
-`);
+`)
 
-    expect(output).toEqual(['frame own', 'wrapped']);
+    expect(output).toEqual(['frame own', 'wrapped'])
     expect(String(body)).toBe(
       '<body><main><div className=frame><p></p></div><b className=own></b></main></body>',
-    );
-  });
+    )
+  })
 
   it('binds refs in the children of a component', async () => {
     const { output, body } = mountWithDom(`comp Modal(children Content) {
@@ -190,13 +190,13 @@ comp A() {
     return <Modal><input ref={input} /></Modal>
 }
 document.body.append(<A />)
-`);
+`)
 
-    await flush();
-    expect(output).toEqual(['true true']);
-    expect(String(body)).toBe('<body><dialog><p><input></input></p></dialog></body>');
-  });
-});
+    await flush()
+    expect(output).toEqual(['true true'])
+    expect(String(body)).toBe('<body><dialog><p><input></input></p></dialog></body>')
+  })
+})
 
 describe('function components', () => {
   const tree = `comp Tree(depth number) {
@@ -208,31 +208,31 @@ comp A() {
     return <main><Tree ref={tree} depth={0} /></main>
 }
 document.body.append(<A />)
-`;
+`
 
   it('gives the function the element as this, apart from its properties', () => {
-    const code = js(tree);
+    const code = js(tree)
 
-    expect(code).toContain('function $$Tree(depth) {\n  const { $$root } = this ?? {};');
-    expect(code).toContain('= $$root ?? document.createElement("li");');
-    expect(code).toMatch(/\$\$Tree\.call\(\{ \$\$root: tree \}, 0\)/);
-  });
+    expect(code).toContain('function $$Tree(depth) {\n  const { $$root } = this ?? {};')
+    expect(code).toContain('= $$root ?? document.createElement("li");')
+    expect(code).toMatch(/\$\$Tree\.call\(\{ \$\$root: tree \}, 0\)/)
+  })
 
   it('fills in the element, and creates one without a ref', () => {
-    const { output, body } = mountWithDom(tree);
+    const { output, body } = mountWithDom(tree)
 
-    expect(output).toEqual(['node']);
+    expect(output).toEqual(['node'])
     expect(String(body)).toBe(
       '<body><main><li className=node>0<ul><li className=node>1<ul><li className=node>2</li></ul></li></ul></li></main></body>',
-    );
-  });
+    )
+  })
 
   it('takes no element when no ref can point to it', () => {
     expect(
       js(tree.replace('ref={tree} ', '').replace(/ {4}(ref tree|console.*)\n/g, '')),
-    ).toContain('function $$Tree(depth) {');
-  });
-});
+    ).toContain('function $$Tree(depth) {')
+  })
+})
 
 describe('modules', () => {
   const card = `export comp Card(title string) {
@@ -244,7 +244,7 @@ type Item { name string; children Item[] }
 export comp Tree(item Item) {
     return <ul class="tree">{item.name}{for child in item.children { <Tree item={child} /> }}</ul>
 }
-`;
+`
   const main = `import { Card, Tree } from "./card.rk"
 comp App() {
     ref card
@@ -256,25 +256,25 @@ comp App() {
     </main>
 }
 document.body.append(<App />)
-`;
+`
 
   it('creates the element of a component of another module, inlined or called', () => {
-    const dir = markupProject('rook-ref-');
+    const dir = markupProject('rook-ref-')
 
-    writeFileSync(join(dir, 'card.rk'), card);
-    writeFileSync(join(dir, 'main.rk'), main);
+    writeFileSync(join(dir, 'card.rk'), card)
+    writeFileSync(join(dir, 'main.rk'), main)
 
-    const filename = join(dir, 'main.rk');
-    const { code, diagnostics } = compile(readFileSync(filename, 'utf8'), { filename });
+    const filename = join(dir, 'main.rk')
+    const { code, diagnostics } = compile(readFileSync(filename, 'utf8'), { filename })
 
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics).toEqual([])
     expect(code).toContain(
       '  const card = document.createElement("section");\n  card.className = "card";',
-    );
+    )
     expect(code).toContain(
       '  const tree = document.createElement("ul");\n  tree.className = "tree";',
-    );
-    expect(code).toMatch(/= \$\$Tree\.call\(\{ \$\$root: tree \}, \$\$0\);/);
-    expect(code).toContain('$$card');
-  });
-});
+    )
+    expect(code).toMatch(/= \$\$Tree\.call\(\{ \$\$root: tree \}, \$\$0\);/)
+    expect(code).toContain('$$card')
+  })
+})

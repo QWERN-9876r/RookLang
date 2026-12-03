@@ -1,15 +1,15 @@
-import type * as ast from '../ast.ts';
-import { decorate, decoratorSources } from '../decorators.ts';
-import { htmlTagName } from '../html-tag.ts';
-import { type LocalizedPackage, localize } from './imported.ts';
-import { assignedNames, collectValueNames } from '../names.ts';
-import { recursiveComponents } from '../recursion.ts';
-import type { Root } from '../refs.ts';
-import { forEachChild } from '../walk.ts';
-import type { BindingKind } from './analysis.ts';
-import type { JsOptions } from './options.ts';
-import { sharedState, type SharedState } from './shared.ts';
-import { JS_RESERVED, JS_UNDECLARABLE } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { decorate, decoratorSources } from '../decorators.ts'
+import { htmlTagName } from '../html-tag.ts'
+import { type LocalizedPackage, localize } from './imported.ts'
+import { assignedNames, collectValueNames } from '../names.ts'
+import { recursiveComponents } from '../recursion.ts'
+import type { Root } from '../refs.ts'
+import { forEachChild } from '../walk.ts'
+import type { BindingKind } from './analysis.ts'
+import type { JsOptions } from './options.ts'
+import { sharedState, type SharedState } from './shared.ts'
+import { JS_RESERVED, JS_UNDECLARABLE } from './syntax.ts'
 
 /** How a function implements its `defer` statements. */
 export type DeferMode =
@@ -19,18 +19,18 @@ export type DeferMode =
   // Some `defer` is inside an if/loop/switch: a stack of closures run by $$runDeferred.
   | 'stack'
   // The body of `effect`: the closures wait for the next run of the effect or its removal.
-  | 'effect';
+  | 'effect'
 
 interface FunctionContext {
-  deferMode: DeferMode;
+  deferMode: DeferMode
   /** Where `defer` puts its closures in 'stack' and 'effect' modes. */
-  deferList: string;
+  deferList: string
   /** Counter for `$$0`, `$$1`, ... temporaries. */
-  temps: number;
+  temps: number
   /** Innermost last: `null` for loops and switches, a label for a switch compiled to if/else. */
-  breakTargets: (string | null)[];
+  breakTargets: (string | null)[]
   /** An iterator, `func(yield func(T) bool)`: a generator, where `yield(v)` yields. */
-  iterator?: boolean;
+  iterator?: boolean
 }
 
 /**
@@ -38,139 +38,139 @@ interface FunctionContext {
  * current function. The generator is split into layers, each adding to the previous one:
  *
  *     Emitter → CommentEmitter → ExpressionEmitter → CallEmitter → TypeValueEmitter → DecodeEmitter → TryEmitter
- *       → SimpleStatementEmitter → ControlStatementEmitter → RangeLoopEmitter
+ *       → SimpleStatementEmitter → ScalarStatementEmitter → ControlStatementEmitter → RangeLoopEmitter
  *       → ParallelLoopEmitter
- *       → StatementEmitter → UpdateEmitter → AttributeEmitter → CreationEmitter → ElementEmitter
+ *       → StructEmitter → StatementEmitter → UpdateEmitter → AttributeEmitter → CreationEmitter → ElementEmitter
  *       → ControlFlowEmitter → ComponentPropsEmitter → ComponentValueEmitter → BrowserContextEmitter
  *       → EarlyReturnEmitter → RefEmitter
  *       → StyleEmitter → ComponentEmitter → StoreEmitter → WebComponentEmitter → FunctionEmitter
  *       → HtmlMarkupEmitter → ServerComponentEmitter → JsGenerator
  */
 export abstract class Emitter {
-  protected readonly program: ast.Program;
-  protected readonly options: JsOptions;
+  protected readonly program: ast.Program
+  protected readonly options: JsOptions
   /** The state of the module that its components share, and that of other modules it reads. */
-  protected readonly shared: SharedState;
-  protected lines: string[] = [];
-  private level = 0;
+  protected readonly shared: SharedState
+  protected lines: string[] = []
+  private level = 0
 
-  private readonly scopes: Map<string, BindingKind>[] = [];
+  private readonly scopes: Map<string, BindingKind>[] = []
   protected fn: FunctionContext = {
     deferMode: 'none',
     deferList: '$$defer',
     temps: 0,
     breakTargets: [],
-  };
+  }
   /**
    * Whether code for the current expression may be written before the statement that contains it.
    * Elements use this to be created in statements of their own; it is off where an expression is
    * not always evaluated exactly once (branches of `?:`, loop conditions and so on).
    */
-  protected hoist = false;
+  protected hoist = false
 
   /** Top-level `type` aliases, to find the zero value of `let id ID`. */
-  protected readonly typeAliases = new Map<string, ast.TypeNode>();
+  protected readonly typeAliases = new Map<string, ast.TypeNode>()
   /** Names that are assigned somewhere in the module; others keep their value. */
-  protected readonly assigned: Set<string>;
+  protected readonly assigned: Set<string>
   /** Names used as values; imports used only as types are dropped. */
-  protected readonly valueNames = new Set<string>();
+  protected readonly valueNames = new Set<string>()
   /** Components of the module with their decorators applied, inlined where they are used. */
-  protected readonly components = new Map<string, ast.ComponentDeclaration>();
+  protected readonly components = new Map<string, ast.ComponentDeclaration>()
   /**
    * Components that become functions: recursive ones cannot be inlined, and web components
    * (`@html-tag`) create their markup in the element's class.
    */
-  protected readonly functionComponents: ReadonlySet<ast.ComponentDeclaration>;
+  protected readonly functionComponents: ReadonlySet<ast.ComponentDeclaration>
   /** Web components of the module by their tags: `<app-card count={3} />` sets their properties. */
-  protected readonly webComponents = new Map<string, ast.ComponentDeclaration>();
+  protected readonly webComponents = new Map<string, ast.ComponentDeclaration>()
   /** The JS functions of components of other modules: `$$Card`, imported from their modules. */
-  protected readonly functionNames = new Map<ast.ComponentDeclaration, string>();
+  protected readonly functionNames = new Map<ast.ComponentDeclaration, string>()
   /** For those, the element at the top of what they create, found in their modules. */
-  protected readonly importedRoots = new Map<ast.ComponentDeclaration, Root>();
+  protected readonly importedRoots = new Map<ast.ComponentDeclaration, Root>()
   /** The inlined copies of each component and the lines they take, to choose functions (js.ts). */
-  readonly inlined = new Map<string, { copies: number; lines: number }>();
+  readonly inlined = new Map<string, { copies: number; lines: number }>()
   /** The decorators that components of the module apply, by name. */
-  protected readonly appliedDecorators = new Set<string>();
+  protected readonly appliedDecorators = new Set<string>()
   /** Copies of the code of other modules: their positions are in the sources of those. */
-  protected readonly foreign = new WeakSet<ast.Node>();
+  protected readonly foreign = new WeakSet<ast.Node>()
   /** Components of other modules inlined here, by name, with what their packages bring. */
-  protected readonly inlinedImports = new Map<string, LocalizedPackage>();
+  protected readonly inlinedImports = new Map<string, LocalizedPackage>()
   /** The components that decorators of other modules bring, by the names of the decorators. */
-  protected readonly decoratorImports = new Map<string, LocalizedPackage>();
+  protected readonly decoratorImports = new Map<string, LocalizedPackage>()
   /** Components a package brings: they have no function here, so they are always inlined. */
-  readonly alwaysInlined = new Set<string>();
+  readonly alwaysInlined = new Set<string>()
 
   constructor(program: ast.Program, options: JsOptions) {
-    this.program = program;
-    this.options = options;
-    this.shared = sharedState(program, options.shared);
+    this.program = program
+    this.options = options
+    this.shared = sharedState(program, options.shared)
 
-    const decorators = decoratorSources(program, options.decorators);
-    const imported = [...(options.decorators?.values() ?? [])];
+    const decorators = decoratorSources(program, options.decorators)
+    const imported = [...(options.decorators?.values() ?? [])]
 
     // Those that the applied ones include are applied too.
     const apply = (name: string): void => {
-      if (this.appliedDecorators.has(name)) return;
-      this.appliedDecorators.add(name);
-      for (const use of decorators.get(name)?.node.includes ?? []) apply(use.name.name);
-    };
-
-    for (const statement of program.body) {
-      if (statement.kind !== 'ComponentDeclaration') continue;
-      for (const use of statement.decorators) apply(use.name.name);
+      if (this.appliedDecorators.has(name)) return
+      this.appliedDecorators.add(name)
+      for (const use of decorators.get(name)?.node.includes ?? []) apply(use.name.name)
     }
 
-    const originals = new WeakSet<ast.Node>();
+    for (const statement of program.body) {
+      if (statement.kind !== 'ComponentDeclaration') continue
+      for (const use of statement.decorators) apply(use.name.name)
+    }
+
+    const originals = new WeakSet<ast.Node>()
     const collect = (node: ast.Node): void => {
-      originals.add(node);
-      forEachChild(node, collect);
-    };
+      originals.add(node)
+      forEachChild(node, collect)
+    }
 
-    const sources = [...imported, ...(options.components?.values() ?? [])];
+    const sources = [...imported, ...(options.components?.values() ?? [])]
 
-    for (const each of imported) collect(each.node);
+    for (const each of imported) collect(each.node)
     for (const each of sources) {
-      for (const node of each.inline?.components.values() ?? []) collect(node);
-      for (const source of each.inline?.decorators.values() ?? []) collect(source.node);
+      for (const node of each.inline?.components.values() ?? []) collect(node)
+      for (const source of each.inline?.decorators.values() ?? []) collect(source.node)
     }
 
     // Copies of other modules' code keep the types of the originals, from their own modules.
-    const { types } = options;
+    const { types } = options
     const keepType = (copy: ast.Node, original: ast.Node) => {
-      const expression = original as ast.Expression;
+      const expression = original as ast.Expression
       const type =
         types?.get(expression) ??
-        sources.map((each) => each.types?.get(expression)).find((each) => each !== undefined);
+        sources.map((each) => each.types?.get(expression)).find((each) => each !== undefined)
 
-      if (type) types?.set(copy as ast.Expression, type);
-      if (originals.has(original) || this.foreign.has(original)) this.foreign.add(copy);
-    };
+      if (type) types?.set(copy as ast.Expression, type)
+      if (originals.has(original) || this.foreign.has(original)) this.foreign.add(copy)
+    }
 
     // The components that a decorator of another module uses come with it, under tags of their own.
     for (const [name, decorator] of options.decorators ?? []) {
-      if (!decorator.inline || !this.appliedDecorators.has(name)) continue;
+      if (!decorator.inline || !this.appliedDecorators.has(name)) continue
 
       // Its members cannot hide the names its components use: the checker of its module sees to it.
-      const localized = localize(name, name, decorator.inline, keepType);
+      const localized = localize(name, name, decorator.inline, keepType)
 
-      this.decoratorImports.set(name, localized);
-      decorators.set(name, { ...decorator, tags: localized.tags });
+      this.decoratorImports.set(name, localized)
+      decorators.set(name, { ...decorator, tags: localized.tags })
       for (const [tag, node] of localized.inline) {
-        this.components.set(tag, node);
-        this.alwaysInlined.add(tag);
+        this.components.set(tag, node)
+        this.alwaysInlined.add(tag)
       }
     }
 
     for (const statement of program.body) {
       if (statement.kind === 'TypeAliasDeclaration') {
-        this.typeAliases.set(statement.name.name, statement.type);
+        this.typeAliases.set(statement.name.name, statement.type)
       } else if (statement.kind === 'ComponentDeclaration') {
-        const server = options.server === true;
+        const server = options.server === true
 
         this.components.set(
           statement.name.name,
           decorate(statement, decorators, keepType, undefined, server),
-        );
+        )
       }
     }
 
@@ -179,7 +179,7 @@ export abstract class Emitter {
       program,
       this.valueNames,
       (name) => this.components.has(name) || options.components?.has(name) === true,
-    );
+    )
 
     // A small component of another module is inlined, unless generateJs chose to call it.
     for (const [name, component] of options.components ?? []) {
@@ -189,56 +189,56 @@ export abstract class Emitter {
         options.functions?.has(name) ||
         this.valueNames.has(name)
       ) {
-        continue;
+        continue
       }
 
-      const localized = localize(name, component.node.name.name, component.inline, keepType);
+      const localized = localize(name, component.node.name.name, component.inline, keepType)
 
-      this.inlinedImports.set(name, localized);
+      this.inlinedImports.set(name, localized)
       for (const [tag, node] of localized.inline) {
-        this.components.set(tag, node);
-        if (tag !== name) this.alwaysInlined.add(tag);
+        this.components.set(tag, node)
+        if (tag !== name) this.alwaysInlined.add(tag)
       }
     }
 
     // Nodes of other modules that were not copied, as names that are not renamed, keep their types.
     const fill = (node: ast.Node): void => {
-      const expression = node as ast.Expression;
+      const expression = node as ast.Expression
 
       if (!types!.has(expression)) {
-        const type = sources.map((each) => each.types?.get(expression)).find(Boolean);
+        const type = sources.map((each) => each.types?.get(expression)).find(Boolean)
 
-        if (type) types!.set(expression, type);
+        if (type) types!.set(expression, type)
       }
 
-      forEachChild(node, fill);
-    };
-
-    if (types && sources.length > 0) {
-      for (const component of this.components.values()) fill(component);
+      forEachChild(node, fill)
     }
 
-    this.assigned = assignedNames(program);
-    for (const component of this.components.values()) assignedNames(component, this.assigned);
+    if (types && sources.length > 0) {
+      for (const component of this.components.values()) fill(component)
+    }
 
-    const functionComponents = recursiveComponents(this.components);
+    this.assigned = assignedNames(program)
+    for (const component of this.components.values()) assignedNames(component, this.assigned)
+
+    const functionComponents = recursiveComponents(this.components)
 
     for (const [name, component] of this.components) {
       // Other modules call an exported component, so it is a function here too; on the server
       // every component is one.
       if (component.exported || this.valueNames.has(name) || options.server) {
-        functionComponents.add(component);
+        functionComponents.add(component)
       }
 
-      if (!component.htmlTag) continue;
-      functionComponents.add(component);
-      this.webComponents.set(htmlTagName(component), component);
+      if (!component.htmlTag) continue
+      functionComponents.add(component)
+      this.webComponents.set(htmlTagName(component), component)
     }
 
     for (const name of options.functions ?? []) {
-      const component = this.components.get(name);
+      const component = this.components.get(name)
 
-      if (component) functionComponents.add(component);
+      if (component) functionComponents.add(component)
     }
 
     // Other components of other modules are called: their functions are imported.
@@ -246,154 +246,154 @@ export abstract class Emitter {
       ...(options.components ?? []),
     ]
       .filter(([name]) => !this.inlinedImports.has(name))
-      .map(([name, { node, root }]) => [name, { node, name: `$$${name}`, root }]);
+      .map(([name, { node, root }]) => [name, { node, name: `$$${name}`, root }])
 
     for (const localized of [...this.inlinedImports.values(), ...this.decoratorImports.values()]) {
-      called.push(...localized.functions);
+      called.push(...localized.functions)
     }
 
     for (const [tag, { node, name, root }] of called) {
-      this.components.set(tag, node);
-      this.functionNames.set(node, name);
-      this.importedRoots.set(node, root);
-      functionComponents.add(node);
+      this.components.set(tag, node)
+      this.functionNames.set(node, name)
+      this.importedRoots.set(node, root)
+      functionComponents.add(node)
     }
 
-    this.functionComponents = functionComponents;
+    this.functionComponents = functionComponents
   }
 
   // ─── Output ────────────────────────────────────────────────────────────────────────────────────
 
   protected indent(): string {
-    return '  '.repeat(this.level);
+    return '  '.repeat(this.level)
   }
 
   /** Writes a line at the current indentation. Later lines of `text` are already indented. */
   protected line(text: string): void {
-    this.lines.push(this.indent() + text);
+    this.lines.push(this.indent() + text)
   }
 
   protected blankLine(): void {
-    if (this.lines.length > 0 && this.lines.at(-1) !== '') this.lines.push('');
+    if (this.lines.length > 0 && this.lines.at(-1) !== '') this.lines.push('')
   }
 
   /** Returns the lines written by `emit`, one level deeper than the current one. */
   protected capture(emit: () => void): string[] {
-    const saved = this.lines;
+    const saved = this.lines
 
-    this.lines = [];
-    this.level++;
+    this.lines = []
+    this.level++
     try {
-      emit();
+      emit()
 
-      return this.lines;
+      return this.lines
     } finally {
-      this.level--;
-      this.lines = saved;
+      this.level--
+      this.lines = saved
     }
   }
 
   /** Renders the lines written by `emit` as a `{ ... }` block, for use inside a line. */
   protected block(emit: () => void): string {
-    const inner = this.capture(emit);
+    const inner = this.capture(emit)
 
-    return inner.length === 0 ? '{}' : `{\n${inner.join('\n')}\n${this.indent()}}`;
+    return inner.length === 0 ? '{}' : `{\n${inner.join('\n')}\n${this.indent()}}`
   }
 
   protected blankLineBetween(previous: ast.Node, next: ast.Node): boolean {
-    if (this.foreign.has(previous) || this.foreign.has(next)) return false;
+    if (this.foreign.has(previous) || this.foreign.has(next)) return false
 
-    return /\n[^\S\n]*\n/.test(this.options.source.slice(previous.end, next.start));
+    return /\n[^\S\n]*\n/.test(this.options.source.slice(previous.end, next.start))
   }
 
   /** A component of the module as it is inlined: with its decorators applied. */
   protected applied(component: ast.ComponentDeclaration): ast.ComponentDeclaration {
-    return this.components.get(component.name.name) ?? component;
+    return this.components.get(component.name.name) ?? component
   }
 
   // ─── Scopes and names ──────────────────────────────────────────────────────────────────────────
 
   protected withScope<T>(bindings: Iterable<[string, BindingKind]>, emit: () => T): T {
-    this.scopes.push(new Map(bindings));
+    this.scopes.push(new Map(bindings))
     try {
-      return emit();
+      return emit()
     } finally {
-      this.scopes.pop();
+      this.scopes.pop()
     }
   }
 
   protected lookup(name: string): BindingKind | undefined {
     for (let i = this.scopes.length - 1; i >= 0; i--) {
-      const kind = this.scopes[i]!.get(name);
+      const kind = this.scopes[i]!.get(name)
 
-      if (kind !== undefined) return kind;
+      if (kind !== undefined) return kind
     }
 
-    return undefined;
+    return undefined
   }
 
   /** The JS name for a Rook name. */
   protected name(name: string): string {
     const rename =
-      JS_RESERVED.has(name) || (JS_UNDECLARABLE.has(name) && this.lookup(name) !== undefined);
+      JS_RESERVED.has(name) || (JS_UNDECLARABLE.has(name) && this.lookup(name) !== undefined)
 
-    return rename ? `${name}$` : name;
+    return rename ? `${name}$` : name
   }
 
   /** Labels are names of their own in JS, which cannot be reserved words either. */
   protected label(name: ast.Identifier): string {
-    return JS_RESERVED.has(name.name) ? `${name.name}$` : name.name;
+    return JS_RESERVED.has(name.name) ? `${name.name}$` : name.name
   }
 
   protected params(params: ast.Parameter[]): string {
     // Several `_` parameters would be duplicate names in JS.
-    const blanks = params.filter((param) => param.name.name === '_').length;
+    const blanks = params.filter((param) => param.name.name === '_').length
 
     return params
       .map((param, i) =>
         param.name.name === '_' && blanks > 1 ? `_${i}` : this.name(param.name.name),
       )
-      .join(', ');
+      .join(', ')
   }
 
   // ─── Functions ─────────────────────────────────────────────────────────────────────────────────
 
   protected withFunction<T>(mode: DeferMode, params: ast.Parameter[], emit: () => T): T {
-    const saved = this.fn;
+    const saved = this.fn
 
-    this.fn = { deferMode: mode, deferList: '$$defer', temps: 0, breakTargets: [] };
+    this.fn = { deferMode: mode, deferList: '$$defer', temps: 0, breakTargets: [] }
     try {
       return this.withScope(
         params.map((param): [string, BindingKind] => [param.name.name, 'param']),
         emit,
-      );
+      )
     } finally {
-      this.fn = saved;
+      this.fn = saved
     }
   }
 
   protected withHoisting<T>(hoist: boolean, emit: () => T): T {
-    const saved = this.hoist;
+    const saved = this.hoist
 
-    this.hoist = hoist;
+    this.hoist = hoist
     try {
-      return emit();
+      return emit()
     } finally {
-      this.hoist = saved;
+      this.hoist = saved
     }
   }
 
   /** A fresh temporary name: `$$0`, `$$1`, ... */
   protected temp(): string {
-    return `$$${this.fn.temps++}`;
+    return `$$${this.fn.temps++}`
   }
 
   protected withBreakTarget<T>(label: string | null, emit: () => T): T {
-    this.fn.breakTargets.push(label);
+    this.fn.breakTargets.push(label)
     try {
-      return emit();
+      return emit()
     } finally {
-      this.fn.breakTargets.pop();
+      this.fn.breakTargets.pop()
     }
   }
 }

@@ -2,12 +2,12 @@
 // section an address names, the old addresses with a hash, docs/#goroutines, and the links between
 // the sections, which change the address without loading the page again.
 
-import { otherLanguageHref } from "./i18n.rk"
+import { otherLanguageHref } from './i18n.rk'
 
 /** The index of the section that the last folder of `path` names, or -1. */
 export func sectionIn(ids string[], path string) number {
-    const parts = path.split("/").filter(part => part != "")
-    return ids.indexOf(decodeURIComponent(parts.at(-1) ?? ""))
+  const parts = path.split('/').filter(part => part != '')
+  return ids.indexOf(decodeURIComponent(parts.at(-1) ?? ''))
 }
 
 /**
@@ -15,26 +15,26 @@ export func sectionIn(ids string[], path string) number {
  * a map keep their root; other section pages redirect it to the first section.
  */
 export func withSections(ids string[], keepRoot bool = false) {
-    if sectionIn(ids, location.pathname) >= 0 {
-        return
+  if sectionIn(ids, location.pathname) >= 0 {
+    return
+  }
+  const hash = decodeURIComponent(location.hash.slice(1))
+  if ids.includes(hash) {
+    history.replaceState(null, '', `${hash}/`)
+    return
+  }
+  if keepRoot {
+    if location.hash != '' {
+      history.replaceState(null, '', location.pathname)
     }
-    const hash = decodeURIComponent(location.hash.slice(1))
-    if ids.includes(hash) {
-        history.replaceState(null, "", `${hash}/`)
-        return
-    }
-    if keepRoot {
-        if location.hash != "" {
-            history.replaceState(null, "", location.pathname)
-        }
-        return
-    }
-    history.replaceState(null, "", `${ids[0]}/`)
+    return
+  }
+  history.replaceState(null, '', `${ids[0]}/`)
 }
 
 /** The folder of a section: /docs/ of /docs/goroutines/. */
 func folderOf(path string) string {
-    return path.slice(0, path.lastIndexOf("/", path.length - 2) + 1)
+  return path.slice(0, path.lastIndexOf('/', path.length - 2) + 1)
 }
 
 /**
@@ -43,39 +43,39 @@ func folderOf(path string) string {
  * the function that stops it.
  */
 export func sectionLinks(ids string[], update func()) func() {
-    // The links to the other language lead to the section shown.
-    func show() {
-        update()
-        for link in document.querySelectorAll("a[hreflang]") {
-            link.setAttribute("href", otherLanguageHref())
-        }
+  // The links to the other language lead to the section shown.
+  func show() {
+    update()
+    for link in document.querySelectorAll('a[hreflang]') {
+      link.setAttribute('href', otherLanguageHref())
     }
+  }
 
-    func follow(event MouseEvent) {
-        if event.defaultPrevented || event.button != 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey {
-            return
-        }
-        const target = event.target
-        const link = target instanceof Element ? target.closest("a") : null
-        if link == null || link.target != "" {
-            return
-        }
-        const url = new URL(link.href)
-        const other = url.origin != location.origin || folderOf(url.pathname) != folderOf(location.pathname)
-        if other || sectionIn(ids, url.pathname) < 0 {
-            return
-        }
-        event.preventDefault()
-        if url.pathname != location.pathname {
-            history.pushState(null, "", url.href)
-        }
-        show()
+  func follow(event MouseEvent) {
+    if event.defaultPrevented || event.button != 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey {
+      return
     }
+    const target = event.target
+    const link = target instanceof Element ? target.closest('a') : null
+    if link == null || link.target != '' {
+      return
+    }
+    const url = new URL(link.href)
+    const other = url.origin != location.origin || folderOf(url.pathname) != folderOf(location.pathname)
+    if other || sectionIn(ids, url.pathname) < 0 {
+      return
+    }
+    event.preventDefault()
+    if url.pathname != location.pathname {
+      history.pushState(null, '', url.href)
+    }
+    show()
+  }
 
-    document.addEventListener("click", follow)
-    window.addEventListener("popstate", show)
-    return () => {
-        document.removeEventListener("click", follow)
-        window.removeEventListener("popstate", show)
-    }
+  document.addEventListener('click', follow)
+  window.addEventListener('popstate', show)
+  return () => {
+    document.removeEventListener('click', follow)
+    window.removeEventListener('popstate', show)
+  }
 }

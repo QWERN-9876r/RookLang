@@ -1,0 +1,83 @@
+.island-source-comparison {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--island-line);
+  background: var(--island-panel);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.island-source-comparison header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.island-source-comparison h2,
+.island-source-comparison h3 {
+  margin: 0;
+  font-size: 0.89rem;
+}
+
+.island-source-comparison-body dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 6px;
+  font-size: inherit;
+}
+
+.island-source-comparison-body dd {
+  margin-inline-end: 14px;
+  color: var(--island-teal);
+}
+
+.island-source-comparison-body p {
+  margin: 4px 0 8px;
+  color: var(--island-quiet);
+}
+
+.island-source-comparison-body details {
+  margin-top: 6px;
+}
+
+.island-source-comparison-body summary {
+  cursor: pointer;
+}
+
+.island-excerpts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.island-excerpts > div {
+  padding: 8px;
+  border: 1px solid var(--island-line);
+  border-radius: 6px;
+}
+
+.island-excerpts .island-excerpt-file {
+  overflow-wrap: anywhere;
+}
+
+.island-excerpts pre {
+  max-height: 19rem;
+  padding: 7px 0;
+}
+
+.island-sources .island-source-toolbar label {
+  max-width: 100%;
+}
+
+.island-sources pre {
+  color: var(--rui-code-text);
+}
+
+@media (max-width: 620px) {
+  .island-excerpts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

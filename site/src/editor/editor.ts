@@ -1,33 +1,33 @@
-import './features.ts';
-import * as monaco from 'monaco-editor/editor/editor.api';
-import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
-import { complete, compile, type Completion } from '../../../src/browser.ts';
-import { markupOf } from '../server-programs.ts';
-import { registerHighlighting } from './textmate.ts';
-import { applyPageTheme } from './theme.ts';
+import './features.ts'
+import * as monaco from 'monaco-editor/editor/editor.api'
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
+import { complete, compile, type Completion } from '../../../src/browser.ts'
+import { markupOf } from '../server-programs.ts'
+import { registerHighlighting } from './textmate.ts'
+import { applyPageTheme } from './theme.ts'
 
 // The editor of the playground: the one of VS Code (Monaco), with the grammar of the VS Code
 // extension, the errors of the compiler under the code and the completion of the language server.
 // It is loaded with load.ts when the playground comes into view; until then, and on touch screens,
 // playground.rk shows its own text area.
 
-const LANGUAGE = 'rook';
+const LANGUAGE = 'rook'
 /** Errors are checked once the typing stops for this long. */
-const DELAY = 250;
+const DELAY = 250
 
 export interface EditorOptions {
-  value: string;
+  value: string
   /** The accessible name of the text area. */
-  label: string;
-  onChange: (value: string) => void;
+  label: string
+  onChange: (value: string) => void
   /** Ctrl+Enter or ⌘Enter: run the program. */
-  onRun: () => void;
+  onRun: () => void
 }
 
 export interface Editor {
   /** Replaces the code, e.g. with an example opened in the playground. */
-  setValue: (value: string) => void;
-  dispose: () => void;
+  setValue: (value: string) => void
+  dispose: () => void
 }
 
 const KINDS: Record<Completion['kind'], monaco.languages.CompletionItemKind> = {
@@ -43,15 +43,15 @@ const KINDS: Record<Completion['kind'], monaco.languages.CompletionItemKind> = {
   tag: monaco.languages.CompletionItemKind.Property,
   attribute: monaco.languages.CompletionItemKind.Value,
   literal: monaco.languages.CompletionItemKind.Value,
-};
+}
 
-let ready: Promise<void> | null = null;
+let ready: Promise<void> | null = null
 
 /** Registers the language once, for every editor of the page. */
 function setUp(): Promise<void> {
   ready ??= (async () => {
-    self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
-    monaco.languages.register({ id: LANGUAGE, extensions: ['.rk'] });
+    self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
+    monaco.languages.register({ id: LANGUAGE, extensions: ['.rk'] })
     // What editors/vscode/language-configuration.json gives VS Code, but for its regular
     // expressions.
     monaco.languages.setLanguageConfiguration(LANGUAGE, {
@@ -73,17 +73,17 @@ function setUp(): Promise<void> {
         open: open!,
         close: close!,
       })),
-    });
+    })
     monaco.languages.registerCompletionItemProvider(LANGUAGE, {
       triggerCharacters: ['.', '<'],
       provideCompletionItems(model, position) {
-        const source = model.getValue();
+        const source = model.getValue()
         const list = complete(source, model.getOffsetAt(position), {
           markup: markupOf(source),
-        });
-        const start = model.getPositionAt(list.start);
-        const end = model.getPositionAt(list.replaceEnd ?? list.end);
-        const range = new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column);
+        })
+        const start = model.getPositionAt(list.start)
+        const end = model.getPositionAt(list.replaceEnd ?? list.end)
+        const range = new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column)
 
         // The compiler lists the nearest names first; the order stays among equal matches.
         return {
@@ -95,20 +95,20 @@ function setUp(): Promise<void> {
             insertText: item.insertText ?? item.name,
             range,
           })),
-        };
+        }
       },
-    });
-    applyPageTheme();
-    await registerHighlighting(LANGUAGE);
-  })();
+    })
+    applyPageTheme()
+    await registerHighlighting(LANGUAGE)
+  })()
 
-  return ready;
+  return ready
 }
 
 /** The errors and warnings of the compiler, under the code they are about. */
 function check(model: monaco.editor.ITextModel): void {
-  const source = model.getValue();
-  const result = compile(source, null, { markup: markupOf(source) });
+  const source = model.getValue()
+  const result = compile(source, null, { markup: markupOf(source) })
   const marker =
     (severity: monaco.MarkerSeverity) =>
     (diagnostic: (typeof result.diagnostics)[number]): monaco.editor.IMarkerData => ({
@@ -122,19 +122,19 @@ function check(model: monaco.editor.ITextModel): void {
         diagnostic.endLine === diagnostic.line && diagnostic.endColumn <= diagnostic.column
           ? diagnostic.column + 1
           : diagnostic.endColumn,
-    });
+    })
 
   monaco.editor.setModelMarkers(model, LANGUAGE, [
     ...result.diagnostics.map(marker(monaco.MarkerSeverity.Error)),
     ...result.warnings.map(marker(monaco.MarkerSeverity.Warning)),
-  ]);
+  ])
 }
 
 /** Creates the editor in `host`, which it fills; the page gives the host its size. */
 export async function createEditor(host: HTMLElement, options: EditorOptions): Promise<Editor> {
-  await setUp();
+  await setUp()
 
-  const style = getComputedStyle(host);
+  const style = getComputedStyle(host)
   const editor = monaco.editor.create(host, {
     value: options.value,
     language: LANGUAGE,
@@ -155,27 +155,27 @@ export async function createEditor(host: HTMLElement, options: EditorOptions): P
     // The colors of brackets are those of the examples on the page.
     bracketPairColorization: { enabled: false },
     fixedOverflowWidgets: true,
-  });
-  const model = editor.getModel()!;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  })
+  const model = editor.getModel()!
+  let timer: ReturnType<typeof setTimeout> | undefined
 
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, options.onRun);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, options.onRun)
   // The editor measures its font, which may still be loading.
-  void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
-  check(model);
+  void document.fonts.ready.then(() => monaco.editor.remeasureFonts())
+  check(model)
   editor.onDidChangeModelContent(() => {
-    options.onChange(editor.getValue());
-    clearTimeout(timer);
-    timer = setTimeout(() => check(model), DELAY);
-  });
+    options.onChange(editor.getValue())
+    clearTimeout(timer)
+    timer = setTimeout(() => check(model), DELAY)
+  })
 
   return {
     setValue(value) {
-      if (value !== editor.getValue()) editor.setValue(value);
+      if (value !== editor.getValue()) editor.setValue(value)
     },
     dispose() {
-      clearTimeout(timer);
-      editor.dispose();
+      clearTimeout(timer)
+      editor.dispose()
     },
-  };
+  }
 }

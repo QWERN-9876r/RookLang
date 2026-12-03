@@ -2,7 +2,7 @@
 // listener is a value in `globalThis` under Symbol.for('rook.trace'), shared by the modules of a
 // thread like the registry of threads.js; without one nothing is traced, and an operation pays for
 // one look at `globalThis`. This is what the scenes of the documentation site are recorded with
-// (src/trace) and the base of debugging goroutines; it is not a public API before 1.0.
+// (src/trace) and the base of debugging goroutines. The listener and event format are internal.
 //
 // A listener has:
 //
@@ -30,33 +30,33 @@
 //   { kind: 'publish', actor, topic, value, line }           a value goes to every topic listener
 //   { kind: 'cancel', actor, task, line }                    one goroutine cancels another
 
-export const $$traceKey = Symbol.for('rook.trace');
+export const $$traceKey = Symbol.for('rook.trace')
 
 /** The listener of this thread, or undefined. */
 export function $$tracer() {
-  return globalThis[$$traceKey];
+  return globalThis[$$traceKey]
 }
 
 /** Reports a reactive change or dependent update to a listener, if there is one. */
 export function $$traceReactive(event) {
-  $$tracer()?.reactive?.(event);
+  $$tracer()?.reactive?.(event)
 }
 
 /** Keeps a traced await at its source line while asynchronous tasks take turns. */
 export function $$traceAwait(value, line) {
-  const trace = $$tracer();
+  const trace = $$tracer()
 
-  if (!trace?.turn) return value;
+  if (!trace?.turn) return value
 
-  const task = trace.turn(line);
-  const awaited = Promise.resolve(value);
+  const task = trace.turn(line, 'await')
+  const awaited = Promise.resolve(value)
 
   awaited.then(
     () => trace.resume(task, line),
     () => trace.resume(task, line),
-  );
+  )
 
-  return awaited;
+  return awaited
 }
 
 /**
@@ -65,7 +65,36 @@ export function $$traceAwait(value, line) {
  * the move.
  */
 export function $$place(registry, line) {
-  const trace = $$tracer();
+  const trace = $$tracer()
 
-  return trace && { actor: trace.actor(), line, order: registry.order++, passed: false };
+  return trace && !trace.diagnostic
+    ? { actor: trace.actor(), line, order: registry.order++, passed: false }
+    : undefined
+}
+
+/** A channel operation reports when its own Promise settles, even across workers. */
+export function $$traceWait(value, line, op, channel) {
+  const trace = $$tracer()
+
+  if (!trace?.diagnostic || !line) return value
+
+  const task = trace.turn(line, op, channel)
+
+  value.then(
+    () => trace.resume(task, line),
+    () => trace.resume(task, line),
+  )
+
+  return value
+}
+
+/** Node resources whose callbacks can still unblock a waiting Rook program. */
+export function $$idleResources() {
+  const resources = globalThis.process?.getActiveResourcesInfo?.()
+
+  return (
+    resources?.every(
+      (type) => type === 'MessagePort' || type === 'PipeWrap' || type === 'TTYWrap',
+    ) ?? false
+  )
 }

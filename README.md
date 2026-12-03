@@ -34,6 +34,9 @@ close(results)
   splits an array among the processors. The compiler checks that what goes to another thread can be
   copied there, and warns of a channel that is never closed; an instance of a `data class` goes
   with its class and methods.
+- **Shared structures.** Pass a named `struct` to `go` and goroutines update the same typed
+  data. The caller sees changes through its original reference. Use `rwMutex` to keep
+  related writes and reads consistent. [Try the import progress demo](https://rooklang.tech/examples/shared-progress/).
 - **Topics between tabs.** `topic<CartEvent>("cart")` passes values between the tabs of a site
   over a `BroadcastChannel`: `cart <- e` sends and waits for nobody, `for e in cart` receives what
   the other tabs send. `Channel` and `Topic` have what channels and topics compile to, by name, and
@@ -57,10 +60,15 @@ close(results)
   DOM elements, and components are compiled away.
 
 The guide with examples and a playground: <https://rooklang.tech/>.
+[Language reference](https://rooklang.tech/reference/).
 Specification: [docs/spec.md](docs/spec.md), design of components:
-[docs/components.md](docs/components.md), an example: [examples/hello.rk](examples/hello.rk).
+[docs/components.md](docs/components.md), [structures and shared memory](docs/structs.md),
+and a [sample program](examples/hello.rk).
 Where Rook stands and the road to 1.0: [docs/roadmap.md](docs/roadmap.md); what changed in each
 version: [CHANGELOG.md](CHANGELOG.md).
+
+See the [1.x compatibility contract](docs/spec.md#compatibility-in-1x) and
+[how to upgrade from 0.8.0](CHANGELOG.md#upgrading-from-080).
 
 ## Installation
 
@@ -68,12 +76,35 @@ Rook needs Node.js ≥ 24 or [Bun](#bun).
 
 ```sh
 npm install rooklang
+npx rook init my-app                 # scaffold a Vite, Vitest and VS Code project
+npx rook fmt src                     # format Rook sources
+npx rook fmt --check src             # check formatting in CI
 npx rook build app.rk                # app.js next to the source
 npx rook build src --out-dir dist       # every module of a folder
 npx rook check src                    # check a directory and its imports for CI
 npx rook run app.rk                  # compile and run
 npx rook run --watch app.rk          # and again when a file of it changes
 ```
+
+To start in an empty directory, run `npx --package rooklang rook init` there. When using
+`npm run rook -- init` from a subdirectory of this repository, the target is that subdirectory.
+In the generated project, run `npm install`, then `npm run dev` or `npm run build` for a Vite
+production build in `dist/`.
+
+Prettier can format `.rk` files with the Rook parser. Install Prettier in the project:
+
+```sh
+npm install --save-dev prettier
+```
+
+Then add the plugin to its config:
+
+```json
+{ "plugins": ["rooklang/prettier"] }
+```
+
+Then run `npx prettier --write "src/**/*.rk"`. The plugin follows the package's markup setting and
+Prettier's indentation and quote options.
 
 The compiled code imports what channels, goroutines and markup need from `rooklang/runtime`, so
 the package is a dependency of the project, not only of its build.
@@ -121,11 +152,14 @@ when a `.rk` file or a CSS module of it changes, after stopping it with `SIGTERM
 
 ## Releases
 
-A release is a new version in `package.json` on `main`: `npm version minor --no-git-tag-version`
-(or `patch`) changes it, and the push to `main` releases it. The workflow
-[.github/workflows/publish.yml](.github/workflows/publish.yml) sees that npm does not have this
-version yet, runs `npm run check`, builds `dist/`, publishes the package to npm and tags the commit
-`v0.2.0`. A push that keeps the version publishes nothing.
+A release is a new version in `package.json` on `main`. Use `npm version <version> --no-git-tag-version`
+to update the manifest and lockfile, then open a pull request. The [release checks](.github/workflows/release-check.yml)
+run the test suite, build the site and VSIX, install the npm tarball in a fresh project and run the
+browser benchmarks.
+
+On a push to `main`, [Publish](.github/workflows/publish.yml) repeats the release checks on the
+commit it will publish. If the version is new, it publishes the package to npm, tags the commit
+and dispatches a site build for that same commit.
 
 ## VS Code
 
@@ -138,24 +172,26 @@ is in [editors/vscode/DEVELOPMENT.md](editors/vscode/DEVELOPMENT.md).
 
 A release of the extension is a new `version` in `editors/vscode/package.json` on `main`: the
 workflow [.github/workflows/vscode.yml](.github/workflows/vscode.yml) sees that a store does not
-have this version yet, runs `npm run check`, publishes the extension to the Marketplace and Open VSX
+have this version yet, runs the release checks, publishes the extension to the Marketplace and Open VSX
 and tags the commit `vscode-v0.1.1`. The setup of the stores is in
 [editors/vscode/DEVELOPMENT.md](editors/vscode/DEVELOPMENT.md#publishing).
 
 ## Documentation site
 
-[site/](site/) holds the site of Rook in English and Russian (in `ru/`), three pages in each: the
-home page (`index.html`), the guide (`docs/`) and the playground (`playground/`). The pages and
-their server are written in Rook, and the compiler runs right in the browser: every example of
-the guide has a tab with the JavaScript it compiles to and a run button, and the playground is a
-small IDE.
+[site/](site/) holds the English and Russian editions of the Rook site. The guide has independent
+chapters with runnable examples. The Examples page shows complete programs, and the playground is
+a small IDE. The full reference is generated as static HTML and Markdown from [docs/](docs/).
+
+For automated clients, fetch `/llms.txt` or `/ru/llms.txt` to find chapters. Use
+`/llms-full.txt` or `/ru/llms-full.txt` to download the full reference. Each reference
+chapter also has an `index.md` next to its HTML.
 
 - [site/src/en/](site/src/en/) and [site/src/ru/](site/src/ru/): the entry module of each page
   (`home.rk`, `docs.rk`, `playground.rk`), the texts (`strings.rk`, `home-strings.rk`) and the
   sections of the guide, listed in `guide.rk`;
 - [site/src/home/](site/src/home/), [site/src/docs/](site/src/docs/) and
   [site/src/playground/](site/src/playground/): the three pages; the guide shows one section at a
-  time, chosen by the hash of the address, and has a search; [site/src/layout/](site/src/layout/):
+  time, at a path such as `docs/goroutines/`, and has a search; [site/src/layout/](site/src/layout/):
   the bar at the top and the footer;
 - [site/ui/](site/ui/): RookUI, the kit of components and the dark theme that the pages use;
 - [site/examples/](site/examples/) and [site/examples/ru/](site/examples/ru/): the examples; tests
@@ -190,10 +226,10 @@ npm run site        # builds the site to site/dist and runs site/server/main.rk 
 The plugin `rooklang/vite` ([src/vite.ts](src/vite.ts)) adds Rook to any Vite project:
 
 ```ts
-import { defineConfig } from 'vite';
-import { rook } from 'rooklang/vite';
+import { defineConfig } from 'vite'
+import { rook } from 'rooklang/vite'
 
-export default defineConfig({ plugins: [rook()] });
+export default defineConfig({ plugins: [rook()] })
 ```
 
 Then `.rk` files can be imported from JS, TS and other `.rk` modules. Type errors stop the
@@ -201,19 +237,56 @@ build, and in development they show up over the page. Markup and components are 
 so `.rk` modules fit a React, Svelte or Vue app as they are; turn them on with
 `"rook": { "markup": true }` in `package.json`, or `rook({ markup: true })`.
 
+## Webpack
+
+The `rooklang/webpack` plugin adds `.rk` modules to a webpack 5 build:
+
+```js
+import { rook } from 'rooklang/webpack'
+
+export default {
+  entry: './src/main.rk',
+  plugins: [rook()],
+}
+```
+
+The plugin checks types and generates `.d.rk.ts` declarations by default; disable either with
+`rook({ typeCheck: false })` or `rook({ declarations: false })`. Markup and components follow
+the nearest `package.json`, or can be enabled for every file with `rook({ markup: true })`.
+Goroutines are bundled as worker chunks. Component styles are applied by the Rook runtime rather
+than extracted into a CSS asset.
+
 ### Tests
 
-Rook has no test runner of its own: Vitest, with the same plugin in `vitest.config.ts`, runs tests
-of `.rk` modules, written in JS or TS. Goroutines work there too: a worker thread of Vitest loads
-the `.rk` modules with the loader of `rook run`.
+The plugin generates `app.d.rk.ts` next to `app.rk` on dev startup and build.
+Enable `allowArbitraryExtensions` in TypeScript. The template from `rook init` includes it.
+
+Vitest runs tests written in Rook through the `rooklang/vite` plugin. The `rook init`
+template discovers `.test.rk` and `.spec.rk` files and includes a counter test.
+In an existing project, add the Rook pattern to the default Vitest patterns.
 
 ```ts
-// math.test.ts
-import { expect, it } from 'vitest';
-import { add } from './math.rk';
+// vite.config.ts or vitest.config.ts
+import { defaultInclude, defineConfig } from 'vitest/config'
+import { rook } from 'rooklang/vite'
 
-it('adds', () => expect(add(1, 2)).toBe(3));
+export default defineConfig({
+  plugins: [rook()],
+  test: { include: [...defaultInclude, '**/*.{test,spec}.rk'] },
+})
 ```
+
+```go
+// math.test.rk
+import { expect, it } from "vitest"
+import { add } from "./math.rk"
+
+it("adds", () => {
+    expect(add(1, 2)).toBe(3)
+})
+```
+
+Goroutines in tests run in Node worker threads, which load `.rk` modules using the `rook run` loader.
 
 ## Bun
 
@@ -237,10 +310,10 @@ Vite.
 
 ```ts
 // math.test.ts
-import { expect, test } from 'bun:test';
-import { add } from './math.rk';
+import { expect, test } from 'bun:test'
+import { add } from './math.rk'
 
-test('adds', () => expect(add(1, 2)).toBe(3));
+test('adds', () => expect(add(1, 2)).toBe(3))
 ```
 
 ## Conventions

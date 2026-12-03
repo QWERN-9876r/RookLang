@@ -1,10 +1,10 @@
 // types.js
 
 // ?T: the value may be null
-const users = [{ id: 1, name: "Ann", email: null }, { id: 2, name: "Bob", email: "bob@example.com" }];
+const users = [{ id: 1, name: 'Ann', email: null }, { id: 2, name: 'Bob', email: 'bob@example.com' }];
 
 for (const user of users) {
-  console.log(user.name, user.email ?? "no email");
+  console.log(user.name, user.email ?? 'no email');
 }
 
 // types.d.ts

@@ -1,16 +1,38 @@
-# Rook — черновик спецификации v0
+# Rook — спецификация 1.0
 
 [English](spec.md) · **Русский**
-
-> Статус: до 1.0. Раздел с пометкой **экспериментально** может измениться в любом релизе.
-> Остальные меняются только через устаревание: старая форма продолжает работать с предупреждением,
-> которое показывает новую, хотя бы одну минорную версию ([CHANGELOG.ru.md](../CHANGELOG.ru.md)).
-> Что ещё нужно для 1.0 — в [roadmap.ru.md](roadmap.ru.md).
 
 Rook — язык с семантикой JavaScript, синтаксисом в духе Go и статической типизацией. Его
 главная особенность — горутины: `go f(x)` запускает функцию горутиной, на другом процессоре, а
 каналы и `select` связывают горутины, как в Go (раздел 5). Компилируется в читаемый JavaScript
 (ES-модули), типы при компиляции стираются.
+
+## Совместимость в 1.x
+
+Rook следует [семантическому версионированию](https://semver.org/lang/ru/). Минорный релиз 1.x
+может добавлять обратно совместимые возможности, а патч может исправлять ошибки. Для изменений,
+которые нарушают публичный контракт, нужна новая мажорная версия. Переход с 0.8.0 описан
+в [журнале изменений](../CHANGELOG.ru.md#переход-с-080).
+
+- **Язык.** Стабильны синтаксис и поведение реализованных возможностей этой спецификации и
+  [документации о компонентах](components.ru.md) без экспериментальной пометки. К ним относятся
+  значения `struct`, [общие структуры между потоками](#общие-структуры-в-горутинах), мьютексы
+  и снимки через `Struct`. Экспериментальные возможности могут меняться в 1.x. К ним относятся
+  [серверная разметка и компоненты](server.ru.md), `rooklang/server` и строгая проверка доступа
+  к общим данным.
+- **Инструменты.** В публичный контракт входят команды `rook build`, `rook check`, `rook run`,
+  `rook fmt` и `rook init`, их документированные параметры и коды завершения для успеха и ошибки.
+  Параметры экспериментальных возможностей сохраняют экспериментальный статус. Тексты диагностик,
+  форматирование, вывод отладочных команд `rook ast` и `rook tokens` и формат событий трассировки
+  могут меняться.
+- **Пакет.** Публичны экспорты и сигнатуры TypeScript из `rooklang`, `rooklang/browser`,
+  `rooklang/vite`, `rooklang/bun` и `rooklang/bun/register`, кроме параметров экспериментальных
+  возможностей. `RookError` и `Struct` входят в публичный API `rooklang/runtime`. Помощники
+  с префиксом `$$` и точка входа `rooklang/runtime/flatbuffers` относятся к реализации компилятора.
+- **Результат сборки.** Используйте компилятор и рантайм одной версии пакета. При обновлении
+  пересобирайте все модули Rook, включая сгенерированные воркеры и декларации. Генерируемый
+  JavaScript, генерируемые схемы `.fbs`, раскладка общей памяти и протокол воркеров относятся
+  к реализации и могут меняться между релизами.
 
 ## Принципы
 
@@ -138,11 +160,12 @@ let a, b = 1, 2
 ```
 
 ```js
-let count = 0;
-let name = "Ann";
-let total = 0;
-const PI = 3.14;
-let a = 1, b = 2;
+let count = 0
+let name = 'Ann'
+let total = 0
+const PI = 3.14
+let a = 1,
+  b = 2
 ```
 
 `const` переприсвоить нельзя, это проверяет компилятор.
@@ -269,8 +292,7 @@ func f() {
   слово или знак, берёт `[]` внутрь: `?string[]` — массив или `null`, `func() number[]` возвращает
   массив, `queue string[]` хранит массивы. Массив такого типа берёт его в скобки: `(?string)[]` —
   массив строк, которые могут быть `null`, `(func() number)[]` — массив функций,
-  `(string | number)[]` — массив и тех и других. Старая запись `[]T` устарела и выдаёт
-  предупреждение с заменой на `T[]`.
+  `(string | number)[]` — массив и тех и других.
 - **Тип функции стрелкой,** `(paths string[]) => Shape`, — то же, что `func(string[]) Shape`;
   имена параметров только поясняют их, а `=> void` значит «без результата». Скобки с одним типом
   без стрелки по-прежнему группируют: `(string | number)[]`.
@@ -323,10 +345,10 @@ const text = string(bytes)
 ```
 
 ```js
-let header = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
-let empty = new Uint8Array();
-const bytes = new TextEncoder().encode("rook");
-const text = new TextDecoder().decode(bytes);
+let header = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+let empty = new Uint8Array()
+const bytes = new TextEncoder().encode('rook')
+const text = new TextDecoder().decode(bytes)
 ```
 
 `byte[]` — это `Uint8Array`, как срез байтов в Go, а `byte` — `number` от 0 до 255 (диапазон не
@@ -351,11 +373,11 @@ const field = make(float64[], 1_000_000, shared)
 ```
 
 ```js
-const samples = new Float32Array(4);
-let weights = new Float64Array([0.25, 0.5, 0.25]);
-let ids = new Uint32Array();
-const counts = new BigInt64Array(8);
-const field = new Float64Array($$shared(8 * 1_000_000));
+const samples = new Float32Array(4)
+let weights = new Float64Array([0.25, 0.5, 0.25])
+let ids = new Uint32Array()
+const counts = new BigInt64Array(8)
+const field = new Float64Array($$shared(8 * 1_000_000))
 ```
 
 Типизированные массивы JS пишутся как массивы числовых типов Go, так же как `byte[]`: длина у них постоянная, а
@@ -395,7 +417,7 @@ const field = new Float64Array($$shared(8 * 1_000_000));
 
 ### Очереди
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 const jobs = queue<string>(["build", "test"])
@@ -411,13 +433,13 @@ let waiting queue number         // пустая очередь
 ```
 
 ```js
-const jobs = new $$deque(["build", "test"]);
-jobs.push("deploy");
-jobs.unshift("lint");
-const next = jobs.shift();
-const last = jobs.pop();
+const jobs = new $$deque(['build', 'test'])
+jobs.push('deploy')
+jobs.unshift('lint')
+const next = jobs.shift()
+const last = jobs.pop()
 // ...
-let waiting = new $$deque();
+let waiting = new $$deque()
 ```
 
 `queue T` хранит значения типа `T` по порядку, и они входят и выходят с обоих концов. У неё есть
@@ -490,7 +512,7 @@ func show(value string | number) string {
 
 ### Tagged unions
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 interface Pickup  { kind "pickup";  shop string }
@@ -592,10 +614,10 @@ const d = make(MyNumber)                // 0
 ```
 
 ```js
-const a = { name: "", size: 0 };
-const b = [];
-const c = 0;
-const d = 0;
+const a = { name: '', size: 0 }
+const b = []
+const c = 0
+const d = 0
 ```
 
 - **Значение** типа с нулевым значением — это нулевое значение: `0`, `0n`, `""`, `false`, `[]`,
@@ -625,11 +647,11 @@ const str = create<string>()
 
 ```js
 function create($$Tmake) {
-  return $$Tmake();
+  return $$Tmake()
 }
 
-const num = create(() => 0);
-const str = create(() => "");
+const num = create(() => 0)
+const str = create(() => '')
 ```
 
 - **Вызвана с одним типом** — значение пишется прямо в её тело: один `create<number>()` даёт
@@ -706,11 +728,11 @@ func greet(name string) {          // без типа результата — �
 
 ```js
 function add(a, b) {
-  return a + b;
+  return a + b
 }
 
 function greet(name) {
-  console.log(`Hello, ${name}`);
+  console.log(`Hello, ${name}`)
 }
 ```
 
@@ -755,11 +777,11 @@ const _, rest = divmod(17, 5)      // _ пропускает значение
 
 ```js
 function divmod(a, b) {
-  return [Math.floor(a / b), a % b];
+  return [Math.floor(a / b), a % b]
 }
 
-const [q, r] = divmod(17, 5);
-const [, rest] = divmod(17, 5);
+const [q, r] = divmod(17, 5)
+const [, rest] = divmod(17, 5)
 ```
 
 Правила, как в Go:
@@ -802,15 +824,15 @@ func readConfig(path string) (string, error) {
 
 ```js
 function readConfig(path) {
-  const fd = fs.openSync(path, "r");
+  const fd = fs.openSync(path, 'r')
   try {
-    const text = fs.readFileSync(fd, "utf8");
-    if (text === "") {
-      return ["", new Error("empty config")];
+    const text = fs.readFileSync(fd, 'utf8')
+    if (text === '') {
+      return ['', new Error('empty config')]
     }
-    return [text, null];
+    return [text, null]
   } finally {
-    fs.closeSync(fd);
+    fs.closeSync(fd)
   }
 }
 ```
@@ -872,14 +894,14 @@ const text, err = await loadText("/hello.txt")
 
 ```js
 async function loadText(url) {
-  const response = await fetch(url);
+  const response = await fetch(url)
   if (!response.ok) {
-    return ["", new Error(`HTTP ${response.status}`)];
+    return ['', new Error(`HTTP ${response.status}`)]
   }
-  return [await response.text(), null];
+  return [await response.text(), null]
 }
 
-const [text, err] = await loadText("/hello.txt");
+const [text, err] = await loadText('/hello.txt')
 ```
 
 `async` пишется перед `func`, перед методом класса (`async load() string`), перед литералом
@@ -930,8 +952,10 @@ go countPrimes(0, 100)              // его никто не ждёт
 ```
 
 ```js
-const parts = await Promise.all([0, 1, 2, 3].map((i) => $$go("countPrimes", [i * PART, (i + 1) * PART])));
-$$go("countPrimes", [0, 100]);
+const parts = await Promise.all(
+  [0, 1, 2, 3].map((i) => $$go('countPrimes', [i * PART, (i + 1) * PART])),
+)
+$$go('countPrimes', [0, 100])
 ```
 
 `go f(x)` вызывает `f` горутиной, в другом потоке, а программа продолжает работу, не дожидаясь
@@ -940,27 +964,30 @@ $$go("countPrimes", [0, 100]);
 ниже).
 
 - **Что вызывает `go`:** функцию, объявленную на верхнем уровне модуля, импортированную или
-  функциональный литерал, `go func(n number) { ... }(i)`. Память у горутины с программой не общая:
-  её воркер загружает функции, которые вызывает `go`, вместе с объявлениями и импортами, которыми
+  функциональный литерал, `go func(n number) { ... }(i)`. Её воркер загружает функции, которые вызывает `go`, вместе с объявлениями и импортами, которыми
   пользуется их код, но не остальной модуль и не его код верхнего уровня. Импортированные модули
   выполняют свой код верхнего уровня и в воркере.
-- **Функциональный литерал** получает копии локальных имён, которыми пользуется, так же, как
-  аргументы, в момент `go`: поэтому это должны быть данные, и литерал не может их присваивать —
-  изменилась бы только его копия. Он компилируется в функцию модуля воркера, `$$goroutine0`,
-  первые параметры которой — эти имена.
-- **Копии:** горутина получает копии аргументов, а программа — копию результата (structured clone
+- **Функциональный литерал** захватывает локальные имена при запуске. Компилятор добавляет их
+  первыми параметрами функции воркера и передаёт через сгенерированный вызов `$$go`.
+  Обычные захваченные объекты, массивы и другие данные копируются между потоками. Изменения
+  копии в воркере не обновляют замыкание вызывающей стороны, а переприсваивание захваченных имён
+  считается ошибкой. Для координации передавайте значения через `chan` или храните общее
+  состояние в `struct` и защищайте параллельный доступ через `rwMutex`.
+- **Копии:** обычные аргументы и результаты копируются (structured clone
   из `postMessage`). Поэтому это данные: числа, строки, `bool`, массивы, объекты интерфейсов без
   методов, `Map`, `Set`, `Date`, типизированные массивы, очереди, `error` и экземпляры `data class`
   (раздел 8), которые сохраняют свой класс. Функция, экземпляр другого класса или DOM-элемент —
   ошибка компиляции: их копия потеряла бы методы. Изменение копии не меняет оригинал.
+- **Структуры:** именованные структуры автоматически используют общую память при поддерживаемой передаче
+  через `go` и `go for` и при отправке в другой поток по типизированному каналу структур.
 - **Перенос вместо копии:** `transfer(x)` возвращает `x`, `ArrayBuffer` или типизированный массив,
   и помечает его буфер: в следующий раз, когда он уходит в другой поток — аргументом, результатом
   или через канал, — он переезжает туда без копирования, а здесь остаётся пустым (список переноса
   `postMessage`). `go sum(transfer(data))` передаёт большой массив бесплатно; после этого
   `data.length` равно 0.
-- **Нет общего состояния:** код функции не может пользоваться `let`-переменными модуля — у каждого
-  воркера были бы свои, — а также компонентами и разметкой: в воркере нет документа. Значения
-  передаются аргументами и возвращаются результатом.
+- **Область видимости воркера:** функция не может обращаться к изменяемым переменным модуля,
+  компонентам и разметке. Передавайте значения явно или используйте канал для связи с
+  потоком-владельцем.
 - **Результат:** как выражение `go f(x)` — это Promise того, что возвращает `f`, а для async `f` —
   того, что даёт её Promise: `const n, err = await go load(id)`. Как оператор его никто не ждёт, и
   исключение в нём не перехватывается: в Node оно завершает программу, как panic в Go.
@@ -996,17 +1023,17 @@ async func lighten(pixels Uint8ClampedArray, amount number) {
 
 ```js
 async function lighten(pixels, amount) {
-  await $$goFor($$go, "$$goroutine0", pixels, amount);
+  await $$goFor($$go, '$$goroutine0', pixels, amount)
 }
 
 // app.worker.js
 async function $$goroutine0(pixels, $$from, amount) {
   for (let $$i = 0; $$i < pixels.length; $$i++) {
-    const i = $$from + $$i;
-    const v = pixels[$$i];
-    pixels[$$i] = v + (255 - v) * amount;
+    const i = $$from + $$i
+    const v = pixels[$$i]
+    pixels[$$i] = v + (255 - v) * amount
   }
-  return $$transfer(pixels);
+  return $$transfer(pixels)
 }
 ```
 
@@ -1063,12 +1090,12 @@ close(results)                          // все результаты полу�
 ```
 
 ```js
-const jobs = $$channels.make(10, 0);
-const results = $$channels.make(0, 0);
+const jobs = $$channels.make(10, 0)
+const results = $$channels.make(0, 0)
 // ...
-await $$channels.send(jobs, n);
+await $$channels.send(jobs, n)
 // ...
-console.log(await $$channels.receive(results, false, 0));
+console.log(await $$channels.receive(results, false, 0))
 ```
 
 Каналы передают значения между горутинами, как в Go. `chan T` — тип канала значений `T`, а
@@ -1100,9 +1127,10 @@ console.log(await $$channels.receive(results, false, 0));
   коду, как и экспортированная переменная, `after(ms)` и `chan(stream)`, которые закрываются сами.
   Предупреждение не останавливает сборку.
 - **Между потоками:** канал попадает в другой поток как свой id, поэтому горутины в разных
-  воркерах и главный поток пользуются одним каналом, а то, что проходит через него между
-  потоками, копируется. Поэтому `go` проверяет, что значения канала можно скопировать, как и
-  аргументы. В одном потоке передаётся само значение. Содержимое канала хранит поток, который его
+  воркерах и главный поток пользуются одной очередью. Обычные значения между потоками
+  копируются. Типизированный канал структур, переданный напрямую через `go`, отправляет
+  общую ссылку. Получатель видит ту же структуру, включая её методы и мьютексы. В одном потоке
+  передаётся само значение. Очередь канала хранит поток, который его
   создал, а другие потоки обращаются к нему напрямую, каждый через свой порт: воркеры передают
   друг другу значения, даже пока главный поток занят. Канал, который продолжает вариант `select`
   по каналам нескольких потоков, сначала блокирует этот `select`, поэтому срабатывает только один
@@ -1137,12 +1165,15 @@ default:
 
 ```js
 {
-  const [$$case, $$received, $$ok] = await $$channels.select([{ channel: jobs }, { channel: control }, { channel: results, value: last }, { channel: quit }], true);
+  const [$$case, $$received, $$ok] = await $$channels.select(
+    [{ channel: jobs }, { channel: control }, { channel: results, value: last }, { channel: quit }],
+    true,
+  )
   switch ($$case) {
     case 0: {
-      const job = $$received;
-      work(job);
-      break;
+      const job = $$received
+      work(job)
+      break
     }
     // ...
   }
@@ -1185,11 +1216,17 @@ close(ticks)
 ```
 
 ```js
-const ticks = $$channels.tick(100);
+const ticks = $$channels.tick(100)
 // ...
-const [$$case, $$received, $$ok] = await $$channels.select([{ channel: done, zero: 0 }, { channel: $$channels.after(500), zero: 0 }], false);
+const [$$case, $$received, $$ok] = await $$channels.select(
+  [
+    { channel: done, zero: 0 },
+    { channel: $$channels.after(500), zero: 0 },
+  ],
+  false,
+)
 // ...
-$$cancel(task);
+$$cancel(task)
 ```
 
 - **`after(ms)`** — `<-chan number`, в который один раз приходит время (`Date.now()`) через `ms`,
@@ -1209,7 +1246,7 @@ $$cancel(task);
 
 ### Сигналы и отмена
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 import { createServer } from "node:http"
@@ -1234,9 +1271,12 @@ case reason = <-done(request.signal):       // клиент ушёл
 ```
 
 ```js
-const stop = $$channels.signal("SIGINT", "SIGTERM");
+const stop = $$channels.signal('SIGINT', 'SIGTERM')
 // ...
-const [$$case, $$received, $$ok] = await $$channels.select([{ channel: results, zero: "" }, { channel: $$channels.done(request.signal) }], false);
+const [$$case, $$received, $$ok] = await $$channels.select(
+  [{ channel: results, zero: '' }, { channel: $$channels.done(request.signal) }],
+  false,
+)
 ```
 
 Сервер останавливается, когда ему говорит менеджер процессов, сигналом, а запрос — когда уходит его
@@ -1264,7 +1304,7 @@ const [$$case, $$received, $$ok] = await $$channels.select([{ channel: results, 
 
 ### Потоки
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 async func countWords(chunks <-chan string) number {
@@ -1283,9 +1323,9 @@ const err = <-failed
 ```
 
 ```js
-const [chunks, failed] = $$channels.fromStream(text, 4, "");
-const words = await $$go("countWords", [chunks]);
-const err = await $$channels.receive(failed);
+const [chunks, failed] = $$channels.fromStream(text, 4, '')
+const words = await $$go('countWords', [chunks])
+const err = await $$channels.receive(failed)
 ```
 
 `ReadableStream`, например тело ответа `fetch`, превращается в канал, а канал — в поток, чтобы
@@ -1312,7 +1352,7 @@ const err = await $$channels.receive(failed);
 
 ### Топики
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 interface CartEvent {
@@ -1389,7 +1429,7 @@ for await (const e of $$channels.range($$topics.listen(cart))) {
 
 ### Channel и Topic
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 const jobs = Channel.make(10, 0)       // chan<number>(10)
@@ -1400,11 +1440,11 @@ let none chan string = Channel.EMPTY    // то, что даёт `let none chan 
 ```
 
 ```js
-const jobs = $$channels.make(10, 0);
-await $$channels.send(jobs, 1);
-const n = await $$channels.receive(jobs);
-$$channels.close(jobs);
-let none = $$channels.EMPTY;
+const jobs = $$channels.make(10, 0)
+await $$channels.send(jobs, 1)
+const n = await $$channels.receive(jobs)
+$$channels.close(jobs)
+let none = $$channels.EMPTY
 ```
 
 `Channel` и `Topic` — заранее объявленные объекты с функциями, в которые компилируются каналы и
@@ -1461,13 +1501,13 @@ if const user, err = load(id); err != null {
 
 ```js
 {
-  const [user, err] = load(id);
+  const [user, err] = load(id)
   if (err != null) {
-    console.log(err.message);
+    console.log(err.message)
   } else {
-    let age = user.age;
+    let age = user.age
     if (age >= 18) {
-      console.log(`${user.name}, ${age}`);
+      console.log(`${user.name}, ${age}`)
     }
   }
 }
@@ -1558,20 +1598,20 @@ function count(n) {
   return function* () {
     try {
       for (let i = 0; i < n; i++) {
-        yield i;
+        yield i
       }
     } finally {
-      console.log("done");
+      console.log('done')
     }
-  };
+  }
 }
 
 for (const i of count(10)()) {
   if (i === 3) {
-    break;
+    break
   }
 }
-const firstThree = count(1_000_000)().take(3).toArray();
+const firstThree = count(1_000_000)().take(3).toArray()
 ```
 
 Итератор — это функция, единственный параметр которой называется `yield`, как в Go 1.23:
@@ -1612,15 +1652,15 @@ default:
 
 ```js
 switch (cmd) {
-  case "start":
-  case "run":
-    start();
-    break;
-  case "stop":
-    stop();
-    break;
+  case 'start':
+  case 'run':
+    start()
+    break
+  case 'stop':
+    stop()
+    break
   default:
-    console.log("unknown command");
+    console.log('unknown command')
 }
 ```
 
@@ -1641,11 +1681,11 @@ default:
 
 ```js
 if (score >= 90) {
-  grade = "A";
+  grade = 'A'
 } else if (score >= 75) {
-  grade = "B";
+  grade = 'B'
 } else {
-  grade = "C";
+  grade = 'C'
 }
 ```
 
@@ -1654,7 +1694,7 @@ if (score >= 90) {
 
 ### Метки
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 Метка перед `for`, `switch` или `select` даёт оператору имя для `break` и `continue` во вложенных
 циклах, как в Go и JS:
@@ -1677,11 +1717,11 @@ outer: for row in grid {
 outer: for (const row of grid) {
   for (const v of row) {
     if (v < 0) {
-      continue outer;
+      continue outer
     }
     if (v === target) {
-      console.log("found");
-      break outer;
+      console.log('found')
+      break outer
     }
   }
 }
@@ -1719,16 +1759,16 @@ if err != null {
 
 ```js
 function parsePort(s) {
-  const n = Number(s);
+  const n = Number(s)
   if (Number.isNaN(n) || n < 1 || n > 65535) {
-    return [0, new Error(`invalid port: ${s}`)];
+    return [0, new Error(`invalid port: ${s}`)]
   }
-  return [n, null];
+  return [n, null]
 }
 
-const [port, err] = parsePort(input);
+const [port, err] = parsePort(input)
 if (err != null) {
-  console.error(err.message);
+  console.error(err.message)
 }
 ```
 
@@ -1743,11 +1783,20 @@ if err != null {
 ```
 
 ```js
-return ["", $$wrap("load user", err)];  // new Error("load user: no user 7", { cause: err })
+return ['', $$wrap('load user', err)] // new Error("load user: no user 7", { cause: err })
 ```
 
 Оборачиваемая ошибка не может быть `null`: сначала её проверяют, как здесь. Исключение, пойманное
 через `catch e` (это `any`), оборачивается тоже, а значение, которое не `Error`, даёт свой текст.
+
+Ошибки, созданные рантаймом Rook, помечаются именем **RookError**, **RookTypeError**
+или **RookRangeError**. Например, преобразование числа вне диапазона выбрасывает
+`RookRangeError: value is outside the range of int32`. В JavaScript импортируйте
+`RookError` из `rooklang/runtime` для проверки всех трёх видов через
+`err instanceof RookError`. Для ошибок типа и диапазона работают также проверки
+`instanceof TypeError` и `instanceof RangeError` соответственно. При передаче ошибки между
+воркерами Rook сохраняет её вид и стек. Ошибки программы из `error(...)` и исключения
+JavaScript сохраняют свои категории.
 
 ### Значение или ошибка
 
@@ -1804,7 +1853,7 @@ throw error("unreachable")
 
 ### try
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 import { readFileSync, writeFileSync } from "node:fs"
@@ -1820,11 +1869,11 @@ const saveErr = try writeFileSync("out.txt", text)  // результата не
 ```
 
 ```js
-const [text, err] = $$catch(() => readFileSync("config.json", "utf8"));
+const [text, err] = $$catch(() => readFileSync('config.json', 'utf8'))
 // ...
-const [config, parseErr] = $$catch(() => JSON.parse(text));
-const [response, fetchErr] = await $$catchAsync(async () => await fetch(url));
-const saveErr = $$catch(() => writeFileSync("out.txt", text), 0);
+const [config, parseErr] = $$catch(() => JSON.parse(text))
+const [response, fetchErr] = await $$catchAsync(async () => await fetch(url))
+const saveErr = $$catch(() => writeFileSync('out.txt', text), 0)
 ```
 
 JS-код сообщает об ошибках, бросая их; `try expr` превращает то, что бросило выражение, в ошибку
@@ -1847,7 +1896,7 @@ JS-код сообщает об ошибках, бросая их; `try expr` п
 
 ### decode
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 interface User {
@@ -1866,14 +1915,14 @@ console.log(user.name)               // err равен null, значит user �
 ```
 
 ```js
-const $$typeUser = $$type("User", () => ({
-  name: "string",
-  age: "number",
-  role: { literal: ["admin", "user"] },
+const $$typeUser = $$type('User', () => ({
+  name: 'string',
+  age: 'number',
+  role: { literal: ['admin', 'user'] },
   boss: { nullable: $$typeUser },
-}));
+}))
 
-const [user, err] = $$decodeJson(await request.text(), $$typeUser);
+const [user, err] = $$decodeJson(await request.text(), $$typeUser)
 ```
 
 Типы стираются, поэтому у значения извне, тела запроса или файла, тот тип, который ему приписала
@@ -1882,7 +1931,7 @@ const [user, err] = $$decodeJson(await request.text(), $$typeUser);
 разделе 7: `user` может быть `null`, пока не проверен `err`.
 
 - **Что принимает:** JSON-текст, если аргумент — `string`: его разбирают, потом проверяют; или
-  значение из JS, если аргумент — `any`, например `await response.json()` или `JSON.parse(s)`: его
+  значение из JS, если аргумент имеет тип `unknown` или `any`, например `JSON.parse(s)`: его
   только проверяют. `decode<number>(params.get("page") ?? "1")` читает число из текста. Другие типы
   — ошибка, их значения уже проверены; `?string` сначала проверяют на `null`.
 - **Что даёт:** само значение, как есть, если оно подходит: поля, которых нет в `T`, остаются в нём,
@@ -1903,6 +1952,12 @@ const [user, err] = $$decodeJson(await request.text(), $$typeUser);
 - Объектный тип — константа модуля, `$$typeUser`, поэтому поля не пишутся заново в каждом вызове.
   С `rook build --no-check`, без типов, `decode` разбирает строку и ничего не проверяет.
 - В остальных местах `decode` — обычное имя, как `topic`: декодирует он только перед `<T>(`.
+
+`unknown` — записываемый тип значения, для которого нужна проверка. `JSON.parse` и
+`unknown` в декларациях TypeScript дают этот тип. Любое значение подходит к `unknown`.
+Для доступа к полям, вызова или присвоения более узкому типу нужна проверка, например
+`typeof value == "string"` или `decode<T>(value)`. Явное утверждение `as T` стирается
+при компиляции.
 
 ## 8. Классы
 
@@ -1949,23 +2004,23 @@ const ann = new User("Ann", 30)
 
 ```js
 class User {
-  name = "";
-  age = 0;
-  tags = [];
-  static count = 0;
+  name = ''
+  age = 0
+  tags = []
+  static count = 0
 
   constructor(name, age) {
-    this.name = name;
-    this.age = age;
-    User.count++;
+    this.name = name
+    this.age = age
+    User.count++
   }
 
   greet() {
-    return `Hi, I'm ${this.name}`;
+    return `Hi, I'm ${this.name}`
   }
 
   isAdult() {
-    return this.age >= 18;
+    return this.age >= 18
   }
 }
 ```
@@ -1980,7 +2035,7 @@ class User {
 
 ### Геттеры, сеттеры и поля readonly
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 class Circle {
@@ -2023,7 +2078,7 @@ c.center = origin                          // ошибка: readonly
 
 ### Свойства в параметрах конструктора
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 Параметр конструктора с `public`, `protected`, `private` или `readonly` — ещё и поле, которое
 конструктор присваивает первым делом, как в TypeScript:
@@ -2037,8 +2092,8 @@ class User {
 ```js
 class User {
   constructor(id, name) {
-    this.id = id;
-    this.name = name;
+    this.id = id
+    this.name = name
   }
 }
 ```
@@ -2048,7 +2103,7 @@ class User {
 
 ### Абстрактные классы
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 abstract class Shape {
@@ -2081,9 +2136,127 @@ const s Shape = new Square(2)              // new Shape() — ошибка
   `static`, и `super.area()` не может его вызвать.
 - В остальных местах `abstract` — обычное имя: ключевое слово только перед `class` и в классе.
 
+### Структуры
+
+Используйте `struct` для данных, общих для нескольких горутин.
+`Totals{}` создаёт экземпляр именованной структуры перед её
+первой межпоточной передачей. У структуры есть поля и методы, в том числе асинхронные.
+Выражение `struct{ ... }` принимает поля, инициализаторы с `:` и методы.
+Локальная анонимная структура тоже может разделять поля при захвате в `go` или `go for`.
+Для поддерживаемых методов компилятор генерирует фабрику в воркере и передаёт обычные внешние
+захваты копиями через `$$go`. Поля самой структуры остаются общими. Примеры каналов и правила
+захвата методов приведены в [документации по структурам](structs.ru.md).
+
+Скалярный `int` хранит безопасные целые числа JavaScript, а `int32` — целые
+от −2³¹ до 2³¹−1. В JavaScript оба представлены числами. Литералы проверяет
+компилятор. Для вычисленного `number` используйте `value as int` или
+`value as int32`. Преобразование бросает `RangeError` при выходе из диапазона.
+Для арифметики, которая может выйти за диапазон, используйте присваивание
+с проверкой, например `x = (x + 1) as int`. Массив `int32[]` остаётся
+`Int32Array`.
+
+```go
+export struct Totals {
+    private count = 0
+    private sum = 0
+    private mu rwMutex
+
+    async add(value number) {
+        await mu.mute()
+        defer mu.unmute()
+        count++
+        sum += value
+    }
+
+    async snapshot() string {
+        await mu.readMute()
+        defer mu.readUnmute()
+        return Struct.toString(this)
+    }
+}
+
+async func accumulate(totals Totals, batch number[]) {
+    for value in batch {
+        await totals.add(value)
+    }
+}
+
+const totals = Totals{}
+const first = go accumulate(totals, [10, 20])
+const second = go accumulate(totals, [30, 40])
+await Promise.all([first, second])
+console.log(await totals.snapshot())
+```
+
+После обычного поиска имени метод структуры или класса может обратиться к полю
+своего экземпляра без `this`. При совпадении имён выберите поле явно через
+`this.count`. `private` проверяется при компиляции. В JS у такого поля обычное
+имя. Внешний модуль заполняет в литерале только открытые поля.
+
+`export struct Totals` также экспортирует одноимённую функцию в JS.
+`Totals({})` создаёт новый локальный экземпляр, а декларация
+TypeScript содержит тип экземпляра и сигнатуру фабрики. Реэкспорт сохраняет
+обе части. [Руководство по структурам](structs.ru.md)
+
+Постфиксное увеличение можно писать в индексе, как в `items[count++] = item`.
+Локальный массив `make(Product[], 25)` начинается с нулевой длины и запрашивает
+начальную ёмкость. Фактическое резервирование памяти определяет движок JavaScript.
+
+Если в инициализаторе структуры пропущено поле типа `rwMutex`, `rMutex` или `wMutex`, структура
+создаёт для него новую свободную блокировку. Для записи
+используются `mute()` и `unmute()`, для чтения — `readMute()` и `readUnmute()`.
+После успешного захвата зарегистрируйте освобождение через `defer`. Синхронный
+захват занятой блокировки сразу даёт ошибку. В асинхронной функции или методе
+`await mu.mute()` и `await mu.readMute()` ждут своей очереди.
+
+Свойства `rwMutex.read` и `rwMutex.write` дают доступ к одной блокировке через
+типы `rMutex` и `wMutex` соответственно. У обоих типов есть методы `mute()` и
+`unmute()`. Вызов `await lock.mute()` позволяет ждать освобождения блокировки.
+`make(rMutex)` создаёт независимую блокировку для нескольких читателей,
+а `make(wMutex)` — независимую эксклюзивную блокировку. Для координации
+чтения и записи одного ресурса используйте представления общего `rwMutex`.
+
+Встроенный объект `Struct` преобразует именованные и анонимные структуры.
+`Struct.toObject(value)` возвращает обычный JS-объект с копиями вложенных структур,
+обычных объектов и массивов. Унаследованные методы и поля `rwMutex` в него
+не попадают. `Struct.toString(value)` выводит эти данные как компактный JSON, записывает
+`bigint` строками вроде `"10n"` и помечает циклические ссылки как `"[Circular]"`.
+
+### Общие структуры в горутинах
+
+Описанное здесь поведение стабильно в 1.x. Текущее представление общих структур в компиляторе
+и рантайме описано в [руководстве по структурам](structs.ru.md#flatbuffers-и-расход-памяти).
+
+Именованная структура автоматически становится общей при первой передаче
+прямым аргументом именованного вызова `go` или как его единственный результат.
+Изменения видны через исходные ссылки на эту структуру. Если функция
+возвращает полученный аргумент, вызывающий получает тот же экземпляр.
+Дождитесь `await go`, чтобы увидеть завершённую работу.
+
+Поддерживаемые поля включают числа, строки UTF-8,
+булевы значения, строковые объединения литералов, плотные массивы и вложенные
+записи из этих полей. Фабрики именованных структур должны быть видны в
+модуле. Для `go for` элементы обычного массива структур становятся общими.
+Присваивание нового элемента через индекс цикла записывается в исходный
+массив после завершения соответствующей части.
+
+Рантайм синхронизирует каждую отдельную операцию чтения или записи. Для составной
+операции, такой как увеличение счётчика вместе с добавлением товара,
+захватите общий `rwMutex`. Синхронный захват занятой блокировки бросает
+ошибку. В асинхронном методе используйте `await mu.mute()` или
+`await mu.readMute()`. Блокировка должна быть свободна при первом переводе
+экземпляра в общий режим.
+
+Структуры, которые остаются в одном потоке, обходятся без кодека и общей
+памяти. Если платформа не предоставила `SharedArrayBuffer`, рантайм
+выдаёт `WARNING` один раз и выполняет операции с такими структурами в
+потоке-владельце. Литерал функции в `go` также разделяет структуры из прямых
+аргументов и локальных захватов. Переданный через `go` типизированный канал структур
+может передавать общие ссылки на эти экземпляры. См. [структуры через каналы](structs.ru.md#структуры-через-каналы).
+
 ### data class
 
-> **Экспериментально:** может измениться в любом релизе до 1.0; см. статус в начале.
+> **Экспериментально:** может измениться между релизами; см. статус в начале.
 
 ```go
 data class Point {
@@ -2110,7 +2283,7 @@ const ok = await go far(new Point(6, 8))
 class Point {
   // ...
 }
-$$dataClass(Point, "Point:5d1f0a2c");
+$$dataClass(Point, 'Point:5d1f0a2c')
 ```
 
 Горутина получает копии аргументов, а копия, которую делает `postMessage`, содержит данные значения,
@@ -2219,10 +2392,10 @@ jobs <- 1
 ```
 
 ```js
-import { $$channels } from "rooklang/runtime";
+import { $$channels } from 'rooklang/runtime'
 
-const jobs = $$channels.make(10, 0);
-await $$channels.send(jobs, 1);
+const jobs = $$channels.make(10, 0)
+await $$channels.send(jobs, 1)
 ```
 
 То, что код не может сделать одними средствами JS, — каналы, горутины, очереди, `defer` внутри
@@ -2279,7 +2452,8 @@ func handle(request IncomingMessage, response ServerResponse) {
 | `enum`                                         | union литералов                              |
 | `[key: string]: T`                             | неизвестные члены имеют тип `T`              |
 | `bigint`; `Uint8Array`, `Float64Array`, ...    | `bigint`; `byte[]`, `float64[]` — те же типы |
-| `unknown`, `object`, `symbol`                  | `any`                                        |
+| `unknown`                                      | `unknown`                                    |
+| `object`, `symbol`                             | `any`                                        |
 | условные и mapped-типы, которые TS не свёл     | `any`                                        |
 
 - `import x from "pkg"` — экспорт по умолчанию; у модулей с `export =` это само значение, а
@@ -2302,6 +2476,9 @@ func handle(request IncomingMessage, response ServerResponse) {
 `rook build` с проверкой типов пишет рядом с каждым `.js` файл `.d.ts`, и TypeScript-код
 импортирует модуль Rook с типами. С `--no-check` объявлений нет: без проверки типы неизвестны.
 
+Плагин Vite сохраняет декларацию для импорта `app.rk` рядом с исходником как `app.d.rk.ts`.
+Для разрешения такого импорта TypeScript использует `allowArbitraryExtensions`.
+
 ```go
 export type Filter "all" | "active" | "done"
 
@@ -2315,12 +2492,12 @@ export class Stack<T> {
 ```
 
 ```ts
-export type Filter = "all" | "active" | "done";
-export declare function divide(a: number, b: number): [number, Error | null];
+export type Filter = 'all' | 'active' | 'done'
+export declare function divide(a: number, b: number): [number, Error | null]
 export declare class Stack<T> {
-    private items;
-    push(item: T): void;
-    pop(): T | null;
+  private items
+  push(item: T): void
+  pop(): T | null
 }
 ```
 
@@ -2348,6 +2525,13 @@ export declare class Stack<T> {
   (`sourcesContent`).
 - Импорты не отображаются, как и код компонентов, встроенных из других модулей: их места — в их
   файлах.
+
+### Отладка горутин
+
+`rook run` под Node отслеживает ожидающие операции с каналами. Если работа потоков остановилась
+на этих операциях, а их циклы событий свободны, программа завершается с кодом 1 и выводит
+места ожидания в `.rk`. Пока есть таймеры или ввод-вывод, проверка ждёт их. С `--trace` при
+завершении выводится также список живых горутин. Имена воркеров берутся из функций `go`.
 
 ### Разметка
 
@@ -2377,10 +2561,10 @@ const link = <a href="/" class="nav">Ссылка {name}</a>     // HTMLAnchorEl
 ```
 
 ```js
-const link = document.createElement("a");
-link.href = "/";
-link.className = "nav";
-link.append("Ссылка ", name);
+const link = document.createElement('a')
+link.href = '/'
+link.className = 'nav'
+link.append('Ссылка ', name)
 ```
 
 - **Синтаксис как в JSX:** атрибуты `href="/"`, `href={url}`, `disabled`, `{...attrs}`; дети —
@@ -2502,14 +2686,14 @@ comp Counter(initialValue number) {
 ```
 
 ```js
-let count = initialValue;
-const $$button3 = document.createElement("button");
-$$button3.addEventListener("click", () => {
-  count++;
-  $$text4.data = count;
-});
-const $$text4 = document.createTextNode(count);
-$$button3.append("Нажато ", $$text4, " раз");
+let count = initialValue
+const $$button3 = document.createElement('button')
+$$button3.addEventListener('click', () => {
+  count++
+  $$text4.data = count
+})
+const $$text4 = document.createTextNode(count)
+$$button3.append('Нажато ', $$text4, ' раз')
 ```
 
 - **Что обновляется.** Разметка, которую компонент создаёт один раз: та, что он возвращает, и
@@ -2551,13 +2735,13 @@ comp Counter(initialValue number) {
 ```
 
 ```js
-let count = initialValue;
-let double = count * 2;
+let count = initialValue
+let double = count * 2
 // ...создание узлов...
 function $$updateCount2() {
-  double = count * 2;
-  $$text5.data = count;
-  $$text6.data = double;
+  double = count * 2
+  $$text5.data = count
+  $$text6.data = double
 }
 ```
 
@@ -2587,17 +2771,17 @@ comp Todos() {
 
 ```js
 const $$computeSummary3 = () => {
-  const done = todos.filter((todo) => todo.done).length;
+  const done = todos.filter((todo) => todo.done).length
   if (done === 0) {
-    return "Ничего не сделано";
+    return 'Ничего не сделано'
   }
-  return `Сделано ${done} из ${todos.length}`;
-};
-let summary = $$computeSummary3();
+  return `Сделано ${done} из ${todos.length}`
+}
+let summary = $$computeSummary3()
 // ...создание узлов...
 function $$updateTodos2() {
-  summary = $$computeSummary3();
-  $$text5.data = summary;
+  summary = $$computeSummary3()
+  $$text5.data = summary
 }
 ```
 
@@ -2707,13 +2891,16 @@ comp Search() {
 ```
 
 ```js
-const input = document.createElement("input");
-input.id = "query";
-$$mount(() => $$mountNode2, () => {
-  input.focus();
-});
+const input = document.createElement('input')
+input.id = 'query'
+$$mount(
+  () => $$mountNode2,
+  () => {
+    input.focus()
+  },
+)
 // ...разметка заполняет элемент, а не создаёт его:
-$$label3.htmlFor = input.id;
+$$label3.htmlFor = input.id
 ```
 
 - **Элемент есть с самого начала.** Он создаётся там, где объявлен ref, вместе с постоянными
@@ -2798,13 +2985,21 @@ comp Badge(color string) {
 
 ```js
 class $$CardElement extends HTMLElement {
-  static observedAttributes = ["title"];
-  connectedCallback() { /* $$Card(...) в this.shadowRoot */ }
-  disconnectedCallback() { /* очистка mount */ }
-  attributeChangedCallback(name, old, value) { /* this.title = value ?? undefined */ }
-  set title(value) { /* обновляет разметку */ }
+  static observedAttributes = ['title']
+  connectedCallback() {
+    /* $$Card(...) в this.shadowRoot */
+  }
+  disconnectedCallback() {
+    /* очистка mount */
+  }
+  attributeChangedCallback(name, old, value) {
+    /* this.title = value ?? undefined */
+  }
+  set title(value) {
+    /* обновляет разметку */
+  }
 }
-customElements.define("app-card", $$CardElement);
+customElements.define('app-card', $$CardElement)
 ```
 
 **Декораторы.** `dec имя(параметры) { ... }` объявляет логику, которая добавляется к компонентам,
@@ -2899,13 +3094,13 @@ dec notFound() {
 (`$$notFound$page`), затем разметка обёртки вокруг неё.
 
 ```js
-const $$counter$start = 5;
-let $$counter$count = $$counter$start;
-let $$counter$clicks = 0;
+const $$counter$start = 5
+let $$counter$count = $$counter$start
+let $$counter$clicks = 0
 function $$counter$add() {
-  $$counter$count++;
-  $$updateCounter$count2();
-  $$counter$clicks++;
+  $$counter$count++
+  $$updateCounter$count2()
+  $$counter$clicks++
 }
 ```
 
@@ -3086,8 +3281,11 @@ hello.rk:9:11: error: cannot add string and number: use a template string, e.g. 
 `find`, `pop` и `at`, в Rook имеют nullable-тип. Для предопределённых функций Rook и класса
 `Error`, на котором основан тип `error`, используются определения Rook.
 
-Браузерный компилятор песочницы использует небольшой набор ручных определений стандартной
-библиотеки и DOM. Глобальные имена вроде `document`, `fetch` и `Map` там имеют тип `any`.
+Песочница использует типы стандартной библиотеки и DOM, сгенерированные из объявлений
+TypeScript командой `npm run browser:types`. Браузер загружает компактный набор данных.
+В нём есть типы `document`, `fetch`, `Map`, `Promise`, таймеров и потоков. Для больших
+интерфейсов сохраняется выбранный набор членов. Результаты с неопределённой формой, например
+`Response.json()`, имеют тип `unknown` и допускают проверку через `decode<T>`.
 
 Типы из импортированных `.rk`-модулей проверяются: компилятор читает эти модули сам. Типы
 остальных импортов берутся из объявлений TypeScript (раздел 10).
@@ -3096,10 +3294,7 @@ hello.rk:9:11: error: cannot add string and number: use a template string, e.g. 
 
 [examples/hello.rk](../examples/hello.rk)
 
-## 14. Не входит в v0
-
-Что должно появиться до 1.0, фазы и критерии 1.0 описаны в [roadmap.ru.md](roadmap.ru.md): до 1.0
-синтаксис заморожен, и идеи ниже ждут 1.0.
+## 14. После 1.0
 
 - **WASM-бэкенд** для подмножества языка (числа, массивы, классы).
 

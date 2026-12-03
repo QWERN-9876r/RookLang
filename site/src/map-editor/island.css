@@ -1,0 +1,357 @@
+.island-editor {
+  --island-accent: #ffca79;
+  --island-teal: #84d9c8;
+  --island-ink: var(--rui-text, #edf0e9);
+  --island-quiet: var(--rui-muted, #a5aea9);
+  --island-line: var(--rui-line, #3c463f);
+  --island-surface: var(--rui-surface, #202320);
+  --island-panel: var(--rui-bg, #161916);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--island-line);
+  border-radius: 12px;
+  background: var(--island-panel);
+  color: var(--island-ink);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.island-editor [hidden] {
+  display: none !important;
+}
+
+.island-editor button,
+.island-editor select {
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--island-line);
+  border-radius: 6px;
+  background: var(--island-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.79rem;
+  cursor: pointer;
+}
+
+.island-editor button:disabled,
+.island-editor select:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.island-editor select {
+  padding-inline-end: 30px;
+  appearance: none;
+}
+
+.island-select {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  color: var(--island-quiet);
+}
+
+.island-select::after {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 12px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: '';
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.island-editor button:hover:not(:disabled) {
+  border-color: var(--island-quiet);
+}
+
+.island-editor :focus-visible {
+  outline: 2px solid var(--island-accent);
+  outline-offset: -2px;
+}
+
+.island-editor button[aria-pressed='true'],
+.island-editor button[aria-selected='true'] {
+  border-color: #9f7440;
+  background: #433323;
+  color: var(--island-accent);
+}
+
+.island-head,
+.island-controls,
+.island-runbar,
+.island-source-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 9px 12px;
+}
+
+.island-head {
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--island-line);
+}
+
+.island-nav,
+.island-utility {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.island-nav button {
+  min-height: 32px;
+  padding-inline: 12px;
+}
+
+.island-map-panel {
+  display: grid;
+  grid-template-rows: minmax(340px, 1fr) auto;
+  min-height: calc(100% - 51px);
+}
+
+.island-stage {
+  display: grid;
+  grid-template-columns: minmax(108px, 0.66fr) minmax(0, 5fr) minmax(150px, 0.97fr);
+  min-height: clamp(365px, calc(100dvh - 334px), 790px);
+}
+
+.island-tools,
+.island-inspect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 9px;
+}
+
+.island-tool-list {
+  display: grid;
+  gap: 5px;
+}
+
+.island-tool-list button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+
+.island-glyph {
+  width: 1.15em;
+  color: var(--island-accent);
+  text-align: center;
+  font-size: 1em;
+  line-height: 1;
+}
+
+.island-editor label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.71rem;
+  color: var(--island-quiet);
+}
+
+.island-editor label select {
+  color: var(--island-ink);
+}
+
+.island-viewport {
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-inline: 1px solid var(--island-line);
+  background: #153744;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.island-viewport canvas {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.island-viewport .island-overview {
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.island-camera {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.island-camera button {
+  width: 37px;
+  min-height: 37px;
+  background: #192f37;
+  border-color: #4a686d;
+  font-size: 1.05rem;
+}
+
+.island-map-message,
+.island-diagnostics {
+  position: absolute;
+  left: 12px;
+  max-width: min(460px, calc(100% - 63px));
+  padding: 6px 10px;
+  border: 1px solid #53686a;
+  border-radius: 5px;
+  background: #172d35;
+  color: #e8eee8;
+  font-size: 0.76rem;
+  pointer-events: none;
+}
+
+.island-map-message {
+  bottom: 12px;
+}
+
+.island-map-message:empty {
+  display: none;
+}
+
+.island-map-message[data-invalid='true'] {
+  border-color: #d6756b;
+  color: #ffd1c2;
+}
+
+.island-diagnostics {
+  top: 12px;
+  color: var(--island-teal);
+}
+
+.island-task {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 14px 18px;
+  border: 1px solid #526c71;
+  border-radius: 8px;
+  background: #192e36;
+  color: #e5eeeb;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.island-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #536c70;
+  border-top-color: var(--island-accent);
+  border-radius: 50%;
+  animation: island-spin 900ms linear infinite;
+}
+
+@keyframes island-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.island-inspect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.island-inspect h2,
+.island-inspect h3 {
+  margin: 0;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+
+.island-inspect h3 {
+  margin-bottom: 8px;
+  color: var(--island-accent);
+}
+
+.island-close {
+  padding: 0 7px !important;
+  min-height: 28px !important;
+}
+
+.island-inspect p,
+.island-results p {
+  margin: 0;
+  color: var(--island-quiet);
+  font-size: 0.77rem;
+  line-height: 1.5;
+}
+
+.island-editor dl {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 5px 7px;
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.3;
+}
+
+.island-editor dt {
+  color: var(--island-quiet);
+}
+
+.island-editor dd {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.island-inspect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.island-inspect-actions button {
+  font-size: 0.7rem;
+}
+
+.island-inspect-actions .island-remove {
+  color: #ffb6a4;
+}
+
+.island-controls {
+  border-top: 1px solid var(--island-line);
+  background: var(--island-panel);
+}
+
+.island-counts {
+  flex: 1;
+  min-width: max-content;
+  align-self: center;
+  margin: 3px 0 0 auto;
+  color: var(--island-teal);
+  text-align: right;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.island-play,
+.island-run {
+  border-color: #997247 !important;
+  color: var(--island-accent) !important;
+}

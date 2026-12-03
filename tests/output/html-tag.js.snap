@@ -15,7 +15,7 @@ function $$FruitBadge(name, count = 1, ripe) {
   const $$fragment5 = document.createDocumentFragment();
   const $$style6 = document.createElement("style");
   $$style6.append(STYLE);
-  const $$attributeValue8 = ripe ? "ripe" : "";
+  const $$attributeValue8 = ripe ? 'ripe' : '';
   const $$span7 = document.createElement("span");
   $$span7.className = $$attributeValue8;
   const $$text9 = document.createTextNode(name);
@@ -29,16 +29,16 @@ function $$FruitBadge(name, count = 1, ripe) {
     ripe = $$ripe;
     $$text9.data = name;
     $$text10.data = count;
-    $$span7.className = ripe ? "ripe" : "";
+    $$span7.className = ripe ? 'ripe' : '';
   }];
 }
 
 // From JS it is an element like any other. Attributes are text: count="3" becomes the
 // number 3, and ripe is true because the attribute is there
-const badge = document.createElement("fruit-badge");
-badge.setAttribute("name", "Guava");
-badge.setAttribute("count", "3");
-badge.setAttribute("ripe", "");
+const badge = document.createElement('fruit-badge');
+badge.setAttribute('name', 'Guava');
+badge.setAttribute('count', '3');
+badge.setAttribute('ripe', '');
 document.body.append(badge);
 
 // <Basket>

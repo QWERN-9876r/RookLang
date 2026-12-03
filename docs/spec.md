@@ -1,16 +1,37 @@
-# Rook — draft specification v0
+# Rook — 1.0 specification
 
 **English** · [Русский](spec.ru.md)
-
-> Status: before 1.0. A section marked **experimental** may change in any release. The others
-> change only through deprecation: the old form keeps working, with a warning that shows the new
-> one, for at least one minor version ([CHANGELOG.md](../CHANGELOG.md)). What 1.0 still needs is in
-> [roadmap.md](roadmap.md).
 
 Rook is a language with the semantics of JavaScript, Go-style syntax and static types. Its
 main feature is goroutines: `go f(x)` runs a function as a goroutine, on another processor, and
 channels and `select` connect goroutines, as in Go (section 5). It compiles to readable JavaScript
 (ES modules), and the types are erased at compile time.
+
+## Compatibility in 1.x
+
+Rook follows [Semantic Versioning](https://semver.org/). A 1.x minor release can add
+backward-compatible features. A patch release can fix bugs. Changes that break the public contract
+require a new major version. See the [changelog](../CHANGELOG.md#upgrading-from-080) for the move
+from 0.8.0.
+
+- **Language.** The syntax and behavior in this specification and the [component design](components.md)
+  are stable where they describe implemented features and carry no experimental label. This
+  includes `struct` values, [sharing structures across threads](#shared-structures-in-goroutines),
+  mutexes and `Struct` snapshots. Experimental features can change in 1.x. They include
+  [server markup and components](server.md), `rooklang/server` and the strict shared-access check.
+- **Tools.** The commands `rook build`, `rook check`, `rook run`, `rook fmt` and `rook init`,
+  their documented options and the exit statuses for success and failure are public, except for
+  experimental features. Diagnostic wording, formatting, debug dumps from `rook ast` and
+  `rook tokens`, and the trace event format can evolve.
+- **Package.** The public APIs are the exports and TypeScript signatures of `rooklang`,
+  `rooklang/browser`, `rooklang/vite`, `rooklang/bun` and `rooklang/bun/register`, except for
+  options specific to experimental features. `RookError` and `Struct` are public exports of
+  `rooklang/runtime`. The helpers prefixed with `$$` and the entry point
+  `rooklang/runtime/flatbuffers` are compiler implementation details.
+- **Build output.** Keep the compiler and runtime on the same package version and rebuild all
+  Rook modules, including generated workers and declarations, when upgrading. The emitted
+  JavaScript, generated `.fbs` schemas, the layout of shared memory and the worker protocol are
+  implementation details and can change between releases.
 
 ## Principles
 
@@ -137,11 +158,12 @@ let a, b = 1, 2
 ```
 
 ```js
-let count = 0;
-let name = "Ann";
-let total = 0;
-const PI = 3.14;
-let a = 1, b = 2;
+let count = 0
+let name = 'Ann'
+let total = 0
+const PI = 3.14
+let a = 1,
+  b = 2
 ```
 
 A `const` cannot be reassigned; the compiler checks that.
@@ -266,8 +288,7 @@ methods of the needed types.
   with a word or a sign before it takes `[]` inside: `?string[]` is an array or `null`,
   `func() number[]` gives an array, `queue string[]` holds arrays. An array of such a type puts it in
   parentheses: `(?string)[]` is an array of nullable strings, `(func() number)[]` an array of
-  functions, `(string | number)[]` an array of both. The earlier spelling `[]T` is deprecated and
-  warns to use `T[]`.
+  functions, `(string | number)[]` an array of both.
 - **A function type as an arrow,** `(paths string[]) => Shape`, is the same as
   `func(string[]) Shape`; the names of the parameters only document them, and `=> void` means no
   result. Parentheses with one type and no arrow still group: `(string | number)[]`.
@@ -318,10 +339,10 @@ const text = string(bytes)
 ```
 
 ```js
-let header = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
-let empty = new Uint8Array();
-const bytes = new TextEncoder().encode("rook");
-const text = new TextDecoder().decode(bytes);
+let header = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+let empty = new Uint8Array()
+const bytes = new TextEncoder().encode('rook')
+const text = new TextDecoder().decode(bytes)
 ```
 
 `byte[]` is a `Uint8Array`, as a byte slice in Go, and `byte` is a `number` from 0 to 255 (the
@@ -347,11 +368,11 @@ const field = make(float64[], 1_000_000, shared)
 ```
 
 ```js
-const samples = new Float32Array(4);
-let weights = new Float64Array([0.25, 0.5, 0.25]);
-let ids = new Uint32Array();
-const counts = new BigInt64Array(8);
-const field = new Float64Array($$shared(8 * 1_000_000));
+const samples = new Float32Array(4)
+let weights = new Float64Array([0.25, 0.5, 0.25])
+let ids = new Uint32Array()
+const counts = new BigInt64Array(8)
+const field = new Float64Array($$shared(8 * 1_000_000))
 ```
 
 The typed arrays of JS are written as arrays of the number types of Go, as `byte[]` is: their lengths are fixed, and
@@ -391,7 +412,7 @@ require-corp`); elsewhere `make` throws an error that says so. Node always has i
 
 ### Queues
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 const jobs = queue<string>(["build", "test"])
@@ -407,13 +428,13 @@ let waiting queue number         // an empty queue
 ```
 
 ```js
-const jobs = new $$deque(["build", "test"]);
-jobs.push("deploy");
-jobs.unshift("lint");
-const next = jobs.shift();
-const last = jobs.pop();
+const jobs = new $$deque(['build', 'test'])
+jobs.push('deploy')
+jobs.unshift('lint')
+const next = jobs.shift()
+const last = jobs.pop()
 // ...
-let waiting = new $$deque();
+let waiting = new $$deque()
 ```
 
 `queue T` keeps values of type `T` in order, and they go in and out at both ends. It has the
@@ -487,7 +508,7 @@ func show(value string | number) string {
 
 ### Tagged unions
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 interface Pickup  { kind "pickup";  shop string }
@@ -591,10 +612,10 @@ const d = make(MyNumber)                // 0
 ```
 
 ```js
-const a = { name: "", size: 0 };
-const b = [];
-const c = 0;
-const d = 0;
+const a = { name: '', size: 0 }
+const b = []
+const c = 0
+const d = 0
 ```
 
 - **The value** of a type with a zero value is that zero value: `0`, `0n`, `""`, `false`, `[]`, an
@@ -625,11 +646,11 @@ const str = create<string>()
 
 ```js
 function create($$Tmake) {
-  return $$Tmake();
+  return $$Tmake()
 }
 
-const num = create(() => 0);
-const str = create(() => "");
+const num = create(() => 0)
+const str = create(() => '')
 ```
 
 - **Called with one type**, the function gets the value in its body: `create<number>()` alone
@@ -706,11 +727,11 @@ func greet(name string) {          // without a result type it returns nothing
 
 ```js
 function add(a, b) {
-  return a + b;
+  return a + b
 }
 
 function greet(name) {
-  console.log(`Hello, ${name}`);
+  console.log(`Hello, ${name}`)
 }
 ```
 
@@ -755,11 +776,11 @@ const _, rest = divmod(17, 5)      // _ skips a value
 
 ```js
 function divmod(a, b) {
-  return [Math.floor(a / b), a % b];
+  return [Math.floor(a / b), a % b]
 }
 
-const [q, r] = divmod(17, 5);
-const [, rest] = divmod(17, 5);
+const [q, r] = divmod(17, 5)
+const [, rest] = divmod(17, 5)
 ```
 
 The rules are those of Go:
@@ -803,15 +824,15 @@ func readConfig(path string) (string, error) {
 
 ```js
 function readConfig(path) {
-  const fd = fs.openSync(path, "r");
+  const fd = fs.openSync(path, 'r')
   try {
-    const text = fs.readFileSync(fd, "utf8");
-    if (text === "") {
-      return ["", new Error("empty config")];
+    const text = fs.readFileSync(fd, 'utf8')
+    if (text === '') {
+      return ['', new Error('empty config')]
     }
-    return [text, null];
+    return [text, null]
   } finally {
-    fs.closeSync(fd);
+    fs.closeSync(fd)
   }
 }
 ```
@@ -873,14 +894,14 @@ const text, err = await loadText("/hello.txt")
 
 ```js
 async function loadText(url) {
-  const response = await fetch(url);
+  const response = await fetch(url)
   if (!response.ok) {
-    return ["", new Error(`HTTP ${response.status}`)];
+    return ['', new Error(`HTTP ${response.status}`)]
   }
-  return [await response.text(), null];
+  return [await response.text(), null]
 }
 
-const [text, err] = await loadText("/hello.txt");
+const [text, err] = await loadText('/hello.txt')
 ```
 
 `async` is written before `func`, before a method of a class (`async load() string`), before a
@@ -932,8 +953,10 @@ go countPrimes(0, 100)              // nothing waits for it
 ```
 
 ```js
-const parts = await Promise.all([0, 1, 2, 3].map((i) => $$go("countPrimes", [i * PART, (i + 1) * PART])));
-$$go("countPrimes", [0, 100]);
+const parts = await Promise.all(
+  [0, 1, 2, 3].map((i) => $$go('countPrimes', [i * PART, (i + 1) * PART])),
+)
+$$go('countPrimes', [0, 100])
 ```
 
 `go f(x)` calls `f` as a goroutine, in another thread, and the program goes on without waiting for
@@ -942,28 +965,30 @@ Workers in the browser and worker threads in Node, and a worker can run several 
 "The pool" below).
 
 - **What `go` calls:** a function declared at the top level of the module, an imported one, or a
-  function literal, `go func(n number) { ... }(i)`. A goroutine shares no memory with the program:
-  its worker loads the functions that `go` calls, with the declarations and the imports that their
+  function literal, `go func(n number) { ... }(i)`. Its worker loads the functions that `go` calls, with the declarations and the imports that their
   code uses, but not the rest of the module and not its top-level code. The modules it imports run
   their top-level code in the worker too.
-- **A function literal** gets copies of the local names it uses, as it gets its arguments, when
-  `go` runs: so they must be data, and the literal cannot assign them, since that would change only
-  its copy. It compiles to a function of the worker module, `$$goroutine0`, whose first parameters
-  are these names.
-- **Copies:** the goroutine gets copies of the arguments, and the program gets a copy of the result
+- **A function literal** captures local names at dispatch. The compiler puts these captures in the
+  first parameters of the worker function and passes them through the generated `$$go` call.
+  Ordinary captured objects, arrays, and other data are copied between threads. Changes to
+  the worker's copy do not update the caller's closure, and rebinding captured names is an error.
+  To coordinate goroutines, send values through a `chan` or put shared state in a `struct` and
+  protect concurrent access with `rwMutex`.
+- **Copies:** ordinary arguments and results are copied
   (the structured clone of `postMessage`). So they are data: numbers, strings, `bool`, arrays,
   objects of interfaces without methods, `Map`, `Set`, `Date`, typed arrays, queues, `error`, and
   instances of a `data class` (section 8), which keep their class. A function, an instance of another
   class or a DOM element is a compile error: its copy would lose its methods.
   Changing a copy does not change the original.
+- **Structures:** named structures automatically use shared memory at supported `go` and
+  `go for` boundaries and when sent to another thread over a typed structure channel.
 - **Moving instead of copying:** `transfer(x)` gives `x`, an `ArrayBuffer` or a typed array, and
   marks its buffer: the next time it goes to another thread, as an argument, a result or through a
   channel, it moves there without a copy, and here it is left empty (the transfer list of
   `postMessage`). `go sum(transfer(data))` passes a large array for free; `data.length` is 0 after
   it.
-- **No shared state:** the code of the function cannot use the `let` variables of the module, since
-  each worker would have its own, nor components and markup, since a worker has no document. Values
-  go in as arguments and come back as the result.
+- **Worker scope:** the function cannot access mutable module bindings, components, or markup.
+  Pass values explicitly or use a channel to communicate with the owner thread.
 - **The result:** as an expression, `go f(x)` is a Promise of what `f` returns, or of what its
   Promise gives for an async `f`: `const n, err = await go load(id)`. As a statement nothing waits
   for it, and an exception in it is not caught: in Node it ends the program, like a panic in Go.
@@ -999,17 +1024,17 @@ async func lighten(pixels Uint8ClampedArray, amount number) {
 
 ```js
 async function lighten(pixels, amount) {
-  await $$goFor($$go, "$$goroutine0", pixels, amount);
+  await $$goFor($$go, '$$goroutine0', pixels, amount)
 }
 
 // app.worker.js
 async function $$goroutine0(pixels, $$from, amount) {
   for (let $$i = 0; $$i < pixels.length; $$i++) {
-    const i = $$from + $$i;
-    const v = pixels[$$i];
-    pixels[$$i] = v + (255 - v) * amount;
+    const i = $$from + $$i
+    const v = pixels[$$i]
+    pixels[$$i] = v + (255 - v) * amount
   }
-  return $$transfer(pixels);
+  return $$transfer(pixels)
 }
 ```
 
@@ -1067,12 +1092,12 @@ close(results)                          // every result is received
 ```
 
 ```js
-const jobs = $$channels.make(10, 0);
-const results = $$channels.make(0, 0);
+const jobs = $$channels.make(10, 0)
+const results = $$channels.make(0, 0)
 // ...
-await $$channels.send(jobs, n);
+await $$channels.send(jobs, n)
 // ...
-console.log(await $$channels.receive(results, false, 0));
+console.log(await $$channels.receive(results, false, 0))
 ```
 
 Channels pass values between goroutines, as in Go. `chan T` is the type of a channel of `T`, and
@@ -1104,9 +1129,10 @@ number` is a channel that is safe to use before it is given one; a `?chan T` is 
   code, and so are an exported variable, `after(ms)` and `chan(stream)`, which close themselves.
   A warning does not stop the build.
 - **Between threads:** a channel goes to another thread as its id, so goroutines in different
-  workers and the main thread share it, and what goes through it between threads is copied. So
-  `go` checks that the values of a channel can be copied, as it does for arguments. Within one
-  thread a value is passed itself. What a channel holds lives in the thread that made it, and the
+  workers and the main thread share its queue. Ordinary values sent between threads are copied.
+  A typed structure channel passed directly through `go` sends a shared handle, so the receiving
+  thread sees the same structure, including its methods and mutexes. Within one thread a value
+  is passed itself. The queue lives in the thread that made the channel, and the
   other threads ask that thread directly, each through a port of its own: workers pass values to
   each other also while the main thread is busy. A channel that goes on with a case of a `select`
   over channels of several threads locks the `select` first, so only one case goes on, as in Go.
@@ -1139,12 +1165,15 @@ default:
 
 ```js
 {
-  const [$$case, $$received, $$ok] = await $$channels.select([{ channel: jobs }, { channel: control }, { channel: results, value: last }, { channel: quit }], true);
+  const [$$case, $$received, $$ok] = await $$channels.select(
+    [{ channel: jobs }, { channel: control }, { channel: results, value: last }, { channel: quit }],
+    true,
+  )
   switch ($$case) {
     case 0: {
-      const job = $$received;
-      work(job);
-      break;
+      const job = $$received
+      work(job)
+      break
     }
     // ...
   }
@@ -1186,11 +1215,17 @@ close(ticks)
 ```
 
 ```js
-const ticks = $$channels.tick(100);
+const ticks = $$channels.tick(100)
 // ...
-const [$$case, $$received, $$ok] = await $$channels.select([{ channel: done, zero: 0 }, { channel: $$channels.after(500), zero: 0 }], false);
+const [$$case, $$received, $$ok] = await $$channels.select(
+  [
+    { channel: done, zero: 0 },
+    { channel: $$channels.after(500), zero: 0 },
+  ],
+  false,
+)
 // ...
-$$cancel(task);
+$$cancel(task)
 ```
 
 - **`after(ms)`** is a `<-chan number` that gets the time (`Date.now()`) once, after `ms`, as
@@ -1210,7 +1245,7 @@ $$cancel(task);
 
 ### Signals and cancellation
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 import { createServer } from "node:http"
@@ -1235,9 +1270,12 @@ case reason = <-done(request.signal):       // the client has gone
 ```
 
 ```js
-const stop = $$channels.signal("SIGINT", "SIGTERM");
+const stop = $$channels.signal('SIGINT', 'SIGTERM')
 // ...
-const [$$case, $$received, $$ok] = await $$channels.select([{ channel: results, zero: "" }, { channel: $$channels.done(request.signal) }], false);
+const [$$case, $$received, $$ok] = await $$channels.select(
+  [{ channel: results, zero: '' }, { channel: $$channels.done(request.signal) }],
+  false,
+)
 ```
 
 A server stops when the process manager tells it to, with a signal, and a request stops when its
@@ -1265,7 +1303,7 @@ abortSignal(stop) })`. It receives that one value, as any receiver of the channe
 
 ### Streams
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 async func countWords(chunks <-chan string) number {
@@ -1284,9 +1322,9 @@ const err = <-failed
 ```
 
 ```js
-const [chunks, failed] = $$channels.fromStream(text, 4, "");
-const words = await $$go("countWords", [chunks]);
-const err = await $$channels.receive(failed);
+const [chunks, failed] = $$channels.fromStream(text, 4, '')
+const words = await $$go('countWords', [chunks])
+const err = await $$channels.receive(failed)
 ```
 
 A `ReadableStream`, such as the body of a `fetch` response, goes into a channel, and a channel
@@ -1314,7 +1352,7 @@ becomes a stream, so that goroutines make pipelines over the network.
 
 ### Topics
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 interface CartEvent {
@@ -1391,7 +1429,7 @@ listen and its sender waits for nobody.
 
 ### Channel and Topic
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 const jobs = Channel.make(10, 0)       // chan<number>(10)
@@ -1402,11 +1440,11 @@ let none chan string = Channel.EMPTY    // what `let none chan string` gives
 ```
 
 ```js
-const jobs = $$channels.make(10, 0);
-await $$channels.send(jobs, 1);
-const n = await $$channels.receive(jobs);
-$$channels.close(jobs);
-let none = $$channels.EMPTY;
+const jobs = $$channels.make(10, 0)
+await $$channels.send(jobs, 1)
+const n = await $$channels.receive(jobs)
+$$channels.close(jobs)
+let none = $$channels.EMPTY
 ```
 
 `Channel` and `Topic` are predeclared objects with the functions that channels and topics compile
@@ -1463,13 +1501,13 @@ if const user, err = load(id); err != null {
 
 ```js
 {
-  const [user, err] = load(id);
+  const [user, err] = load(id)
   if (err != null) {
-    console.log(err.message);
+    console.log(err.message)
   } else {
-    let age = user.age;
+    let age = user.age
     if (age >= 18) {
-      console.log(`${user.name}, ${age}`);
+      console.log(`${user.name}, ${age}`)
     }
   }
 }
@@ -1560,20 +1598,20 @@ function count(n) {
   return function* () {
     try {
       for (let i = 0; i < n; i++) {
-        yield i;
+        yield i
       }
     } finally {
-      console.log("done");
+      console.log('done')
     }
-  };
+  }
 }
 
 for (const i of count(10)()) {
   if (i === 3) {
-    break;
+    break
   }
 }
-const firstThree = count(1_000_000)().take(3).toArray();
+const firstThree = count(1_000_000)().take(3).toArray()
 ```
 
 An iterator is a function whose one parameter is named `yield`, as in Go 1.23:
@@ -1614,15 +1652,15 @@ default:
 
 ```js
 switch (cmd) {
-  case "start":
-  case "run":
-    start();
-    break;
-  case "stop":
-    stop();
-    break;
+  case 'start':
+  case 'run':
+    start()
+    break
+  case 'stop':
+    stop()
+    break
   default:
-    console.log("unknown command");
+    console.log('unknown command')
 }
 ```
 
@@ -1643,11 +1681,11 @@ default:
 
 ```js
 if (score >= 90) {
-  grade = "A";
+  grade = 'A'
 } else if (score >= 75) {
-  grade = "B";
+  grade = 'B'
 } else {
-  grade = "C";
+  grade = 'C'
 }
 ```
 
@@ -1656,7 +1694,7 @@ without an expression: `switch const n = items.length; { case n > 10: ... }`.
 
 ### Labels
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 A label before `for`, `switch` or `select` names the statement for `break` and `continue` inside
 nested loops, as in Go and JS:
@@ -1679,11 +1717,11 @@ outer: for row in grid {
 outer: for (const row of grid) {
   for (const v of row) {
     if (v < 0) {
-      continue outer;
+      continue outer
     }
     if (v === target) {
-      console.log("found");
-      break outer;
+      console.log('found')
+      break outer
     }
   }
 }
@@ -1720,16 +1758,16 @@ if err != null {
 
 ```js
 function parsePort(s) {
-  const n = Number(s);
+  const n = Number(s)
   if (Number.isNaN(n) || n < 1 || n > 65535) {
-    return [0, new Error(`invalid port: ${s}`)];
+    return [0, new Error(`invalid port: ${s}`)]
   }
-  return [n, null];
+  return [n, null]
 }
 
-const [port, err] = parsePort(input);
+const [port, err] = parsePort(input)
 if (err != null) {
-  console.error(err.message);
+  console.error(err.message)
 }
 ```
 
@@ -1744,11 +1782,20 @@ if err != null {
 ```
 
 ```js
-return ["", $$wrap("load user", err)];  // new Error("load user: no user 7", { cause: err })
+return ['', $$wrap('load user', err)] // new Error("load user: no user 7", { cause: err })
 ```
 
 The error to wrap cannot be `null`: it is checked first, as here. An exception caught with
 `catch e`, which is `any`, is wrapped too, and a value that is not an `Error` gives its text.
+
+Errors created by the Rook runtime have a **RookError**, **RookTypeError**, or
+**RookRangeError** label. For example, an out-of-range conversion throws a
+`RookRangeError: value is outside the range of int32`. In JavaScript, import
+`RookError` from `rooklang/runtime` to test for all three with
+`err instanceof RookError`. The specific categories also satisfy `instanceof TypeError`
+or `instanceof RangeError`, respectively. Rook preserves these categories and the stack
+when it sends an error between workers. Program errors created with `error(...)` and
+JavaScript exceptions keep their own categories.
 
 ### A value or an error
 
@@ -1804,7 +1851,7 @@ throw error("unreachable")
 
 ### try
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 import { readFileSync, writeFileSync } from "node:fs"
@@ -1820,11 +1867,11 @@ const saveErr = try writeFileSync("out.txt", text)  // it gives nothing, so only
 ```
 
 ```js
-const [text, err] = $$catch(() => readFileSync("config.json", "utf8"));
+const [text, err] = $$catch(() => readFileSync('config.json', 'utf8'))
 // ...
-const [config, parseErr] = $$catch(() => JSON.parse(text));
-const [response, fetchErr] = await $$catchAsync(async () => await fetch(url));
-const saveErr = $$catch(() => writeFileSync("out.txt", text), 0);
+const [config, parseErr] = $$catch(() => JSON.parse(text))
+const [response, fetchErr] = await $$catchAsync(async () => await fetch(url))
+const saveErr = $$catch(() => writeFileSync('out.txt', text), 0)
 ```
 
 JS code reports errors by throwing them; `try expr` turns what the expression throws into the error
@@ -1848,7 +1895,7 @@ of `(T, error)`, the way Rook code returns errors.
 
 ### decode
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 interface User {
@@ -1867,14 +1914,14 @@ console.log(user.name)               // err is null, so user is a User
 ```
 
 ```js
-const $$typeUser = $$type("User", () => ({
-  name: "string",
-  age: "number",
-  role: { literal: ["admin", "user"] },
+const $$typeUser = $$type('User', () => ({
+  name: 'string',
+  age: 'number',
+  role: { literal: ['admin', 'user'] },
   boss: { nullable: $$typeUser },
-}));
+}))
 
-const [user, err] = $$decodeJson(await request.text(), $$typeUser);
+const [user, err] = $$decodeJson(await request.text(), $$typeUser)
 ```
 
 The types are erased, so a value from outside, the body of a request or a file, has the type that
@@ -1883,7 +1930,7 @@ compiler writes the type `T` into the JS as data, and the runtime checks the val
 result is `(T, error)`, as in section 7: `user` may be `null` until `err` is checked.
 
 - **What it takes:** JSON text, if the argument is a `string`: it is parsed, then checked; or a
-  value from JS, if it is `any`, such as `await response.json()` or `JSON.parse(s)`: it is only
+  value from JS with type `unknown` or `any`, such as `JSON.parse(s)`: it is only
   checked. `decode<number>(params.get("page") ?? "1")` reads a number from the text. Other types
   are an error, since their values are checked already; a `?string` is checked for `null` first.
 - **What it gives:** the value itself, as it is, when it fits: fields that `T` does not have stay in
@@ -1905,6 +1952,12 @@ result is `(T, error)`, as in section 7: `user` may be `null` until `err` is che
   written again. With `rook build --no-check`, without the types, `decode` parses a string and
   checks nothing.
 - `decode` is a name elsewhere, as `topic` is: it decodes only before `<T>(`.
+
+`unknown` is the type of a value that needs checking. `JSON.parse` returns it, and
+`unknown` in TypeScript declarations keeps that type in Rook. Any value fits `unknown`.
+To access a member, call the value or assign it to a narrower type, use a check such as
+`typeof value == "string"` or `decode<T>(value)`. An explicit assertion `as T` is erased
+by the compiler.
 
 ## 8. Classes
 
@@ -1951,23 +2004,23 @@ const ann = new User("Ann", 30)
 
 ```js
 class User {
-  name = "";
-  age = 0;
-  tags = [];
-  static count = 0;
+  name = ''
+  age = 0
+  tags = []
+  static count = 0
 
   constructor(name, age) {
-    this.name = name;
-    this.age = age;
-    User.count++;
+    this.name = name
+    this.age = age
+    User.count++
   }
 
   greet() {
-    return `Hi, I'm ${this.name}`;
+    return `Hi, I'm ${this.name}`
   }
 
   isAdult() {
-    return this.age >= 18;
+    return this.age >= 18
   }
 }
 ```
@@ -1982,7 +2035,7 @@ class User {
 
 ### Getters, setters and readonly fields
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 class Circle {
@@ -2025,7 +2078,7 @@ c.center = origin                          // an error: readonly
 
 ### Properties of constructor parameters
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 A parameter of a constructor with `public`, `protected`, `private` or `readonly` is a field too,
 which the constructor assigns first, as in TypeScript:
@@ -2039,8 +2092,8 @@ class User {
 ```js
 class User {
   constructor(id, name) {
-    this.id = id;
-    this.name = name;
+    this.id = id
+    this.name = name
   }
 }
 ```
@@ -2050,7 +2103,7 @@ public field; elsewhere than in a constructor the modifiers are an error.
 
 ### Abstract classes
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 abstract class Shape {
@@ -2083,9 +2136,124 @@ const s Shape = new Square(2)              // new Shape() is an error
   `static`, and `super.area()` cannot call it.
 - `abstract` is a name elsewhere: a keyword only before `class` and in a class.
 
+### Structures
+
+Use `struct` for data that goroutines share. `Totals{}` initializes
+a named structure before its first thread crossing. A structure has fields and
+methods, including async methods. The anonymous expression `struct{ ... }`
+accepts fields, initializers written with `:`, and methods. A local anonymous structure
+captured by `go` or `go for` can also share its fields. For supported instance methods,
+the compiler emits a worker factory and passes ordinary external captures as copies through
+`$$go`. The receiver's fields remain shared. See [Structures](structs.md) for channel
+examples and supported method captures.
+
+Scalar `int` accepts safe JavaScript integers and `int32` accepts integers
+from −2³¹ through 2³¹−1. Both are JavaScript numbers. Literal arguments are
+checked by the compiler. For a dynamic `number`, use `value as int` or
+`value as int32`. The conversion throws `RangeError` outside the range.
+Use a checked assignment such as `x = (x + 1) as int` when arithmetic may
+leave the range. `int32[]` still uses JavaScript `Int32Array`.
+
+```go
+export struct Totals {
+    private count = 0
+    private sum = 0
+    private mu rwMutex
+
+    async add(value number) {
+        await mu.mute()
+        defer mu.unmute()
+        count++
+        sum += value
+    }
+
+    async snapshot() string {
+        await mu.readMute()
+        defer mu.readUnmute()
+        return Struct.toString(this)
+    }
+}
+
+async func accumulate(totals Totals, batch number[]) {
+    for value in batch {
+        await totals.add(value)
+    }
+}
+
+const totals = Totals{}
+const first = go accumulate(totals, [10, 20])
+const second = go accumulate(totals, [30, 40])
+await Promise.all([first, second])
+console.log(await totals.snapshot())
+```
+
+After ordinary name lookup, a structure or class method can refer to an instance
+field without `this`. Use `this.count` to select the field when names overlap.
+The compiler checks `private`, and the field retains its ordinary JS name.
+Other modules can initialize public fields in a literal.
+
+`export struct Totals` also exports a function under the same name in JS.
+`Totals({})` creates a new local instance. The TypeScript
+declaration contains the instance type and the factory signature. Re-exports
+carry both. [Structure guide](structs.md)
+
+A postfix update can appear in an index, as in `items[count++] = item`. For a
+local structure array, `make(Product[], 25)` starts with length zero and
+requests initial capacity. The JavaScript engine controls the reserved storage.
+
+A structure creates a fresh unlocked `rwMutex`, `rMutex`, or `wMutex` when its initializer omits the
+field. Use `mute()` and `unmute()`
+for a write lock, or `readMute()` and `readUnmute()` for a read lock. Put the
+release in a `defer` after successful acquisition. A synchronous acquisition
+fails immediately if the lock is busy. In an async function or method,
+`await mu.mute()` or `await mu.readMute()` waits for its turn.
+
+`rwMutex.read` and `rwMutex.write` expose the same lock as an `rMutex` and
+`wMutex`, respectively. Both types use `mute()` and `unmute()`, with
+`await lock.mute()` for an acquisition that may wait. `make(rMutex)` creates an
+independent lock that multiple readers can hold. `make(wMutex)` creates an
+independent exclusive lock. Use views of the same `rwMutex` when readers and
+writers need to coordinate access to one resource.
+
+The predeclared `Struct` object converts named and anonymous structures.
+`Struct.toObject(value)` copies the data into an ordinary JS object, recursively copying
+nested structures, plain objects and arrays. It omits inherited methods and
+`rwMutex` fields. `Struct.toString(value)` represents these data as compact JSON, writes
+bigints as strings such as `"10n"`, and marks cycles as `"[Circular]"`.
+
+### Shared structures in goroutines
+
+The behavior described here is stable in 1.x. See the [structure guide](structs.md#flatbuffers-and-memory-use)
+for how the current compiler and runtime represent shared structures.
+
+A named structure automatically becomes shared when it first crosses a named
+`go` call as a direct argument or as its sole result. Existing references to
+that structure see its changes. If the function returns the argument it
+received, the caller gets the same instance. Use `await go` to wait for the
+updates to finish.
+
+Supported fields include numbers, UTF-8 strings, booleans,
+string literal unions, dense arrays, and nested records of those fields.
+The named structure factories must be in scope. In `go for`, the elements
+of an ordinary structure array become shared. A replacement through the loop
+index is written back when the corresponding chunk finishes.
+
+The runtime synchronizes each individual read or write. Acquire the shared
+`rwMutex` for a compound operation such as adding a product and changing
+its count. A synchronous acquisition of a busy lock throws. In an async
+method, use `await mu.mute()` or `await mu.readMute()`. The lock must be
+free when an instance first becomes shared.
+
+Structures that stay in one thread need no codec or shared memory. If
+`SharedArrayBuffer` is unavailable, the runtime emits a `WARNING` once
+and runs operations on those structures in their owning thread. Function
+literals also share structures passed directly or captured from local scope.
+A typed structure channel passed through `go` can carry shared handles to the same
+instances. See [Structures](structs.md#structures-through-channels).
+
 ### data class
 
-> **Experimental:** may change in any release before 1.0; see the status at the top.
+> **Experimental:** may change between releases; see the status at the top.
 
 ```go
 data class Point {
@@ -2112,7 +2280,7 @@ const ok = await go far(new Point(6, 8))
 class Point {
   // ...
 }
-$$dataClass(Point, "Point:5d1f0a2c");
+$$dataClass(Point, 'Point:5d1f0a2c')
 ```
 
 A goroutine gets copies of its arguments, and a copy made by `postMessage` has the data of a value
@@ -2221,10 +2389,10 @@ jobs <- 1
 ```
 
 ```js
-import { $$channels } from "rooklang/runtime";
+import { $$channels } from 'rooklang/runtime'
 
-const jobs = $$channels.make(10, 0);
-await $$channels.send(jobs, 1);
+const jobs = $$channels.make(10, 0)
+await $$channels.send(jobs, 1)
 ```
 
 What the code cannot do with JS alone, such as channels, goroutines, queues, `defer` inside a loop
@@ -2282,7 +2450,8 @@ How TypeScript types become Rook types:
 | `enum`                                          | a union of literals                             |
 | `[key: string]: T`                              | unknown members have the type `T`               |
 | `bigint`; `Uint8Array`, `Float64Array`, ...     | `bigint`; `byte[]`, `float64[]`, the same types |
-| `unknown`, `object`, `symbol`                   | `any`                                           |
+| `unknown`                                       | `unknown`                                       |
+| `object`, `symbol`                              | `any`                                           |
 | conditional and mapped types TS did not reduce  | `any`                                           |
 
 - `import x from "pkg"` is the default export; for modules with `export =` it is the value itself,
@@ -2306,6 +2475,9 @@ How TypeScript types become Rook types:
 Rook module with types. With `--no-check` there are no declarations: without checking, the
 types are unknown.
 
+The Vite plugin writes `app.d.rk.ts` next to `app.rk` for TypeScript imports.
+TypeScript uses `allowArbitraryExtensions` to resolve those imports.
+
 ```go
 export type Filter "all" | "active" | "done"
 
@@ -2319,12 +2491,12 @@ export class Stack<T> {
 ```
 
 ```ts
-export type Filter = "all" | "active" | "done";
-export declare function divide(a: number, b: number): [number, Error | null];
+export type Filter = 'all' | 'active' | 'done'
+export declare function divide(a: number, b: number): [number, Error | null]
 export declare class Stack<T> {
-    private items;
-    push(item: T): void;
-    pop(): T | null;
+  private items
+  push(item: T): void
+  pop(): T | null
 }
 ```
 
@@ -2354,6 +2526,13 @@ file. The Vite plugin gives Vite the map of each module.
 - Imports are not mapped, nor the code of components inlined from other modules: its places are in
   their files.
 
+### Debugging goroutines
+
+On Node, `rook run` tracks pending channel operations. If the program is waiting on channels
+and its event loops are idle, it exits with status 1 and reports the wait sites in the `.rk`
+sources. Timers and I/O can still make progress while the check waits. With `--trace` an exit
+also prints the goroutines that remain live. Worker names come from the functions of `go`.
+
 ### Markup
 
 **Markup and components are off by default,** so that Rook can be the language of the logic
@@ -2381,10 +2560,10 @@ const link = <a href="/" class="nav">Link {name}</a>     // HTMLAnchorElement
 ```
 
 ```js
-const link = document.createElement("a");
-link.href = "/";
-link.className = "nav";
-link.append("Link ", name);
+const link = document.createElement('a')
+link.href = '/'
+link.className = 'nav'
+link.append('Link ', name)
 ```
 
 - **Syntax as in JSX:** attributes `href="/"`, `href={url}`, `disabled`, `{...attrs}`; children are
@@ -2505,14 +2684,14 @@ comp Counter(initialValue number) {
 ```
 
 ```js
-let count = initialValue;
-const $$button3 = document.createElement("button");
-$$button3.addEventListener("click", () => {
-  count++;
-  $$text4.data = count;
-});
-const $$text4 = document.createTextNode(count);
-$$button3.append("Clicked ", $$text4, " times");
+let count = initialValue
+const $$button3 = document.createElement('button')
+$$button3.addEventListener('click', () => {
+  count++
+  $$text4.data = count
+})
+const $$text4 = document.createTextNode(count)
+$$button3.append('Clicked ', $$text4, ' times')
 ```
 
 - **What updates.** The markup that the component creates once: what it returns and the elements
@@ -2554,13 +2733,13 @@ comp Counter(initialValue number) {
 ```
 
 ```js
-let count = initialValue;
-let double = count * 2;
+let count = initialValue
+let double = count * 2
 // ...creating the nodes...
 function $$updateCount2() {
-  double = count * 2;
-  $$text5.data = count;
-  $$text6.data = double;
+  double = count * 2
+  $$text5.data = count
+  $$text6.data = double
 }
 ```
 
@@ -2591,17 +2770,17 @@ comp Todos() {
 
 ```js
 const $$computeSummary3 = () => {
-  const done = todos.filter((todo) => todo.done).length;
+  const done = todos.filter((todo) => todo.done).length
   if (done === 0) {
-    return "Nothing done";
+    return 'Nothing done'
   }
-  return `${done} of ${todos.length} done`;
-};
-let summary = $$computeSummary3();
+  return `${done} of ${todos.length} done`
+}
+let summary = $$computeSummary3()
 // ...creating the nodes...
 function $$updateTodos2() {
-  summary = $$computeSummary3();
-  $$text5.data = summary;
+  summary = $$computeSummary3()
+  $$text5.data = summary
 }
 ```
 
@@ -2710,13 +2889,16 @@ comp Search() {
 ```
 
 ```js
-const input = document.createElement("input");
-input.id = "query";
-$$mount(() => $$mountNode2, () => {
-  input.focus();
-});
+const input = document.createElement('input')
+input.id = 'query'
+$$mount(
+  () => $$mountNode2,
+  () => {
+    input.focus()
+  },
+)
 // ...the markup fills the element in instead of creating it:
-$$label3.htmlFor = input.id;
+$$label3.htmlFor = input.id
 ```
 
 - **The element exists from the start.** It is created where the ref is declared, with its
@@ -2801,13 +2983,21 @@ or the one given in the decorator:
 
 ```js
 class $$CardElement extends HTMLElement {
-  static observedAttributes = ["title"];
-  connectedCallback() { /* $$Card(...) into this.shadowRoot */ }
-  disconnectedCallback() { /* the cleanup of mount */ }
-  attributeChangedCallback(name, old, value) { /* this.title = value ?? undefined */ }
-  set title(value) { /* updates the markup */ }
+  static observedAttributes = ['title']
+  connectedCallback() {
+    /* $$Card(...) into this.shadowRoot */
+  }
+  disconnectedCallback() {
+    /* the cleanup of mount */
+  }
+  attributeChangedCallback(name, old, value) {
+    /* this.title = value ?? undefined */
+  }
+  set title(value) {
+    /* updates the markup */
+  }
 }
-customElements.define("app-card", $$CardElement);
+customElements.define('app-card', $$CardElement)
 ```
 
 **Decorators.** `dec name(parameters) { ... }` declares logic that is added to the components it
@@ -2902,13 +3092,13 @@ inlined where the component returns: its markup is created first, in the variabl
 parameter (`$$notFound$page`), then the wrapper's markup around it.
 
 ```js
-const $$counter$start = 5;
-let $$counter$count = $$counter$start;
-let $$counter$clicks = 0;
+const $$counter$start = 5
+let $$counter$count = $$counter$start
+let $$counter$clicks = 0
 function $$counter$add() {
-  $$counter$count++;
-  $$updateCounter$count2();
-  $$counter$clicks++;
+  $$counter$count++
+  $$updateCounter$count2()
+  $$counter$clicks++
 }
 ```
 
@@ -3090,8 +3280,11 @@ the methods of strings, numbers and arrays. Results that can be `undefined` in T
 `find`, `pop` and `at`, are nullable in Rook. Rook provides its own declarations for the
 predeclared functions and the `Error` class of its `error` type.
 
-The browser compiler used by the playground uses a small set of hand-written definitions for the
-standard library and DOM. Globals such as `document`, `fetch` and `Map` have type `any` there.
+The playground uses standard-library and DOM types generated from TypeScript declarations by
+`npm run browser:types`. The browser loads a compact data set that includes `document`, `fetch`,
+`Map`, `Promise`, timers and streams. Large interfaces retain a selected set of members. Results
+whose shape is unknown, such as `Response.json()`, have type `unknown` and can be checked with
+`decode<T>`.
 
 The types from imported `.rk` modules are checked: the compiler reads those modules itself. The
 types of other imports come from TypeScript declarations (section 10).
@@ -3100,10 +3293,7 @@ types of other imports come from TypeScript declarations (section 10).
 
 [examples/hello.rk](../examples/hello.rk)
 
-## 14. Not in v0
-
-What has to come before 1.0, the phases and the criteria of 1.0, is in [roadmap.md](roadmap.md):
-until then the syntax is frozen, and the ideas below wait for 1.0.
+## 14. After 1.0
 
 - **A WASM backend** for a subset of the language (numbers, arrays, classes).
 

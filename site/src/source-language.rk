@@ -1,39 +1,39 @@
-import styles from "./source-language.module.css"
+import styles from './source-language.module.css'
 
-export type SourceLanguage "js" | "ts" | "go"
+export type SourceLanguage 'js' | 'ts' | 'go'
 
-const STORAGE_KEY = "rook.source-language"
+const STORAGE_KEY = 'rook.source-language'
 
 func readSourceLanguage() SourceLanguage {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY)
-        if saved == "ts" {
-            return "ts"
-        }
-        if saved == "go" {
-            return "go"
-        }
-    } catch error {
-        console.warn("could not read the source language preference:", error)
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if saved == 'ts' {
+      return 'ts'
     }
-    return "js"
+    if saved == 'go' {
+      return 'go'
+    }
+  } catch error {
+    console.warn('could not read the source language preference:', error)
+  }
+  return 'js'
 }
 
 store SourcePreferences() {
-    public state language = readSourceLanguage()
+  public state language = readSourceLanguage()
 
-    public func select(next SourceLanguage) {
-        language = next
-        try {
-            localStorage.setItem(STORAGE_KEY, next)
-        } catch error {
-            console.warn("could not save the source language preference:", error)
-        }
+  public func select(next SourceLanguage) {
+    language = next
+    try {
+      localStorage.setItem(STORAGE_KEY, next)
+    } catch error {
+      console.warn('could not save the source language preference:', error)
     }
+  }
 }
 
 export const sourcePreferences = SourcePreferences()
 
 export comp GoNote(message string) {
-    return <aside class={styles.note} role="note" hidden={sourcePreferences.language != "go"}>{message}</aside>
+  return <aside class={styles.note} role="note" hidden={sourcePreferences.language != 'go'}>{message}</aside>
 }

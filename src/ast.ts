@@ -13,7 +13,7 @@
  * separate nodes that share the same type node.
  */
 
-export * from './ast/declarations.ts';
-export * from './ast/statements.ts';
-export * from './ast/expressions.ts';
-export * from './ast/markup.ts';
+export * from './ast/declarations.ts'
+export * from './ast/statements.ts'
+export * from './ast/expressions.ts'
+export * from './ast/markup.ts'

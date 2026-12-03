@@ -2,218 +2,227 @@
 // for index.html and ru/docs.rk for ru/docs/index.html. It sets the texts and the examples of its
 // language before the page is drawn, and the shared code reads them here.
 
-import { NavLink } from "../ui/nav-list.rk"
-import { StageStrings } from "./stage/strings.rk"
+import { NavLink } from '../ui/nav-list.rk'
+import { StageStrings } from './stage/strings.rk'
 
-export const REPOSITORY = "https://github.com/QWERN-9876r/RookLang"
-export const MARKETPLACE = "https://marketplace.visualstudio.com/items?itemName=Qwern9876r.rooklang"
-export const OPEN_VSX = "https://open-vsx.org/extension/Qwern9876r/rooklang"
+export const REPOSITORY = 'https://github.com/QWERN-9876r/RookLang'
+export const MARKETPLACE = 'https://marketplace.visualstudio.com/items?itemName=Qwern9876r.rooklang'
+export const OPEN_VSX = 'https://open-vsx.org/extension/Qwern9876r/rooklang'
 
 /** The pages of the site: the same five in each language. */
-export type Page "home" | "docs" | "examples" | "playground" | "roadmap"
+export type Page 'home' | 'docs' | 'examples' | 'playground' | 'roadmap'
 
 /** A section of the guide: its anchor, its title in the menu, its group there and its content. */
 export interface Section {
-    id string
-    title string
-    group string
-    description ?string
-    content comp()
+  id string
+  title string
+  group string
+  description ?string
+  content comp()
 }
 
 /** The scene of a section of the guide, shown above its text: the id of the section and the scene. */
 export interface SectionStage {
-    id string
-    content comp()
+  id string
+  content comp()
 }
 
 /** Texts of the language map and its trace-checked puzzle. */
 export interface DocsMapStrings {
-    mapEyebrow string
-    mapTitle string
-    mapLead string
-    current string
-    visited string
-    ahead string
-    clearProgress string
-    progress func(number, number) string
-    taskEyebrow string
-    taskTitle string
-    taskLead string
-    buffer string
-    tryMove string
-    taskReady string
-    taskRunning string
-    taskWaiting string
-    taskStalemate string
-    taskSent func(number) string
-    taskReceived func(string) string
-    taskFinished string
-    taskSolved string
-    taskOutput func(string) string
-    taskError func(string) string
-    traceTitle string
-    channel func(number) string
+  mapEyebrow string
+  mapTitle string
+  mapLead string
+  current string
+  visited string
+  ahead string
+  clearProgress string
+  progress func(number, number) string
+  taskEyebrow string
+  taskTitle string
+  taskLead string
+  buffer string
+  tryMove string
+  taskReady string
+  taskRunning string
+  taskWaiting string
+  taskStalemate string
+  taskSent func(number) string
+  taskReceived func(string) string
+  taskFinished string
+  taskSolved string
+  taskOutput func(string) string
+  taskError func(string) string
+  traceTitle string
+  channel func(number) string
 }
 
 /** Texts of the pages around the guide itself. */
 export interface Strings {
-    tagline string
-    docs string
-    /** What the title of a section of the guide ends with: "Goroutines — Rook documentation". */
-    docsTitle string
-    /** What the title of an example ends with. */
-    examplesTitle string
-    /** The page of examples: whole programs, each beside the same program in JS. */
-    examplesPage string
-    /** The page of where Rook stands and the road to 1.0. */
-    roadmap string
-    playground string
-    getStarted string
-    /** The name of the GitHub link when only its icon is shown. */
-    repository string
-    sections string
-    /** The links to the section before and after in the guide. */
-    previous string
-    next string
-    menu string
-    closeMenu string
-    /** The search of the guide: its name, the text in its empty field, and when nothing is found. */
-    search string
-    searchPlaceholder string
-    searchEmpty string
-    /** The other language: its name, its code and its root from the root of this one. */
-    otherLanguage string
-    otherLanguageCode string
-    otherRoot string
-    /** The specification in the repository, in this language. */
-    specification string
-    specificationPath string
-    vscode string
-    footerDocs string
-    footerResources string
-    footerLanguage string
-    footerWritten string
-    footerLicense string
-    /** Sections of the guide that the footer links to. */
-    footerSections NavLink[]
-    /** The name of the playground's text area. */
-    editor string
-    run string
-    openInPlayground string
-    playOnBoard string
-    sourceLanguage string
-    sourceJavaScript string
-    sourceTypeScript string
-    sourceGo string
-    jsOutput string
-    /** The tab of an example with the same program written in JS by hand. */
-    withoutRook string
-    /** The panes of the page of examples, the switch between them, and the button that runs it again. */
-    code string
-    result string
-    board string
-    both string
-    runAgain string
-    reset string
-    /** The list of examples in the playground. */
-    examples string
-    /** "Share" puts the code into a link and copies it. */
-    share string
-    linkCopied string
-    /** `line 3, column 5`, before a compile error. */
-    position func(number, number) string
-    noImports string
-    exception string
-    emptyConsole string
-    emptyPreview string
-    /** In a tab until the compiler is loaded, and if it cannot be. */
-    loadingCompiler string
-    compilerFailed string
-    /** The program the playground starts with. */
-    playgroundStart string
-    copy string
-    copied string
-    /** The label of the commands in "Tools". */
-    terminal string
-    home HomeStrings
-    /** Texts of the scene of a section (stage/). */
-    stage StageStrings
-    docsMap DocsMapStrings
+  tagline string
+  docs string
+  referenceTitle string
+  /** What the title of a section of the guide ends with: "Goroutines — Rook documentation". */
+  docsTitle string
+  /** What the title of an example ends with. */
+  examplesTitle string
+  /** The page of examples: whole programs, each beside the same program in JS. */
+  examplesPage string
+  /** The page of where Rook stands and the road to 1.0. */
+  roadmap string
+  playground string
+  getStarted string
+  /** The name of the GitHub link when only its icon is shown. */
+  repository string
+  sections string
+  /** The links to the section before and after in the guide. */
+  previous string
+  next string
+  menu string
+  closeMenu string
+  /** The search of the guide: its name, the text in its empty field, and when nothing is found. */
+  search string
+  searchPlaceholder string
+  searchEmpty string
+  /** The other language: its name, its code and its root from the root of this one. */
+  otherLanguage string
+  otherLanguageCode string
+  otherRoot string
+  /** The specification in the repository, in this language. */
+  specification string
+  specificationPath string
+  vscode string
+  footerDocs string
+  footerResources string
+  footerLanguage string
+  footerWritten string
+  footerLicense string
+  /** Sections of the guide that the footer links to. */
+  footerSections NavLink[]
+  /** The name of the playground's text area. */
+  editor string
+  run string
+  openInPlayground string
+  playOnBoard string
+  sourceLanguage string
+  sourceJavaScript string
+  sourceTypeScript string
+  sourceGo string
+  jsOutput string
+  /** The tab of an example with the same program written in JS by hand. */
+  withoutRook string
+  /** The panes of the page of examples, the switch between them, and the button that runs it again. */
+  code string
+  result string
+  board string
+  both string
+  runAgain string
+  reset string
+  /** The list of examples in the playground. */
+  examples string
+  /** "Share" puts the code into a link and copies it. */
+  share string
+  linkCopied string
+  /** `line 3, column 5`, before a compile error. */
+  position func(number, number) string
+  noImports string
+  exception string
+  emptyConsole string
+  emptyPreview string
+  /** In a tab until the compiler is loaded, and if it cannot be. */
+  loadingCompiler string
+  compilerFailed string
+  /** The program the playground starts with. */
+  playgroundStart string
+  copy string
+  copied string
+  /** The label of the commands in "Tools". */
+  terminal string
+  home HomeStrings
+  /** Texts of the scene of a section (stage/). */
+  stage StageStrings
+  docsMap DocsMapStrings
 }
 
 /** Texts of the home page. */
 export interface HomeStrings {
-    newLabel string
-    news string
-    title string
-    /** The end of the title, in the color of the rook. */
-    titleAccent string
-    lead string
-    openPlayground string
-    /** The link under the first screen to the section whose scene it plays. */
-    watchGame string
-    lanesTitle string
-    lanesLead string
-    oneThread string
-    goFor string
-    faster string
-    lanesNote string
-    replay string
-    /** Under the array of the scene of go for: how much it holds. */
-    goForArray string
-    /** The name of the line of time of the scene. */
-    goForMoment string
-    /**
+  benchmarkContext string
+  benchmarkClaim string
+  benchmarkConditions string
+  benchmarkLink string
+  benchmarkCopies string
+  benchmarkDeltas string
+  benchmarkShared string
+  benchmarkNote string
+
+  newLabel string
+  news string
+  lead string
+  openPlayground string
+  /** The link under the first screen to the section whose scene it plays. */
+  watchGame string
+  lanesTitle string
+  lanesLead string
+  oneThread string
+  goFor string
+  faster string
+  lanesNote string
+  replay string
+  /** Under the array of the scene of go for: how much it holds. */
+  goForArray string
+  /** The name of the line of time of the scene. */
+  goForMoment string
+  /**
      * The captions of the six steps of the scene, from the array on the board to the end: the
      * milliseconds of the loop in one thread and of go for, and how many times faster go for is.
      */
-    goForSteps func(number, number, number) string[]
-    /** A time in milliseconds, and "8.1×". */
-    ms func(number) string
-    ratio func(number) string
-    featuresTitle string
-    featuresLead string
-    goroutinesTitle string
-    goroutinesText string
-    channelsTitle string
-    channelsText string
-    /** The link of the card to the scene of select in the guide. */
-    channelsMore string
-    typesTitle string
-    typesText string
-    /** Under the title of the block where Rook turns into JavaScript. */
-    jsText string
-    componentsTitle string
-    componentsText string
-    serverTitle string
-    serverText string
-    clicks func(number) string
-    toolsTitle string
-    toolsText string
-    compareTitle string
-    compareGoroutines string
-    compareComponents string
-    compareErrors string
-    startTitle string
-    startLead string
-    startInstall string
-    startWrite string
-    startRun string
-    /** The program of the second step, and what the third prints. */
-    startCode string
-    startOutput string
-    ctaTitle string
-    /** Under the rook of the last board: the next move is the reader's. */
-    ctaMove string
-    ctaLead string
+  goForSteps func(number, number, number) string[]
+  /** A time in milliseconds, and "8.1×". */
+  ms func(number) string
+  ratio func(number) string
+  featuresTitle string
+  goroutinesTitle string
+  goroutinesText string
+  channelsTitle string
+  channelsText string
+  /** The link of the card to the scene of select in the guide. */
+  channelsMore string
+  structuresTitle string
+  structuresText string
+  typesTitle string
+  typesText string
+  /** Under the title of the block where Rook turns into JavaScript. */
+  jsText string
+  componentsTitle string
+  componentsText string
+  serverTitle string
+  serverText string
+  clicks func(number) string
+  toolsTitle string
+  toolsText string
+  compareTitle string
+  compareGoroutines string
+  compareComponents string
+  compareErrors string
+  startTitle string
+  startLead string
+  startInstall string
+  startWrite string
+  startRun string
+  /** The program of the second step, and what the third prints. */
+  startCode string
+  startOutput string
+  ctaTitle string
+  /** Under the rook of the last board: the next move is the reader's. */
+  ctaMove string
+  ctaLead string
 }
 
 export interface SitePageData {
-    strings Strings
-    current Page
-    examples any
-    handwritten any
+  strings Strings
+  current Page
+  examples any
+  handwritten any
+  compiled {[string]: string }
 }
 
 export dec sitePage(public data SitePageData) {}
@@ -222,91 +231,91 @@ let activePage ?SitePageData = null
 
 /** Where each page is, from the root of its language. */
 const PATHS { home string; docs string; examples string; playground string; roadmap string } = {
-    home: "",
-    docs: "docs/",
-    examples: "examples/",
-    playground: "playground/",
-    roadmap: "roadmap/",
+  home: '',
+  docs: 'docs/',
+  examples: 'examples/',
+  playground: 'playground/',
+  roadmap: 'roadmap/',
 }
 
-export func setLanguage(text Strings, code any, byHand any, current Page) SitePageData {
-    const data SitePageData = { strings: text, current: current, examples: code, handwritten: byHand }
-    activePage = data
-    return data
+export func setLanguage(text Strings, code any, byHand any, current Page, compiled {[string]: string } = {}) SitePageData {
+  const data SitePageData = { strings: text, current: current, examples: code, handwritten: byHand, compiled: compiled }
+  activePage = data
+  return data
 }
 
 func pageData() SitePageData {
-    if activePage == null {
-        throw error("setLanguage() was not called before the page was drawn")
-    }
-    return activePage
+  if activePage == null {
+    throw error('setLanguage() was not called before the page was drawn')
+  }
+  return activePage
 }
 
 /** The texts of the current language. */
 export func text() Strings {
-    return pageData().strings
+  return pageData().strings
 }
 
 /** The code of an example in site/examples (or site/examples/ru) by its file name. */
 export func exampleCodeFrom(data SitePageData, name string) string {
-    return data.examples[name]
+  return data.examples[name]
 }
 
 export func exampleCode(name string) string {
-    return exampleCodeFrom(pageData(), name)
+  return exampleCodeFrom(pageData(), name)
 }
 
 /** A file of an example written in JS by hand, to compare with its Rook. */
 export interface HandwrittenFile {
-    name string
-    code string
+  name string
+  code string
 }
 
 /** The files of the example written in JS by hand, in site/examples/js/<name>; none for most. */
 export func handwrittenFilesFrom(data SitePageData, name string) HandwrittenFile[] {
-    return data.handwritten[name] ?? []
+  return data.handwritten[name] ?? []
 }
 
 /** The names of the examples, as files in site/examples. */
 export func exampleNames() string[] {
-    return Object.keys(pageData().examples)
+  return Object.keys(pageData().examples)
 }
 
 /** The pages whose sections have addresses of their own: docs/goroutines/, examples/orders/. */
 func hasSections(target Page) bool {
-    return target == "docs" || target == "examples"
+  return target == 'docs' || target == 'examples'
 }
 
 // The pages are folders, so the root of the language is one level up from all but the home page,
 // and two from the sections of the guide and of the examples.
 func root(page Page) string {
-    return page == "home" ? "./" : hasSections(page) ? "../../" : "../"
+  return page == 'home' ? './' : hasSections(page) ? '../../' : '../'
 }
 
 /** A link to a page of this language, relative to the current page. */
 export func pageHrefFrom(page Page, target Page) string {
-    return root(page) + PATHS[target]
+  return root(page) + PATHS[target]
 }
 
 export func pageHref(target Page) string {
-    return pageHrefFrom(pageData().current, target)
+  return pageHrefFrom(pageData().current, target)
 }
 
 /** A link to a section of the guide or an example: docs/goroutines/. */
 export func sectionHref(target Page, id string) string {
-    return pageHref(target) + id + "/"
+  return pageHref(target) + id + '/'
 }
 
 /** A link to the same page in the other language, at the same section. */
 export func otherLanguageHrefFrom(data SitePageData) string {
-    const page = data.current
-    const parts = location.pathname.split("/").filter(part => part != "")
-    const pageFolder = PATHS[page].split("/").filter(part => part != "").at(-1)
-    const last = parts.at(-1) ?? ""
-    const section = hasSections(page) && last != pageFolder ? `${last}/` : ""
-    return root(page) + data.strings.otherRoot + PATHS[page] + section
+  const page = data.current
+  const parts = location.pathname.split('/').filter(part => part != '')
+  const pageFolder = PATHS[page].split('/').filter(part => part != '').at(-1)
+  const last = parts.at(-1) ?? ''
+  const section = hasSections(page) && last != pageFolder ? `${last}/` : ''
+  return root(page) + data.strings.otherRoot + PATHS[page] + section
 }
 
 export func otherLanguageHref() string {
-    return otherLanguageHrefFrom(pageData())
+  return otherLanguageHrefFrom(pageData())
 }

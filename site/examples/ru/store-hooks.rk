@@ -1,35 +1,35 @@
 store Cart() {
-    public state items string[] = []
-    public derived count = items.length
+  public state items string[] = []
+  public derived count = items.length
 
-    public func add(name string) {
-        items.push(name)
-    }
+  public func add(name string) {
+    items.push(name)
+  }
 }
 
 hook useCartForm(cart Cart) {
-    state draft = ""
-    derived summary = cart.count == 0 ? "Корзина пуста" : `В корзине (${cart.count}): ${cart.items.join(", ")}`
+  state draft = ''
+  derived summary = cart.count == 0 ? 'Корзина пуста' : `В корзине (${cart.count}): ${cart.items.join(', ')}`
 
     func add() {
-        const name = draft.trim()
-        if name != "" {
-            cart.add(name)
-            draft = ""
-        }
+    const name = draft.trim()
+    if name != '' {
+      cart.add(name)
+      draft = ''
     }
+  }
 
-    return { draft, summary, add }
+  return { draft, summary, add }
 }
 
 comp CartForm(label string, cart Cart) {
-    const form = useCartForm(cart)
+  const form = useCartForm(cart)
 
-    return <section>
-        <label>{label} <input bind:value={form.draft} /></label>
-        <button onClick={form.add()}>Добавить</button>
-        <p>{form.summary}</p>
-    </section>
+  return <section>
+    <label>{label} <input bind:value={form.draft} /></label>
+    <button onClick={form.add()}>Добавить</button>
+    <p>{form.summary}</p>
+  </section>
 }
 
 const cart = Cart()

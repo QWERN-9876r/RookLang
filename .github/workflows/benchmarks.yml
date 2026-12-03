@@ -1,0 +1,37 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check out the reference compiler
+        env:
+          REFERENCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$REFERENCE" || "$REFERENCE" =~ ^0+$ ]]; then
+            REFERENCE=$(git rev-parse HEAD^)
+          fi
+          git fetch --no-tags --depth=1 origin "$REFERENCE"
+          git worktree add --detach "$RUNNER_TEMP/rook-reference" FETCH_HEAD
+          npm ci --prefix "$RUNNER_TEMP/rook-reference"
+      - name: Measure reference and check for regressions
+        run: |
+          ROOK_BENCH_ROOT="$RUNNER_TEMP/rook-reference" node bench/run.ts > "$RUNNER_TEMP/rook-baseline.json"
+          node bench/run.ts "$RUNNER_TEMP/rook-baseline.json"

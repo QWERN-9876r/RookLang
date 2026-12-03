@@ -5,28 +5,28 @@
 // them their class again.
 
 function registry() {
-  return (globalThis[Symbol.for('rook.classes')] ??= { byId: new Map(), ids: new WeakMap() });
+  return (globalThis[Symbol.for('rook.classes')] ??= { byId: new Map(), ids: new WeakMap() })
 }
 
 export function $$dataClass(cls, id) {
-  const { byId, ids } = registry();
+  const { byId, ids } = registry()
 
-  byId.set(id, cls.prototype);
-  ids.set(cls.prototype, id);
+  byId.set(id, cls.prototype)
+  ids.set(cls.prototype, id)
 }
 
 /** The id of the data class of an instance, or undefined. */
 export function $$classOf(value) {
-  return registry().ids.get(Object.getPrototypeOf(value));
+  return registry().ids.get(Object.getPrototypeOf(value))
 }
 
 /** Gives the copies of instances their classes back: `[object, id]` pairs of a copied message. */
 export function $$reclass(instances) {
-  const { byId } = registry();
+  const { byId } = registry()
 
   for (const [object, id] of instances) {
-    const prototype = byId.get(id);
+    const prototype = byId.get(id)
 
-    if (prototype) Object.setPrototypeOf(object, prototype);
+    if (prototype) Object.setPrototypeOf(object, prototype)
   }
 }

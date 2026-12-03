@@ -1,74 +1,97 @@
-import type * as ast from '../ast.ts';
-import { arrayName, arrayUses, partOf, writesArray } from '../go-for.ts';
-import { goCaptures, goTarget } from '../goroutines.ts';
-import { declaredIn } from '../names.ts';
-import type { BindingKind } from './analysis.ts';
-import { RangeLoopEmitter } from './range-loops.ts';
-import { ARROW } from './syntax.ts';
+import type * as ast from '../ast.ts'
+import { arrayName, arrayUses, partFunction, partOf, writesArray } from '../go-for.ts'
+import { goCaptures, goTarget } from '../goroutines.ts'
+import { declaredIn } from '../names.ts'
+import { snapshotLayout, snapshotLoops } from '../struct-snapshots.ts'
+import type { BindingKind } from './analysis.ts'
+import { RangeLoopEmitter } from './range-loops.ts'
+import { ARROW } from './syntax.ts'
 
 // `go for i, v in items { ... }`: `await $$goFor("$$goroutine0", items, ...)` splits the array into
-// parts and runs each as a goroutine (src/runtime/go.js). In the worker module, the function of a part
+// parts and runs each as a goroutine (src/runtime/parallel.js). In the worker module, the function of a part
 // loops over it: `i` is the index in the whole array, from `$$from`, the index of the part's first
 // element, and `items[i]` is `items[$$i]`, the index in the part. The part goes back if the body
 // writes into it; a typed array is moved back, not copied.
 
 export abstract class ParallelLoopEmitter extends RangeLoopEmitter {
   protected override forInStatement(node: ast.ForInStatement): void {
-    const loop = partOf(node);
+    const loop = partOf(node)
 
     if (loop) {
-      this.partLoop(node, loop);
+      this.partLoop(node, loop)
 
-      return;
+      return
     }
 
     if (!node.go) {
-      super.forInStatement(node);
+      super.forInStatement(node)
 
-      return;
+      return
     }
 
     const args = [
       JSON.stringify(goTarget(this.program, node)),
       this.expression(node.iterable, ARROW),
       ...goCaptures(this.program, node).map((name) => this.name(name)),
-    ];
+    ]
 
-    this.line(`await $$goFor($$go, ${args.join(', ')});`);
+    const line = this.traced(node)
+    const start = line ? `(name, args) => $$go(name, args${line})` : '$$go'
+    const plan = snapshotLoops.get(node)
+    let dispatch = start
+
+    if (plan) {
+      const name = (factory: string) => this.name(factory)
+      const part = partFunction(node, '$$localPart', goCaptures(this.program, node))
+      const [params, body] = this.func(part.params, part.body)
+
+      const { element, captures } = plan
+      const fields = element ? snapshotLayout(element, name) : 'null'
+      const factory = element ? name(element.factory) : 'null'
+      const captured = captures.some(Boolean)
+        ? `, [${captures.map((entry) => (entry ? snapshotLayout(entry, name) : 'null')).join(', ')}]`
+        : ''
+
+      dispatch = `$$sharedParts(${start}, ${fields}, ${factory}, async (${params}) => ${body}${captured})`
+    }
+
+    const run = `$$goFor(${dispatch}, ${args.join(', ')})`
+
+    this.line(`await ${line ? `$$traceAwait(${run}${line})` : run};`)
   }
 
   /** The loop over a part, in the function of the worker module that runs it. */
   private partLoop(node: ast.ForInStatement, loop: ast.ForInStatement): void {
-    const array = this.name(arrayName(loop) ?? '$$items');
-    const uses = arrayUses(loop);
-    const key = node.key && node.key.name !== '_' ? node.key.name : null;
-    const value = node.value.name === '_' ? null : node.value.name;
+    const array = this.name(arrayName(loop) ?? '$$items')
+    const uses = arrayUses(loop)
+    const key = node.key && node.key.name !== '_' ? node.key.name : null
+    const value = node.value.name === '_' ? null : node.value.name
     const bindings = [key, value].flatMap((name): [string, BindingKind][] =>
       name === null ? [] : [[name, 'loop']],
-    );
+    )
     // A declaration of the same name in the body would clash with the loop's in one block.
-    const hidden = declaredIn(node.body.body).some((name) => name === key || name === value);
+    const hidden = declaredIn(node.body.body).some((name) => name === key || name === value)
 
-    for (const element of uses.elements) this.partElements.add(element);
+    for (const element of uses.elements) this.partElements.add(element)
     this.withScope(bindings, () => {
       const body = this.withBreakTarget(null, () =>
         this.block(() => {
-          if (key !== null) this.line(`const ${this.name(key)} = $$from + $$i;`);
-          if (value !== null) this.line(`const ${this.name(value)} = ${array}[$$i];`);
-          if (hidden) this.line(this.blockStatement(node.body));
-          else this.blockStatements(node.body.body);
+          if (key !== null) this.line(`const ${this.name(key)} = $$from + $$i;`)
+          if (value !== null) this.line(`const ${this.name(value)} = ${array}[$$i];`)
+          if (hidden) this.line(this.blockStatement(node.body))
+          else this.blockStatements(node.body.body)
         }),
-      );
+      )
 
-      this.line(`for (let $$i = 0; $$i < ${array}.length; $$i++) ${body}`);
-    });
-    for (const element of uses.elements) this.partElements.delete(element);
+      this.line(`for (let $$i = 0; $$i < ${array}.length; $$i++) ${body}`)
+    })
+    for (const element of uses.elements) this.partElements.delete(element)
 
-    if (!writesArray(loop, uses)) return;
+    if (!writesArray(loop, uses)) return
 
     // The part of a typed array moves back; without types, $$transfer leaves an array as it is.
-    const plain = this.options.types?.get(loop.iterable)?.kind === 'array';
+    const plain = this.options.types?.get(loop.iterable)?.kind === 'array'
 
-    this.line(plain ? `return ${array};` : `return $$transfer(${array});`);
+    this.line(plain ? `return ${array};` : `return $$transfer(${array});`)
   }
 }

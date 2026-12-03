@@ -1,10 +1,11 @@
-import type * as ast from '../ast.ts';
-import { bigintBinary, bigintUnary } from './bigint.ts';
-import { ArrayLiteralChecker } from './array-literals.ts';
-import { withNarrowing } from './flow.ts';
-import { isUntyped, isNumeric, instanceTypeOf } from './helpers.ts';
-import { chanDirection, elementOf, isChan, received } from './channel.ts';
-import { awaited } from './promise.ts';
+import type * as ast from '../ast.ts'
+import { mutexAcquisition } from './mutex.ts'
+import { bigintBinary, bigintUnary } from './bigint.ts'
+import { ArrayLiteralChecker } from './array-literals.ts'
+import { withNarrowing } from './flow.ts'
+import { isUntyped, isNumeric, instanceTypeOf } from './helpers.ts'
+import { chanDirection, elementOf, isChan, received } from './channel.ts'
+import { awaited } from './promise.ts'
 import {
   ANY,
   BOOL,
@@ -22,25 +23,46 @@ import {
   UNKNOWN,
   widenLiterals,
   type Type,
-} from './types.ts';
+} from './types.ts'
 
 // Unary, binary and conditional operators.
 
 export abstract class OperatorChecker extends ArrayLiteralChecker {
   /** In the operation of a `select` case, a channel may be null: that case never goes on. */
-  protected inSelectCase = false;
+  protected inSelectCase = false
 
   protected override checkUnary(node: ast.UnaryExpression): Type {
+    if (node.operator === '++' || node.operator === '--') {
+      const type = this.checkTarget(node.argument)
+
+      if (type.kind === 'number' && type.integer) {
+        this.error(
+          'update a scalar integer with a checked assignment before using it as an index',
+          node.argument,
+        )
+      } else if (!isNumeric(type) && type.kind !== 'bigint') {
+        this.error(`"${node.operator}" needs a number, not ${typeToString(type)}`, node.argument)
+      }
+
+      this.forget(node.argument)
+
+      return type
+    }
+
     // Only the channel of the case itself may be null, not one inside it.
-    const nullChannel = this.inSelectCase;
+    const nullChannel = this.inSelectCase
 
-    this.inSelectCase = false;
+    this.inSelectCase = false
 
-    const type = this.checkValue(node.argument);
+    const result = this.checkExpression(node.argument, null)
+    const type =
+      node.operator === 'await' && mutexAcquisition(node.argument, this.checkedTypes)
+        ? result
+        : this.single(result, node.argument)
 
     switch (node.operator) {
       case 'typeof':
-        return STRING;
+        return STRING
 
       // What the Promise gives; the results of an async function are unpacked from it.
       case 'await':
@@ -48,96 +70,96 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
           this.error(
             `"await" does not wait for a ${isChan(type) ? 'channel' : 'topic'}: receive from it, e.g. "<-ch"`,
             node,
-          );
+          )
         }
 
-        return awaited(type);
+        return awaited(type)
 
       case '<-': {
-        const channel = nullChannel && isNullable(type) ? nonNull(type) : type;
+        const channel = nullChannel && isNullable(type) ? nonNull(type) : type
 
         if (isChan(channel)) {
           if (chanDirection(channel) === 'send') {
             this.error(
               `"<-" cannot receive from ${typeToString(channel)}: it only sends; receive from a "chan T" or a "<-chan T"`,
               node.argument,
-            );
+            )
           }
 
-          return received(elementOf(channel));
+          return received(elementOf(channel))
         }
 
-        if (isTopic(channel)) return received(topicElement(channel));
+        if (isTopic(channel)) return received(topicElement(channel))
 
         if (!isUntyped(type)) {
-          this.error(`"<-" receives from a channel, not from ${typeToString(type)}`, node.argument);
+          this.error(`"<-" receives from a channel, not from ${typeToString(type)}`, node.argument)
         }
 
-        return type.kind === 'any' ? ANY : UNKNOWN;
+        return type.kind === 'any' ? ANY : UNKNOWN
       }
 
       case '!':
-        this.expectBool(type, node.argument, '"!"');
+        this.expectBool(type, node.argument, '"!"')
 
-        return BOOL;
+        return BOOL
 
       case '-':
       case '+':
       case '~': {
-        const bigint = bigintUnary(node.operator, type);
+        const bigint = bigintUnary(node.operator, type)
 
         if (bigint) {
-          if (bigint.error) this.error(bigint.error, node);
+          if (bigint.error) this.error(bigint.error, node)
 
-          return bigint.type;
+          return bigint.type
         }
 
         if (!isNumeric(type)) {
-          this.error(`"${node.operator}" needs a number, not ${typeToString(type)}`, node.argument);
+          this.error(`"${node.operator}" needs a number, not ${typeToString(type)}`, node.argument)
         }
 
-        return NUMBER;
+        return NUMBER
       }
     }
   }
 
   protected expectBool(given: Type, node: ast.NodeBase, operator: string): void {
-    const type = widenLiterals(given);
+    const type = widenLiterals(given)
 
-    if (type.kind === 'bool' || type.kind === 'any' || type.kind === 'unknown') return;
+    if (type.kind === 'bool' || type.kind === 'any' || type.kind === 'unknown') return
 
-    const hint = isNullable(type) ? ': compare it with null, e.g. "x != null"' : '';
+    const hint = isNullable(type) ? ': compare it with null, e.g. "x != null"' : ''
 
-    this.error(`${operator} needs bool, not ${typeToString(type)}${hint}`, node);
+    this.error(`${operator} needs bool, not ${typeToString(type)}${hint}`, node)
   }
 
   protected override checkBinary(node: ast.BinaryExpression, expected: Type | null): Type {
-    const { operator } = node;
+    const { operator } = node
 
     if (operator === '&&' || operator === '||') {
-      this.expectBool(this.checkValue(node.left, BOOL), node.left, `"${operator}"`);
+      this.expectBool(this.checkValue(node.left, BOOL), node.left, `"${operator}"`)
 
       // `x != null && x.ok`: the right side runs only when the left side allows it.
-      const saved = this.flow;
+      const saved = this.flow
 
-      this.flow = withNarrowing(saved, this.narrow(node.left, operator === '&&'));
-      this.expectBool(this.checkValue(node.right, BOOL), node.right, `"${operator}"`);
-      this.flow = saved;
+      this.flow = withNarrowing(saved, this.narrow(node.left, operator === '&&'))
+      this.expectBool(this.checkValue(node.right, BOOL), node.right, `"${operator}"`)
+      this.flow = saved
 
-      return BOOL;
+      return BOOL
     }
 
     if (operator === '??') {
-      const left = this.checkValue(node.left, expected && nullable(expected));
-      const right = this.checkValue(node.right, expected ?? nonNull(left));
+      const left = this.checkValue(node.left, expected && nullable(expected))
+      const right = this.checkValue(node.right, expected ?? nonNull(left))
 
-      return this.binaryResult(operator, left, right, node);
+      return this.binaryResult(operator, left, right, node)
     }
 
-    const left = this.checkValue(node.left);
-    const right = this.checkValue(node.right, operator === '==' || operator === '!=' ? left : null);
+    const left = this.checkValue(node.left)
+    const right = this.checkValue(node.right, operator === '==' || operator === '!=' ? left : null)
 
-    return this.binaryResult(operator, left, right, node);
+    return this.binaryResult(operator, left, right, node)
   }
 
   /** The type of `left <operator> right`, also used for compound assignments like `+=`. */
@@ -148,25 +170,25 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
     node: ast.NodeBase,
   ): Type {
     // Literals behave as their base types, except where they are compared.
-    const keepLiterals = operator === '==' || operator === '!=' || operator === '??';
-    const left = keepLiterals ? givenLeft : widenLiterals(givenLeft);
-    const right = keepLiterals ? givenRight : widenLiterals(givenRight);
-    const untyped = isUntyped(left) || isUntyped(right);
+    const keepLiterals = operator === '==' || operator === '!=' || operator === '??'
+    const left = keepLiterals ? givenLeft : widenLiterals(givenLeft)
+    const right = keepLiterals ? givenRight : widenLiterals(givenRight)
+    const untyped = isUntyped(left) || isUntyped(right)
     const nullHint =
-      isNullable(left) || isNullable(right) ? ': a value may be null, check it first' : '';
-    const bigint = bigintBinary(operator, left, right);
+      isNullable(left) || isNullable(right) ? ': a value may be null, check it first' : ''
+    const bigint = bigintBinary(operator, left, right)
 
     if (bigint) {
-      if (bigint.error) this.error(bigint.error, node);
+      if (bigint.error) this.error(bigint.error, node)
 
-      return bigint.type;
+      return bigint.type
     }
 
     switch (operator) {
       case '+':
-        if (left.kind === 'number' && right.kind === 'number') return NUMBER;
-        if (left.kind === 'string' && right.kind === 'string') return STRING;
-        if (untyped) return left.kind === 'string' || right.kind === 'string' ? STRING : ANY;
+        if (left.kind === 'number' && right.kind === 'number') return NUMBER
+        if (left.kind === 'string' && right.kind === 'string') return STRING
+        if (untyped) return left.kind === 'string' || right.kind === 'string' ? STRING : ANY
         this.error(
           `cannot add ${typeToString(left)} and ${typeToString(right)}` +
             (nullHint ||
@@ -174,9 +196,9 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
                 ? ': use a template string, e.g. `${a}${b}`'
                 : '')),
           node,
-        );
+        )
 
-        return UNKNOWN;
+        return UNKNOWN
 
       case '-':
       case '*':
@@ -193,10 +215,10 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
           this.error(
             `"${operator}" needs numbers, not ${typeToString(left)} and ${typeToString(right)}${nullHint}`,
             node,
-          );
+          )
         }
 
-        return NUMBER;
+        return NUMBER
 
       case '<':
       case '>':
@@ -205,50 +227,50 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
         const ordered =
           untyped ||
           (left.kind === 'number' && right.kind === 'number') ||
-          (left.kind === 'string' && right.kind === 'string');
+          (left.kind === 'string' && right.kind === 'string')
 
         if (!ordered) {
           this.error(
             `cannot compare ${typeToString(left)} and ${typeToString(right)} with "${operator}"${nullHint}`,
             node,
-          );
+          )
         }
 
-        return BOOL;
+        return BOOL
       }
 
       case '==':
       case '!=':
         if (!isComparable(left, right)) {
-          this.error(`cannot compare ${typeToString(left)} and ${typeToString(right)}`, node);
+          this.error(`cannot compare ${typeToString(left)} and ${typeToString(right)}`, node)
         }
 
-        return BOOL;
+        return BOOL
 
       case 'instanceof':
         if (!instanceTypeOf(right) && !isUntyped(right)) {
           this.error(
             `the right side of instanceof must be a class, not ${typeToString(right)}`,
             node,
-          );
+          )
         }
 
-        return BOOL;
+        return BOOL
 
       case '&&':
       case '||':
-        this.expectBool(left, node, `"${operator}"`);
+        this.expectBool(left, node, `"${operator}"`)
 
-        return BOOL;
+        return BOOL
 
       case '??': {
-        if (isUntyped(left)) return left;
+        if (isUntyped(left)) return left
 
-        const base = nonNull(left);
+        const base = nonNull(left)
 
-        if (isAssignable(right, base)) return isNullable(right) ? nullable(base) : base;
+        if (isAssignable(right, base)) return isNullable(right) ? nullable(base) : base
 
-        return commonType(base, right);
+        return commonType(base, right)
       }
     }
   }
@@ -257,22 +279,22 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
     node: ast.ConditionalExpression,
     expected: Type | null,
   ): Type {
-    this.checkCondition(node.test);
+    this.checkCondition(node.test)
 
-    const before = this.flow;
-    const whenTrue = this.narrow(node.test, true);
-    const whenFalse = this.narrow(node.test, false);
+    const before = this.flow
+    const whenTrue = this.narrow(node.test, true)
+    const whenFalse = this.narrow(node.test, false)
 
-    this.flow = withNarrowing(before, whenTrue);
+    this.flow = withNarrowing(before, whenTrue)
 
-    const consequent = this.checkValue(node.consequent, expected);
+    const consequent = this.checkValue(node.consequent, expected)
 
-    this.flow = withNarrowing(before, whenFalse);
+    this.flow = withNarrowing(before, whenFalse)
 
-    const alternate = this.checkValue(node.alternate, expected);
+    const alternate = this.checkValue(node.alternate, expected)
 
-    this.flow = before;
+    this.flow = before
 
-    return commonType(consequent, alternate);
+    return commonType(consequent, alternate)
   }
 }

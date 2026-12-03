@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { runOnServer, serverErrors, serverJs } from './server.ts';
+import { describe, expect, it } from 'vitest'
+import { runOnServer, serverErrors, serverJs } from './server.ts'
 
 // Components on the server: async functions of their properties and the context, which return
 // any value; a tag of a component is its use, and waits for it (docs/server.md).
@@ -11,11 +11,11 @@ describe('components as functions', () => {
           return <h2 class={kind}>{title}</h2>
       }
       console.log(<Card title="A" />)
-    `);
+    `)
 
-    expect(code).toContain('async function $$Card({ title, kind = "info" }, $$ctx) {');
-    expect(code).toContain('console.log(await $$Card({ title: "A" }, {}));');
-  });
+    expect(code).toContain('async function $$Card({ title, kind = "info" }, $$ctx) {')
+    expect(code).toContain('console.log(await $$Card({ title: "A" }, {}));')
+  })
 
   it('render their markup with the properties and their default values', async () => {
     expect(
@@ -30,8 +30,8 @@ describe('components as functions', () => {
       `),
     ).toEqual([
       '<main><section class="info"><h2>A</h2></section><section class="warn"><h2>B &amp; C</h2><p>n</p></section></main>',
-    ]);
-  });
+    ])
+  })
 
   it('may wait in their bodies, and end with defer', async () => {
     expect(
@@ -46,8 +46,8 @@ describe('components as functions', () => {
         }
         console.log(<ul><User id={1} /></ul>)
       `),
-    ).toEqual(['closed 1', '<ul><li>user 1</li></ul>']);
-  });
+    ).toEqual(['closed 1', '<ul><li>user 1</li></ul>'])
+  })
 
   it('run side by side when their tags are', async () => {
     expect(
@@ -60,8 +60,8 @@ describe('components as functions', () => {
         }
         console.log(<p><Slow name="a" ms={20} /><Slow name="b" ms={1} /></p>)
       `),
-    ).toEqual(['start a', 'start b', 'end b', 'end a', '<p><b>a</b><b>b</b></p>']);
-  });
+    ).toEqual(['start a', 'start b', 'end b', 'end a', '<p><b>a</b><b>b</b></p>'])
+  })
 
   it('render children only where the component puts them', async () => {
     expect(
@@ -83,8 +83,8 @@ describe('components as functions', () => {
       'note rendered',
       '<article><h1>T</h1><p>text</p><i>note</i></article>',
       '<div></div>',
-    ]);
-  });
+    ])
+  })
 
   it('render in {for} and in branches of ?:', async () => {
     expect(
@@ -96,8 +96,8 @@ describe('components as functions', () => {
         console.log(<ul>{for n in [1, 2, 3] { <Item n={n} /> }}</ul>)
         console.log(<div>{wide ? <Item n={5} /> : null}</div>)
       `),
-    ).toEqual(['<ul><li>2</li><li>4</li><li>6</li></ul>', '<div><li>10</li></div>']);
-  });
+    ).toEqual(['<ul><li>2</li><li>4</li><li>6</li></ul>', '<div><li>10</li></div>'])
+  })
 
   it('may return early and use themselves', async () => {
     expect(
@@ -115,9 +115,9 @@ describe('components as functions', () => {
         const root Node = { name: "a", children: [{ name: "b", children: [] }] }
         console.log(<Tree node={root} />)
       `),
-    ).toEqual(['<li>a<ul><li>b</li></ul></li>']);
-  });
-});
+    ).toEqual(['<li>a<ul><li>b</li></ul></li>'])
+  })
+})
 
 describe('the result of a component', () => {
   it('is any value, inferred from the returns or written after the properties', () => {
@@ -131,18 +131,18 @@ describe('the result of a component', () => {
       comp Count() {
           return 3
       }
-    `;
+    `
 
     expect(
       serverErrors(`${source}\nconst users User[] = <Users />\nconst n number = <Count />`),
-    ).toEqual([]);
+    ).toEqual([])
     expect(serverErrors(`${source}\nconst n string = <Count />`)).toEqual([
       'cannot use number as string',
-    ]);
+    ])
     expect(serverErrors('comp Bad() number {\n    return "x"\n}')).toEqual([
       'cannot use string as number in return',
-    ]);
-  });
+    ])
+  })
 
   it('is the value the tag gives', async () => {
     expect(
@@ -153,8 +153,8 @@ describe('the result of a component', () => {
         const total = <Total items={[1, 2, 3]} />
         console.log(total + 1)
       `),
-    ).toEqual(['7']);
-  });
+    ).toEqual(['7'])
+  })
 
   it('is not markup unless it is Html, text, a number or a Response', () => {
     expect(
@@ -169,8 +169,8 @@ describe('the result of a component', () => {
       `),
     ).toEqual([
       'a component of type User[] cannot be in markup; return it, or show its fields, e.g. {user.name}',
-    ]);
-  });
+    ])
+  })
 
   it('is written for a component that uses itself', () => {
     expect(
@@ -179,8 +179,8 @@ describe('the result of a component', () => {
       ),
     ).toEqual([
       '"Tree" uses itself, so it writes the type of its result after the properties, e.g. comp Tree(depth number) Html',
-    ]);
-  });
+    ])
+  })
 
   it('is waited for only where code may wait', () => {
     expect(
@@ -189,6 +189,6 @@ describe('the result of a component', () => {
       ),
     ).toEqual([
       '<Card /> waits for the component: use it in a component, an async function or at the top level of a module',
-    ]);
-  });
-});
+    ])
+  })
+})

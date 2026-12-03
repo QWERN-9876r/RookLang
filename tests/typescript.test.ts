@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { check } from '../src/checker/checker.ts';
-import { compile } from '../src/index.ts';
-import { parse } from '../src/parser/parser.ts';
-import { DeclarationImporter } from '../src/typescript/importer.ts';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { check } from '../src/checker/checker.ts'
+import { compile } from '../src/index.ts'
+import { parse } from '../src/parser/parser.ts'
+import { DeclarationImporter } from '../src/typescript/importer.ts'
 
 // Types of imports from TypeScript declarations: packages with `.d.ts`, `.ts` files and
 // `node:` modules from @types/node.
@@ -50,7 +50,7 @@ export declare function first<T>(items: T[]): T | undefined;
 export declare function pair(): [string, number];
 export declare function optional(a: string, b?: number, ...rest: boolean[]): void;
 export default function greet(name: string): string;
-`;
+`
 
 const LEGACY = `declare namespace legacy {
   interface Options { verbose: boolean }
@@ -58,40 +58,40 @@ const LEGACY = `declare namespace legacy {
 }
 declare function legacy(options: legacy.Options): string;
 export = legacy;
-`;
+`
 
-let project: string;
-let importer: DeclarationImporter;
+let project: string
+let importer: DeclarationImporter
 
 function write(path: string, text: string): void {
-  mkdirSync(dirname(join(project, path)), { recursive: true });
-  writeFileSync(join(project, path), text);
+  mkdirSync(dirname(join(project, path)), { recursive: true })
+  writeFileSync(join(project, path), text)
 }
 
 beforeAll(() => {
-  project = mkdtempSync(join(tmpdir(), 'rook-ts-'));
-  write('node_modules/shapes/package.json', '{ "name": "shapes", "types": "index.d.ts" }');
-  write('node_modules/shapes/index.d.ts', SHAPES);
-  write('node_modules/legacy/package.json', '{ "name": "legacy", "types": "index.d.ts" }');
-  write('node_modules/legacy/index.d.ts', LEGACY);
-  write('node_modules/plain/package.json', '{ "name": "plain", "main": "index.js" }');
-  write('node_modules/plain/index.js', 'module.exports = {}');
-  write('util.ts', 'export function double(x: number): number { return x * 2 }\n');
-  importer = new DeclarationImporter();
-});
+  project = mkdtempSync(join(tmpdir(), 'rook-ts-'))
+  write('node_modules/shapes/package.json', '{ "name": "shapes", "types": "index.d.ts" }')
+  write('node_modules/shapes/index.d.ts', SHAPES)
+  write('node_modules/legacy/package.json', '{ "name": "legacy", "types": "index.d.ts" }')
+  write('node_modules/legacy/index.d.ts', LEGACY)
+  write('node_modules/plain/package.json', '{ "name": "plain", "main": "index.js" }')
+  write('node_modules/plain/index.js', 'module.exports = {}')
+  write('util.ts', 'export function double(x: number): number { return x * 2 }\n')
+  importer = new DeclarationImporter()
+})
 
 /** Errors of a module in the temporary project. */
 function errors(source: string, file = join(project, 'main.rk')): string[] {
-  const { program, diagnostics } = parse(source);
+  const { program, diagnostics } = parse(source)
 
-  if (diagnostics.length > 0) return diagnostics.map((d) => d.message);
+  if (diagnostics.length > 0) return diagnostics.map((d) => d.message)
 
-  const options = { importDeclarations: (specifier: string) => importer.import(file, specifier) };
+  const options = { importDeclarations: (specifier: string) => importer.import(file, specifier) }
 
-  return check(program, options).diagnostics.map((d) => d.message);
+  return check(program, options).diagnostics.map((d) => d.message)
 }
 
-const shapes = (names: string) => `import { ${names} } from "shapes"\n`;
+const shapes = (names: string) => `import { ${names} } from "shapes"\n`
 
 describe('functions and interfaces', () => {
   it('checks calls against declared signatures', () => {
@@ -99,16 +99,16 @@ describe('functions and interfaces', () => {
       errors(`${shapes('distance, Point')}const d number = distance({ x: 1, y: 2 }, { x: 0, y: 0 })
 const p Point = { x: 1, y: 2 }
 distance(p, 1)`),
-    ).toEqual(['cannot use number as Point in argument 2']);
-  });
+    ).toEqual(['cannot use number as Point in argument 2'])
+  })
 
   it('makes optional properties nullable', () => {
     expect(
       errors(`${shapes('parsePoint')}const p = parsePoint("1,2")
 const x number = p.x
 const label string = p.label`),
-    ).toEqual(['cannot use ?string as string: it may be null, check it first']);
-  });
+    ).toEqual(['cannot use ?string as string: it may be null, check it first'])
+  })
 
   it('picks the overload that fits the arguments', () => {
     expect(
@@ -116,39 +116,39 @@ const label string = p.label`),
 const b Point = parsePoint("1,2", true)
 const c string = format(1)
 const d string = format("x", "short")`),
-    ).toEqual(['cannot use ?Point as Point: it may be null, check it first']);
+    ).toEqual(['cannot use ?Point as Point: it may be null, check it first'])
     expect(errors(`${shapes('format')}format(true)`)).toEqual([
       'no overload fits these arguments: func(number) string; func(string, "short" | "long") string',
-    ]);
-  });
+    ])
+  })
 
   it('reports the invalid argument of an overloaded call once', () => {
     expect(errors(`${shapes('format')}format({ name: "rook" }.missing)`)).toEqual([
       '{ name string } has no member "missing"',
-    ]);
-  });
+    ])
+  })
 
   it('infers type arguments of generic functions', () => {
     expect(
       errors(`${shapes('first')}const n ?number = first([1, 2])
 const s string = first(["a"])`),
-    ).toEqual(['cannot use ?string as string: it may be null, check it first']);
-  });
+    ).toEqual(['cannot use ?string as string: it may be null, check it first'])
+  })
 
   it('supports optional and rest parameters', () => {
     expect(
       errors(`${shapes('optional')}optional("a")
 optional("a", 1, true, false)
 optional()`),
-    ).toEqual(['not enough arguments: expected 1, got 0']);
-  });
+    ).toEqual(['not enough arguments: expected 1, got 0'])
+  })
 
   it('gives callbacks the parameter types of callable interfaces', () => {
     expect(
       errors(`${shapes('listen')}listen(event => console.log(event.length))
 listen(event => console.log(event.toFixed(1)))`),
-    ).toEqual(['string has no member "toFixed"']);
-  });
+    ).toEqual(['string has no member "toFixed"'])
+  })
 
   it('converts tuples, intersections, enums and index signatures', () => {
     expect(
@@ -164,8 +164,8 @@ const wrong = scores[true]`),
       'cannot use { name string } as { name string; id number }: missing "id"',
       'cannot use "blue" as "red" | "green" in argument 1',
       'a key must be a string or a number, not bool',
-    ]);
-  });
+    ])
+  })
 
   it('supports generic interfaces and aliases that refer to themselves', () => {
     expect(
@@ -179,9 +179,9 @@ const wrong = scores[true]`),
 sum({ value: 1, children: [] })
 const p Pair<number, string> = { first: 1, second: "a" }
 const s string = p.first`),
-    ).toEqual(['cannot use number as string']);
-  });
-});
+    ).toEqual(['cannot use number as string'])
+  })
+})
 
 describe('classes', () => {
   it('checks constructors, members, statics and visibility', () => {
@@ -192,8 +192,8 @@ const s Shape = c
 const name string = Shape.create("a").name
 new Shape(1)
 const secret = c.secret`),
-    ).toEqual(['cannot use number as string in argument 1', '"secret" is protected in Circle']);
-  });
+    ).toEqual(['cannot use number as string in argument 1', '"secret" is protected in Circle'])
+  })
 
   it('narrows with instanceof', () => {
     expect(
@@ -203,8 +203,8 @@ const secret = c.secret`),
     }
     return 0
 }`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('infers type arguments of generic classes and methods', () => {
     expect(
@@ -212,8 +212,8 @@ const secret = c.secret`),
 const n number = box.value
 const strings Box<string> = box.map(value => value.toString())
 const wrong string = box.value`),
-    ).toEqual(['cannot use number as string']);
-  });
+    ).toEqual(['cannot use number as string'])
+  })
 
   it('lets Rook classes extend declared ones', () => {
     expect(
@@ -229,14 +229,14 @@ const name string = new Square().name
 class Bus extends Emitter {
 }
 new Bus().on("stop", () => console.log("stop"))`),
-    ).toEqual([]);
-  });
-});
+    ).toEqual([])
+  })
+})
 
 describe('modules', () => {
   it('imports the default export', () => {
-    expect(errors('import greet from "shapes"\nconst text string = greet("Anna")')).toEqual([]);
-  });
+    expect(errors('import greet from "shapes"\nconst text string = greet("Anna")')).toEqual([])
+  })
 
   it('imports CommonJS modules with export =', () => {
     expect(
@@ -244,28 +244,28 @@ describe('modules', () => {
 import { version } from "legacy"
 const out string = legacy({ verbose: true })
 const v number = version`),
-    ).toEqual(['cannot use string as number']);
-  });
+    ).toEqual(['cannot use string as number'])
+  })
 
   it('imports namespaces', () => {
     expect(
       errors(
         'import * as s from "shapes"\nconst d string = s.distance({ x: 1, y: 1 }, { x: 0, y: 0 })',
       ),
-    ).toEqual(['cannot use number as string']);
-  });
+    ).toEqual(['cannot use number as string'])
+  })
 
   it('imports .ts files', () => {
     expect(errors('import { double } from "./util.ts"\ndouble("2")')).toEqual([
       'cannot use string as number in argument 1',
-    ]);
-  });
+    ])
+  })
 
   it('reports names a module does not export', () => {
     expect(errors('import { missing } from "shapes"')).toEqual([
       '"missing" is not exported by "shapes"',
-    ]);
-  });
+    ])
+  })
 
   it('leaves modules without declarations untyped', () => {
     expect(
@@ -273,11 +273,11 @@ const v number = version`),
 import { anything } from "./script.js"
 plain.whatever(1, 2)
 anything()`),
-    ).toEqual([]);
-  });
+    ).toEqual([])
+  })
 
   it('reads node: modules from @types/node', () => {
-    const file = join(import.meta.dirname, 'main.rk');
+    const file = join(import.meta.dirname, 'main.rk')
 
     expect(
       errors(
@@ -288,39 +288,39 @@ const bytes string = readFileSync("a.txt")
 const path number = join("a", "b")`,
         file,
       ),
-    ).toEqual(['cannot use Buffer<ArrayBuffer> as string', 'cannot use string as number']);
-  });
+    ).toEqual(['cannot use Buffer<ArrayBuffer> as string', 'cannot use string as number'])
+  })
 
   it('is used by compile() for files with a name', () => {
-    const file = join(project, 'app.rk');
+    const file = join(project, 'app.rk')
     const { diagnostics } = compile('import { distance } from "shapes"\ndistance(1, 2)', {
       filename: file,
-    });
+    })
 
     expect(diagnostics.map((d) => d.message)).toEqual([
       'cannot use number as Point in argument 1',
       'cannot use number as Point in argument 2',
-    ]);
-  });
+    ])
+  })
 
   it('prints only a few members of a big object type without a name', () => {
     const { diagnostics } = compile('const x = globalThis[Symbol.for("x")]', {
       filename: join(project, 'globals.rk'),
-    });
-    const [message = ''] = diagnostics.map((d) => d.message);
+    })
+    const [message = ''] = diagnostics.map((d) => d.message)
 
-    expect(message).toMatch(/^cannot index \{ globalThis /);
-    expect(message).toContain('; ... }');
-    expect(message.length).toBeLessThan(1000);
-  });
-});
+    expect(message).toMatch(/^cannot index \{ globalThis /)
+    expect(message).toContain('; ... }')
+    expect(message.length).toBeLessThan(1000)
+  })
+})
 
 describe('iterables of the lib files', () => {
   /** Errors of a module next to this file, with the lib files and @types/node. */
   const libErrors = (source: string) =>
     compile(source, { filename: join(import.meta.dirname, 'main.rk') }).diagnostics.map(
       (d) => d.message,
-    );
+    )
 
   it('take what for goes over, with values that fit', () => {
     expect(
@@ -336,8 +336,8 @@ const other Iterable<number> = new Set(["a"])`),
       'cannot use string[] as Iterable<number, any, any>',
       'cannot use (?number)[] as Iterable<number, any, any>',
       'cannot use Set<string> as Iterable<number, any, any>',
-    ]);
-  });
+    ])
+  })
 
   it('do not take an array for an iterator or an async iterable, as in TypeScript', () => {
     expect(
@@ -345,8 +345,8 @@ const other Iterable<number> = new Set(["a"])`),
     ).toEqual([
       'cannot use string[] as IterableIterator<string, any, any>',
       'cannot use string[] as AsyncIterable<string, any, any>',
-    ]);
-  });
+    ])
+  })
 
   it('give the type parameter of Iterable<T> from the values', () => {
     expect(
@@ -354,8 +354,8 @@ const other Iterable<number> = new Set(["a"])`),
 const n number = numbers[0]
 const chars = Array.from("abc")
 const wrong number = chars[0]`),
-    ).toEqual(['cannot use string as number']);
-  });
+    ).toEqual(['cannot use string as number'])
+  })
 
   it('infer the types of a tuple [K, V] by position', () => {
     expect(
@@ -367,6 +367,6 @@ const fromEntries = new Map(Object.entries(prices))
 const price number = fromEntries.get("tea") ?? 0
 const mixed = new Map([["a", 1], ["b", "x"]])
 const wrong number = mixed.get("a") ?? 0`),
-    ).toEqual(['cannot use number | string as number']);
-  });
-});
+    ).toEqual(['cannot use number | string as number'])
+  })
+})

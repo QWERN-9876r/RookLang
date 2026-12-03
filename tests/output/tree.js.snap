@@ -12,7 +12,7 @@ function $$Tree(item, depth = 0) {
     open = !open;
     $$updateOpen3();
   });
-  const $$text7 = document.createTextNode(item.children.length === 0 ? "·" : open ? "−" : "+");
+  const $$text7 = document.createTextNode(item.children.length === 0 ? '·' : open ? '−' : '+');
   $$button6.append($$text7);
   const $$text8 = document.createTextNode(item.name);
   const [$$if9, $$updateIf9] = $$branches(() => open && item.children.length > 0 ? 0 : -1, [() => {
@@ -36,7 +36,7 @@ function $$Tree(item, depth = 0) {
   $$li5.append($$button6, $$text8, $$if9);
 
   function $$updateOpen3() {
-    $$text7.data = item.children.length === 0 ? "·" : open ? "−" : "+";
+    $$text7.data = item.children.length === 0 ? '·' : open ? '−' : '+';
     $$updateIf9();
   }
 
@@ -44,13 +44,13 @@ function $$Tree(item, depth = 0) {
   return [$$tree4, ($$item, $$depth = 0) => {
     item = $$item;
     depth = $$depth;
-    $$text7.data = item.children.length === 0 ? "·" : open ? "−" : "+";
+    $$text7.data = item.children.length === 0 ? '·' : open ? '−' : '+';
     $$text8.data = item.name;
     $$updateIf9();
   }];
 }
 
-const project = { name: "Rook", children: [{ name: "src", children: [{ name: "lexer", children: [{ name: "lexer.ts", children: [] }] }, { name: "parser", children: [{ name: "parser.ts", children: [] }] }, { name: "index.ts", children: [] }] }, { name: "README.md", children: [] }] };
+const project = { name: 'Rook', children: [{ name: 'src', children: [{ name: 'lexer', children: [{ name: 'lexer.ts', children: [] }] }, { name: 'parser', children: [{ name: 'parser.ts', children: [] }] }, { name: 'index.ts', children: [] }] }, { name: 'README.md', children: [] }] };
 
 const $$ul15 = document.createElement("ul");
 $$ul15.className = "tree";

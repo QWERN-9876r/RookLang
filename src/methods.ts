@@ -1,4 +1,4 @@
-import type { Type } from './checker/types.ts';
+import type { Type } from './checker/types.ts'
 
 // Which methods change the value they are called on and which only read it. The generator updates
 // markup after changes; the checker forbids changes of values that are read-only.
@@ -14,7 +14,7 @@ export const ARRAY_MUTATORS: ReadonlySet<string> = new Set([
   'sort',
   'splice',
   'unshift',
-]);
+])
 
 /** Methods known to only read, for values that are not arrays or whose type is not known. */
 const READ_METHODS: ReadonlySet<string> = new Set([
@@ -68,25 +68,25 @@ const READ_METHODS: ReadonlySet<string> = new Set([
   'valueOf',
   'values',
   'with',
-]);
+])
 
 /** Whether calling `method` may change a value of this type. */
 export function mayChange(type: Type | undefined, method: string): boolean {
-  const known = type?.kind === 'nullable' ? type.type : type;
+  const known = type?.kind === 'nullable' ? type.type : type
 
   // Store methods notify their own subscribers; they do not replace the value in the caller.
-  if (known?.kind === 'object' && known.store) return false;
+  if (known?.kind === 'object' && known.store) return false
 
   switch (known?.kind) {
     case 'string':
     case 'number':
     case 'bool':
-      return false;
+      return false
 
     case 'array':
-      return ARRAY_MUTATORS.has(method);
+      return ARRAY_MUTATORS.has(method)
 
     default:
-      return ARRAY_MUTATORS.has(method) || !READ_METHODS.has(method);
+      return ARRAY_MUTATORS.has(method) || !READ_METHODS.has(method)
   }
 }

@@ -1,32 +1,32 @@
 abstract class Shape {
-    // A parameter with readonly is also a field, which the constructor assigns
-    constructor(readonly name string) { }
+  // A parameter with readonly is also a field, which the constructor assigns
+  constructor(readonly name string) {}
 
-    // An abstract method has no body: each subclass implements it
-    abstract area() number
+  // An abstract method has no body: each subclass implements it
+  abstract area() number
 
-    describe() string {
-        return `${this.name}: ${this.area().toFixed(2)}`
+  describe() string {
+    return `${this.name}: ${this.area().toFixed(2)}`
     }
 }
 
 class Circle extends Shape {
-    constructor(private r number) {
-        super("circle")
-    }
+  constructor(private r number) {
+    super('circle')
+  }
 
-    area() number {
-        return Math.PI * this.r ** 2
-    }
+  area() number {
+    return Math.PI * this.r ** 2
+  }
 
-    // A getter and a setter are read and assigned as a field
-    get diameter() number {
-        return this.r * 2
-    }
+  // A getter and a setter are read and assigned as a field
+  get diameter() number {
+    return this.r * 2
+  }
 
-    set diameter(value number) {
-        this.r = value / 2
-    }
+  set diameter(value number) {
+    this.r = value / 2
+  }
 }
 
 const circle = new Circle(1)
