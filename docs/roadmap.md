@@ -1,11 +1,13 @@
-# Rook — the road to 1.0
+# Rook 1.0 — released
 
 **English** · [Русский](roadmap.ru.md)
 
-This roadmap tracks the preparation for Rook 1.0, including the stable syntax,
-tooling and debugging. The same roadmap is [on the site](https://rooklang.tech/roadmap/).
+Rook 1.0.0 is the first stable release. Its stable language and package APIs are defined by the
+[1.x compatibility contract](spec.md#compatibility-in-1x). This roadmap records the milestones
+that led to the release; it is not a list of requirements still waiting for 1.0. The same roadmap
+is [on the site](https://rooklang.tech/roadmap/).
 
-## Where Rook is going
+## Rook's direction
 
 Rook does not try to be a wider TypeScript. Its place is **real threads in the browser and in Node,
 checked by the compiler, and UI without a framework, in a language that compiles to readable
@@ -34,7 +36,7 @@ the code that uses channels, goroutines or markup: plain JS under the MIT licens
 as a dependency or copied into the project. This is a promise of the language, and the guide shows
 how (the section "Rook in an existing project").
 
-## The road to 1.0
+## Milestones shipped in 1.0
 
 ### Phase 0 — say what is there _(done)_
 
@@ -48,17 +50,19 @@ how (the section "Rook in an existing project").
   does. _(done)_
 - The specification marks experimental features and defines the stable language contract. _(done)_
 - The transitional 0.x forms are removed. See the [changelog](../CHANGELOG.md) for replacements.
+  _(done)_
 - Snapshots of the generated code for the examples of the site and of `examples/`, so that every
   change of the output shows in the diff. _(done: `tests/output/`)_
 - Comments of the source in the generated code, so that the JS a project keeps is documented.
   _(done)_
 - The open questions of [components.md](components.md) decided: the threshold of inlining stays a
-  constant, and the names of `@keyframes` stay global. _(done)_ The rest is "The language for 1.0".
+  constant, and the names of `@keyframes` stay global. _(done)_ The remaining language scope
+  shipped in 1.0.
 
-### The language for 1.0
+### The language in 1.0
 
-1.0 is to be as complete as it can. Each item is decided by the maintainer first, then implemented and
-documented in [components.md](components.md).
+These are the language decisions that shipped in 1.0, documented in
+[components.md](components.md).
 
 - Keys of lists in markup: `{for todo in todos with key todo.id { ... }}`. _(done)_
 - A union of interfaces narrowed by a field of a literal type: `if d.kind == "courier"` gives
@@ -71,32 +75,33 @@ documented in [components.md](components.md).
 - Refs in `{if}`, `{switch}` and `{for}`, and one ref to identical root tags in several `return`s.
   _(done)_
 - `rook build --explain` shows where and why a component became a function. _(done)_
-  Mutations in external JS do not trigger markup or effect updates.
+  Mutations in external JS do not trigger markup or effect updates. This is a documented limitation,
+  not an unfinished release gate.
 - Server components: HTML strings, any result, lazy children, decorators as guards and context
   ([server.md](server.md)). _(done)_
 - `rook build --css` and Vite can emit styles to a separate file. Elements receive the scope
   class where a selector can match them. _(done)_
 - Root props in `handler` and `serve` are checked against the component. `JSON.parse` returns
   `unknown`. The playground uses compact types generated from the standard `.d.ts` files.
-  Known globals without a declaration have type `unknown`.
+  Known globals without a declaration have type `unknown`. _(done)_
 
 ### Phase 2 — tools _(done)_
 
 - The language server: hover with the type, go to definition and document symbols in Rook sources.
   _(done)_
 - The language server: find references, rename and signature help.
-- `rook fmt`: one style, no options, as `gofmt`; and formatting in the editor.
+- `rook fmt`: one style, no options, as `gofmt`; and formatting in the editor. _(done)_
 - `rook check`: type checking only, for CI and pre-commit hooks. _(done)_
-- `rook init`: a new project with Vite, Vitest and the settings of VS Code.
-- The Vite plugin generates `.d.rk.ts` for imports of `.rk` modules from TypeScript.
+- `rook init`: a new project with Vite, Vitest and the settings of VS Code. _(done)_
+- The Vite plugin generates `.d.rk.ts` for imports of `.rk` modules from TypeScript. _(done)_
 
-### Phase 3 — debugging goroutines
+### Phase 3 — debugging goroutines _(done)_
 
 - `rook run` on Node reports deadlocks with waiting operations and source lines.
 - `rook run --trace` on Node lists goroutines that are still alive when the process exits.
 - Workers are named after their goroutine functions.
 
-### Phase 4 — performance
+### Phase 4 — performance _(done)_
 
 - The [benchmarks](../bench/README.md) compare channels, `select`, goroutines, `go for` and markup
   updates against handwritten JS. CI compares two compilers on the same runner. The site displays
@@ -104,13 +109,13 @@ documented in [components.md](components.md).
 - Measurements led to fast paths for ready local operations on buffered channels and for
   a local two-case `select`.
 
-## 1.0
+## Rook 1.0.0 — released
 
-Rook is 1.0 when:
+Rook 1.0.0 is released. Every release gate below has been met:
 
 - the [compatibility contract](spec.md#compatibility-in-1x) defines the stable core and public tools,
   and the compiler accepts the 1.0 syntax;
-- everything of "The language for 1.0" is in;
+- everything in "The language in 1.0" shipped;
 - the language server has navigation and rename; there are `rook fmt`, `rook check` and
   `rook init`;
 - deadlocks are reported and goroutines left alive are shown;

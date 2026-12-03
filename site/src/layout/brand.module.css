@@ -5,7 +5,7 @@
   flex: none;
   align-items: center;
   gap: 10px;
-  color: var(--rui-text);
+  color: #fff;
   font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -16,4 +16,19 @@
   display: block;
   width: 24px;
   height: 24px;
+}
+
+.name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.version {
+  padding: 1px 5px;
+  border-radius: 999px;
+  color: var(--rui-muted);
+  font-size: 0.65em;
+  font-weight: 600;
+  letter-spacing: 0;
 }

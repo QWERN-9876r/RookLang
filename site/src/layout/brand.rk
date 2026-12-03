@@ -8,6 +8,9 @@ import styles from './brand.module.css'
 export comp Brand() {
   return <a class={styles.brand} href={pageHrefFrom(@sitePage.data.current, 'home')}>
     <img class={styles.logo} src={logo} alt="" width={24} height={24} />
-    Rook
+    <span class={styles.name}>
+      Rook
+      <span class={styles.version}>v1.0</span>
+    </span>
   </a>
 }

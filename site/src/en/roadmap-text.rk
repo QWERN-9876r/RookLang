@@ -10,16 +10,18 @@ func guide(id string) string {
 
 export comp RoadmapText() {
   return <>
-    <h1>The road to 1.0</h1>
+    <h1>Rook 1.0 is released</h1>
     <p>
-      The work for Rook 1.0 covers stable syntax, developer tooling, debugging and
-      performance.
+      Rook 1.0.0 is the first stable release. The
+      {' '}<a href="../reference/language/compatibility/">1.x compatibility contract</a>
+      {' '}defines the stable language and package APIs. See the
+      {' '}<a href={`${REPOSITORY}/blob/main/CHANGELOG.md`}>release notes and upgrade guide</a>.
     </p>
     <p>
       Rook does not try to be a wider TypeScript. Its place is real threads in the browser and
       in Node, checked by the compiler, and UI without a framework, in a language that
       compiles to readable JavaScript you can keep. Each phase below makes that place
-      stronger.
+      stronger; the milestones below show how Rook reached this release.
     </p>
     <h2>Rook today</h2>
     <h3>What is already there</h3>
@@ -100,14 +102,14 @@ export comp RoadmapText() {
       {' '}<a href={guide('adoption')}>Rook in an existing project</a>.
     </p>
 
-    <h2>The road to 1.0</h2>
+    <h2>What shipped in Rook 1.0</h2>
     <h3>Phase 0: say what is there (done)</h3>
     <ul>
       <li>This roadmap, on the site and in the repository.</li>
       <li>
         A section of the guide on using Rook in an existing project: a <code>.rk</code>
         {' '}module in a Vite project, a Rook component in a React app, and leaving Rook with
-        the generated JS.
+        the generated JS. <i>Done.</i>
       </li>
     </ul>
     <h3>Phase 1: stability (done)</h3>
@@ -120,7 +122,7 @@ export comp RoadmapText() {
         The specification marks experimental features and defines the stable language contract. <i>Done.</i>
       </li>
       <li>
-        Transitional 0.x forms are removed. The changelog lists their replacements.
+        Transitional 0.x forms are removed. The changelog lists their replacements. <i>Done.</i>
       </li>
       <li>
         Snapshots of the generated code of the examples, so that every change of the output
@@ -130,13 +132,12 @@ export comp RoadmapText() {
       <li>
         The open questions of the design of components decided: the threshold of inlining
         stays a constant, and the names of <code>@keyframes</code> stay global.
-        {' '}<i>Done.</i> The rest is the language for 1.0.
+        {' '}<i>Done.</i> The remaining language scope shipped in 1.0.
       </li>
     </ul>
-    <h3>The language for 1.0</h3>
+    <h3>The language in 1.0</h3>
     <p>
-      1.0 is to be as complete as it can. Each item is decided by the maintainer first, then
-      implemented.
+      These are the language decisions that shipped in 1.0.
     </p>
     <ul>
       <li>
@@ -157,9 +158,9 @@ export comp RoadmapText() {
         {' '}<code>dec card() includes framed, likes</code>. <i>Done.</i>
       </li>
       <li>A component that returns <code>null</code> for a wrapper. <i>Done.</i></li>
-      <li>Refs in <code>{'{if}'}</code>, <code>{'{switch}'}</code> and <code>{'{for}'}</code>, and one ref in several returns.</li>
+      <li>Refs in <code>{'{if}'}</code>, <code>{'{switch}'}</code> and <code>{'{for}'}</code>, and one ref in several returns. <i>Done.</i></li>
       <li><code>rook build --explain</code>: where the compiler did not inline, and why. <i>Done.</i></li>
-      <li>Mutations in external JavaScript do not trigger reactive updates.</li>
+      <li>Mutations in external JavaScript do not trigger reactive updates. <i>Documented limitation.</i></li>
       <li>
         Components on the server: markup as a string of HTML, components that return any
         value, children rendered on demand, and decorators as guards and context.
@@ -167,11 +168,11 @@ export comp RoadmapText() {
       </li>
       <li>
         The CSS of components in a file of its own, and the class of a style only on the
-        elements that its selectors can match.
+        elements that its selectors can match. <i>Done.</i>
       </li>
       <li>
         <code>handler</code> and <code>serve</code> check root props, and
-        {' '}<code>JSON.parse</code> returns <code>unknown</code>.
+        {' '}<code>JSON.parse</code> returns <code>unknown</code>. <i>Done.</i>
       </li>
     </ul>
     <h3>Phase 2: tools (done)</h3>
@@ -182,13 +183,14 @@ export comp RoadmapText() {
       </li>
       <li>
         The language server: find references, rename and signature help.
+        {' '}<i>Done.</i>
       </li>
-      <li><code>rook fmt</code>: one style, no options, as <code>gofmt</code>; and formatting in the editor.</li>
+      <li><code>rook fmt</code>: one style, no options, as <code>gofmt</code>; and formatting in the editor. <i>Done.</i></li>
       <li><code>rook check</code>: type checking only, for CI and pre-commit hooks. <i>Done.</i></li>
-      <li><code>rook init</code>: a new project with Vite, Vitest and the settings of VS Code.</li>
-      <li>Vite generates <code>.d.rk.ts</code> for imports of <code>.rk</code> modules from TypeScript.</li>
+      <li><code>rook init</code>: a new project with Vite, Vitest and the settings of VS Code. <i>Done.</i></li>
+      <li>Vite generates <code>.d.rk.ts</code> for imports of <code>.rk</code> modules from TypeScript. <i>Done.</i></li>
     </ul>
-    <h3>Phase 3: debugging goroutines</h3>
+    <h3>Phase 3: debugging goroutines (done)</h3>
     <ul>
       <li>
         Deadlocks: when every goroutine waits on a channel and no timer can wake one, the
@@ -200,7 +202,7 @@ export comp RoadmapText() {
       </li>
       <li>Workers named after the function of the goroutine, as DevTools shows them. <i>Done.</i></li>
     </ul>
-    <h3>Phase 4: performance</h3>
+    <h3>Phase 4: performance (done)</h3>
     <ul>
       <li>
         Benchmarks of channels, <code>select</code>, goroutines, <code>go for</code> and
@@ -209,34 +211,20 @@ export comp RoadmapText() {
       </li>
       <li>
         Optimizations of the generated code only where a benchmark shows the need.
-        Minifying is the work of the bundler.
+        Minifying is the work of the bundler. <i>Done.</i>
       </li>
     </ul>
 
     <Benchmarks />
 
-    <h2>1.0</h2>
-    <p>Rook is 1.0 when:</p>
-    <ul>
-      <li>
-        the <a href="../reference/language/compatibility/">compatibility contract</a>
-        {' '}defines the stable core and public tools, and the compiler accepts the 1.0 syntax;
-      </li>
-      <li>everything of the language for 1.0 is in;</li>
-      <li>
-        the language server has navigation and rename; there are <code>rook fmt</code>,
-        {' '}<code>rook check</code> and <code>rook init</code>;
-      </li>
-      <li>deadlocks are reported and goroutines left alive are shown;</li>
-      <li>benchmarks run in CI, and their numbers are on this site;</li>
-      <li>the guide shows how to bring Rook into a project and how to leave it;</li>
-      <li>
-        the <a href={`${REPOSITORY}/blob/main/CHANGELOG.md#upgrading-from-080`}>upgrade guide</a>
-        {' '}is ready and the release checks pass on the release commit.
-      </li>
-    </ul>
+    <h2>Rook 1.0.0 is released</h2>
     <p>
-      The same plan is in the repository: <a href={`${REPOSITORY}/blob/main/docs/roadmap.md`}>docs/roadmap.md</a>.
+      The release gates are complete. The milestones above describe the work that led to 1.0,
+      not requirements still waiting for the release.
+    </p>
+    <p>
+      The same roadmap is in the repository:
+      {' '}<a href={`${REPOSITORY}/blob/main/docs/roadmap.md`}>docs/roadmap.md</a>.
     </p>
   </>
 }

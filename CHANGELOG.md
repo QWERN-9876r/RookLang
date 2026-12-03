@@ -3,7 +3,8 @@
 **English** · [Русский](CHANGELOG.ru.md)
 
 What changed in each version of `rooklang`: the language, the compiler, the runtime and the VS Code
-extension. The road to 1.0 is in [docs/roadmap.md](docs/roadmap.md).
+extension. Rook 1.0.0 is released; [docs/roadmap.md](docs/roadmap.md) records the milestones
+that led to it.
 
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
@@ -384,8 +385,7 @@ What a team that builds a browser game in Rook, with Bun and Vite, found missing
 - The VS Code extension checks a file with the `rooklang` installed next to it, so the editor shows
   the errors of the version that `rook build` runs; in an untrusted workspace, and without an
   installed one, it uses its own copy. The status bar shows which compiler checked the file.
-- [docs/roadmap.md](docs/roadmap.md): where Rook stands and the road to 1.0, with what the
-  language is to have by then.
+- [docs/roadmap.md](docs/roadmap.md): the milestones that led to the released Rook 1.0.
 
 ### Fixed
 

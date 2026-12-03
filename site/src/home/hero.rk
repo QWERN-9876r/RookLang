@@ -18,9 +18,9 @@ export comp Hero() {
     title={t.tagline}
     program={CHANNELS}
     hero={<div class={styles.content}>
-      <a class={styles.news} href="#shared-structures">
-        <span class={styles.newLabel}>{h.newLabel}</span>
-        {h.news}
+      <a class={styles.release} href={pageHref('roadmap')}>
+        <span class={styles.releaseVersion}>{h.releaseVersion}</span>
+        {h.releaseStatus}
         <Icon name="chevron-right" size={14} />
       </a>
       <h1 class={styles.title}>Rook</h1>

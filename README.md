@@ -64,8 +64,8 @@ The guide with examples and a playground: <https://rooklang.tech/>.
 Specification: [docs/spec.md](docs/spec.md), design of components:
 [docs/components.md](docs/components.md), [structures and shared memory](docs/structs.md),
 and a [sample program](examples/hello.rk).
-Where Rook stands and the road to 1.0: [docs/roadmap.md](docs/roadmap.md); what changed in each
-version: [CHANGELOG.md](CHANGELOG.md).
+Rook 1.0.0 is released. The [roadmap](docs/roadmap.md) records its milestones; the
+[changelog](CHANGELOG.md) lists changes in each version.
 
 See the [1.x compatibility contract](docs/spec.md#compatibility-in-1x) and
 [how to upgrade from 0.8.0](CHANGELOG.md#upgrading-from-080).

@@ -67,7 +67,7 @@ export interface Strings {
   examplesTitle string
   /** The page of examples: whole programs, each beside the same program in JS. */
   examplesPage string
-  /** The page of where Rook stands and the road to 1.0. */
+  /** The current state of Rook and the work included in its 1.0 release. */
   roadmap string
   playground string
   getStarted string
@@ -154,8 +154,8 @@ export interface HomeStrings {
   benchmarkShared string
   benchmarkNote string
 
-  newLabel string
-  news string
+  releaseVersion string
+  releaseStatus string
   lead string
   openPlayground string
   /** The link under the first screen to the section whose scene it plays. */
