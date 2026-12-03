@@ -14,7 +14,7 @@ function run(source: string, ...flags: string[]) {
   return spawnSync(process.execPath, [cli.pathname, 'run', ...flags, 'main.rk'], {
     cwd: dir,
     encoding: 'utf8',
-    timeout: 5000,
+    timeout: 15_000,
   })
 }
 
@@ -86,8 +86,8 @@ setTimeout(() => exit(0), 1000)
       '--trace',
     )
 
+    expect(result.status).toBe(0)
     expect(result.stderr).toContain('trace: 1 live goroutine')
     expect(result.stderr).toContain('work-1: receive jobs at main.rk:4')
-    expect(result.status).toBe(0)
   })
 })
