@@ -170,6 +170,21 @@ function inlineFontStyles(): Plugin {
   }
 }
 
+function crossOriginIsolation(): Plugin {
+  return {
+    name: 'rook-cross-origin-isolation',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        return html.replace(
+          '</head>',
+          '    <script id="rook-coi-serviceworker" src="/coi-serviceworker.js"></script>\n  </head>',
+        )
+      },
+    },
+  }
+}
+
 export default defineConfig({
   root: site,
   // Relative paths to the assets: GitHub Pages serves the site from /<repository>/, and
@@ -202,5 +217,6 @@ export default defineConfig({
     reference(),
     sections(),
     inlineFontStyles(),
+    crossOriginIsolation(),
   ],
 })

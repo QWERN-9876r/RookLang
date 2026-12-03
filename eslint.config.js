@@ -72,6 +72,25 @@ export default defineConfig(
       ),
     },
   },
+  {
+    files: ['site/public/coi-serviceworker.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'console',
+          'document',
+          'fetch',
+          'Headers',
+          'HTMLScriptElement',
+          'navigator',
+          'Response',
+          'self',
+          'URL',
+          'window',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
   // The runtime that compiled code imports runs in browsers, their workers and Node: it uses only
   // what they all have, and checks for the rest with `typeof`.
   {

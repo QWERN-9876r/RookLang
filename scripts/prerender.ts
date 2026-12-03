@@ -78,6 +78,13 @@ async function draw(tab: Tab, url: string): Promise<void> {
     await document.fonts.ready;
     await wait(300);
   })()`)
+
+  const isolated = await tab.evaluate<boolean>(
+    'crossOriginIsolated && typeof SharedArrayBuffer === "function"',
+  )
+
+  if (!isolated)
+    throw new Error(`${url} is not cross-origin isolated; shared memory is unavailable`)
 }
 
 /** The sections of the page, in order: the links to the folders next to the current one. */
@@ -113,6 +120,10 @@ async function save(tab: Tab, page: Page): Promise<void> {
   const up = '../'.repeat(pagePath(page).split('/').length - 1) || './'
   const saved = drawn
     .replaceAll(origin, up)
+    .replace(
+      /<script\b(?=[^>]*\bid="rook-coi-serviceworker")[^>]*><\/script>/,
+      `<script id="rook-coi-serviceworker" src="${up}coi-serviceworker.js"></script>`,
+    )
     .replace(
       /url\((['"]?)(?:\.\/|\.\.\/)*assets\/([^)'"]+)\1\)/g,
       (_url, quote: string, asset: string) => `url(${quote}${up}assets/${asset}${quote})`,
