@@ -23,7 +23,7 @@ jobs:
       - uses: browser-actions/setup-chrome@v2
         id: chrome
       - run: npm ci
-      - run: npm run check
+      - run: npm run check:static
       - run: npm run site:build
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
@@ -43,5 +43,24 @@ jobs:
           npm run check
           npm run build
           npm test
+  tests:
+    name: Tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      HUSKY: '0'
+      ROOK_SITE_BUILD_COVERS_FRONTEND: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.shard }}/3
   benchmarks:
     uses: ./.github/workflows/benchmarks.yml

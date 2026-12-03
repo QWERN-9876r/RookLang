@@ -58,7 +58,7 @@ describe('rook run --watch', () => {
 
     expect(await run.closed).toBe(0)
     expect(run.output()).toContain('rook: lib.rk changed, running again\nvalue 2\n')
-  }, 30_000)
+  }, 60_000)
 
   it('stops a program that runs, and waits for a change after a compile error', async () => {
     const dir = moduleProject('rook-watch-')

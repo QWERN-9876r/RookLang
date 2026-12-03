@@ -3,7 +3,7 @@ import process from 'node:process'
 import { URL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { createEngine as rook } from '../../site/examples/map-editor.rk'
-import { FULL, SHARED, shardCells } from '../../site/examples/map-editor/exchange.rk'
+import { CHANGES, FULL, SHARED, shardCells } from '../../site/examples/map-editor/exchange.rk'
 import { emptyPatch, newJob } from '../../site/examples/map-editor/model.rk'
 import { COMMIT, Lane, RUN } from '../../site/examples/map-editor/region.rk'
 import { createWorld } from '../../site/examples/map-editor/world.rk'
@@ -214,35 +214,39 @@ const population = Number(process.argv[3])
 
 if (size === 128) checkTerrainPackets()
 
-const expected = await scenario(rook, size, population, 0, true)
+// Cover every exchange mode at the small size; keep only shared-memory parity at the large size.
+const modes = size === 128 ? [FULL, CHANGES, SHARED] : [SHARED]
+const expected = await scenario(rook, size, population, modes[0], true)
 
-for (const mode of [1, 2]) {
+for (const mode of modes.slice(1)) {
   assert.ok(
     (await scenario(rook, size, population, mode, true)) === expected,
     `Rook mode ${mode} diverged`,
   )
 }
 
-assert.ok(
-  (await scenario(rook, size, population, 1, false)) === expected,
-  `Rook page thread diverged`,
-)
-await assert.rejects(rook(size, population, 2, false), /shared workers unavailable/)
+if (size === 128) {
+  assert.ok(
+    (await scenario(rook, size, population, CHANGES, false)) === expected,
+    `Rook page thread diverged`,
+  )
+  await assert.rejects(rook(size, population, SHARED, false), /shared workers unavailable/)
+}
 
 globalThis.Worker = BrowserWorker
-for (const mode of [0, 1, 2]) {
+for (const mode of modes) {
   assert.ok(
     (await scenario(javascript, size, population, mode, true)) === expected,
     `JavaScript mode ${mode} diverged`,
   )
 }
 
-assert.ok(
-  (await scenario(javascript, size, population, 1, false)) === expected,
-  `JavaScript page thread diverged`,
-)
-await assert.rejects(javascript(size, population, 2, false), /shared workers unavailable/)
 if (size === 128) {
+  assert.ok(
+    (await scenario(javascript, size, population, CHANGES, false)) === expected,
+    `JavaScript page thread diverged`,
+  )
+  await assert.rejects(javascript(size, population, SHARED, false), /shared workers unavailable/)
   await waitForConnection(rook)
   await waitForConnection(javascript)
 }

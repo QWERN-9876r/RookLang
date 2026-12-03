@@ -11,7 +11,7 @@ it.each([
   [128, 256],
   [256, 1024],
 ])(
-  'agrees across both languages and all three exchange modes on a %i-cell-wide island with %i inhabitants',
+  'agrees across both implementations on a %i-cell-wide island with %i inhabitants',
   async (size, population) => {
     const { stdout, stderr } = await run(
       process.execPath,

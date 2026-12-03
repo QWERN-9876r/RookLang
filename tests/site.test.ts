@@ -1,24 +1,32 @@
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { compile, complete } from '../src/browser.ts'
 import { build } from '../src/build.ts'
 import { markupOf } from '../site/src/server-programs.ts'
 
-// The documentation site (site/) is a real Rook program: building it checks the compiler on
-// real code. Its examples are compiled in the browser by src/browser.ts, so they are checked here
-// with the same entry point.
+// The documentation site is a real Rook program. CI checks its frontend with `site:build`; this
+// test compiles the frontend locally and always checks the server entry. Examples use the browser
+// compiler, the same entry point as the playground.
 
 const site = (path: string) => new URL(`../site/${path}`, import.meta.url).pathname
 
 describe('documentation site', () => {
   it('compiles without errors', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'rook-site-'))
-    const result = build([site('src'), site('server/main.rk')], { outDir })
+    const compileFrontend = process.env.ROOK_SITE_BUILD_COVERS_FRONTEND !== '1'
+    const entries = compileFrontend
+      ? [site('src'), site('server/main.rk')]
+      : [site('server/main.rk')]
+    const result = build(entries, { outDir })
 
     expect(result.errors.flatMap((error) => error.diagnostics)).toEqual([])
-    expect(result.outputs.map((output) => output.output.slice(outDir.length + 1)).sort()).toEqual([
+
+    const outputs = result.outputs.map((output) => output.output.slice(outDir.length + 1)).sort()
+
+    const expectedOutputs = [
       'server/main.js',
       'src/code-link.js',
       'src/code-morph.js',
@@ -209,7 +217,10 @@ describe('documentation site', () => {
       'ui/prose.js',
       'ui/tabs.js',
       'ui/theme.js',
-    ])
+    ]
+
+    expect(outputs).toEqual(compileFrontend ? expectedOutputs : ['main.js'])
+
     expect(result.warnings).toEqual([])
   }, 30_000)
 

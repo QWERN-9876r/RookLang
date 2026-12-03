@@ -95,7 +95,7 @@ jobs:
         name: Check and pack
         run: |
           npm ci
-          npm run check
+          npm run check:static
           npm run vscode:package
 
       - if: steps.version.outputs.marketplace == 'true'
