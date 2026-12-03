@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
       - run: npm ci
       - name: Check out the reference compiler
         env:
@@ -32,6 +34,8 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/rook-reference" FETCH_HEAD
           npm ci --prefix "$RUNNER_TEMP/rook-reference"
       - name: Measure reference and check for regressions
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           ROOK_BENCH_ROOT="$RUNNER_TEMP/rook-reference" node bench/run.ts > "$RUNNER_TEMP/rook-baseline.json"
           node bench/run.ts "$RUNNER_TEMP/rook-baseline.json"

@@ -94,7 +94,7 @@
     "browser:types": "node scripts/browser-library.ts",
     "format": "prettier --write . && eslint --fix --fix-type layout . && node scripts/runtime-sources.ts && npm run browser:types",
     "format:check": "prettier --check .",
-    "check": "npm run browser:types -- --check && npm run typecheck && npm run lint && npm run format:check && npm test",
+    "check": "npm run build && npm run browser:types -- --check && npm run typecheck && npm run lint && npm run format:check && npm test",
     "prepare": "husky"
   },
   "dependencies": {
