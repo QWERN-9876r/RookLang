@@ -81,7 +81,7 @@ const ready = chan<number>()
 go work(jobs, ready)
 <-ready
 close(ready)
-setTimeout(() => exit(0), 125)
+setTimeout(() => exit(0), 1000)
 `,
       '--trace',
     )
