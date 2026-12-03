@@ -34,10 +34,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
       - run: npm ci
       # Types, lint, format and tests: the site is deployed only if all of them pass.
       - run: npm run check
       - run: npm run site:build
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

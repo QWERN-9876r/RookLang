@@ -49,6 +49,7 @@ export async function openTab(width = 1400, height = 1000): Promise<Tab> {
       `--user-data-dir=${profile}`,
       `--window-size=${width},${height}`,
       '--no-first-run',
+      ...(process.env.CI === 'true' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
       'about:blank',
     ],
     { stdio: 'ignore' },
