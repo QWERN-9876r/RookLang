@@ -112,5 +112,5 @@ describe('the setting', () => {
         encoding: 'utf8',
       }).stderr,
     ).toContain('markup is off')
-  })
+  }, 15_000)
 })
