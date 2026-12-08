@@ -3,33 +3,31 @@
 // the sections, which change the address without loading the page again.
 
 import { otherLanguageHref } from './i18n.rk'
+import { syncSectionSearchHead } from './search/section-head.ts'
 
 /** The index of the section that the last folder of `path` names, or -1. */
 export func sectionIn(ids string[], path string) number {
-  const parts = path.split('/').filter(part => part != '')
+  const parts = path.replace(/index\.html$/, '').split('/').filter(part => part != '')
   return ids.indexOf(decodeURIComponent(parts.at(-1) ?? ''))
 }
 
 /**
- * Before the page is drawn: the old docs/#goroutines goes to the address of a section. Pages with
- * a map keep their root; other section pages redirect it to the first section.
+ * Before the page is drawn, the old docs/#goroutines goes to the address of the section.
+ * Both the guide and the examples have an index at their root.
  */
-export func withSections(ids string[], keepRoot bool = false) {
+export func withSections(ids string[]) {
   if sectionIn(ids, location.pathname) >= 0 {
     return
   }
   const hash = decodeURIComponent(location.hash.slice(1))
   if ids.includes(hash) {
-    history.replaceState(null, '', `${hash}/`)
+    history.replaceState(null, '', `${hash}/${location.search}`)
+    queueMicrotask(syncSectionSearchHead)
     return
   }
-  if keepRoot {
-    if location.hash != '' {
-      history.replaceState(null, '', location.pathname)
-    }
-    return
+  if location.hash != '' {
+    history.replaceState(null, '', location.pathname + location.search)
   }
-  history.replaceState(null, '', `${ids[0]}/`)
 }
 
 /** The folder of a section: /docs/ of /docs/goroutines/. */
@@ -46,6 +44,7 @@ export func sectionLinks(ids string[], update func()) func() {
   // The links to the other language lead to the section shown.
   func show() {
     update()
+    queueMicrotask(syncSectionSearchHead)
     for link in document.querySelectorAll('a[hreflang]') {
       link.setAttribute('href', otherLanguageHref())
     }

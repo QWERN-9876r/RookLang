@@ -67,6 +67,18 @@ describe('site SEO', () => {
     expect(content(page, 'og:title').length).toBeLessThanOrEqual(60)
   })
 
+  it.each(LANGUAGES)('has a useful %s playground before JavaScript runs', (language) => {
+    const html = readFileSync(
+      site(`${pagePath({ language, page: 'playground' })}index.html`),
+      'utf8',
+    )
+
+    expect(html).toMatch(/<main>\s*<header id="playground-intro">\s*<h1>[^<]+<\/h1>/)
+    expect(html).toMatch(/<p>[^<]*JavaScript/)
+    expect(html).toContain('href="../docs/goroutines/"')
+    expect(html).toContain('href="../reference/"')
+  })
+
   it('describes Rook with JSON-LD on the home pages only', () => {
     const script = (page: { language: string; page: string }) =>
       tags(page).find((tag) => tag.attrs?.type === 'application/ld+json')?.children

@@ -30,6 +30,10 @@ export comp Channels() {
       once (see "Channel and Topic" below).
     </p>
     <Example name="channels" />
+    <p>
+      See the <a href="../../reference/language/concurrency/#channels">channel specification</a>
+      for the buffer, waiting and closing rules.
+    </p>
   </>
 }
 

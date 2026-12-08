@@ -29,6 +29,10 @@ export comp Channels() {
       закрыт: приём сразу даёт <code>0</code> (см. «Channel и Topic» ниже).
     </p>
     <Example name="channels" />
+    <p>
+      Правила буферизации, ожидания и закрытия описаны
+      {' '}<a href="../../reference/language/concurrency/#каналы">в спецификации каналов</a>.
+    </p>
   </>
 }
 

@@ -246,15 +246,17 @@ comp Playground() {
 }
 
 @sitePage(page)
-comp PlaygroundPage(page SitePageData) {
+comp PlaygroundPage(page SitePageData, intro ?Element) {
   return <>
     <SiteHeader wide={true} />
-    <main>
+    <main class={styles.page}>
+      {intro}
       <Playground />
     </main>
   </>
 }
 
 export func renderPlayground(page SitePageData) {
-  document.body.append(<PlaygroundPage page={page} />)
+  const intro = document.getElementById('playground-intro')
+  document.body.replaceChildren(<PlaygroundPage page={page} intro={intro} />)
 }

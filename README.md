@@ -61,8 +61,8 @@ close(results)
 
 The guide with examples and a playground: <https://rooklang.tech/>.
 [Language reference](https://rooklang.tech/reference/).
-Specification: [docs/spec.md](docs/spec.md), design of components:
-[docs/components.md](docs/components.md), [structures and shared memory](docs/structs.md),
+Specification: [docs/spec.md](docs/spec.md), [browser component design](docs/spec.md#components),
+[structures and shared memory](docs/spec.md#shared-structures-in-goroutines),
 and a [sample program](examples/hello.rk).
 Rook 1.0.0 is released. The [roadmap](docs/roadmap.md) records its milestones; the
 [changelog](CHANGELOG.md) lists changes in each version.

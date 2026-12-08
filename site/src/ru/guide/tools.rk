@@ -72,9 +72,9 @@ export comp Tools() {
     </p>
     <p>
       Компилятор написан на TypeScript, исходный код — в
-      {' '}<a href={REPOSITORY}>репозитории на GitHub</a>. Спецификация языка с обоснованиями
-      решений — в <code>docs/spec.ru.md</code>, концепция компонентов — в
-      {' '}<code>docs/components.ru.md</code>. Эта страница тоже написана на Rook: её
+      {' '}<a href={REPOSITORY}>репозитории на GitHub</a>. В <a href="../../reference/language/">спецификации языка</a>
+      {' '}описаны и <a href="../../reference/language/modules/#компоненты">браузерные компоненты</a>.
+      Эта страница тоже написана на Rook: её
       код — в <code>site/src</code>, а сервер, написанный
       {' '}<a href="../server-components/">серверными компонентами</a>, —
       {' '}<code>site/server/main.rk</code>. Из корня репозитория:

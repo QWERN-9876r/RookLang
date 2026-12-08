@@ -3,7 +3,7 @@
 // `examples/search/`, and the links of the list change it without loading the page again.
 
 import '../../ui/theme.rk'
-import { SitePageData, sitePage } from '../i18n.rk'
+import { REPOSITORY, SitePageData, sitePage } from '../i18n.rk'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { SiteHeader } from '../layout/header.rk'
 import { clearProgram, previewArea } from '../sandbox.rk'
@@ -37,9 +37,30 @@ comp MapEditorCase(preview HTMLElement, russian bool) {
 }
 
 @sitePage(page)
+comp ExamplesIndex(page SitePageData, cases Case[]) {
+  const t = page.strings
+  return <>
+    <SiteHeader />
+    <main class={styles.catalog}>
+      <h1 class={styles.title}>{t.examplesTitle}</h1>
+      <p class={styles.summary}>{t.examplesLead}</p>
+      <ul class={styles.cards}>
+        {for each in cases {
+            <li><a class={styles.item} href={`./${each.id}/`}>
+                <strong>{each.title}</strong>
+                <span>{each.description}</span>
+              </a></li>
+          }}
+      </ul>
+    </main>
+  </>
+}
+
+@sitePage(page)
 comp ExamplesPage(page SitePageData, cases Case[]) {
   const t = page.strings
   const ids = cases.map(each => each.id)
+  const source = t.otherLanguageCode == 'en' ? 'site/examples/ru' : 'site/examples'
   state current = Math.max(0, sectionIn(ids, location.pathname))
   // One area for all the examples: running one stops the one shown before.
   const preview = previewArea()
@@ -76,7 +97,14 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
         </ul>
       </nav>
       <div class={styles.frame}>
-        <h1 class={styles.title}>{cases[current].title}</h1>
+        <header>
+          <h1 class={styles.title}>{cases[current].title}</h1>
+          <p class={styles.summary} data-example-summary="">{cases[current].description}</p>
+          <p class={styles.sources}>
+            <a href={`${REPOSITORY}/blob/HEAD/${source}/${cases[current].example}.rk`}>{t.exampleRookSource}</a>
+            <a href={`${REPOSITORY}/tree/HEAD/${source}/js/${cases[current].example}`}>{t.exampleJavaScriptSource}</a>
+          </p>
+        </header>
         {for i, each in cases {
             if i == current {
               if each.id == 'map-editor' {
@@ -93,6 +121,11 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
 
 /** Draws the page, again if the build drew it for search engines; see renderDocs(). */
 export func renderExamples(page SitePageData, cases Case[]) {
-  withSections(cases.map(each => each.id))
+  const ids = cases.map(each => each.id)
+  withSections(ids)
+  if sectionIn(ids, location.pathname) < 0 {
+    document.body.replaceChildren(<ExamplesIndex page={page} cases={cases} />)
+    return
+  }
   document.body.replaceChildren(<ExamplesPage page={page} cases={cases} />)
 }

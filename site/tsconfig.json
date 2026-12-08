@@ -1,7 +1,6 @@
 {
-  // The code editor of the playground (src/editor) runs in the browser: it needs the types of the
-  // DOM and of what Vite imports (`?worker`, `?url`, `?raw`), which the rest of the project must not
-  // see, so it has a program of its own.
+  // The playground editor and the section navigation run in the browser. Their DOM and Vite
+  // types belong in this program so the compiler and Node scripts do not see them.
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "lib": ["es2024", "dom", "dom.iterable"],
@@ -9,5 +8,5 @@
     // The editor imports the compiler from ../src.
     "rootDir": ".."
   },
-  "include": ["src/editor", "src/map-editor/*.d.ts"]
+  "include": ["src/editor", "src/search", "src/map-editor/*.d.ts"]
 }

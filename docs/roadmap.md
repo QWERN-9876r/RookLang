@@ -55,14 +55,14 @@ how (the section "Rook in an existing project").
   change of the output shows in the diff. _(done: `tests/output/`)_
 - Comments of the source in the generated code, so that the JS a project keeps is documented.
   _(done)_
-- The open questions of [components.md](components.md) decided: the threshold of inlining stays a
+- The open questions on browser components were decided: the threshold of inlining stays a
   constant, and the names of `@keyframes` stay global. _(done)_ The remaining language scope
   shipped in 1.0.
 
 ### The language in 1.0
 
 These are the language decisions that shipped in 1.0, documented in
-[components.md](components.md).
+the [language specification](spec.md).
 
 - Keys of lists in markup: `{for todo in todos with key todo.id { ... }}`. _(done)_
 - A union of interfaces narrowed by a field of a literal type: `if d.kind == "courier"` gives
