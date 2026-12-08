@@ -95,6 +95,9 @@ After deployment, the Pages workflow matches the published manifest to the build
 source HTML of every sitemap URL with its content digest. It also checks AI exports in both
 languages, robots.txt, a missing route and the old GitHub Pages redirect.
 
+Pages deploys automatically after a push to `main` passes the build and tests. When the package
+version changes, Publish dispatches Pages after the npm release. Pages also supports manual dispatch.
+
 Set repository variables for the services the maintainer wants to connect:
 
 | GitHub Actions variable    | Value                                                                                                       |
