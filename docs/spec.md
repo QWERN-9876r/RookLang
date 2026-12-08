@@ -14,7 +14,7 @@ backward-compatible features. A patch release can fix bugs. Changes that break t
 require a new major version. See the [changelog](../CHANGELOG.md#upgrading-from-080) for the move
 from 0.8.0.
 
-- **Language.** The syntax and behavior in this specification and the [component design](components.md)
+- **Language.** The syntax and behavior in this specification and the [browser component design](#components)
   are stable where they describe implemented features and carry no experimental label. This
   includes `struct` values, [sharing structures across threads](#shared-structures-in-goroutines),
   mutexes and `Struct` snapshots. Experimental features can change in 1.x. They include
@@ -2144,8 +2144,8 @@ methods, including async methods. The anonymous expression `struct{ ... }`
 accepts fields, initializers written with `:`, and methods. A local anonymous structure
 captured by `go` or `go for` can also share its fields. For supported instance methods,
 the compiler emits a worker factory and passes ordinary external captures as copies through
-`$$go`. The receiver's fields remain shared. See [Structures](structs.md) for channel
-examples and supported method captures.
+`$$go`. The receiver's fields remain shared. See [shared structures in goroutines](#shared-structures-in-goroutines) for how typed
+channels carry shared instances.
 
 Scalar `int` accepts safe JavaScript integers and `int32` accepts integers
 from −2³¹ through 2³¹−1. Both are JavaScript numbers. Literal arguments are
@@ -2195,7 +2195,7 @@ Other modules can initialize public fields in a literal.
 `export struct Totals` also exports a function under the same name in JS.
 `Totals({})` creates a new local instance. The TypeScript
 declaration contains the instance type and the factory signature. Re-exports
-carry both. [Structure guide](structs.md)
+carry both.
 
 A postfix update can appear in an index, as in `items[count++] = item`. For a
 local structure array, `make(Product[], 25)` starts with length zero and
@@ -2223,8 +2223,7 @@ bigints as strings such as `"10n"`, and marks cycles as `"[Circular]"`.
 
 ### Shared structures in goroutines
 
-The behavior described here is stable in 1.x. See the [structure guide](structs.md#flatbuffers-and-memory-use)
-for how the current compiler and runtime represent shared structures.
+The behavior described here is stable in 1.x.
 
 A named structure automatically becomes shared when it first crosses a named
 `go` call as a direct argument or as its sole result. Existing references to
@@ -2249,7 +2248,7 @@ Structures that stay in one thread need no codec or shared memory. If
 and runs operations on those structures in their owning thread. Function
 literals also share structures passed directly or captured from local scope.
 A typed structure channel passed through `go` can carry shared handles to the same
-instances. See [Structures](structs.md#structures-through-channels).
+instances.
 
 ### data class
 
@@ -2600,7 +2599,7 @@ link.append('Link ', name)
   ```
 
   `with key product.id` after the items finds the blocks of a list again by the key, so a list
-  loaded again keeps its blocks ([components.md](components.md)).
+  loaded again keeps its blocks.
 
 ### Components
 
@@ -2634,7 +2633,7 @@ document.body.append(<Card title="Profile"><p>Text</p></Card>)
   property, or declare the property with `bind`, `comp Drawer(bind open bool)`: the component
   changes it as its state, and `<Drawer bind:open={menu} />` writes the changes into the parent's
   `menu`. Without `bind:` a bound property is the component's own state, starting from the value
-  given ([components.md](components.md)).
+  given.
 - **`...attrs`,** the last property, takes the attributes of a use that are not properties;
   `{...attrs}` puts them on one element of the component's markup, created once, and the use is
   checked as if they were written on that element. A class or a style is added to the element's.
@@ -2718,7 +2717,7 @@ the components that read it are updated when it changes anywhere in the module, 
 handler or a timer. Other modules import it, `import { items } from "./cart.rk"`, and read it;
 changing it there is an error that says to call a function of its module. A component listens while
 it is on the page, so its module keeps a set of the updates of the components that read the state,
-`$$listeners$items`, and a change runs them ([components.md](components.md)).
+`$$listeners$items`, and a change runs them.
 
 **Derived values.** `derived double = count * 2` at the top level of a component's body is a value
 computed from state and properties. It is read like a constant, and assigning it is an error. When
@@ -3050,7 +3049,7 @@ comp Clicker(label string) {
   wrapper returns once, at the end of its body.
 - **Dependencies.** A public member read such as `@cart.count` gives the compiler a dependency
   on `@cart`. A decorator can get it from context or from an earlier application on the same
-  component. Decorators that depend on each other are an error. See [explicit needs](components.md#explicit-needs).
+  component. Decorators that depend on each other are an error.
 - **Including.** `dec card(title string) includes framed(title), likes { ... }` applies them with
   it, above its own body; their arguments see its parameters. The component reads their public
   members through it, `@card.count`, and `@card` counts as `@likes` applied, for context requirements and for
@@ -3102,8 +3101,6 @@ function $$counter$add() {
 }
 ```
 
-The full design, reactivity included, is in [docs/components.md](components.md).
-
 ### Stores and context
 
 `store Cart() { ... }` in a browser module declares both the type `Cart` and the
@@ -3115,8 +3112,7 @@ that instance.
 
 A read of `@cartScope.cart` resolves the closest `@cartScope` in the component
 creation chain. Read public members as `@cartScope.cart`. The compiler checks known
-trees and calls through a component value check their context at runtime. See
-[stores and context](components.md#stores-and-context).
+trees and calls through a component value check their context at runtime.
 
 ### Hooks
 
@@ -3134,8 +3130,7 @@ site and resolves the member record at compile time. Use distinct names for comp
 and module names referenced by the hook.
 
 In the browser, arguments follow their reactive sources and each state initializer runs once.
-`mount`, `effect` and their `defer` belong to the calling component. See the
-[component design](components.md#hooks) for an example.
+`mount`, `effect` and their `defer` belong to the calling component.
 
 On the server, hooks follow the async body of the calling component. Use `let` and `const`,
 `await` for data loading, and `defer` for cleanup at the end of the component. See
@@ -3289,9 +3284,10 @@ whose shape is unknown, such as `Response.json()`, have type `unknown` and can b
 The types from imported `.rk` modules are checked: the compiler reads those modules itself. The
 types of other imports come from TypeScript declarations (section 10).
 
-## 13. Example
+## 13. Example program
 
-[examples/hello.rk](../examples/hello.rk)
+This Rook program demonstrates classes, multiple return values, error handling, nullable results,
+and `defer`. Read the complete source in [examples/hello.rk](../examples/hello.rk).
 
 ## 14. After 1.0
 
@@ -3299,4 +3295,4 @@ types of other imports come from TypeScript declarations (section 10).
 
 Planned next, around goroutines and what the browser has:
 
-- **State that survives a reload,** see Stages in [components.md](components.md).
+- **State that survives a reload.**

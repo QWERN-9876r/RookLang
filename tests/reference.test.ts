@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { REFERENCE_PAGES } from '../site/reference/catalog.ts'
 import { referenceAssets } from '../site/reference/assets.ts'
@@ -39,6 +40,19 @@ describe('static Rook reference', () => {
     expect(markdown).toContain('experimental')
     expect(markdown).toMatch(/>[^\n]+\n\n\S/)
     expect(markdown).toContain('```go')
+  })
+
+  it('links to existing repository files from the static reference', () => {
+    const repositoryFile =
+      /href="https:\/\/github\.com\/QWERN-9876r\/RookLang\/blob\/HEAD\/([^"#?]+)(?:[#?][^"]*)?"/g
+
+    for (const [file, html] of assets) {
+      if (!file.endsWith('.html')) continue
+
+      for (const [, path] of html.matchAll(repositoryFile)) {
+        expect(existsSync(new URL(`../${path}`, import.meta.url)), `${file} → ${path}`).toBe(true)
+      }
+    }
   })
 
   it.each(LANGUAGES)(

@@ -9,7 +9,7 @@
 > document, together with what is not decided yet. Server markup, components and `rooklang/server`
 > remain **experimental** in 1.x and may change between releases.
 
-> This document builds on [components.md](components.md): components, decorators, context,
+> This document builds on the [browser component model](spec.md#components): components, decorators, context,
 > components as values. It describes only what is different on the server.
 
 ## Goals
@@ -347,7 +347,7 @@ comp Header() {
   instance is selected.
 - **Known trees are checked at compile time.** If the tree starts with `<Header />` and
   has no provider, the compiler reports that it requires `@session`.
-  Dynamic wrappers can [declare the requirement explicitly](components.md#explicit-needs).
+  Dynamic wrappers can declare the requirement explicitly.
 - **Checked at runtime** where the tree is not known: through a component value or children given
   by a component of another module. There a missing decorator is an error of the request:
   `Header needs @session from a component above it`.

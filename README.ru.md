@@ -61,8 +61,8 @@ close(results)
 
 Руководство с примерами и песочницей: <https://rooklang.tech/ru/>.
 [Справочник языка](https://rooklang.tech/ru/reference/).
-Спецификация: [docs/spec.ru.md](docs/spec.ru.md), концепция компонентов:
-[docs/components.ru.md](docs/components.ru.md), [структуры и общая память](docs/structs.ru.md),
+Спецификация: [docs/spec.ru.md](docs/spec.ru.md), [браузерные компоненты](docs/spec.ru.md#компоненты),
+[структуры и общая память](docs/spec.ru.md#общие-структуры-в-горутинах),
 [пример программы](examples/hello.rk).
 Rook 1.0.0 уже выпущен. [Дорожная карта](docs/roadmap.ru.md) фиксирует этапы релиза;
 [журнал изменений](CHANGELOG.ru.md) описывает версии.

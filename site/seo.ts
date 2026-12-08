@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { HtmlTagDescriptor, Plugin } from 'vite'
+import { sectionSearchData } from './section-search-data.ts'
 
 // What search engines and social networks read from the site. The pages are drawn by their
 // scripts, so the HTML of a page has only its <title> and description; this plugin adds to each
@@ -139,12 +140,6 @@ export function headTags(html: string, page: Page): HtmlTagDescriptor[] {
   ]
 }
 
-/** The names of the pages with sections, for the breadcrumbs of search results. */
-const PAGE_NAMES: Record<string, Record<string, string>> = {
-  en: { docs: 'Documentation', examples: 'Examples', reference: 'Reference' },
-  ru: { docs: 'Документация', examples: 'Примеры', reference: 'Справочник' },
-}
-
 /**
  * JSON-LD of a section of the guide, an article, or of an example, a program in Rook, with the
  * breadcrumbs from the home page; the title of the page is "Goroutines — Rook documentation".
@@ -152,46 +147,9 @@ const PAGE_NAMES: Record<string, Record<string, string>> = {
 function sectionData(page: Page, title: string, description: string): HtmlTagDescriptor {
   const [parent = ''] = page.page.split('/')
   const url = SITE + pagePath(page)
-  const end = title.lastIndexOf(' — ')
-  const headline = end === -1 ? title : title.slice(0, end)
   const home = SITE + pagePath({ ...page, page: '' })
-  const crumbs = [
-    { name: 'Rook', item: home },
-    { name: PAGE_NAMES[page.language]?.[parent] ?? parent, item: `${home}${parent}/` },
-    { name: headline, item: url },
-  ]
-  const about = {
-    headline,
-    name: headline,
-    description,
-    url,
-    inLanguage: page.language,
-    isPartOf: { '@type': 'WebSite', name: 'Rook', url: home },
-  }
-  const main =
-    parent === 'examples'
-      ? {
-          '@type': 'SoftwareSourceCode',
-          ...about,
-          programmingLanguage: 'Rook',
-          runtimePlatform: 'Browser',
-        }
-      : { '@type': 'TechArticle', ...about }
 
-  return jsonLd({
-    '@context': 'https://schema.org',
-    '@graph': [
-      main,
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: crumbs.map((crumb, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          ...crumb,
-        })),
-      },
-    ],
-  })
+  return jsonLd(sectionSearchData(page.language, parent, home, url, title, description))
 }
 
 function jsonLd(data: object): HtmlTagDescriptor {
@@ -289,6 +247,22 @@ export function sitemap(pages: string[]): string {
  */
 export const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`
 
+const VERIFICATION = [
+  ['ROOK_GOOGLE_VERIFICATION', 'google-site-verification'],
+  ['ROOK_BING_VERIFICATION', 'msvalidate.01'],
+  ['ROOK_YANDEX_VERIFICATION', 'yandex-verification'],
+] as const
+
+function verificationTags(page: Page): HtmlTagDescriptor[] {
+  if (pagePath(page) !== '') return []
+
+  return VERIFICATION.flatMap(([variable, name]) => {
+    const value = process.env[variable]?.trim()
+
+    return value ? [meta('name', name, value)] : []
+  })
+}
+
 /** The plugin; `root` is the folder of the site, `pages` the folders of the pages of a language. */
 export function seo(root: string, pages: string[]): Plugin {
   return {
@@ -298,7 +272,9 @@ export function seo(root: string, pages: string[]): Plugin {
         ? context.filename.slice(root.length).replace(/^\//, '')
         : context.path.replace(/^\//, '')
 
-      return headTags(html, pageOf(path))
+      const page = pageOf(path)
+
+      return [...headTags(html, page), ...verificationTags(page)]
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap(pages) })

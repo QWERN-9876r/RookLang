@@ -42,7 +42,7 @@ export comp CaseView(name string, preview HTMLElement) {
     <section class={styles.code}>
       <ExamplePane name={name} code={code} byHand={handwrittenFilesFrom(data, name)} scrollClass={styles.scroll} />
     </section>
-    <section class={styles.result}>
+    <section class={styles.result} data-example-result="">
       <div class={styles.scroll}>
         <ResultView preview={preview} lines={lines} />
       </div>

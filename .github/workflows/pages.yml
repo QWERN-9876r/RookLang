@@ -27,6 +27,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      search_digest: ${{ steps.search.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +44,15 @@ jobs:
       - run: npm run site:build
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          ROOK_INDEXNOW_KEY: ${{ vars.ROOK_INDEXNOW_KEY }}
+          ROOK_GOOGLE_VERIFICATION: ${{ vars.ROOK_GOOGLE_VERIFICATION }}
+          ROOK_BING_VERIFICATION: ${{ vars.ROOK_BING_VERIFICATION }}
+          ROOK_YANDEX_VERIFICATION: ${{ vars.ROOK_YANDEX_VERIFICATION }}
+      - name: Record the built search manifest digest
+        id: search
+        run: |
+          digest=$(sha256sum site/dist/search-manifest.json | cut -d ' ' -f 1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -72,9 +83,45 @@ jobs:
     needs: [build, tests]
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ROOK_INDEXNOW_KEY: ${{ vars.ROOK_INDEXNOW_KEY }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+      - name: Restore the previous search manifest on retry
+        if: env.ROOK_INDEXNOW_KEY != '' && github.run_attempt > 1
+        id: restore-search
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: rook-search-previous
+          path: ${{ runner.temp }}
+      - name: Capture the previous search manifest
+        if: env.ROOK_INDEXNOW_KEY != '' && steps.restore-search.outcome != 'success'
+        id: capture-search
+        run: node scripts/search-release.ts capture "$RUNNER_TEMP/rook-search-previous.json"
+      - name: Save the previous manifest for release retries
+        if: steps.capture-search.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rook-search-previous
+          path: ${{ runner.temp }}/rook-search-previous.json
+          if-no-files-found: error
+          retention-days: 30
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: Check published search pages and notify IndexNow
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          ROOK_SEARCH_DIGEST: ${{ needs.build.outputs.search_digest }}
+        run: node scripts/search-release.ts verify "$ROOK_SEARCH_DIGEST" "$RUNNER_TEMP/rook-search-previous.json"

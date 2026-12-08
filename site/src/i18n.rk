@@ -67,6 +67,9 @@ export interface Strings {
   examplesTitle string
   /** The page of examples: whole programs, each beside the same program in JS. */
   examplesPage string
+  examplesLead string
+  exampleRookSource string
+  exampleJavaScriptSource string
   /** The current state of Rook and the work included in its 1.0 release. */
   roadmap string
   playground string
@@ -289,7 +292,11 @@ func hasSections(target Page) bool {
 // The pages are folders, so the root of the language is one level up from all but the home page,
 // and two from the sections of the guide and of the examples.
 func root(page Page) string {
-  return page == 'home' ? './' : hasSections(page) ? '../../' : '../'
+  if page == 'home' {
+    return './'
+  }
+  const path = location.pathname.replace(/index\.html$/, '')
+  return hasSections(page) && !path.endsWith('/' + PATHS[page]) ? '../../' : '../'
 }
 
 /** A link to a page of this language, relative to the current page. */
@@ -309,7 +316,7 @@ export func sectionHref(target Page, id string) string {
 /** A link to the same page in the other language, at the same section. */
 export func otherLanguageHrefFrom(data SitePageData) string {
   const page = data.current
-  const parts = location.pathname.split('/').filter(part => part != '')
+  const parts = location.pathname.replace(/index\.html$/, '').split('/').filter(part => part != '')
   const pageFolder = PATHS[page].split('/').filter(part => part != '').at(-1)
   const last = parts.at(-1) ?? ''
   const section = hasSections(page) && last != pageFolder ? `${last}/` : ''
