@@ -109,7 +109,11 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
               current={mapPosition}
               progress={progress}
             />
-            <p class={styles.footer}><a href="../reference/">{t.referenceTitle}</a></p>
+            <p class={styles.footer}>
+              <a href="../reference/">{t.referenceTitle}</a>{' · '}
+              <a href="../reference/style-guide/">{t.styleGuideTitle}</a>{' · '}
+              <a href="../reference/best-practices/">{t.bestPracticesTitle}</a>
+            </p>
           } else {
             <>
               {for stage in stages {

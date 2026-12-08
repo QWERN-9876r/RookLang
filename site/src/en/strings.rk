@@ -8,6 +8,8 @@ export const STRINGS Strings = {
   tagline: 'JavaScript on every core.',
   docs: 'Docs',
   referenceTitle: 'Language reference',
+  styleGuideTitle: 'Style guide',
+  bestPracticesTitle: 'Best practices',
   docsTitle: 'Rook documentation',
   examplesTitle: 'Rook examples',
   examplesPage: 'Examples',

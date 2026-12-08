@@ -61,6 +61,8 @@ export interface Strings {
   tagline string
   docs string
   referenceTitle string
+  styleGuideTitle string
+  bestPracticesTitle string
   /** What the title of a section of the guide ends with: "Goroutines — Rook documentation". */
   docsTitle string
   /** What the title of an example ends with. */

@@ -8,6 +8,8 @@ export const STRINGS Strings = {
   tagline: 'JavaScript на всех ядрах.',
   docs: 'Документация',
   referenceTitle: 'Справочник языка',
+  styleGuideTitle: 'Гайд по стилю',
+  bestPracticesTitle: 'Практики работы с Rook',
   docsTitle: 'документация Rook',
   examplesTitle: 'примеры на Rook',
   examplesPage: 'Примеры',
