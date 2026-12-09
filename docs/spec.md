@@ -3249,6 +3249,9 @@ narrowing almost everywhere.
 - `let x = value` gets the type of the value; `null` and `[]` without a declared type are errors.
 - The parameters of an arrow function take their types from the context: `xs.map(x => x * 2)`,
   `apply(n => n > 0)`. The result of an arrow function is inferred from its body.
+- A generic constructor can infer a type from method calls on a callback parameter. For a
+  `new ReadableStream(...)` call, the declaration supplies the controller type. If the `start`
+  callback calls `controller.enqueue('hello')`, Rook infers `ReadableStream<string>`.
 - The type of array items is the common type of all of them: `[1, null]` is `(?number)[]`.
 
 ### Built-in JS types

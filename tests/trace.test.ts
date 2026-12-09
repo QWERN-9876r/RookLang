@@ -267,11 +267,11 @@ go for i, value in values {
 
   it('traces chunks as they pass from a stream into its channel', async () => {
     const trace = await recordTrace(`const input = new ReadableStream({
-    start(controller any) {
-        controller.enqueue("one")
-        controller.enqueue("two")
+    start: controller => {
+        controller.enqueue('one')
+        controller.enqueue('two')
         controller.close()
-    },
+    }
 })
 const chunks, failed = chan(input, 1)
 for chunk in chunks {

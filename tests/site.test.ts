@@ -5,6 +5,7 @@ import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { compile, complete } from '../src/browser.ts'
 import { build } from '../src/build.ts'
+import { inlineExampleUi } from '../site/src/example-ui.ts'
 import { markupOf } from '../site/src/server-programs.ts'
 
 // The documentation site is a real Rook program. CI checks its frontend with `site:build`; this
@@ -242,7 +243,10 @@ describe('documentation site', () => {
     'compiles the example %s in the browser compiler',
     (path) => {
       const source = readFileSync(site(path), 'utf8')
-      const result = compile(source, null, { markup: markupOf(source) })
+      const loadingDots = readFileSync(site('../packages/rook-ui/loading-dots.rk'), 'utf8')
+      const result = compile(inlineExampleUi(source, loadingDots), null, {
+        markup: markupOf(source),
+      })
 
       expect(result.diagnostics).toEqual([])
       expect(result.warnings).toEqual([])

@@ -26,6 +26,9 @@
   "license": "MIT",
   "author": "Qwern9876r",
   "type": "module",
+  "imports": {
+    "#rook-ui/*": "./packages/rook-ui/*"
+  },
   "rook": {
     "markup": true
   },

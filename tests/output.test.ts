@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { inlineExampleUi } from '../site/src/example-ui.ts'
 import { markupOf } from '../site/src/server-programs.ts'
 import { compile } from '../src/index.ts'
 
@@ -24,7 +25,11 @@ const examples = FOLDERS.flatMap(({ folder, prefix }) => {
 
 /** The module, its worker module if it has `go`, and its declarations, one after another. */
 function output(name: string, source: URL): string {
-  const input = readFileSync(source, 'utf8')
+  const loadingDots = readFileSync(
+    new URL('../packages/rook-ui/loading-dots.rk', import.meta.url),
+    'utf8',
+  )
+  const input = inlineExampleUi(readFileSync(source, 'utf8'), loadingDots)
   const { code, worker, declarations, diagnostics } = compile(input, {
     ...(name === 'map-editor' ? { filename: source.pathname } : {}),
     markup: markupOf(input),

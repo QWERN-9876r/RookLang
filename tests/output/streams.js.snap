@@ -1,76 +1,198 @@
 // streams.js
 
-// chan(stream) turns a ReadableStream into a channel, and stream(ch) a channel into a stream
-import { $$channels, $$goWorker } from "rooklang/runtime";
+import {
+  $$branches,
+  $$changed,
+  $$channels,
+  $$list,
+  $$observeStore,
+  $$owner,
+  $$storeListeners,
+  $$style,
+} from "rooklang/runtime";
 
-async function $$startWorker(name) {
-  if (typeof Worker === "function") {
-    return new Worker(new URL("./streams.worker.js", import.meta.url), { type: "module", name });
+const $$styles = [];
+
+$$style($$styles, "rook-loading-dots-rql1k5", `.dots.rook-loading-dots-rql1k5 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  vertical-align: middle;
+}
+.dot.rook-loading-dots-rql1k5 {
+  width: 0.28em;
+  height: 0.28em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+  animation: rook-loading-dot 1.2s ease-in-out infinite;
+}
+.dot:nth-child(2).rook-loading-dots-rql1k5 {
+  animation-delay: 0.15s;
+}
+.dot:nth-child(3).rook-loading-dots-rql1k5 {
+  animation-delay: 0.3s;
+}
+@keyframes rook-loading-dot {
+  0%, 40%, 100% {
+    transform: translateY(0);
   }
-  const threads = "node:worker_threads";
-  const { Worker: NodeWorker } = await import(/* webpackIgnore: true */ /* @vite-ignore */ threads);
-  const url = new URL(/* @vite-ignore */ "./streams.worker.js", import.meta.url);
-  const code = `import ${JSON.stringify(url.href)};`;
-  return new NodeWorker(new URL(`data:text/javascript,${encodeURIComponent(code)}`), { name });
+  20% {
+    transform: translateY(-0.2em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot.rook-loading-dots-rql1k5 {
+    animation: none;
+  }
+}`);
+
+const PRODUCTS = [{ id: 1, title: 'Notebook', price: 8.5 }, { id: 2, title: 'Desk lamp', price: 24 }, { id: 3, title: 'Headphones', price: 39 }];
+const CHUNK_DELAY_MS = 650;
+
+function productStream(products) {
+  let next = 0;
+  return new ReadableStream({ pull: async (controller) => {
+    if (next === products.length) {
+      controller.close();
+      return;
+    }
+
+    await $$channels.receive($$channels.after(CHUNK_DELAY_MS), false, 0);
+    controller.enqueue(products[next]);
+    next++;
+  } });
 }
 
-const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+function Catalog() {
+  const $$storeListeners4 = new Set();
+  let products = [];
+  let pending = true;
+  let problem = null;
 
-// A goroutine in another thread gets the body chunk by chunk, as it comes over the network
-async function parse(chunks) {
-  let text = '';
-  let count = 0;
-  for await (const chunk of $$channels.range(chunks)) {
-    text += chunk;
-    count++;
+  function add(product) {
+    products.push(product);
+    $$updateProducts1();
   }
-  return [JSON.parse(text), count];
+
+  function finish(failure) {
+    problem = failure;
+    $$updateProblem3();
+    pending = false;
+    $$updatePending2();
+  }
+
+  function $$updateProducts1() {
+    $$changed($$storeListeners4);
+  }
+
+  function $$updatePending2() {
+    $$changed($$storeListeners4);
+  }
+
+  function $$updateProblem3() {
+    $$changed($$storeListeners4);
+  }
+  return {
+    get products() { return products; },
+    get pending() { return pending; },
+    get problem() { return problem; },
+    add,
+    finish,
+    [$$storeListeners]: $$storeListeners4,
+  };
 }
 
-const response = await fetch('https://fakestoreapi.com/products');
-const text = response.body?.pipeThrough(new TextDecoderStream());
-
-// The body is read no further ahead than the 4 chunks the channel has room for
-const [chunks, failed] = $$channels.fromStream(text, 4, "");
-const [products, count] = await $$go("parse", [chunks]);
-console.log(`${products.length} products in ${count} chunks`);
-console.log('error:', await $$channels.receive(failed));
-
-// The other way: a channel of lines is the body of a Response
-const lines = $$channels.make(0, "");
-async function list() {
-  for (const product of products.slice(0, 3)) {
-    await $$channels.send(lines, `${product.title}: $${product.price}\n`);
+async function receiveProducts(input, catalog) {
+  const [chunks, failed] = $$channels.fromStream(input, 1, null);
+  for await (const product of $$channels.range(chunks)) {
+    catalog.add(product);
   }
-  $$channels.close(lines);
-}
-list();
-const body = $$channels.stream(lines).pipeThrough(new TextEncoderStream());
-console.log(await new Response(body).text());
-
-// streams.worker.js
-
-// chan(stream) turns a ReadableStream into a channel, and stream(ch) a channel into a stream
-import { $$channels, $$serve } from "rooklang/runtime";
-
-// A goroutine in another thread gets the body chunk by chunk, as it comes over the network
-async function parse(chunks) {
-  let text = '';
-  let count = 0;
-  for await (const chunk of $$channels.range(chunks)) {
-    text += chunk;
-    count++;
-  }
-  return [JSON.parse(text), count];
+  catalog.finish(await $$channels.receive(failed));
 }
 
-const $$goroutines = { parse };
-$$serve($$goroutines);
+const catalog = Catalog();
+// <CatalogView>
+const $$0 = catalog;
+let $$catalogView5;
+{
+  const catalog = $$0;
+  const $$observed = $$observeStore($$updateObserved6);
+  let status = $$observed(0, catalog).pending ? 'Receiving…' : $$observed(1, catalog).problem?.message ?? 'Complete';
+
+  const $$section7 = document.createElement("section");
+  const $$h38 = document.createElement("h3");
+  $$h38.append("Incoming products");
+  const $$p9 = document.createElement("p");
+  $$p9.setAttribute("aria-live", "polite");
+  const $$text10 = document.createTextNode($$observed(2, catalog).products.length);
+  const $$text11 = document.createTextNode(status);
+  $$p9.append($$text10, " received · ", $$text11);
+  const $$ol12 = document.createElement("ol");
+  const [$$for13, $$updateFor13] = $$list(() => $$observed(3, catalog).products, (product) => {
+    const $$block14 = document.createDocumentFragment();
+    const $$ownerFrame15 = globalThis[$$owner];
+    const $$li16 = document.createElement("li");
+    const $$text17 = document.createTextNode(product.title);
+    const $$text18 = document.createTextNode(`$${product.price.toFixed(2)}`);
+    $$li16.append($$text17, " — ", $$text18);
+    $$block14.append($$li16);
+    return [$$block14, ($$index, $$item) => {
+      product = $$item;
+      $$text17.data = product.title;
+      $$text18.data = `$${product.price.toFixed(2)}`;
+    }];
+  }, (product) => product.id);
+  $$ol12.append($$for13);
+  const [$$if19, $$updateIf19] = $$branches(() => $$observed(4, catalog).pending ? 0 : -1, [() => {
+    const $$block20 = document.createDocumentFragment();
+    const $$ownerFrame21 = globalThis[$$owner];
+    // <LoadingDots>
+    let $$loadingDots22;
+    {
+      /** Three decorative dots to place next to a loading status. */
+      $$loadingDots22 = document.createElement("span");
+      $$loadingDots22.className = "dots rook-loading-dots-rql1k5";
+      $$loadingDots22.setAttribute("data-rui-loading-dots", "");
+      $$loadingDots22.setAttribute("aria-hidden", "true");
+      const $$span23 = document.createElement("span");
+      $$span23.className = "dot rook-loading-dots-rql1k5";
+      const $$span24 = document.createElement("span");
+      $$span24.className = "dot rook-loading-dots-rql1k5";
+      const $$span25 = document.createElement("span");
+      $$span25.className = "dot rook-loading-dots-rql1k5";
+      $$loadingDots22.append($$span23, $$span24, $$span25);
+    }
+    $$block20.append($$loadingDots22);
+    return [$$block20];
+  }]);
+  $$section7.append($$h38, $$p9, $$ol12, $$if19);
+
+  function $$updateObserved6() {
+    status = $$observed(0, catalog).pending ? 'Receiving…' : $$observed(1, catalog).problem?.message ?? 'Complete';
+    $$text10.data = $$observed(2, catalog).products.length;
+    $$text11.data = status;
+    $$updateFor13();
+    $$updateIf19();
+  }
+
+  $$catalogView5 = $$section7;
+}
+document.body.append($$catalogView5);
+receiveProducts(productStream(PRODUCTS), catalog);
 
 // streams.d.ts
 
 interface Product {
+    id: number;
     title: string;
     price: number;
+}
+interface Catalog {
+    readonly products: Product[];
+    readonly pending: boolean;
+    readonly problem?: Error | null;
+    readonly add: (arg1: Product) => void;
+    readonly finish: (arg1: Error | null) => void;
 }
 export {};

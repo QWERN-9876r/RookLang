@@ -3,6 +3,7 @@ import { LinkButton } from '../ui/link-button.rk'
 import { TabItem, Tabs } from '../ui/tabs.rk'
 import { changeCodeTab } from './code-morph.rk'
 import { CodeView } from './code-view.rk'
+import { canRunExample } from './example-ui.ts'
 import { HandwrittenView } from './handwritten-view.rk'
 import { HandwrittenFile, pageHrefFrom, sitePage } from './i18n.rk'
 import { ResultView } from './result-view.rk'
@@ -38,7 +39,7 @@ hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool) {
 export comp ExamplePane(name string, code string, byHand HandwrittenFile[], scrollClass string = '', preview ?HTMLElement = null) {
   const page = @sitePage.data
   const t = page.strings
-  const canRun = !code.includes('import ')
+  const canRun = canRunExample(code)
   const tabs TabItem[] = [
     { id: 'code', label: 'Rook' },
     { id: 'js', label: t.jsOutput },

@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { inlineExampleUi } from '../site/src/example-ui.ts'
 import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
+import { mountJsWithDom } from './fake-dom.ts'
 import { errors as parseErrors, expr, sx } from './parser-helpers.ts'
 import { moduleProject } from './project.ts'
 
@@ -89,7 +91,88 @@ describe('syntax', () => {
   })
 })
 
+describe('streams in the guide', () => {
+  it.each([
+    { path: 'streams.rk', pending: 'Receiving', complete: 'Complete' },
+    { path: 'ru/streams.rk', pending: 'Приём', complete: 'Завершено' },
+  ])('renders each product as it arrives in $path', async ({ path, pending, complete }) => {
+    const source = readFileSync(new URL(`../site/examples/${path}`, import.meta.url), 'utf8')
+    const loadingDots = readFileSync(
+      new URL('../packages/rook-ui/loading-dots.rk', import.meta.url),
+      'utf8',
+    )
+    const { code, diagnostics } = compileInBrowser(inlineExampleUi(source, loadingDots), null, {
+      markup: true,
+      runtime: 'inline',
+    })
+
+    expect(diagnostics).toEqual([])
+    vi.useFakeTimers()
+    try {
+      const { body } = mountJsWithDom(code)
+      const view = body.find('section')
+      const status = view.find('p')
+      const productList = view.childNodes.indexOf(view.find('ol'))
+      const dotsPosition = () =>
+        view.childNodes.findIndex((node) => node.attributes.has('data-rui-loading-dots'))
+
+      expect(body.findAll('li')).toHaveLength(0)
+      expect(String(status)).toContain(pending)
+      expect(dotsPosition()).toBeGreaterThan(productList)
+      for (const count of [1, 2, 3]) {
+        await vi.advanceTimersByTimeAsync(650)
+        expect(body.findAll('li')).toHaveLength(count)
+        expect(String(status)).toContain(String(count))
+        expect(String(status)).toContain(count === 3 ? complete : pending)
+        if (count < 3) expect(dotsPosition()).toBeGreaterThan(productList)
+        else expect(dotsPosition()).toBe(-1)
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('types', () => {
+  it.each([
+    ['Node', compile],
+    ['browser', compileInBrowser],
+  ] as const)(
+    'infers the stream and channel types from enqueue in the %s compiler',
+    (_name, compileStream) => {
+      const scene = readFileSync(new URL('../site/scenes/streams.rk', import.meta.url), 'utf8')
+      const source = `${scene}\nconst strings chan string = chunks\n`
+
+      expect(compileStream(source).diagnostics).toEqual([])
+      expect(
+        compileStream(`${scene}\nconst numbers chan number = chunks\n`).diagnostics.map(
+          ({ message }) => message,
+        ),
+      ).toEqual(['cannot use chan string as chan number'])
+      expect(
+        compileStream(source.replace('controller.close()', 'controller.missing()')).diagnostics,
+      ).not.toHaveLength(0)
+    },
+  )
+
+  it('combines chunks from different callbacks in the inferred stream type', () => {
+    const result = compile(
+      `export const input = new ReadableStream({
+    start: controller => {
+        controller.enqueue('first')
+    },
+    pull: controller => {
+        controller.enqueue(42)
+        controller.close()
+    }
+})`,
+      { declarations: true },
+    )
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.declarations).toContain('input: ReadableStream<string | number>')
+  })
+
   it('gives a channel of the chunks and one of the error', () => {
     expect(
       errors(`const text = new Blob(["text"]).stream().pipeThrough(new TextDecoderStream())

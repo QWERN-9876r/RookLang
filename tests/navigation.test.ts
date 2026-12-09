@@ -91,6 +91,15 @@ func read(value Account) { console.log(value.i‸d) }`)?.definition?.start,
     }
   })
 
+  it('shows struct at its declaration, in a type annotation and in a literal', () => {
+    const source = `struct SharedEntities { value number }
+const entities SharedEntities = SharedEntities{value: 1}`
+
+    for (const match of source.matchAll(/SharedEntities/g)) {
+      expect(navigate(source, match.index + 1)?.detail).toBe('struct SharedEntities')
+    }
+  })
+
   it('finds component props and decorators in markup', () => {
     const source = `dec tracked() {
     public const count = 1

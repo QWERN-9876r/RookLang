@@ -216,7 +216,10 @@ export abstract class FunctionChecker extends TaggedUnionChecker {
         return this.checkFunction(node.params, type, contextResults, node.body, {
           closure: true,
           async: node.async,
-          mayEnd: contextResults?.length === 1 && isNullable(contextResults[0]!),
+          // A contextual JS `unknown` result can also be the implicit undefined of a callback.
+          mayEnd:
+            contextResults?.length === 1 &&
+            (contextResults[0]!.kind === 'opaque' || isNullable(contextResults[0]!)),
         })
       } finally {
         this.inferring = inferring

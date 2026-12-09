@@ -3,6 +3,8 @@
 // on disk here.
 
 import { RookError } from 'rooklang/runtime'
+import loadingDots from '../../packages/rook-ui/loading-dots.rk?raw'
+import { canRunExample, inlineExampleUi } from './example-ui.ts'
 import { loadCompiler } from './compiler.ts'
 import { markupOf } from './server-programs.ts'
 import { liveStalemate } from './stage/live-trace.rk'
@@ -57,7 +59,7 @@ func withCompiler(use func(?Compile)) {
         // a server, whose markup is HTML.
         const url = workerUrl == '' ? null : workerUrl
         const runtime 'import' | 'inline' = inline ? 'inline' : 'import'
-        const result = module.compile(source, url, { markup: markupOf(source), runtime: runtime, trace: trace })
+        const result = module.compile(inlineExampleUi(source, loadingDots), url, { markup: markupOf(source), runtime: runtime, trace: trace })
         return {
           code: result.code,
           errors: result.diagnostics.map(d => `${text().position(d.line, d.column)}: ${d.message}`),
@@ -144,7 +146,7 @@ export func runProgram(source string, preview HTMLElement, output func(string[])
       const compiled = compile(source, '', true, tracing)
       if compiled.errors.length > 0 {
         output(compiled.errors)
-      } else if source.includes('import ') {
+      } else if!canRunExample(source) {
         output([text().noImports])
       } else if compiled.worker == '' {
         runCompiled(compiled.code, null, preview, output, onTrace, run)

@@ -13,6 +13,14 @@ describe('VS Code grammar: contextual keywords', () => {
     expect(scopeOf('struct Vec3 { x int }', 'int')).toBe('support.type.primitive')
   })
 
+  it('colours the struct keyword in a hover signature without colouring fields named struct', () => {
+    expect(scopeOf('struct SharedEntities', 'struct')).toBe('storage.type.struct')
+    expect(scopesOf('struct Example {\nstruct SharedEntities\n}', 'struct')).toEqual([
+      'storage.type.struct',
+      'variable.other.readwrite',
+    ])
+  })
+
   it('colours as and delete only where they are keywords', () => {
     expect(scopeOf('const n = x as number', 'as')).toBe('keyword.operator.expression.as')
     expect(scopeOf('const as = 1', 'as')).not.toBe('keyword.operator.expression.as')

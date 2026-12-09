@@ -346,12 +346,10 @@ export abstract class CallChecker extends CallbackCallChecker {
 
         if (this.collectArgument(arg, param, i)) return
 
-        // What only the functions an arrow function gets have comes from their calls in it:
-        // `new Promise(resolve => resolve(1))` gives a number.
-        const stands =
-          contextPass && arg.kind === 'ArrowFunction'
-            ? this.openCallback(arg, param, signature, inferred)
-            : null
+        // Callbacks can supply types by calling a parameter, or one of its methods.
+        const callback =
+          contextPass && (arg.kind === 'ArrowFunction' || arg.kind === 'ObjectLiteral') ? arg : null
+        const stands = callback && this.openCallback(callback, param, signature, inferred)
 
         // An expected type with parameters that are not inferred yet would reject the argument:
         // `[1, 2]` for `T[]` is checked on its own, and T is inferred from it. An object literal
@@ -367,9 +365,7 @@ export abstract class CallChecker extends CallbackCallChecker {
             : null,
         )
         const type =
-          stands && arg.kind === 'ArrowFunction'
-            ? this.closeCallback(arg, checked, stands, inferred)
-            : checked
+          callback && stands ? this.closeCallback(callback, checked, stands, inferred) : checked
 
         inferTypeParams(param, type, inferred)
         this.expectAssignable(type, substitute(param, inferred), arg, ` in argument ${i + 1}`)

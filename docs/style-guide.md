@@ -69,6 +69,14 @@ produce different indentation. [Formatter implementation](../src/format.ts) ·
   `PascalCase` for types and components, and `kebab-case` for filenames. For example,
   `loadResults`, `SearchResult`, and `SearchDialog` in `search-dialog.rk`.
 
+## Types
+
+- Omit a variable’s type annotation when Rook infers the intended type. Add one when the
+  initializer needs type context or the variable needs a different type, as in
+  `let names string[] = []`. [Type inference](spec.md#type-inference)
+- Avoid `any`, especially in documentation examples and in the documentation site’s code. Use
+  `unknown` for external data whose type has yet to be verified, then narrow or validate it before use.
+
 <!-- end of published reference -->
 
 ## Open decisions
@@ -79,9 +87,6 @@ produce different indentation. [Formatter implementation](../src/format.ts) ·
 
 ### Declarations and language idioms
 
-- **Type annotations.** Infer types from clear initializers and annotate where the type is part of
-  the public contract, or prefer explicit types more widely. Both `const retries = 3` and
-  `const retries number = 3` are valid. [Type inference](spec.md#type-inference)
 - **Parameters of the same type.** Choose whether to group adjacent parameters, repeat their type
   for easier reordering, or group only those that form a pair such as coordinates.
   [Functions](spec.md#4-functions)
