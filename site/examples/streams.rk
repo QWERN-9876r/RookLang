@@ -53,9 +53,11 @@ async func receiveProducts(input ReadableStream<Product>, catalog Catalog) {
 }
 
 comp CatalogView(catalog Catalog) {
+  derived status = catalog.pending ? 'Receiving' : catalog.problem?.message ?? 'Complete'
+
   return <section>
     <h3>Incoming products</h3>
-    <p aria-live="polite">{catalog.products.length} received</p>
+    <p aria-live="polite">{catalog.products.length} received · {status}</p>
     <ol>{for product in catalog.products with key product.id {
           <li>{product.title} — {`$${product.price.toFixed(2)}`}</li>
         }}</ol>
