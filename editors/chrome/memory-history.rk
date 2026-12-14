@@ -1,0 +1,127 @@
+import { formatBytes, memory } from './memory.rk'
+
+export func signedBytes(bytes number) string {
+  return (bytes > 0 ? '+' : bytes < 0 ? '−' : '') + formatBytes(Math.abs(bytes))
+}
+
+func poolKey(item any) string {
+  return item.pool + ':' + item.offset
+}
+
+// Values and worker activity do not affect accounting. Maintain only live metadata
+// and update totals in one pass so charting never replays a value at each event.
+export func memoryHistory(events any) any {
+  const items = new Map()
+  const occupants = new Map()
+  const poolBytes = new Map()
+  const points any[] = []
+  const jumps any[] = []
+  let used = 0
+  let capacity = 0
+  let known = false
+  let peak = -1
+  let previous = -1
+  const change = (item any, sign number) => {
+    if!item || item.released { return }
+    if item.category == 'block' {
+      const bytes = sign * (item.allocated ?? 0)
+      poolBytes.set(item.pool,(poolBytes.get(item.pool) ?? 0) + bytes)
+      if typeof items.get(item.pool)?.capacity == 'number' { used += bytes }
+      return
+    }
+    if item.category == 'structure' && (item.pool || typeof item.capacity != 'number') {
+      capacity += sign * (item.bookkeeping ?? 0)
+      used += sign * (item.bookkeeping ?? 0)
+      if item.pool {
+        if sign > 0 { occupants.set(poolKey(item), item.id) } else { occupants.delete(poolKey(item)) }
+      }
+      return
+    }
+    if typeof item.capacity != 'number' { return }
+    capacity += sign * item.capacity
+    used += sign * ((item.bookkeeping ?? 0) + (item.category == 'pool' ? poolBytes.get(item.id) ?? 0 : item.allocated ?? 0))
+  }
+  const store = (id string, data any) => {
+    const before = items.get(id)
+    change(before, -1)
+    const item = { ...before, ...data, id }
+    items.set(id, item)
+    change(item, 1)
+  }
+
+  for index, event in events {
+    const before = used
+    const wasKnown = known
+    const continuous = event.seq == previous + 1
+    if event.kind == 'snapshot' {
+      used = 0
+      capacity = 0
+      items.clear()
+      occupants.clear()
+      poolBytes.clear()
+      known = !event.data.incomplete
+      for item in event.data.entities {
+        if['pool', 'block', 'structure', 'array'].includes(item.category) { store(item.id, item) }
+      }
+    } else {
+      known = known && continuous && !event.data.omitted
+      const data = event.data
+      const id = event.ids[0]
+      if id && (['pool', 'block', 'structure', 'array'].includes(data.category) || (data.released && items.has(id))) {
+        if data.category == 'block' && data.released {
+          const structure = occupants.get(poolKey(data))
+          if structure { store(structure, { released: true }) }
+        }
+        store(id, data)
+      }
+    }
+    previous = event.seq
+    points.push({ used, capacity, known, connected: continuous && event.kind != 'snapshot' })
+    if known && (peak < 0 || used > points[peak].used) { peak = index }
+    if known && wasKnown && continuous && event.kind != 'snapshot' && used != before { jumps.push({ index, delta: used - before }) }
+  }
+  return { points, peak: peak >= 0 && points[peak].used > 0 ? peak : -1, jumps }
+}
+
+func allocations(entities any) any {
+  const model = memory(entities)
+  const entries = new Map()
+  for buffer in model.buffers {
+    for block in buffer.blocks {
+      if block.group == 'free' || block.group == 'bookkeeping' { continue }
+      const item = entities.get(block.id)
+      const physical = item?.pool ? poolKey(item) : block.id
+      entries.set(physical, { ...block, pool: item?.pool, named: item?.category == 'structure' })
+    }
+  }
+  return { entries, used: model.totals.structure + model.totals.array + model.totals.bookkeeping,
+    capacity: model.capacity, unknown: model.unknown.length }
+}
+
+export func compareMemory(before any, after any) any {
+  const a = allocations(before)
+  const b = allocations(after)
+  const added any[] = []
+  const released any[] = []
+  const resized any[] = []
+  const byId = new Map([...a.entries.values()].filter((item any) => item.named).map((item any) =>[item.id, item]))
+  const matched = new Set()
+  const pending any[] = []
+  const pair = (old any, item any) => {
+    matched.add(old)
+    if old.bytes != item.bytes { resized.push({ ...item, delta: item.bytes - old.bytes }) }
+  }
+  for key, item in b.entries {
+    const old = item.named ? byId.get(item.id) : null
+    if old { pair(old, item) } else { pending.push({ key, item }) }
+  }
+  for entry in pending {
+    const { key, item } = entry
+    const old = a.entries.get(key)
+    if!old || matched.has(old) || (old.named && item.named) { added.push(item) } else { pair(old, item) }
+  }
+  for item in a.entries.values() {
+    if!matched.has(item) { released.push(item) }
+  }
+  return { added, released, resized, used: b.used - a.used, capacity: b.capacity - a.capacity, unknown: a.unknown || b.unknown }
+}

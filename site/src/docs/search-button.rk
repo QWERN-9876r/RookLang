@@ -1,6 +1,6 @@
 // The button that opens the search of the guide.
 
-import { Icon } from '../../ui/icon.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import { text } from '../i18n.rk'
 import styles from './search-button.module.css'
 import { Key } from './key.rk'

@@ -60,6 +60,8 @@ function readDocument(document: (typeof DOCUMENTS)[number], language: string): R
   let current = overview
 
   for (const token of body) {
+    if (token.type === 'html' && token.raw.trim() === '<!-- end of published reference -->') break
+
     if (token.type === 'heading' && token.depth === 2 && document.chapters.length > 0) {
       const id = document.chapters[chapters.length]
 

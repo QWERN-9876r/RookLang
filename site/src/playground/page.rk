@@ -4,9 +4,9 @@
 // result of running are on the right. The address can bring the code: `#example=goroutines` opens
 // an example of the guide, `#code=...` code that "Share" put into a link.
 
-import '../../ui/theme.rk'
-import { Button } from '../../ui/button.rk'
-import { TabItem, Tabs } from '../../ui/tabs.rk'
+import '#rook-ui/theme.rk'
+import { Button } from '#rook-ui/button.rk'
+import { TabItem, Tabs } from '#rook-ui/tabs.rk'
 import { loadEditor } from '../editor/load.ts'
 import { highlight } from '../highlight.rk'
 import { exampleCode, exampleNames, text, SitePageData, sitePage } from '../i18n.rk'
@@ -246,15 +246,17 @@ comp Playground() {
 }
 
 @sitePage(page)
-comp PlaygroundPage(page SitePageData) {
+comp PlaygroundPage(page SitePageData, intro ?Element) {
   return <>
     <SiteHeader wide={true} />
-    <main>
+    <main class={styles.page}>
+      {intro}
       <Playground />
     </main>
   </>
 }
 
 export func renderPlayground(page SitePageData) {
-  document.body.append(<PlaygroundPage page={page} />)
+  const intro = document.getElementById('playground-intro')
+  document.body.replaceChildren(<PlaygroundPage page={page} intro={intro} />)
 }

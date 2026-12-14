@@ -1,0 +1,148 @@
+import { Button } from '#rook-ui/button.rk'
+import { memoryChange, timeLabel, shortId } from './interaction.rk'
+import { formatBytes } from './memory.rk'
+import { compareMemory, signedBytes } from './memory-history.rk'
+import { replay } from './recording.rk'
+
+export func comparison(events any, view any) any {
+  const before = events.findIndex((event any) => event.seq == view.baseline)
+  const after = events.findIndex((event any) => event.seq == view.comparisonEnd)
+  return { before, after, choosing: view.comparisonEnd >= 0 && view.baseline < 0,
+    expired:(view.baseline >= 0 && before < 0) || (view.comparisonEnd >= 0 && after < 0) }
+}
+
+export func comparisonActions(view any, current() => any, pause() => void, update() => void) any {
+  const clear = () => {
+    view.baseline = -1
+    view.comparisonEnd = -1
+    view.comparisonGroup = ''
+    update()
+  }
+  return {
+    clearComparison: clear,
+    compare:() => {
+      const { events, cursor } = current()
+      pause()
+      view.baseline = -1
+      view.comparisonEnd = events[cursor]?.seq ?? -1
+      view.comparisonGroup = ''
+      if cursor == 0 && events.length > 1 {
+        view.baseline = events[0].seq
+        view.comparisonEnd = events.at(-1).seq
+      }
+      update()
+    },
+    setBoundary:(side string, index number) => {
+      const { events } = current()
+      const bounds = comparison(events, view)
+      const at = side == 'before' ? Math.min(index, bounds.after - 1) : Math.max(index, bounds.before + 1)
+      if events[at] == null { return }
+      pause()
+      if side == 'before' { view.baseline = events[at].seq } else { view.comparisonEnd = events[at].seq }
+      update()
+    },
+    comparisonGroup:(group string) => {
+      view.comparisonGroup = group == view.comparisonGroup ? '' : group
+      update()
+    },
+  }
+}
+
+func activity(events any, before number, after number) any {
+  let allocated = 0
+  let released = 0
+  for let index = before + 1; index <= after; index++ {
+    const event = memoryChange(events[index])
+    if['block allocated', 'array allocated'].includes(event?.kind) ||
+    (event?.kind == 'structure allocated' && !event.data.pool) { allocated++ }
+    if event?.kind == 'block released' { released++ }
+  }
+  return { allocated, released }
+}
+
+export func comparisonResult(events any, bounds any, cache any, history any) any {
+  if bounds.before < 0 || bounds.after < 0 { return null }
+  const first = events[bounds.before]
+  const last = events[bounds.after]
+  if cache.events != events || cache.first != first || cache.last != last {
+    cache.events = events
+    const before = replay(events, bounds.before)
+    const after = replay(events, bounds.after)
+    cache.first = first
+    cache.last = last
+    const known = history.points[bounds.before]?.known && history.points[bounds.after]?.known
+    const diff any = !known || before.incomplete || after.incomplete ? null : compareMemory(before.entities, after.entities)
+    cache.result = { before, diff, activity: activity(events, bounds.before, bounds.after), addedIds: new Set(diff?.added.map((item any) => item.id)) }
+  }
+  return cache.result
+}
+
+func changeLabel(group string, count number) string {
+  return `${count} ${group}`
+}
+
+export comp ComparisonSummary(result any, group string, actions any) {
+  const diff = result.diff
+  const rows = diff?.[group] ?? new Array()
+  return <section class="comparison-result" aria-label="Memory changes between selected moments">
+    {if diff == null {
+        <p>Memory state is incomplete at one of the selected moments.</p>
+      } else {
+        <div class="comparison-totals">
+          <strong>{signedBytes(diff.used)} used</strong>
+          <span>{signedBytes(diff.capacity)} capacity</span>
+          {for name in['added', 'released', 'resized'] {
+              <Button id={'comparison-' + name} size="sm" disabled={diff[name].length == 0}
+                aria-pressed={String(group == name)} onClick={actions.comparisonGroup(name)}>{changeLabel(name, diff[name].length)}</Button>
+            }}
+        </div>
+        if result.activity.allocated || result.activity.released {
+          <p>Recorded within range · {result.activity.allocated} allocation events · {result.activity.released} release events</p>
+        }
+        if diff.unknown { <p>Totals include allocations with known sizes.</p> }
+        if group != '' && rows.length > 0 {
+          <ul class="comparison-allocations">
+            {for item in rows {
+                <li><Button size="sm" id={'comparison-item:' + item.id}
+                    onClick={actions.inspectComparison(item.id, group == 'released')}>{item.label} · #{shortId(item.id)}
+                    {group == 'resized' ? ' · ' + signedBytes(item.delta) : ' · ' + formatBytes(item.bytes)}
+                    {item.pool ? ' · Pool #' + shortId(item.pool) : ''}</Button></li>
+              }}
+          </ul>
+        }
+      }}
+  </section>
+}
+
+export func drawComparison(find(string) => any, state any, actions any) {
+  const { bounds, events, origin, view, history, result } = state
+  const { before, after, choosing, expired } = bounds
+  const active = document.activeElement?.id
+  const describe = (index number) => timeLabel(events[index].time, origin) + ' · #' + events[index].seq
+  find('compare').disabled = events.length < 2
+  find('compare').hidden = view.comparisonEnd >= 0
+  find('comparison-controls').hidden = view.comparisonEnd < 0
+  find('comparison-hint').textContent = expired ? 'A comparison moment is outside the retained range.' : choosing ? 'Choose an earlier moment on the graph or timeline.' : ''
+  find('comparison-start').hidden = !choosing || expired
+  find('comparison-previous').hidden = !choosing || expired
+  const prior = history.jumps.findLast((jump any) => jump.index < after)
+  find('comparison-start').onclick = () => actions.setBoundary('before', 0)
+  find('comparison-previous').disabled = !prior
+  find('comparison-previous').onclick = () => actions.setBoundary('before', prior?.index ?? 0)
+  find('comparison-before').hidden = before < 0
+  find('comparison-after').hidden = after < 0
+  find('comparison-before').textContent = before >= 0 ? 'Before · ' + describe(before) : ''
+  find('comparison-after').textContent = after >= 0 ? 'After · ' + describe(after) : ''
+  find('comparison-before').onclick = () => actions.seek(before)
+  find('comparison-after').onclick = () => actions.seek(after)
+  if active == 'compare' && view.comparisonEnd >= 0 { find(choosing ? 'timeline' : 'comparison-before').focus({ preventScroll: true }) }
+  if active == 'clear-comparison' && view.comparisonEnd < 0 { find('compare').focus({ preventScroll: true }) }
+  const target = find('comparison-result')
+  if target.rookResult != result || target.rookGroup != view.comparisonGroup {
+    const focus = document.activeElement?.id
+    target.rookResult = result
+    target.rookGroup = view.comparisonGroup
+    target.replaceChildren(...(result ? [<ComparisonSummary result={result} group={view.comparisonGroup} actions={actions} />] : []))
+    if focus != null && focus.startsWith('comparison-') { find(focus)?.focus({ preventScroll: true }) }
+  }
+}

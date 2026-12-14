@@ -6,7 +6,7 @@ export const WORDS = {
   en: {
     title: 'Rook reference',
     intro:
-      'Detailed documentation for the Rook language, shared memory, browser markup and server components. Each chapter can be read on its own.',
+      'Style guide, best practices, and specifications for the Rook language, browser markup, and server components.',
     guide: 'Interactive guide',
     examples: 'Examples',
     chapters: 'Chapters',
@@ -15,7 +15,7 @@ export const WORDS = {
     index: 'Documentation index',
     bundle: 'Full documentation',
     scope:
-      'Use the Markdown chapters for definitions, behavior, limitations, and examples. The full documentation combines these chapters in one download.',
+      'When writing or reviewing .rk code, start with the style guide and best practices. Use the specifications for syntax, behavior, and limitations. The full documentation combines these sources in one file.',
     fallback: 'Syntax, runtime behavior and examples in the Rook technical reference.',
     family: {
       language: 'Rook language',
@@ -26,7 +26,7 @@ export const WORDS = {
   ru: {
     title: 'Справочник Rook',
     intro:
-      'Подробная документация по языку Rook, общей памяти, браузерной разметке и серверным компонентам. Каждую главу можно читать отдельно.',
+      'Гайд по стилю, практики работы с Rook и спецификации языка, браузерной разметки и серверных компонентов.',
     guide: 'Интерактивное руководство',
     examples: 'Примеры',
     chapters: 'Главы',
@@ -35,7 +35,7 @@ export const WORDS = {
     index: 'Оглавление документации',
     bundle: 'Вся документация',
     scope:
-      'В главах Markdown описаны синтаксис, поведение, ограничения и примеры. Полная версия объединяет главы в один файл.',
+      'При написании и проверке кода .rk начните с гайда по стилю и практик работы с языком. Синтаксис, поведение и ограничения описаны в спецификациях. Полная версия объединяет эти материалы в один файл.',
     fallback: 'Синтаксис, поведение и примеры в техническом справочнике Rook.',
     family: {
       language: 'Язык Rook',

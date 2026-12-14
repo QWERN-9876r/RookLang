@@ -2,9 +2,9 @@
 // playground and the install, beside a board where a program with goroutines and channels is
 // played move by move (stage/). The same scene opens the section "Channels" of the guide.
 
-import { LinkButton } from '../../ui/link-button.rk'
-import { CopyButton } from '../../ui/copy-button.rk'
-import { Icon } from '../../ui/icon.rk'
+import { LinkButton } from '#rook-ui/link-button.rk'
+import { CopyButton } from '#rook-ui/copy-button.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import { pageHref, sectionHref, text } from '../i18n.rk'
 import { CHANNELS } from '../stage/channels.rk'
 import { Stage } from '../stage/stage.rk'

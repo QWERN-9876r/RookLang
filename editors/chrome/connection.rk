@@ -1,0 +1,77 @@
+import { devtools, firefox } from './devtools-api.rk'
+
+const inspected = devtools.inspectedWindow
+const bridge = 'globalThis[Symbol.for(\'rook.inspector.v1\')]'
+const startup = 'globalThis[Symbol.for(\'rook.inspector.start.v1\')]'
+
+func checked(value any, error any) any {
+  if error?.isError || error?.isException {
+    throw new Error(String(error.description ?? error.value))
+  }
+  return value
+}
+
+async func evaluate(expression string) any {
+  if firefox {
+    const result = await inspected.eval(expression)
+    return checked(result[0], result[1])
+  }
+  return new Promise((resolve, reject) => {
+      inspected.eval(expression,(value any, error any) => {
+          try {
+            resolve(checked(value, error))
+          } catch cause {
+            reject(cause)
+          }
+        })
+    })
+}
+
+export func start(id string, options any) Promise<any> {
+  return evaluate(`${bridge}?.start(${JSON.stringify(id)}, ${JSON.stringify(options)}) ?? null`)
+}
+
+export func read(id string) Promise<any> {
+  return evaluate(`${bridge}?.read(${JSON.stringify(id)}) ?? null`)
+}
+
+export func stop(id string) Promise<any> {
+  const token = JSON.stringify(id)
+  return evaluate(`(() => {
+    if (globalThis[Symbol.for('rook.inspector.start.v1')]?.id == ${token})
+      delete globalThis[Symbol.for('rook.inspector.start.v1')];
+    return ${bridge}?.stop(${token}) ?? null;
+  })()`)
+}
+
+export func reload(id string, options any) {
+  inspected.reload({
+      injectedScript: `if (self == top) ${startup} = ${JSON.stringify({ id, options })};`
+  })
+}
+
+export func available() Promise<any> {
+  return evaluate(`Boolean(${bridge})`)
+}
+
+export func onNavigate(handler() => void) {
+  devtools.network.onNavigated.addListener(handler)
+}
+
+export func watchAvailability(status(bool) => void) {
+  let timer = 0
+  let generation = 0
+  const check func() = () => {
+    clearTimeout(timer)
+    generation++
+    const probe = generation
+    const report = (connected bool) => {
+      if probe != generation { return }
+      status(connected)
+      if!connected { timer = window.setTimeout(check, 1200) }
+    }
+    available().then(report,() => report(false))
+  }
+  check()
+  onNavigate(check)
+}

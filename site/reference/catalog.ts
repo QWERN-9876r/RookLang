@@ -1,5 +1,7 @@
 /** Stable URLs shared by both translations. Each listed heading is a top-level Markdown section. */
 export const DOCUMENTS = [
+  { file: 'style-guide', id: 'style-guide', chapters: [] },
+  { file: 'best-practices', id: 'best-practices', chapters: [] },
   {
     file: 'spec',
     id: 'language',

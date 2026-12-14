@@ -2,6 +2,7 @@ import type * as ast from '../ast.ts'
 import { forEachChild } from '../walk.ts'
 import { callSignature, givenToCallback } from './helpers.ts'
 import { MemberChecker } from './members.ts'
+import { givenToObjectCallbacks } from './object-callbacks.ts'
 import {
   containsTypeParam,
   inferTypeParams,
@@ -33,17 +34,17 @@ interface Collector {
 export abstract class CallbackCallChecker extends MemberChecker {
   private readonly collectors = new Map<TypeParam, Collector>()
 
-  /**
-   * Gives the type parameters that the arrow function `arg` alone can tell their stand-ins, or
-   * their defaults when it does not only call the functions that get them. The result goes to
-   * closeCallback() after the arrow function is checked.
-   */
+  /** Gives the type parameters that callbacks can tell their stand-ins during argument checking. */
   protected openCallback(
-    arg: ast.ArrowFunction,
+    arg: ast.ArrowFunction | ast.ObjectLiteral,
     param: Type,
     signature: FunctionType,
     inferred: Map<TypeParam, Type>,
   ): Map<TypeParam, TypeParam> {
+    if (arg.kind === 'ObjectLiteral') {
+      return this.standInFor(givenToObjectCallbacks(arg, param, signature, inferred), inferred)
+    }
+
     const open = givenToCallback(param, signature, inferred)
     const stands = new Map<TypeParam, TypeParam>()
     const callback = callSignature(nonNull(param))
@@ -59,14 +60,19 @@ export abstract class CallbackCallChecker extends MemberChecker {
       if (!each.rest && type && containsTypeParam(type, new Set(open))) names.add(each.name.name)
     })
 
-    const called = onlyCalled(arg.body, names)
+    if (onlyCalled(arg.body, names)) return this.standInFor(open, inferred)
+    for (const each of open) inferred.set(each, each.default ?? VOID)
+
+    return stands
+  }
+
+  private standInFor(
+    open: readonly TypeParam[],
+    inferred: Map<TypeParam, Type>,
+  ): Map<TypeParam, TypeParam> {
+    const stands = new Map<TypeParam, TypeParam>()
 
     for (const each of open) {
-      if (!called) {
-        inferred.set(each, each.default ?? VOID)
-        continue
-      }
-
       const stand: TypeParam = { ...each }
 
       this.collectors.set(stand, { types: [], done: null })
@@ -79,7 +85,7 @@ export abstract class CallbackCallChecker extends MemberChecker {
 
   /** The type parameters get what the calls gave them; the type of the arrow function too. */
   protected closeCallback(
-    arg: ast.ArrowFunction,
+    arg: ast.ArrowFunction | ast.ObjectLiteral,
     type: Type,
     stands: ReadonlyMap<TypeParam, TypeParam>,
     inferred: Map<TypeParam, Type>,

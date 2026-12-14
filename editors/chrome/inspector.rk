@@ -1,0 +1,213 @@
+import { Button } from '#rook-ui/button.rk'
+import { IconButton } from '#rook-ui/icon-button.rk'
+import { formatBytes, memoryName } from './memory.rk'
+import { branch, historicalValues, label, line, valueNode } from './memory-tree.rk'
+import { differs, recordedChange, shortId, timeLabel, topFields, valuePreview } from './interaction.rk'
+
+export func entityName(item any) string {
+  if['structure', 'array'].includes(item.category) {
+    return memoryName(item)
+  }
+  if item.category == 'pool' { return 'Pool' }
+  return item.name ? item.name : item.category ?? 'Entity'
+}
+
+func shown(value any) string {
+  return value == null ? '—' : String(value)
+}
+
+func property(name string, value any, previous any, compare bool) HTMLElement {
+  const row = line(name, shown(value))
+  if compare && previous != null && differs(previous, value) {
+    row.classList.add('changed')
+    row.append(<span class="change-note">Changed · {shown(previous)} → {shown(value)}</span>)
+  }
+  return row
+}
+
+func link(id string, text string, pick(string) => void) HTMLElement {
+  return <button type="button" class="entity-link" onClick={pick(id)}>{text}</button>
+}
+
+func captureNotice(context any, item any) HTMLElement {
+  if context.capturesValues || item.valueUnavailable {
+    return <p class="tree-muted">Values are unavailable at this event.</p>
+  }
+  return <div class="capture-notice">
+    <p>This recording contains only metadata. Value previews are collected in a new recording.</p>
+    {if!context.recording {
+        <Button size="sm" kind="primary" id="record-previews" onClick={context.recordPreviews()}>New recording with value previews</Button>
+      }}
+  </div>
+}
+
+func structure(item any, previous any, context any) HTMLElement {
+  const view = <div class="value-tree"></div>
+  const old = new Map(topFields(previous ?? {}).map((entry any) =>[entry.name, entry]))
+  const fields = topFields(item)
+  const pinned = (name string) => context.pinned.has(item.id + '/' + name)
+  fields.sort((a any, b any) => Number(pinned(b.name)) - Number(pinned(a.name)))
+  if item.value != null && item.truncated {
+    view.append(<p class="tree-muted">Showing the retained value preview.</p>)
+  }
+  let visible = 0
+  for field in fields {
+    const name = field.name
+    const key = item.id + '/' + name
+    const before = old.get(name)
+    const both = before?.captured && field.captured && !before.value?.unavailable && !field.value?.unavailable
+    const arrays = both && Array.isArray(field.value) && Array.isArray(before.value)
+    const count = arrays ? changedIndexes(before.value, field.value, Boolean(previous?.truncated || item.truncated)) : 0
+    const lengthChange = arrays && !previous?.truncated && !item.truncated && before.value.length != field.value.length
+    const changed = both && (arrays ? count > 0 || lengthChange : recordedChange(before.value, field.value, Boolean(previous?.truncated || item.truncated)))
+    if context.baseline && context.changedOnly && !changed { continue }
+    visible++
+    const row = <div class="inspector-field"></div>
+    const lock = 'mutex:' + item.id.slice('struct:'.length) + ':' + JSON.stringify([name])
+    if['mutex', 'readMutex', 'writeMutex'].includes(field.shape) && context.entities.has(lock) {
+      row.append(link(lock, name + ' · ' + mutexState(context.entities.get(lock)), context.pick))
+    } else {
+      row.append(valueNode(name, field.value, field.shape, field.captured, key, { value: before?.value, truncated: item.truncated, partial: Boolean(previous?.truncated || item.truncated), indicateMissing: context.capturesValues }))
+    }
+    const isPinned = pinned(name)
+    const pin any = <IconButton icon="pin" label={'Pin ' + name} size="sm" id={'pin:' + key}
+      title={(isPinned ? 'Unpin ' : 'Pin ') + name } aria-pressed={String(isPinned)} onClick={context.togglePin(key)} />
+    pin.classList.add('field-pin')
+    row.append(pin)
+    if changed {
+      row.classList.add('changed')
+      const text = arrays ? `${count} captured indices changed` +
+      (lengthChange ? ` · Length ${before.value.length} → ${field.value.length}` : '')
+      : valuePreview(before.value) + ' → ' + valuePreview(field.value)
+      const at = context.fieldEvent(name)
+      row.append(at >= 0 ? <button id={'change:' + key} class="change-note change-link" onClick={context.showEvent(at)} title="Open the recorded update">Changed · {text} ↗</button> :
+        <span class="change-note">Changed · {text}</span>)
+    }
+    view.append(row)
+  }
+  if visible == 0 { view.append(<p class="tree-muted">No comparable field changes at this point.</p>) }
+  return view
+}
+
+func changedIndexes(before any, after any, partial bool) number {
+  let count = 0
+  for let i = 0; i < Math.min(before.length, after.length); i++ {
+    if Object.hasOwn(before, i) && Object.hasOwn(after, i) && recordedChange(before[i], after[i], partial) {
+      count++
+    }
+  }
+  return count
+}
+
+func mutexState(item any) string {
+  const holders = item.holders ?? new Array()
+  if holders.length > 0 {
+    return holders.some((entry any) => entry.mode == 'write') ? 'Write locked' : 'Read locked'
+  }
+  return 'Unlocked'
+}
+
+func participants(title string, entries any, context any) HTMLElement {
+  const view = <section class="participants"><h3>{title}</h3></section>
+  if!entries?.length {
+    view.append(<p class="tree-muted">None</p>)
+    return view
+  }
+  for entry in entries {
+    const location = entry.goroutine ?? entry.thread ?? 'Unknown'
+    if context.entities.has(location) {
+      view.append(link(location, entityName(context.entities.get(location)), context.pick))
+    } else {
+      view.append(line(shown(entry.mode ?? 'Thread'), shown(location)))
+    }
+    if typeof entry.since == 'number' {
+      view.append(line('Elapsed', Math.max(0, context.time - entry.since).toFixed(1) + ' ms'))
+    }
+  }
+  return view
+}
+
+export func inspector(item any, previous any, context any) HTMLElement {
+  const view = <div class="inspector-content"></div>
+  if context.selected == '' {
+    view.append(<p class="empty-note">Select an object, channel or event to inspect it here.</p>)
+    return view
+  }
+
+  view.append(<h2>{item ? entityName(item) : shortId(context.selected)}</h2>)
+  if item {
+    view.append(<p class="inspector-identity">#{shortId(item.id)} {typeof item.allocated == 'number' ? '· ' + formatBytes(item.allocated) : ''}</p>)
+  }
+  if!item || item.released {
+    view.append(<p class="empty-note">{item?.released ? 'Released by this event.' : context.beforeLifetime ? 'Allocated later in this recording.' : 'Outside the available lifetime.'}</p>)
+    return view
+  }
+  const compare = Boolean(previous)
+  if item.value == null && (['structure', 'array'].includes(item.category) ||
+    (item.category == 'channel' && ((item.count ?? 0) > 0 || item.senders?.length))) {
+    view.append(captureNotice(context, item))
+  }
+  if item.category == 'structure' {
+    if context.baseline {
+      view.append(<div class="segmented field-filter" aria-label="Compare fields">
+          <button id="all-fields" aria-pressed={String(!context.changedOnly)} onClick={context.setChanged(false)}>All fields</button>
+          <button id="changed-fields" aria-pressed={String(context.changedOnly)} onClick={context.setChanged(true)}>Changed</button>
+        </div>)
+    }
+    view.append(structure(item, previous, context))
+  } else if item.category == 'array' {
+    if Array.isArray(item.value) && Array.isArray(previous?.value) {
+      view.append(line('Captured indices changed', String(changedIndexes(previous.value, item.value, Boolean(previous.truncated || item.truncated)))))
+    }
+    view.append(property('Length', item.length, previous?.length, compare),
+      historicalValues(item, 'inspector/' + item.id, previous))
+  } else if item.category == 'pool' {
+    view.append(line('Capacity', typeof item.capacity == 'number' ? formatBytes(item.capacity) : 'Unknown'))
+  } else if item.category == 'channel' {
+    view.append(property('State', item.state == 'closed' ? 'Closed' : 'Open',
+        previous?.state ? (previous.state == 'closed' ? 'Closed' : 'Open') : null, compare),
+      property('Queue', `${item.count ?? 0} / ${item.capacity ?? '?'}`, previous ? `${previous.count ?? 0} / ${previous.capacity ?? '?'}` : null, compare),
+      participants('Waiting senders', item.senders, context), participants('Waiting receivers', item.receivers, context))
+    if (item.count ?? 0) > 0 || item.senders?.length {
+      view.append(historicalValues(item, 'inspector/' + item.id))
+    }
+  } else if item.category == 'mutex' {
+    view.append(property('State', mutexState(item), previous ? mutexState(previous) : null, compare),
+      participants('Holders', item.holders, context), participants('Waiters', item.waiters, context))
+  } else {
+    view.append(property('State', item.state, previous?.state, compare), line('Thread', shown(item.worker ?? item.owner)))
+    if item.source {
+      view.append(line('Source', String(item.source)))
+    }
+    if item.parent && context.entities.has(item.parent) {
+      view.append(link(item.parent, 'Parent · ' + entityName(context.entities.get(item.parent)), context.pick))
+    }
+  }
+  if context.baseline && !previous {
+    view.append(<p class="tree-muted">This entity is absent at the before moment.</p>)
+  }
+  const metadata = <div class="allocation-meta"></div>
+  metadata.append(line('ID', item.id))
+  for entry in[['Allocated', item.allocated],['Payload', item.bytes],['Bookkeeping', item.bookkeeping]] {
+    if typeof entry[1] == 'number' {
+      metadata.append(line(entry[0], formatBytes(Number(entry[1]))))
+    }
+  }
+  if item.pool {
+    metadata.append(line('Pool', item.pool))
+  }
+  if item.offset != null {
+    metadata.append(line('Offset', String(item.offset)))
+  }
+  if item.threads?.length {
+    metadata.append(line('Observed threads', item.threads.join(', ')))
+  }
+  if typeof item.created == 'number' {
+    metadata.append(line('First observed', timeLabel(item.created, context.origin)))
+  }
+  if item.externalWrites || item.uncertain {
+    metadata.append(<p class="tree-muted">{item.externalWrites ? 'External writes may be missing.' : 'The exact collection time is unavailable.'}</p>)
+  }
+  view.append(branch(item.id + '/technical', label('Technical details'),() =>[metadata]))
+  return view
+}

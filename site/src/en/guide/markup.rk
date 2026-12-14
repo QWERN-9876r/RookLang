@@ -1,6 +1,6 @@
 // The section "Markup" of the English guide; guide.rk lists the sections.
 
-import { Callout } from '../../../ui/callout.rk'
+import { Callout } from '#rook-ui/callout.rk'
 import { Example } from '../../example.rk'
 
 export comp Markup() {

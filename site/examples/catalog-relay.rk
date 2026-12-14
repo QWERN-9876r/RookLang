@@ -56,8 +56,11 @@ comp Benchmark() {
         busy = true
         timings = []
         report = 'Warming up workers…'
+        const shared SharedRecord[] = []
         try {
             const lanes = [0, 1, 2, 3]
+            const initial = Array.from({length: 144}, () => 0)
+            const description = 'Catalog metadata'.repeat(size * 64)
             const samples number[][] = [[], [], []]
             for trial in 0..5 {
                 for position in 0..3 {
@@ -65,15 +68,15 @@ comp Benchmark() {
                     active = mode
                     report = `${modes[mode]} · sample ${trial + 1} / 5`
                     await <-after(20)
-                    const initial = Array.from({length: 144}, () => 0)
-                    const description = 'Catalog metadata'.repeat(size * 64)
                     const records = lanes.map(lane => {
                         const values = initial.filter((_, index) => index % 4 == lane)
                         return {values: values, description: description, revision: 0} as RecordData
                     })
-                    const shared = records.map(record => SharedRecord{
-                        values: [...record.values], description: record.description, revision: 0,
-                    })
+                    if mode == 2 && shared.length == 0 {
+                        for record in records {
+                            shared.push(SharedRecord{values: [...record.values], description: record.description, revision: 0})
+                        }
+                    }
                     const copyJobs = lanes.map(_ => chan<RecordData>())
                     const copyResults = lanes.map(_ => chan<RecordData>())
                     const deltaJobs = lanes.map(_ => chan<number[]>())
@@ -100,9 +103,11 @@ comp Benchmark() {
                             throw error('Shared memory is unavailable; enable cross-origin isolation')
                         }
                         // Warmup edits are reset before the measured workload.
-                        for lane in lanes {
-                            shared[lane].values = [...records[lane].values]
-                            shared[lane].revision = 0
+                        if mode == 2 {
+                            for lane in lanes {
+                                shared[lane].values = [...records[lane].values]
+                                shared[lane].revision = 0
+                            }
                         }
                         const start = performance.now()
                         for wave in 0..(rounds / 4) {
@@ -152,6 +157,7 @@ comp Benchmark() {
         } catch error {
             report = String(error)
         } finally {
+            shared.length = 0
             active = -1
             busy = false
         }
@@ -190,10 +196,10 @@ comp Benchmark() {
             }}
         </div>
         <div class="lab-controls">
-            <label>Payload per worker <select ref={payloadSelect} disabled={busy} value={String(size)} onChange={size = Number(payloadSelect.value)}>
+            <label>Payload per worker <select class="rui-select" ref={payloadSelect} disabled={busy} value={String(size)} onChange={size = Number(payloadSelect.value)}>
                 <option selected={size == 8} value="8">8 KiB</option><option selected={size == 64} value="64">64 KiB</option><option selected={size == 256} value="256">256 KiB</option><option selected={size == 1024} value="1024">1 MiB</option>
             </select></label>
-            <label>Steps <select ref={stepsSelect} disabled={busy} value={String(rounds)} onChange={rounds = Number(stepsSelect.value)}>
+            <label>Steps <select class="rui-select" ref={stepsSelect} disabled={busy} value={String(rounds)} onChange={rounds = Number(stepsSelect.value)}>
                 <option selected={rounds == 16} value="16">16</option><option selected={rounds == 64} value="64">64</option><option selected={rounds == 256} value="256">256</option>
             </select></label>
             <button class="lab-run" disabled={busy} onClick={run()}>{busy ? 'Running…' : 'Run benchmark'}<span aria-hidden="true"> ↗</span></button>
@@ -211,7 +217,7 @@ comp Benchmark() {
         </div>
         <details class="lab-method">
             <summary>How this is measured</summary>
-            <p>Median of five runs with identical inputs and every cell verified. Worker warmup and initial sharing are excluded. Channels feed four long-lived goroutines, each with its own shard and mutex. Animation indicates measurement state. Result updates happen outside the timer.</p>
+            <p>Median of five runs with identical inputs and every cell verified. Worker warmup and initial sharing are excluded. Channels feed four long-lived goroutines, each with its own shard and mutex. Animation indicates measurement state. Result updates happen outside the timer. The five shared-memory samples reuse four structures. When the run finishes it drops its references. Garbage collection returns the blocks to a pool that retains capacity for later runs.</p>
         </details>
     </section>
 }

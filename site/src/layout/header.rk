@@ -2,10 +2,10 @@
 // language, GitHub and the way to the guide. On narrow screens the pages go into a menu that slides
 // in, with what the page adds to it (the sections of the guide).
 
-import { IconButton } from '../../ui/icon-button.rk'
-import { IconLink } from '../../ui/icon-link.rk'
-import { LinkButton } from '../../ui/link-button.rk'
-import { Drawer } from '../../ui/drawer.rk'
+import { IconButton } from '#rook-ui/icon-button.rk'
+import { IconLink } from '#rook-ui/icon-link.rk'
+import { LinkButton } from '#rook-ui/link-button.rk'
+import { Drawer } from '#rook-ui/drawer.rk'
 import { otherLanguageHrefFrom, pageHrefFrom, REPOSITORY, sitePage } from '../i18n.rk'
 import { sourcePreferences } from '../source-language.rk'
 import styles from './header.module.css'

@@ -142,7 +142,7 @@ A draft of the design (made exact in stage 2):
 
 ## 5. The visual system
 
-The theme of the site now (`site/ui/theme.module.css`) is a black background, thin lines, white
+The theme of the site now (`packages/rook-ui/theme.module.css`) is a black background, thin lines, white
 text and the orange of the rook. The new theme continues it, it does not replace it:
 
 - **The background** is a warm black instead of a pure one, with light at the horizon.
@@ -215,7 +215,7 @@ The goal: the whole site in one style, and the scene is the first impression.
 
 1. The first screen of the home page is the scene with a short program in a loop (instead of the
    lanes of `site/src/home/hero.rk` and `lanes.rk`).
-2. The theme of `site/ui/` in the new tokens: the header, the navigation of the guide, the cards
+2. The theme of `packages/rook-ui/` in the new tokens: the header, the navigation of the guide, the cards
    with code, the page of examples, the playground, the roadmap.
 3. New pictures for links: `npm run site:images`.
 

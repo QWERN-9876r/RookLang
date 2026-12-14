@@ -54,6 +54,7 @@ controls.className = 'lab-controls'
 
 const size = document.createElement('select')
 
+size.className = 'rui-select'
 size.setAttribute('aria-label', labels.payload)
 for (const value of [8, 64, 256, 1024]) {
   const label = value === 1024 ? '1 MiB' : `${value} KiB`
@@ -65,6 +66,7 @@ size.value = '1024'
 
 const rounds = document.createElement('select')
 
+rounds.className = 'rui-select'
 rounds.setAttribute('aria-label', labels.steps)
 for (const value of [16, 64, 256]) rounds.add(new globalThis.Option(String(value), String(value)))
 rounds.value = '256'
@@ -212,6 +214,9 @@ button.onclick = async () => {
     value.textContent = '—'
     bar.style.width = '0%'
   })
+
+  const sharedBuffers = []
+
   try {
     if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
       report.textContent = labels.unavailable
@@ -232,6 +237,7 @@ button.onclick = async () => {
     )
 
     const samples = [[], [], []]
+    const description = 'Catalog metadata'.repeat(Number(size.value) * 64)
 
     for (let trial = 0; trial < 5; trial++) {
       for (let position = 0; position < 3; position++) {
@@ -247,9 +253,18 @@ button.onclick = async () => {
         const records = lanes.map((lane) => ({
           values: initial.filter((_, index) => index % 4 === lane),
           revision: 0,
-          description: 'Catalog metadata'.repeat(Number(size.value) * 64),
+          description,
         }))
-        const shared = mode === 2 ? records.map(share) : null
+        const shared = mode === 2 ? sharedBuffers : null
+
+        if (shared) {
+          if (shared.length === 0) shared.push(...records.map(share))
+          for (const [lane, buffer] of shared.entries()) {
+            new Float64Array(buffer, 0, 36).set(records[lane].values)
+            new Int32Array(buffer, 288, 1)[0] = 0
+          }
+        }
+
         const start = performance.now()
 
         for (let wave = 0; wave < Number(rounds.value) / 4; wave++) {
@@ -322,6 +337,7 @@ button.onclick = async () => {
   } catch (error) {
     report.textContent = String(error)
   } finally {
+    sharedBuffers.length = 0
     panel.dataset.running = 'false'
     shards.forEach(({ element }) => {
       element.dataset.active = 'false'

@@ -1,6 +1,6 @@
 // The section "for over streams" of the English guide; guide.rk lists the sections.
 
-import { CodeBlock } from '../../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { highlight } from '../../highlight.rk'
 import { text } from '../../i18n.rk'
 

@@ -19,7 +19,14 @@ export comp Streams() {
       {' '}<code>Response</code> or to <code>pipeTo</code> somewhere.
     </p>
     <p>
-      A stream can process a response body incrementally. A bounded channel makes a producer wait when the consumer falls behind.
+      In the scene above, Rook gets the controller’s type from the constructor declaration.
+      The strings passed to <code>enqueue</code> give <code>input</code> the type
+      {' '}<code>{'ReadableStream<string>'}</code>.
+    </p>
+    <p>
+      The example below simulates a stream that sends one product object per chunk. As each
+      chunk arrives, the store adds the product and the list updates without waiting for the end
+      of the stream.
     </p>
     <Example name="streams" />
   </>

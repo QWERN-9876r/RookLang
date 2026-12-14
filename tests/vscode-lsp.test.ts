@@ -341,6 +341,26 @@ const different = 1 !== 2`
     )
   })
 
+  it('shows a generic type once and accepts stores', async () => {
+    const source = `interface Product { title string }
+store Catalog() { public state products Product[] = [] }
+func receive(input ReadableStream<Product>) { console.log(input, Catalog().products) }`
+    const doc = await open('streams.rk', source)
+
+    expect(await diagnostics(doc)).toEqual([])
+    for (const [name, value] of [
+      ['ReadableStream', 'ReadableStream<Product>'],
+      ['input', 'input ReadableStream<Product>'],
+    ] as const) {
+      expect(
+        await connection.sendRequest(HoverRequest.type, {
+          textDocument: { uri: doc.uri },
+          position: doc.positionAt(source.indexOf(name) + 1),
+        }),
+      ).toMatchObject({ contents: { language: 'rook', value } })
+    }
+  })
+
   it('shows imported declaration signatures and jumps to the original declaration through a re-export', async () => {
     const leaf =
       'export interface Item { title string }\nexport comp Label(item Item) { return <span>{item.title}</span> }\n'

@@ -1,0 +1,47 @@
+import { Icon } from './icon.rk'
+import styles from './dropdown.module.css'
+
+export func closeDropdown(control HTMLElement) {
+  const dropdown = control.closest('[data-rui-dropdown]') as ?HTMLDetailsElement
+  if dropdown == null || !dropdown.open { return }
+
+  dropdown.open = false
+  dropdown.querySelector('summary')?.focus()
+}
+
+export comp Dropdown(label string, id string, group string, accent bool = false, children Content) {
+  const dropdown = <details id={id} name={group} class={styles.root} data-rui-dropdown>
+    <summary class={[styles.trigger, accent ? styles.accent : null]}>
+      {label}<Icon name="chevron-down" size={13} />
+    </summary>
+    <div class={styles.content}>{children}</div>
+  </details>
+
+  effect {
+    const dismissOutside = (event Event) => {
+      if dropdown.open && !event.composedPath().includes(dropdown) {
+        dropdown.open = false
+      }
+    }
+    const dismissOnEscape = (event KeyboardEvent) => {
+      if dropdown.open && event.key == 'Escape' && !event.defaultPrevented {
+        event.preventDefault()
+        closeDropdown(dropdown)
+      }
+    }
+    const dismissOnBlur = () => { dropdown.open = false }
+
+    document.addEventListener('pointerdown', dismissOutside, true)
+    document.addEventListener('click', dismissOutside, true)
+    document.addEventListener('focusin', dismissOutside, true)
+    document.addEventListener('keydown', dismissOnEscape, true)
+    window.addEventListener('blur', dismissOnBlur)
+    defer document.removeEventListener('pointerdown', dismissOutside, true)
+    defer document.removeEventListener('click', dismissOutside, true)
+    defer document.removeEventListener('focusin', dismissOutside, true)
+    defer document.removeEventListener('keydown', dismissOnEscape, true)
+    defer window.removeEventListener('blur', dismissOnBlur)
+  }
+
+  return dropdown
+}

@@ -48,8 +48,8 @@ export comp Structures() {
     </p>
     <p>
       A browser without cross-origin isolation warns and runs these calls in the owning thread.
-      See the <a href="../../reference/shared-memory/">shared memory reference</a> for supported
-      field types, memory limits, and localhost settings.
+      The <a href="../../reference/language/classes/#shared-structures-in-goroutines">reference on shared structures</a>
+      lists supported field types and explains when a structure becomes shared.
       The <a href="../../examples/shared-progress/">import progress example</a> shows how
       the caller reads results while two independent batches complete.
     </p>

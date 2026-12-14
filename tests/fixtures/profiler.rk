@@ -1,0 +1,62 @@
+struct Record {
+  count number
+  mu rwMutex
+}
+async func reader(item Record, ready chan number, release chan number) {
+  await item.mu.readMute()
+  defer item.mu.readUnmute()
+  ready <- item.count
+  <-release
+}
+async func writer(item Record, data byte[], queue chan number) {
+  await item.mu.mute()
+  defer item.mu.unmute()
+  item.count = 10
+  data[0] = 10
+  queue <- item.count
+}
+async func choose(a chan number, b chan number) {
+  <-after(20)
+  select {
+    case <-a:
+      console.log('a')
+    case <-b:
+      console.log('b')
+  }
+}
+async func unblock(proceed chan<- bool) {
+  proceed <- true
+}
+const item = Record{count: 3}
+const data = make(byte[], 2048, shared)
+data[0] = 1
+const ready = chan<number>(2)
+const release = chan<number>(2)
+const queue = chan<number>(1)
+const left = chan<number>(0)
+const right = chan<number>(0)
+queue <- 1
+const r1 = go reader(item, ready, release)
+const r2 = go reader(item, ready, release)
+<-ready
+<-ready
+const w = go writer(item, data, queue)
+const c = go choose(left, right)
+const proceed = chan<bool>(1)
+document.body.append(<button id="proceed" onClick={unblock(proceed)}>Release readers</button>)
+<-proceed
+release <- 1
+release <- 1
+await r1
+await r2
+console.log(<-queue, <-queue)
+await w
+left <- 1
+await c
+close(ready)
+close(release)
+close(queue)
+close(left)
+close(right)
+close(proceed)
+document.body.textContent = 'complete'

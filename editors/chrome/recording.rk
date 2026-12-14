@@ -1,0 +1,191 @@
+import { memoryChange } from './interaction.rk'
+
+export const version = 1
+
+export func empty() any {
+  return { events: new Array(), origin: null, omissions: 0, bytes: 0, stopped: '', last: -1 }
+}
+
+func decodeValue(value any, strings any) any {
+  if value == null || typeof value != 'object' { return value }
+  if Array.isArray(value) { return value.map((item any) => decodeValue(item, strings)) }
+  if Object.hasOwn(value, '$$rookString') && Object.keys(value).length == 1 {
+    return strings.get(value['$$rookString'])
+  }
+  return Object.fromEntries(Object.entries(value).map((entry any) =>[entry[0], decodeValue(entry[1], strings)]))
+}
+
+func valueAt(base any, path any, at number, update any) any {
+  if at == path.length { return update }
+  const key = path[at]?.name ?? path[at]
+  const next = Array.isArray(base) ? base.slice() : { ...base }
+  const property any = { value: valueAt(base?.[key], path, at + 1, update),
+    enumerable: true, configurable: true, writable: true }
+  Object.defineProperty(next, key, property)
+  return next
+}
+
+func reduce(entities any, owned any, event any, strings any) {
+  for entry in event.data.strings ?? new Array() { strings.set(entry[0], entry[1]) }
+  if event.kind == 'snapshot' {
+    entities.clear()
+    owned.clear()
+    for item in event.data.entities {
+      entities.set(item.id, strings.size && Object.hasOwn(item, 'value') ? { ...item, value: decodeValue(item.value, strings) } : item)
+    }
+    return
+  }
+  const id = event.ids[0]
+  const before = entities.get(id)
+  const { strings: _strings, valuePath, ...data } = event.data
+  if strings.size && Object.hasOwn(data, 'value') { data.value = decodeValue(data.value, strings) }
+  const next any = {
+    ...before, ...data, id,
+    created: before?.created ?? event.time,
+    changed: event.time,
+    historyVersion: event.seq,
+    threads:[...new Set([...(before?.threads ?? new Array()), event.thread])]
+  }
+
+  if Boolean(data.state) && data.state != before?.state {
+    next.since = event.time
+  }
+  if valuePath && Object.hasOwn(data, 'value') { next.value = valueAt(before?.value, valuePath, 0, data.value) }
+  if data.delta {
+    next.value = owned.has(id) ? before.value : [...(before?.value ?? new Array())]
+    owned.add(id)
+    next.value[data.index] = data.value
+  }
+  if!data.delta && Object.hasOwn(data, 'value') {
+    owned.delete(id)
+  }
+  if data.request {
+    const request = { ...data.request, thread: event.thread }
+    next.holders = (before?.holders ?? new Array()).filter((entry any) => entry.key != request.key)
+    next.waiters = (before?.waiters ?? new Array()).filter((entry any) => entry.key != request.key)
+    if data.phase == 'acquire' {
+      next.holders.push(request)
+    }
+    if data.phase == 'wait' {
+      next.waiters.push(request)
+    }
+  }
+  if data.category == 'block' && data.released {
+    for item in entities.values() {
+      if item.category == 'structure' && item.pool == data.pool && item.offset == data.offset {
+        entities.set(item.id, { ...item, released: true, changed: event.time })
+      }
+    }
+  }
+  entities.set(id, next)
+}
+
+export func replay(events any, cursor number) any {
+  const entities = new Map()
+  const owned = new Set()
+  const strings = new Map()
+  let incomplete = true
+  let previous = -1
+  let first = cursor
+
+  for first > 0 && events[first]?.kind != 'snapshot' {
+    first--
+  }
+
+  for let i = first; i <= cursor; i++ {
+    const event = events[i]
+    if!event {
+      continue
+    }
+    if event.kind == 'snapshot' {
+      incomplete = Boolean(event.data.incomplete)
+    } else if event.seq != previous + 1 {
+      incomplete = true
+    }
+    reduce(entities, owned, event, strings)
+    previous = event.seq
+  }
+  return { entities, incomplete }
+}
+
+func rowBytes(event any) number {
+  return JSON.stringify(event).length * 2
+}
+
+func trim(recording any) {
+  const events = recording.events
+  const last = events.at(-1)
+  const state = replay(events, events.length - 1)
+  const change = memoryChange(last)
+  const checkpoint = {
+    kind: 'snapshot', seq: last.seq, time: last.time, thread: 'panel', ids: change?.ids ?? new Array(),
+    data: { entities:[...state.entities.values()].filter((item any) =>!item.released && !item.finished),
+      incomplete: state.incomplete, memoryChange: change },
+  }
+  const changes = events.slice(0, -1).map(memoryChange).filter(Boolean)
+  const candidates = changes.length <= 512 ? changes : [...changes.slice(0, 256), ...changes.slice(-256)]
+  if candidates.length > 0 && events[0].kind == 'snapshot' && !events[0].data.memoryChange {
+    candidates.unshift(events[0])
+  }
+  const bytes = rowBytes(checkpoint)
+  let retainedBytes = 0
+  const kept = candidates.filter((event any) => {
+      const size = rowBytes(event)
+      if retainedBytes + size > 1024 * 1024 { return false }
+      retainedBytes += size
+      return true
+    })
+  recording.omissions += events.length - kept.length - (change ? 1 : 0)
+  recording.events = [...kept, checkpoint]
+  recording.bytes = bytes + retainedBytes
+}
+
+export func append(recording any, batch any, long bool) {
+  if batch.version != version {
+    recording.stopped = 'Unsupported recording version'
+    return
+  }
+  for event in batch.events {
+    const size = rowBytes(event)
+    if event.seq <= recording.last {
+      continue
+    }
+    if event.seq != recording.last + 1 && event.kind != 'snapshot' && !long {
+      recording.stopped = 'Event gap. Exact recording ended at the last complete event.'
+      return
+    }
+    if recording.events.length >= 16000 || recording.bytes + size > 16 * 1024 * 1024 {
+      if!long {
+        recording.stopped = 'Exact recording reached its storage limit.'
+        return
+      }
+      trim(recording)
+    }
+    recording.omissions += Math.max(event.data.omitted ?? 0, event.seq - recording.last - 1)
+    recording.origin ??= batch.origin ?? event.time
+    recording.events.push(event)
+    recording.bytes += size
+    recording.last = event.seq
+  }
+  recording.stopped = batch.stopped ? batch.stopped : recording.stopped
+}
+
+export func exportRecording(recording any, includeValues bool) string {
+  return JSON.stringify({
+      version, start: recording.origin, omissions: recording.omissions, events: includeValues ? recording.events : metadata(recording.events)
+    }, null, 2)
+}
+
+func metadata(events any) any {
+  return events.map((event any) => {
+      const { value: _value, strings: _strings, valuePath: _path, memoryChange: change, ...data } = event.data
+      if change { data.memoryChange = metadata([change])[0] }
+      if event.kind == 'snapshot' {
+        data.entities = data.entities.map((entity any) => {
+            const { value: _captured, ...summary } = entity
+            return summary
+          })
+      }
+      return { ...event, data }
+    })
+}

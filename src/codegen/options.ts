@@ -45,6 +45,7 @@ export interface JsOptions {
   /** Pass the places of the operations of goroutines and channels to the runtime (trace.ts). */
   trace?: boolean | undefined
   traceFile?: string | undefined
+  profileFile?: string | undefined
   /** How the module gets the runtime it uses: imported, by default, or in it (runtime.ts). */
   runtime?: RuntimeMode | undefined
   /** Markup of the server, `"markup": "html"`: templates of HTML and async components. */

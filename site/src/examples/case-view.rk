@@ -2,7 +2,7 @@
 // them a switch to show only one of them. The result runs as soon as the example is shown, in the
 // area that all the examples share, so the program of the example before stops (sandbox.rk).
 
-import { Button } from '../../ui/button.rk'
+import { Button } from '#rook-ui/button.rk'
 import { ExamplePane } from '../example-pane.rk'
 import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from '../i18n.rk'
 import { ResultView } from '../result-view.rk'
@@ -42,7 +42,7 @@ export comp CaseView(name string, preview HTMLElement) {
     <section class={styles.code}>
       <ExamplePane name={name} code={code} byHand={handwrittenFilesFrom(data, name)} scrollClass={styles.scroll} />
     </section>
-    <section class={styles.result}>
+    <section class={styles.result} data-example-result="">
       <div class={styles.scroll}>
         <ResultView preview={preview} lines={lines} />
       </div>

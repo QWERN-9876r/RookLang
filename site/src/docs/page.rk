@@ -3,10 +3,10 @@
 // All sections stay in the page, the others hidden, so that the search finds their text. A section
 // may open with a scene (stage/), which is as wide as the page and stands above the text.
 
-import '../../ui/theme.rk'
-import { Icon } from '../../ui/icon.rk'
-import { NavGroup, NavList } from '../../ui/nav-list.rk'
-import { Prose } from '../../ui/prose.rk'
+import '#rook-ui/theme.rk'
+import { Icon } from '#rook-ui/icon.rk'
+import { NavGroup, NavList } from '#rook-ui/nav-list.rk'
+import { Prose } from '#rook-ui/prose.rk'
 import { REPOSITORY, Section, SectionStage, SitePageData, sitePage } from '../i18n.rk'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { SiteHeader } from '../layout/header.rk'
@@ -109,7 +109,11 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
               current={mapPosition}
               progress={progress}
             />
-            <p class={styles.footer}><a href="../reference/">{t.referenceTitle}</a></p>
+            <p class={styles.footer}>
+              <a href="../reference/">{t.referenceTitle}</a>{' · '}
+              <a href="../reference/style-guide/">{t.styleGuideTitle}</a>{' · '}
+              <a href="../reference/best-practices/">{t.bestPracticesTitle}</a>
+            </p>
           } else {
             <>
               {for stage in stages {
@@ -174,6 +178,6 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
  * there already, drawn when the site was built for search engines: it is drawn again, alive.
  */
 export func renderDocs(page SitePageData, sections Section[], stages SectionStage[]) {
-  withSections(sections.map(each => each.id), true)
+  withSections(sections.map(each => each.id))
   document.body.replaceChildren(<DocsPage page={page} sections={sections} stages={stages} />)
 }

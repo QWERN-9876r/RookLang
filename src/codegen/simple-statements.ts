@@ -1,3 +1,4 @@
+import { assignmentTarget } from './development.ts'
 import type * as ast from '../ast.ts'
 import { mutexInitializer } from '../checker/mutex.ts'
 import { isIterator } from '../iterators.ts'
@@ -379,7 +380,7 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
     const values = node.values.map((value) => this.expression(value, ARROW))
 
     if (node.targets.length === 1) {
-      return `${this.expression(node.targets[0]!, POSTFIX)} ${node.operator} ${values[0]}`
+      return `${assignmentTarget(node.targets[0]!, this.options.profileFile, (value, prec) => this.expression(value, prec))} ${node.operator} ${values[0]}`
     }
 
     const pattern = node.targets.map((target) =>
@@ -390,7 +391,6 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
     return `${arrayPattern(pattern)} = ${value}`
   }
 
-  /** Several results are returned as an array: `return a, b` → `return [a, b]`. */
   protected returnStatement(node: ast.ReturnStatement): string {
     if (node.values.length === 0) return 'return;'
     if (node.values.length === 1) return `return ${this.expression(node.values[0]!, 0)};`

@@ -16,7 +16,7 @@ import { TYPED_ARRAYS, TYPED_ELEMENTS } from '../typed-arrays.ts'
 import { hasOptionalLink } from './analysis.ts'
 import { ExpressionEmitter } from './expressions.ts'
 import { ARROW, BINARY, POSTFIX, PRIMARY } from './syntax.ts'
-import { channelNames, traceSite } from './trace.ts'
+import { channelNames, profileArgument, traceSite } from './trace.ts'
 
 // Calls, `new`, array literals and conversions. A `byte[]` is a Uint8Array: a literal where the
 // checker found one expected becomes `new Uint8Array([...])`, and the conversions of Go between
@@ -134,7 +134,8 @@ export abstract class CallEmitter extends ExpressionEmitter {
         : JSON.stringify(goTarget(this.program, node))
 
     const values = `[${args.filter(Boolean).join(', ')}]`
-    const line = this.traced(node)
+    const profile = profileArgument(this.options, node.start)
+    const line = this.traced(node) + profile
     const plan = snapshotCalls.get(node)
 
     if (!plan) return `$$go(${fn}, ${values}${line})`
@@ -145,7 +146,7 @@ export abstract class CallEmitter extends ExpressionEmitter {
       ? `[${snapshotLayout(plan.result, name)}, ${name(plan.result.factory)}]`
       : 'null'
 
-    return `$$callStruct(${this.expression(target, ARROW)}, ${values}, ($$args) => $$go(${literal && this.inWorker ? snapshotTarget(fn, plan, name) : fn}, $$args${line}), [${parameters.join(', ')}], ${result})`
+    return `$$callStruct(${this.expression(target, ARROW)}, ${values}, ($$args) => $$go(${literal && this.inWorker ? snapshotTarget(fn, plan, name) : fn}, $$args${line}), [${parameters.join(', ')}], ${result}${profile})`
   }
 
   /** `yield v` for `yield(v)` in an iterator, `yield [k, v]` for `yield(k, v)`; else `null`. */
@@ -257,7 +258,9 @@ export abstract class CallEmitter extends ExpressionEmitter {
         ? this.expression(length, ARROW)
         : `${size} * ${this.expression(length, BINARY['*'] + 1)}`
 
-    return `new ${typed}($$shared(${bytes}))`
+    const array = `new ${typed}($$shared(${bytes}))`
+
+    return this.options.profileFile ? `$$inspectArray(${array}, "${typed}")` : array
   }
 
   protected override conversion(node: ast.ConversionExpression): string {
@@ -270,7 +273,7 @@ export abstract class CallEmitter extends ExpressionEmitter {
 
     const zero = this.zeroValue(node.element) ?? 'null'
 
-    if (!this.options.trace) return `$$channels.make(${size}, ${zero})`
+    if (!this.options.trace && !this.options.profileFile) return `$$channels.make(${size}, ${zero})`
 
     // The listener of tracing shows the channel under the name of its variable.
     this.channelNames ??= channelNames(this.program)

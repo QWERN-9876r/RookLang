@@ -1,10 +1,10 @@
 // A stream fills a channel only as its reader makes room.
 const input = new ReadableStream({
-    start(controller any) {
+    start: controller => {
       controller.enqueue('one')
       controller.enqueue('two')
       controller.close()
-    },
+    }
   })
 const chunks, failed = chan(input, 1)
 

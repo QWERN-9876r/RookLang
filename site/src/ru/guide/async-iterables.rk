@@ -1,6 +1,6 @@
 // Раздел «for по потокам» русского гайда; разделы перечислены в guide.rk.
 
-import { CodeBlock } from '../../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { highlight } from '../../highlight.rk'
 import { text } from '../../i18n.rk'
 

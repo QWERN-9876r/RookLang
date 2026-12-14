@@ -7,6 +7,7 @@ import { scenes } from './site/scenes.ts'
 import { languageChunks } from './site/language-chunks.ts'
 import { sections } from './site/sections.ts'
 import { seo } from './site/seo.ts'
+import { inlineExampleUi } from './site/src/example-ui.ts'
 import { markupOf } from './site/src/server-programs.ts'
 import { compile } from './src/browser.ts'
 import { rook } from './src/vite.ts'
@@ -57,6 +58,7 @@ function examples(): Plugin {
 
         return readFileSync(path, 'utf8').trimEnd()
       }
+      const loadingDots = read(join(site, '../packages/rook-ui/loading-dots.rk'))
       const code: Record<string, string> = {}
       const compiled: Record<string, string> = {}
       const handwritten: Record<string, { name: string; code: string }[]> = {}
@@ -67,7 +69,9 @@ function examples(): Plugin {
         const path = join(dir, file)
         const name = file.slice(0, -'.rk'.length)
         const source = read(path)
-        const result = compile(source, null, { markup: markupOf(source) })
+        const result = compile(inlineExampleUi(source, loadingDots), null, {
+          markup: markupOf(source),
+        })
 
         if (result.diagnostics.length > 0) {
           this.error(
@@ -101,6 +105,23 @@ function examples(): Plugin {
         `export const HANDWRITTEN = ${JSON.stringify(handwritten)};`,
         '',
       ].join('\n')
+    },
+  }
+}
+
+function sandboxProfiler(): Plugin {
+  const compiler = join(site, 'src/compiler.ts')
+  let enabled = false
+
+  return {
+    name: 'rooklang-sandbox-profiler',
+    configResolved(config) {
+      enabled = config.command === 'serve' || config.mode === 'development'
+    },
+    load(id) {
+      return enabled && id === compiler
+        ? 'export const loadCompiler = () => import("./compiler-development.ts").then(module => module.loadCompiler())'
+        : null
     },
   }
 }
@@ -210,6 +231,7 @@ export default defineConfig({
   },
   plugins: [
     rook({ declarations: false }),
+    sandboxProfiler(),
     examples(),
     languageChunks(site),
     scenes(site),

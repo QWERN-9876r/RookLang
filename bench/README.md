@@ -18,3 +18,10 @@ CI runs the same harness against the base and proposed compilers on one runner. 
 when a workload takes over 2 ms longer, is over 20% slower, and is still over 20% slower
 after normalizing against the handwritten JS result. The documentation site reads the
 published example measurement from `baseline.json`.
+
+## Chrome profiler
+
+Run `node bench/profiler.ts` with Chrome installed. The fixture allocates 65,536 shared
+`uint32` elements and performs 2,048 writes per sample. It reports the median of ten samples
+after a warmup, with separate times for snapshot creation and the write loop. The comparison
+covers idle development, metadata capture, exact values and long-mode value previews.

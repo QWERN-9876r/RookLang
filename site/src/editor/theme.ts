@@ -1,6 +1,6 @@
 import * as monaco from 'monaco-editor/editor/editor.api'
 
-// The colors of the editor are the variables of the page (site/ui/theme.module.css and
+// The colors of the editor are the variables of the page (packages/rook-ui/theme.module.css and
 // site/src/highlight.module.css). Some are rgb() with transparency or color-mix(), which only an
 // element resolves: a hidden probe takes each one as its color.
 

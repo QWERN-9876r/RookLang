@@ -1,8 +1,8 @@
 // Раздел «Что такое Rook» русского гайда; разделы перечислены в guide.rk.
 
 import { Example } from '../../example.rk'
-import { Card } from '../../../ui/card.rk'
-import { CardGrid } from '../../../ui/card-grid.rk'
+import { Card } from '#rook-ui/card.rk'
+import { CardGrid } from '#rook-ui/card-grid.rk'
 
 export comp Intro() {
   return <>

@@ -1,6 +1,6 @@
 // Раздел «Rook в существующем проекте» русского гайда; разделы перечислены в guide.rk.
 
-import { CodeBlock } from '../../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { highlight } from '../../highlight.rk'
 import { pageHref, text } from '../../i18n.rk'
 

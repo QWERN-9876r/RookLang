@@ -1,0 +1,264 @@
+@import '@rooklang/ui/fonts.css';
+
+:root {
+  font: 13px/1.45 var(--rui-font);
+  --surface: var(--rui-bg);
+  --text: var(--rui-text);
+  --stroke: var(--rui-line-strong);
+  --accent: var(--rui-accent);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+header,
+.section,
+#views > section {
+  padding: 12px;
+}
+
+header,
+#views > section {
+  border-bottom: 1px solid var(--stroke);
+}
+
+.toolbar,
+.distribution,
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button,
+select {
+  border: 1px solid var(--stroke);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+}
+
+button:enabled,
+summary {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+button[aria-pressed='true'],
+button[aria-current='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+#status {
+  margin: 8px 0;
+}
+
+#timeline {
+  min-width: 90px;
+  flex: 1 1 150px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(140px, 250px) minmax(0, 1fr);
+}
+
+.capture-notice {
+  margin-block: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+}
+
+.capture-notice button {
+  margin-top: 6px;
+  text-align: start;
+}
+
+.swatch {
+  display: inline-block;
+  margin-right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.treemap {
+  position: relative;
+  height: calc(var(--map-height) * var(--map-scale) * var(--map-rows));
+}
+
+.memory-tile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  padding: 0;
+  border: 0;
+  border-radius: min(6px, 12%);
+  box-shadow: inset 0 0 0 0.5px rgb(20 22 38 / 55%);
+  color: #141626;
+}
+
+.memory-tile > span {
+  display: none;
+  width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memory-tile small {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (min-width: 48px) and (min-height: 34px) {
+  .memory-tile small:first-of-type {
+    display: block;
+  }
+}
+
+@container (min-width: 68px) and (min-height: 50px) {
+  .memory-tile small.tile-preview:not(:empty) {
+    display: block;
+  }
+}
+
+@container (min-width: 46px) and (min-height: 31px) {
+  .memory-tile > span {
+    display: block;
+  }
+}
+
+.memory-tile:focus-visible {
+  z-index: 1;
+  outline-offset: -2px;
+}
+
+.dim {
+  opacity: 0.35;
+}
+
+.memory-list details,
+.value-tree details {
+  margin-block: 4px;
+}
+
+.tree-children {
+  margin-inline-start: 10px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--stroke);
+}
+
+.tree-label,
+.tree-line {
+  overflow-wrap: anywhere;
+}
+
+.tree-label small,
+.tree-muted,
+.allocation-meta {
+  opacity: 0.72;
+}
+
+.value-tree {
+  font: 12px/1.5 var(--rui-mono);
+}
+
+.tree-line {
+  display: flex;
+  gap: 8px;
+}
+
+.tree-line > :first-child {
+  min-width: max-content;
+}
+
+.value-string {
+  color: light-dark(#a33a24, #f8ab93);
+}
+
+.value-number,
+.value-boolean {
+  color: light-dark(#3c4caf, #b0bcff);
+}
+
+pre {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.memory-summary {
+  margin-bottom: 8px;
+}
+
+.map-viewport {
+  overflow: hidden;
+  padding-inline: 1px;
+}
+
+.map-tools {
+  justify-content: flex-end;
+}
+
+.baseline-marker {
+  height: 15px;
+  color: var(--change);
+  background: var(--surface);
+  font-size: 10px;
+  z-index: 1;
+}
+
+.baseline-marker::after {
+  content: none;
+}
+
+.change-link {
+  justify-self: start;
+  text-align: start;
+  background: transparent;
+}
+
+@container (max-width: 90px) or (max-height: 46px) {
+  .memory-tile .tile-preview {
+    display: none;
+  }
+}
+
+.inspector-identity {
+  font: 11px var(--rui-mono);
+}
+
+.tree-string {
+  max-height: 12em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

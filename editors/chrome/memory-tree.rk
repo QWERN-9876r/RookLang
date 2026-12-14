@@ -1,0 +1,143 @@
+import { recordedChange, valuePreview } from './interaction.rk'
+
+const expanded Set<string> = new Set()
+
+export func resetTree() {
+  expanded.clear()
+}
+
+// Materialize children only on expansion. Keep paths open when the cursor moves.
+export func branch(key string, label HTMLElement, build() => HTMLElement[]) HTMLElement {
+  const summary = <summary>{label}</summary>
+  summary.id = 'memory-tree:' + key
+  const content = <div class="tree-children"></div>
+  const node = <details>{summary}{content}</details>
+  let loaded = false
+  const load = () => {
+    if!loaded {
+      loaded = true
+      content.append(...build())
+    }
+  }
+  summary.addEventListener('keydown',(event KeyboardEvent) => {
+      if event.key == 'Enter' || event.key == ' ' {
+        event.preventDefault()
+        node.open = !node.open
+      }
+    })
+  node.addEventListener('toggle',() => {
+      if node.open {
+        expanded.add(key)
+        load()
+      } else {
+        expanded.delete(key)
+      }
+    })
+  if expanded.has(key) {
+    node.open = true
+    load()
+  }
+  return node
+}
+
+export func label(text string, subtitle string = '') HTMLElement {
+  return <span class="tree-label">{text} <small>{subtitle}</small></span>
+}
+
+export func line(name string, value string, kind string = '') HTMLElement {
+  return <div class="tree-line"><span>{name}</span><span class={kind}>{value}</span></div>
+}
+
+export func typeName(shape any) string {
+  if typeof shape == 'string' {
+    return shape == 'double' ? 'number' : shape == 'mutex' ? 'rwMutex' : shape
+  }
+  if shape?.items {
+    return typeName(shape.items) + '[]'
+  }
+  return shape?.fields ? 'struct' : ''
+}
+
+func has(value any, key any) bool {
+  return value != null && typeof value == 'object' && Object.hasOwn(value, key)
+}
+
+func fields(value any, schema any, key string, previous any, partial bool) HTMLElement[] {
+  const types = new Map()
+  for field in schema ?? new Array() {
+    types.set(field[0], field[1])
+  }
+  const names = new Set(types.keys())
+  if value != null && typeof value == 'object' {
+    for name in Object.keys(value) {
+      names.add(name)
+    }
+  }
+  return[...names].map((name string) => {
+      const captured = has(value, name)
+      return valueNode(name, captured ? value[name] : null, types.get(name), captured, key + '/' + JSON.stringify(name), { value: previous?.[name], captured: has(previous, name), partial })
+    })
+}
+
+// Split arrays into a bounded number of branches at each level, with every captured
+// index reachable even when the exact recording contains hundreds of thousands of items.
+func elements(value any, shape any, from number, to number, key string, previous any, partial bool) HTMLElement[] {
+  const nodes HTMLElement[] = []
+  let step = 1
+  for Math.ceil((to - from) / step) > 64 {
+    step *= 64
+  }
+  for let at = from; at < to; at += step {
+    if step == 1 {
+      nodes.push(valueNode(String(at), value[at], shape, has(value, at), `${key}/${at}`, { value: previous?.[at], captured: has(previous, at), partial }))
+    } else {
+      const first = at
+      const end = Math.min(at + step, to)
+      const path = `${key}/${first}-${end}`
+      nodes.push(branch(path, label(`[${first} … ${end - 1}]`),() => elements(value, shape, first, end, path, previous, partial)))
+    }
+  }
+  return nodes
+}
+
+export func valueNode(name string, value any, shape any, captured bool, key string, previous any = null) HTMLElement {
+  const type = typeName(shape)
+  if Array.isArray(value) {
+    const retained = previous?.truncated ? value.length + ' captured' : String(value.length)
+    const length = previous?.length == null ? retained : previous.length + ' total · ' + retained
+    return branch(key, label(name,(type != '' ? type : 'Array') + ' (' + length + ')'),
+      () => elements(value, shape?.items, 0, value.length, key, previous?.value, Boolean(previous?.partial)))
+  }
+  if shape?.fields || (captured && value != null && typeof value == 'object') {
+    return branch(key, label(name, type != '' ? type : 'Object'),() => fields(value, shape?.fields, key, previous?.value, Boolean(previous?.partial)))
+  }
+  if!captured {
+    return line(name, type != '' ? type + (previous?.indicateMissing ? ' · Value not captured' : '') : 'Value not captured', 'tree-muted')
+  }
+  if typeof value == 'string' && value.length > 100 {
+    const changed = previous?.captured && recordedChange(previous.value, value, Boolean(previous?.partial))
+    const preview = changed ? 'Changed · ' + valuePreview(previous.value) + ' → ' + valuePreview(value) : valuePreview(value)
+    return branch(key, label(name, preview),() =>[<pre class="tree-string">{value}</pre>])
+  }
+  if previous?.captured && recordedChange(previous.value, value, Boolean(previous?.partial)) {
+    return line(name, 'Changed · ' + valuePreview(previous.value) + ' → ' + valuePreview(value), 'change-note')
+  }
+  const row = line(name, JSON.stringify(value) ?? String(value), 'value-' + typeof value)
+  if type != '' { row.firstElementChild?.append(<small class="field-type">{type}</small>) }
+  return row
+}
+
+export func historicalValues(item any, key string, previous any = null) HTMLElement {
+  const view = <div class="value-tree"></div>
+  const value = item.value
+  const captured = Object.hasOwn(item, 'value') && value != null
+  if captured && item.truncated {
+    view.append(<p class="tree-muted">Only captured values are shown.</p>)
+  }
+  if item.category == 'structure' {
+    view.append(...fields(value, item.fields, key, previous?.value, Boolean(previous?.partial)))
+  } else if captured {
+    view.append(valueNode(item.category == 'channel' ? 'Queued values' : 'Elements', value, null, true, key, { value: previous?.value, length: item.length, truncated: item.truncated, partial: Boolean(previous?.truncated || item.truncated) }))
+  }
+  return view
+}

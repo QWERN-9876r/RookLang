@@ -1,7 +1,7 @@
 // The section "Modules" of the English guide; guide.rk lists the sections.
 
 import { Example } from '../../example.rk'
-import { Callout } from '../../../ui/callout.rk'
+import { Callout } from '#rook-ui/callout.rk'
 
 export comp Modules() {
   return <>

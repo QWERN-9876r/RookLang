@@ -1,0 +1,161 @@
+import { Button } from '#rook-ui/button.rk'
+import { MemoryUsage, Treemap, exactBytes, formatBytes, memory } from './memory.rk'
+import { layoutMemory } from './treemap.rk'
+import { entityName } from './inspector.rk'
+import { memoryChange, recordedChange, shortId, timeLabel, valuePreview } from './interaction.rk'
+import { virtualRows } from './rows.rk'
+
+export const tabs = [
+  { id: 'memory', label: 'Memory' },
+  { id: 'goroutine', label: 'Goroutines' },
+  { id: 'channel', label: 'Channels' },
+  { id: 'mutex', label: 'Mutexes' },
+  { id: 'log', label: 'Events' }
+]
+
+func matches(item any, query string) bool {
+  return[entityName(item), item.id, item.category, item.pool, item.state, item.type].join(' ').toLowerCase().includes(query)
+}
+
+func bytes(item any) any {
+  return item.category == 'pool' ? item.capacity : item.allocated
+}
+
+func summary(item any) string {
+  if item.category == 'channel' { return `${item.state ?? 'unknown'} · ${item.count ?? 0}/${item.capacity ?? '?'} queued` }
+  if item.category == 'mutex' { return `${item.holders?.length ?? 0} holders · ${item.waiters?.length ?? 0} waiting` }
+  if item.category == 'goroutine' { return item.state ?? 'Unknown state' }
+  const size = bytes(item)
+  return typeof size == 'number' ? formatBytes(size) + (item.category == 'pool' ? ' capacity' : '') : 'Size unknown'
+}
+
+func entityRow(item any, context any) HTMLElement {
+  const row = <button id={'entity-row:' + (item.rowKey ?? item.id)} type="button" class="entity-row" data-entity={item.id}
+    aria-pressed={String(item.id == context.selected)} onClick={context.pick(item.id)}>
+    <span><strong>{item.label ?? entityName(item)}</strong><small>#{shortId(item.id)}</small></span>
+    <span class="row-status" title={typeof bytes(item) == 'number' ? exactBytes(bytes(item)) : ''}>{summary(item)}</span>
+  </button>
+  row.classList.toggle('dim', context.tab == 'memory' && context.group != '' && (item.group ?? item.category) != context.group)
+  row.style.setProperty('--pool-indent', item.pool && !context.query ? '16px' : '0px')
+  if item.category == 'pool' && context.poolChildren.has(item.id) && !context.query {
+    const open = context.openPools.has(item.id)
+    return <div class="pool-row">
+      <button id={'pool-toggle:' + item.id} type="button" aria-expanded={String(open)} aria-label={(open ? 'Collapse ' : 'Expand ') + 'pool #' + shortId(item.id) }
+        onClick={context.togglePool(item.id)}>{open ? '▾' : '▸'}</button>{row}
+    </div>
+  }
+  return row
+}
+
+func memoryList(items any[], model any, context any) HTMLElement {
+  const linked = new Set(items.filter((item any) => item.category == 'structure' && item.pool)
+    .map((item any) => `${item.pool}:${item.offset}`))
+  const entries = items.filter((item any) => item.category != 'block' || !linked.has(`${item.pool}:${item.offset}`))
+  const pools = new Set(items.filter((item any) => item.category == 'pool').map((item any) => item.id))
+  for buffer in model.buffers {
+    for block in buffer.blocks {
+      if block.group == 'bookkeeping' {
+        entries.push({ ...block, allocated: block.bytes, rowKey: 'bookkeeping:' + block.id,
+            pool: pools.has(buffer.id) ? buffer.id : null })
+      }
+    }
+  }
+  const sort = (a any, b any) => context.sort == 'name' ? entityName(a).localeCompare(entityName(b)) :
+  ((bytes(b) ?? -1) - (bytes(a) ?? -1)) * (context.sort == 'small' ? -1 : 1)
+  const children = new Map()
+  for entry in entries {
+    if pools.has(entry.pool) {
+      if!children.has(entry.pool) { children.set(entry.pool, new Array()) }
+      children.get(entry.pool).push(entry)
+    }
+  }
+  const matching = entries.filter((item any) => matches(item, context.query))
+  const rows = context.query || context.group == 'bookkeeping' ? matching.sort(sort) :
+  matching.filter((item any) =>!pools.has(item.pool)).sort(sort).flatMap((item any) =>
+    context.openPools.has(item.id) ? [item, ...(children.get(item.id) ?? new Array()).sort(sort)] : [item])
+  const result = <div>
+    <label class="memory-sort">Sort by <select class="rui-select" id="sort-memory" onChange={context.setSort((event.target as HTMLSelectElement).value)}>
+        <option value="large" selected={context.sort == 'large'}>Largest first</option>
+        <option value="small" selected={context.sort == 'small'}>Smallest first</option>
+        <option value="name" selected={context.sort == 'name'}>Name</option>
+      </select></label>
+  </div>
+  result.append(rows.length > 0 ? virtualRows(rows,(item any) => entityRow(item, { ...context, poolChildren: children }), context.rows) :
+    <p class="empty-note">{context.query ? 'No matching memory objects.' : 'No memory objects at this event.'}</p>)
+  return result
+}
+
+func preview(item any) string {
+  if item?.category == 'array' && Array.isArray(item.value) && item.value.length { return '[0] ' + valuePreview(item.value[0]) }
+  if item?.category != 'structure' || item.value == null { return '' }
+  const fields = Object.keys(item.value)
+  const field = fields.find((name string) => typeof item.value[name] == 'number' || typeof item.value[name] == 'boolean')
+  return field != null ? field + ' ' + valuePreview(item.value[field]) : ''
+}
+
+export comp MemoryView(context any) {
+  const model = memory(context.entities)
+  const items = [...context.entities.values()].filter((item any) =>!item.released && ['structure', 'array', 'pool', 'block'].includes(item.category))
+  const tiles = context.map ? layoutMemory(model).map((tile any) => {
+      const item = context.entities.get(tile.item.id)
+      const before = context.previous?.get(tile.item.id)
+      const detail = preview(item)
+      const changed = Boolean(context.previous && item && (!before || before.released ||
+          (before.value != null && item.value != null && recordedChange(before.value, item.value, Boolean(before.truncated || item.truncated))) || before.allocated != item.allocated))
+      const added = tile.item.group != 'bookkeeping' && Boolean(context.added?.has(tile.item.id))
+      const label = tile.item.label + ' · #' + shortId(tile.item.id) + ' · ' + formatBytes(tile.item.bytes) +
+      ' (' + exactBytes(tile.item.bytes) + ')' + (detail != '' ? ' · ' + detail : '') + (added ? ' · Added' : changed ? ' · Changed since the before moment' : '')
+      return { ...tile, detail, label, changed, added, version: String(item?.historyVersion ?? item?.changed ?? ''), filtered: context.query != '' && (!item || !matches(item, context.query)) }
+    }) : []
+  const list = context.map ? null : memoryList(items, model, context)
+  return <section class="view-content">
+    <div class="view-heading">
+      <h2>Shared memory</h2>
+      <div class="segmented">
+        <Button size="sm" id="memory-map" aria-pressed={String(context.map)} onClick={context.setMap(true)}>Map</Button>
+        <Button size="sm" id="memory-list" aria-pressed={String(!context.map)} onClick={context.setMap(false)}>List</Button>
+      </div>
+    </div>
+    <MemoryUsage model={model} group={context.group} selectGroup={context.pickGroup} />
+    {if context.map {
+        <div class="segmented map-tools" aria-label="Memory map zoom">
+          <Button size="sm" id="map-out" aria-label="Zoom out of memory map" disabled={tiles.length == 0 || context.mapScale <= 1} onClick={context.zoomMap(-0.5)}>−</Button>
+          <Button size="sm" id="map-reset" aria-label="Reset memory map zoom" disabled={tiles.length == 0 || context.mapScale <= 1} onClick={context.zoomMap(1 - context.mapScale)}>{Math.round(context.mapScale * 100)}%</Button>
+          <Button size="sm" id="map-in" aria-label="Zoom into memory map" disabled={tiles.length == 0 || context.mapScale >= 3} onClick={context.zoomMap(0.5)}>+</Button>
+        </div>
+        if context.query && tiles.length > 0 && tiles.every((tile any) => tile.filtered) { <p class="empty-note">No matching blocks on the map.</p> }
+        <Treemap tiles={tiles} scale={context.mapScale} group={context.group} selected={context.selected} selectEntity={context.pick} />
+      }}
+    {list}
+  </section>
+}
+
+export comp EntityView(context any) {
+  const items = [...context.entities.values()].filter((item any) => item.category == context.tab &&
+    !item.released && matches(item, context.query))
+  return <section class="view-content">
+    <div class="view-heading"><h2>{tabs.find(tab => tab.id == context.tab)?.label}</h2><span>{items.length}</span></div>
+    {items.length > 0 ? virtualRows(items,(item any) => entityRow(item, context), context.rows) :
+      <p class="empty-note">No matching objects at this event.</p>}
+  </section>
+}
+
+export comp EventLog(context any) {
+  const items = context.events.map((event any, index number) =>({ event, index, kind: memoryChange(event)?.kind ?? event.kind })).filter((row any) =>
+    (context.query == '' || `${row.kind} ${row.event.seq} ${row.event.thread} ${row.event.ids.join(' ')}`.toLowerCase().includes(context.query)) &&
+    (!context.related || row.event.ids.includes(context.selected)))
+  const current = items.findIndex((row any) => row.index >= context.cursor)
+  return <section class="view-content">
+    <div class="view-heading"><h2>Event log</h2><span>{items.length} events</span></div>
+    {if context.backFromEvent { <Button size="sm" id="back-from-event" onClick={context.backFromEvent()}>← Back to entity</Button> }}
+    {if context.selected != '' {
+        <label><input id="related-only" type="checkbox" checked={context.related} onChange={context.toggleRelated()} /> Selected object only</label>
+      }}
+    {items.length > 0 ? virtualRows(items,(row any) =>
+        <button type="button" class="event" id={'event:' + row.event.seq} data-entity={row.event.ids[0] ?? ''}
+          aria-current={row.index == context.cursor ? 'true' : 'false'} onClick={context.pickEvent(row.index)}>
+          <span>#{row.event.seq} · {timeLabel(row.event.time, context.origin)}</span>
+          <strong>{row.kind}</strong><small>{row.event.thread}</small>
+        </button>, context.rows, current < 0 ? items.length - 1 : current) : <p class="empty-note">No matching events.</p>}
+  </section>
+}

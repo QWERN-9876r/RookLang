@@ -6,22 +6,24 @@ import {
   headTags,
   LANGUAGES,
   pagePath,
-  SITE,
   sitemap,
   tagsHtml,
   withoutTags,
   type Page,
 } from '../site/seo.ts'
 import { REFERENCE_PAGES } from '../site/reference/catalog.ts'
+import { sectionDescription } from '../site/section-search-data.ts'
 import { deeper, SECTIONED, sectionPage } from '../site/sections.ts'
 import { openTab, type Tab } from './chrome.ts'
+import { writeIndexNowKey } from './indexnow.ts'
+import { verifySearchArtifact } from './search-artifact.ts'
 
 // Writes the pages of the built site (site/dist) with their text in them, for search engines and
 // for the previews of links, which read the HTML and do not run the scripts. Each page is opened in
 // headless Chrome, as a visitor sees it, and what it has drawn is saved to its index.html; when the
 // page loads, its scripts draw it again, alive. The guide and the examples get a page for each
 // section, docs/goroutines/, with its own title, description and tags (site/seo.ts), and the
-// sitemap lists them; docs/ itself is the language map. `npm run site:build` runs it after
+// sitemap lists them and their index pages. `npm run site:build` runs it after
 // Vite. The path to Chrome is taken from $CHROME, else the usual ones are tried.
 
 const dist = new URL('../site/dist/', import.meta.url).pathname
@@ -58,6 +60,10 @@ function serve(): Promise<[Server, string]> {
         body === null || section !== null
           ? TYPES['.html']!
           : (TYPES[extname(file)] ?? 'application/octet-stream'),
+      // Start isolated on the first load. The public site's service worker reloads the document
+      // to add these headers, which can interrupt the first snapshot.
+      'cross-origin-opener-policy': 'same-origin',
+      'cross-origin-embedder-policy': 'require-corp',
     })
     response.end(body ?? 'Not found')
   })
@@ -72,12 +78,16 @@ function serve(): Promise<[Server, string]> {
 /** Opens a page and waits until it is drawn, with its fonts. */
 async function draw(tab: Tab, url: string): Promise<void> {
   await tab.open(url)
-  await tab.evaluate(`(async () => {
+
+  const ready = await tab.evaluate<boolean>(`(async () => {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    for (let i = 0; i < 100 && !document.querySelector('main'); i++) await wait(50);
+    for (let i = 0; i < 100 && !document.querySelector('main h1'); i++) await wait(50);
     await document.fonts.ready;
     await wait(300);
+    return !!document.querySelector('main h1')?.textContent?.trim();
   })()`)
+
+  if (!ready) throw new Error(`${url} did not render a main heading`)
 
   const isolated = await tab.evaluate<boolean>(
     'crossOriginIsolated && typeof SharedArrayBuffer === "function"',
@@ -90,7 +100,7 @@ async function draw(tab: Tab, url: string): Promise<void> {
 /** The sections of the page, in order: the links to the folders next to the current one. */
 const SECTION_IDS = `(() => {
   const folder = (path) => path.slice(0, path.lastIndexOf('/', path.length - 2) + 1);
-  const here = location.pathname.endsWith('/docs/') ? location.pathname : folder(location.pathname);
+  const here = location.pathname;
   const ids = [...document.querySelectorAll('a[href]')]
     .map((link) => new URL(link.href))
     .filter((url) => url.origin === location.origin && url.pathname !== here && folder(url.pathname) === here)
@@ -105,12 +115,10 @@ const SECTION_IDS = `(() => {
 const ONE_SECTION = `(() => {
   for (const hidden of document.querySelectorAll('article[hidden], [data-stage][hidden]')) hidden.remove();
   const section = document.querySelector('article[data-section]');
-  const fallback = section?.querySelector('p') ?? document.querySelector('main [aria-current="page"] span');
-  const text = (section?.dataset.description || fallback?.innerText || '').replace(/\\s+/g, ' ').trim();
+  const fallback = section?.querySelector('p') ?? document.querySelector('[data-example-summary]');
+  const text = (${sectionDescription.toString()})(section?.dataset.description || fallback?.textContent || '');
   if (text === '') return;
-  const wordEnd = text.lastIndexOf(' ', 157);
-  const cut = text.length <= 160 ? text : text.slice(0, wordEnd > 0 ? wordEnd : 157) + '…';
-  document.querySelector('meta[name="description"]').setAttribute('content', cut);
+  document.querySelector('meta[name="description"]').setAttribute('content', text);
 })()`
 
 /** Writes a page drawn in the tab, with the tags of its address. */
@@ -137,21 +145,6 @@ async function save(tab: Tab, page: Page): Promise<void> {
     join(folder, 'index.html'),
     withoutTags(html).replace('</head>', `    ${tags}\n  </head>`),
   )
-}
-
-/** A sectioned page other than the docs map leads to its first section without scripts. */
-function lead(page: Page, first: string): void {
-  const file = join(dist, pagePath(page), 'index.html')
-  const html = withoutTags(readFileSync(file, 'utf8')).replace(
-    '</head>',
-    [
-      `    <link rel="canonical" href="${SITE}${pagePath(page)}${first}/">`,
-      `    <noscript><meta http-equiv="refresh" content="0; url=${first}/"></noscript>`,
-      '  </head>',
-    ].join('\n'),
-  )
-
-  writeFileSync(file, html)
 }
 
 console.log('[prerender] Starting headless Chrome to render the site')
@@ -193,10 +186,8 @@ try {
 
       sections.set(folder, ids)
       console.log(`[prerender] ${pagePath(page)}: rendering ${ids.length} sections`)
-      if (folder === 'docs') {
-        await save(tab, page)
-        written++
-      }
+      await save(tab, page)
+      written++
 
       for (const [index, id] of ids.entries()) {
         const section = { language, page: `${folder}/${id}` }
@@ -209,22 +200,24 @@ try {
           console.log(`[prerender] ${pagePath(page)}: ${index + 1}/${ids.length} sections rendered`)
         }
       }
-
-      if (folder !== 'docs') lead(page, ids[0]!)
     }
   }
+
+  const pages = [
+    ...PLAIN_PAGES,
+    ...SECTIONED.flatMap((folder) => [
+      folder,
+      ...(sections.get(folder) ?? []).map((id) => `${folder}/${id}`),
+    ]),
+    'playground',
+    ...REFERENCE_PAGES,
+  ]
+
+  writeFileSync(join(dist, 'sitemap.xml'), sitemap(pages))
+  await verifySearchArtifact(tab, dist, pages)
+  writeIndexNowKey(dist, process.env.ROOK_INDEXNOW_KEY ?? '')
+  console.log(`prerendered ${written} pages; the sitemap has ${pages.length * LANGUAGES.length}`)
 } finally {
   await tab.close()
   server.close()
 }
-
-const pages = [
-  ...PLAIN_PAGES,
-  'docs',
-  ...SECTIONED.flatMap((folder) => (sections.get(folder) ?? []).map((id) => `${folder}/${id}`)),
-  'playground',
-  ...REFERENCE_PAGES,
-]
-
-writeFileSync(join(dist, 'sitemap.xml'), sitemap(pages))
-console.log(`prerendered ${written} pages; the sitemap has ${pages.length * LANGUAGES.length}`)

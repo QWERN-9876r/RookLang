@@ -58,6 +58,15 @@ export interface CompileOptions {
 }
 
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
+  return compileForBrowserDevelopment(source, options)
+}
+
+/** The development servers and development build plugin select their runtime here. */
+export function compileForBrowserDevelopment(
+  source: string,
+  options: CompileOptions,
+  profileFile?: string,
+): CompileResult {
   const { filename } = options
   const rewriteImports = options.rewriteImports ?? true
 
@@ -80,6 +89,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     explain: options.explain,
     trace: options.trace,
     traceFile: options.trace ? filename : undefined,
+    profileFile,
     sourceName: filename === undefined ? undefined : basename(filename),
   })
 }

@@ -221,6 +221,7 @@ class JsGenerator extends ServerComponentEmitter {
               : (goroutines?.workerUrl ?? ''),
             goroutines && 'nodeLoader' in goroutines ? goroutines.nodeLoader : undefined,
             this.options.trace,
+            Boolean(this.options.profileFile),
           )
         : []),
       ...(inlineStyles ? ['const $$styles = [];'] : []),
@@ -229,8 +230,12 @@ class JsGenerator extends ServerComponentEmitter {
     const types = this.decodeTypeLines()
     const mode = this.options.runtime ?? 'import'
     const runtime = runtimeCode(
-      runtimeNames([...own, ...types, ...styles, ...rest].join('\n')),
+      runtimeNames(
+        [...own, ...types, ...styles, ...rest].join('\n'),
+        Boolean(this.options.profileFile),
+      ),
       mode,
+      Boolean(this.options.profileFile),
     )
 
     if (runtime.length === 0 && own.length === 0 && styles.length === 0 && !this.css) {

@@ -1,5 +1,5 @@
 import { sectionHref, text } from '../i18n.rk'
-import { Icon } from '../../ui/icon.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import styles from './shared-benchmark.module.css'
 
 // Reference measurements supplied by the maintainer, not a benchmark run on page load.

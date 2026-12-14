@@ -4,7 +4,17 @@ import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
-  { ignores: ['dist', 'coverage', 'examples/**/*.js', 'site/dist', 'editors/vscode/dist'] },
+  {
+    ignores: [
+      'dist',
+      'coverage',
+      'examples/**/*.js',
+      'site/dist',
+      'editors/vscode/dist',
+      'editors/chrome/dist',
+      'editors/firefox/dist',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
@@ -103,6 +113,8 @@ export default defineConfig(
           'clearInterval',
           'clearTimeout',
           'document',
+          'crypto',
+          'performance',
           'MessageChannel',
           'MutationObserver',
           'queueMicrotask',

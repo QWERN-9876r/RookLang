@@ -1,0 +1,3 @@
+import { devtools } from './devtools-api.rk'
+
+devtools.panels.create('Rook', 'icons/rook-16.png', 'panel.html')

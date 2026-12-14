@@ -1,0 +1,43 @@
+const rowHeight = 38
+
+// Keep the full scroll extent while materializing only the visible rows and a small buffer.
+export func virtualRows(rows any[], render(any) => HTMLElement, state any, current number = -1) HTMLElement {
+  const track = <div class="virtual-track" style={`height:${rows.length * rowHeight}px`}></div>
+  const list any = <div class="virtual-rows" tabindex={0} role="group" aria-label="Scrollable results">{track}</div>
+  let shown = -1
+  const paint = () => {
+    const first = Math.max(0, Math.floor(list.scrollTop / rowHeight) - 4)
+    if first == shown { return }
+    shown = first
+    const focused = document.activeElement?.id
+    const end = Math.min(rows.length, first + Math.ceil(list.clientHeight / rowHeight) + 10)
+    track.replaceChildren(...rows.slice(first, end).map((row any, index number) => {
+          const node = render(row)
+          node.style.top = `${(first + index) * rowHeight}px`
+          node.dataset.row = String(first + index)
+          return node
+        }))
+    if focused != null { document.getElementById(focused)?.focus({ preventScroll: true }) }
+  }
+  list.style.height = `min(${rows.length * rowHeight}px, clamp(152px, 60dvh, 640px))`
+  list.addEventListener('scroll',() => { state.top = list.scrollTop; paint() })
+  list.addEventListener('keydown',(event KeyboardEvent) => {
+      if!['ArrowUp', 'ArrowDown'].includes(event.key) || rows.length == 0 { return }
+      const target any = event.target
+      const index = target.dataset.row == null ? Math.floor(list.scrollTop / rowHeight) :
+      Number(target.dataset.row) + (event.key == 'ArrowDown' ? 1 : -1)
+      if index < 0 || index >= rows.length { return }
+      event.preventDefault()
+      if index * rowHeight < list.scrollTop || (index + 1) * rowHeight > list.scrollTop + list.clientHeight {
+        list.scrollTop = index * rowHeight - (event.key == 'ArrowDown' ? list.clientHeight - rowHeight : 0)
+      }
+      paint()
+      track.querySelector(`[data-row="${index}"]`)?.focus({ preventScroll: true })
+    })
+  requestAnimationFrame(() => {
+      if!list.isConnected { return }
+      list.scrollTop = state.top ?? Math.max(0, current * rowHeight - list.clientHeight / 2)
+      paint()
+    })
+  return list
+}

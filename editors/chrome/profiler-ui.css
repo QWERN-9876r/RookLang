@@ -1,0 +1,278 @@
+[hidden] {
+  display: none !important;
+}
+
+#capture-status {
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: var(--inset);
+  color: var(--text);
+  font-size: 11px;
+}
+
+#capture-status:empty,
+#timeline-note:empty {
+  display: none;
+}
+
+.field-pin[aria-pressed='true'] svg path:first-child {
+  fill: currentColor;
+}
+
+.recording-actions {
+  flex-wrap: wrap;
+}
+
+.timeline-slider {
+  position: relative;
+}
+
+.timeline-gaps {
+  position: absolute;
+  inset: 5px 7px;
+  pointer-events: none;
+}
+
+.timeline-gaps span {
+  position: absolute;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: repeating-linear-gradient(130deg, var(--change) 0 1px, var(--chrome) 1px 5px);
+}
+
+.timeline-markers {
+  height: 23px;
+  margin-top: 2px;
+}
+
+.timeline-marker.marker-group {
+  width: auto;
+  min-width: 23px;
+  height: 18px;
+  padding-inline: 3px;
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  background: var(--inset);
+  font-size: 10px;
+}
+
+.timeline-marker.marker-group::after {
+  content: none;
+}
+
+.timeline-marker.baseline-marker {
+  top: 11px;
+}
+
+#timeline-note {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.timeline-feedback {
+  display: grid;
+  min-height: 1.45em;
+}
+
+.timeline-feedback > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline-feedback:has(#seek-status:not(:empty)) #memory-moment {
+  visibility: hidden;
+}
+
+#inspector-divider {
+  align-self: stretch;
+  background: var(--chrome);
+  border-inline: 1px solid var(--stroke);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+#inspector-divider:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+
+.memory-usage {
+  display: grid;
+  gap: 7px;
+  margin-block: 0 12px;
+}
+
+.memory-usage p {
+  margin: 0;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage-bar {
+  display: flex;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--inset);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+}
+
+.usage-bar span {
+  flex: none;
+}
+
+.memory-usage .legend {
+  min-height: 26px;
+  flex-wrap: nowrap;
+}
+
+.memory-usage .legend button {
+  min-width: 0;
+  min-height: 26px;
+  padding-block: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-viewport {
+  --map-height: clamp(150px, 38dvh, 360px);
+  max-height: calc(var(--map-height) * var(--map-rows) + 4px);
+  padding: 1px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+}
+
+.tile-change {
+  position: absolute;
+  inset: 1px 3px auto auto;
+  font-size: 11px;
+}
+
+.tile-tooltip {
+  position: fixed;
+  z-index: 4;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+  background: var(--chrome);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 20%);
+  pointer-events: none;
+}
+
+.virtual-rows {
+  margin-top: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.virtual-track {
+  position: relative;
+}
+
+.virtual-track > [data-row] {
+  position: absolute;
+  inset-inline: 0;
+  width: 100%;
+  height: 34px;
+  box-sizing: border-box;
+}
+
+.virtual-track :is(.entity-row, .event) > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px;
+}
+
+.entity-row {
+  padding-inline-start: calc(8px + var(--pool-indent, 0px));
+}
+
+.field-filter,
+.memory-sort {
+  margin-block: 8px;
+}
+
+.field-type {
+  margin-inline-start: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+@media (hover: hover) {
+  .field-pin:not([aria-pressed='true']) {
+    opacity: 0;
+  }
+
+  .inspector-field:is(:hover, :focus-within) .field-pin {
+    opacity: 1;
+  }
+}
+
+#memory-play span {
+  display: inline-flex;
+}
+
+#memory-play[aria-pressed='true'] .play-symbol,
+#memory-play[aria-pressed='false'] .pause-symbol {
+  display: none;
+}
+
+#playback-speed,
+#timeline-mode {
+  min-height: 32px;
+}
+
+.map-viewport {
+  position: relative;
+}
+
+.map-viewport[data-zoomed='true'] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.map-viewport[data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.map-empty {
+  position: absolute;
+  inset: 12px auto auto 12px;
+}
+
+.memory-tile {
+  transform-origin: top left;
+}
+
+.memory-exits {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  pointer-events: none;
+}
+
+#memory-moment,
+#seek-status {
+  color: var(--accent);
+  font-weight: 500;
+}

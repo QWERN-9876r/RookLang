@@ -1,0 +1,202 @@
+export func timeLabel(time number, origin number) string {
+  const ms = time - origin
+  return ms < 0 ? 'Before recording' : ms >= 1000 ? '+' + (ms / 1000).toFixed(3) + ' s' : '+' + ms.toFixed(1) + ' ms'
+}
+
+export func shortId(id string) string {
+  return id.length > 12 ? id.slice(-8) : id
+}
+
+export func markerIndexes(events any, selected string) number[] {
+  const indexes number[] = []
+  if selected == '' {
+    return indexes
+  }
+  for index, event in events {
+    if event.ids.includes(selected) {
+      indexes.push(index)
+    }
+  }
+  return indexes
+}
+
+export func timelineRange(count number, cursor number, scale number) any {
+  const last = Math.max(0, count - 1)
+  const span = Math.min(last, Math.max(1, Math.ceil(last / scale)))
+  const first = Math.max(0, Math.min(last - span, cursor - Math.floor(span / 2)))
+  return { first, last: first + span }
+}
+
+export func valuePreview(value any) string {
+  if Array.isArray(value) {
+    return `Array(${value.length})`
+  }
+  if typeof value == 'string' {
+    return JSON.stringify(value.length > 72 ? value.slice(0, 72) + '…' : value)
+  }
+  if value != null && typeof value == 'object' {
+    return value.unavailable == true ? 'Unavailable' : '{…}'
+  }
+  return JSON.stringify(value) ?? 'Unavailable'
+}
+
+export func differs(before any, after any) bool {
+  return!Object.is(before, after) && JSON.stringify(before) != JSON.stringify(after)
+}
+
+export func recordedChange(before any, after any, partial bool) bool {
+  if Object.is(before, after) || before?.unavailable == true || after?.unavailable == true {
+    return false
+  }
+  if before != null && after != null && typeof before == 'object' && typeof after == 'object' {
+    if Array.isArray(before) != Array.isArray(after) { return true }
+    const keys = Object.keys(before)
+    return (!partial && keys.length != Object.keys(after).length) ||
+    keys.some((key string) => Object.hasOwn(after, key) ? recordedChange(before[key], after[key], partial) : !partial)
+  }
+  // One retained string can be a prefix of the other when either preview is truncated.
+  if partial && typeof before == 'string' && typeof after == 'string' {
+    return!before.startsWith(after) && !after.startsWith(before)
+  }
+  return differs(before, after)
+}
+
+export func topFields(item any) any[] {
+  const schema = new Map()
+  for field in item.fields ?? new Array() {
+    schema.set(field[0], field[1])
+  }
+  const value = item.value
+  const names = new Set([...schema.keys(), ...Object.keys(value ?? {})])
+  return[...names].map((name string) =>({
+        name, shape: schema.get(name), value: value?.[name],
+        captured: value != null && Object.hasOwn(value, name)
+      }))
+}
+
+export func fieldEvent(events any, entity string, field string, a number, b number) number {
+  if a < 0 || a == b {
+    return -1
+  }
+  const step = b > a ? -1 : 1
+  for let index = b > a ? b : b + 1; b > a ? index > a : index <= a; index += step {
+    const event = events[index]
+    const path = event?.data?.path?.[0]
+    if event?.ids?.[0] == entity && (path == field || path?.name == field) {
+      return index
+    }
+  }
+  return -1
+}
+
+export const timelineUnits = 1000000
+
+// Causal ordering can put an earlier timestamp after a later one. Keep the visual
+// axis monotonic and give events at one location a deterministic sequence tie-break.
+export func timelineData(events any) any {
+  const times number[] = []
+  const gaps any[] = []
+  const milestones number[] = []
+  let pending = -1
+  let lastTime = 0
+  let unlocated = false
+  for i, event in events {
+    lastTime = i == 0 ? event.time : Math.max(lastTime, event.time)
+    times.push(lastTime)
+    if memoryChange(event) { milestones.push(i) }
+    const previous = events[i - 1]
+    if i > 0 && event.seq > previous.seq + 1 {
+      if pending < 0 { pending = i - 1 }
+    } else if event.data.omitted > 0 && (i == 0 || event.seq == previous.seq + 1) {
+      unlocated = true
+    }
+    if event.kind == 'snapshot' && !event.data.incomplete && pending >= 0 {
+      gaps.push({ from: pending, to: i })
+      pending = -1
+    }
+  }
+  if pending >= 0 { gaps.push({ from: pending, to: events.length - 1 }) }
+  return { times, steps: memoryCoordinates(events), gaps, unlocated, milestones }
+}
+
+export func nearestEvent(value number, range any, times number[], cursor number) number {
+  if value <= 0 { return range.first }
+  if value >= timelineUnits { return range.last }
+  const first = times[range.first]
+  const last = times[range.last]
+  if first == last {
+    return Math.round(range.first + value / timelineUnits * (range.last - range.first))
+  }
+  const time = first + value / timelineUnits * (last - first)
+  let left = range.first
+  let right = range.last
+  for left < right {
+    const mid = Math.floor((left + right) / 2)
+    if times[mid] < time { left = mid + 1 } else { right = mid }
+  }
+  if left > range.first && time - times[left - 1] <= times[left] - time { left-- }
+  return cursor >= range.first && cursor <= range.last && times[cursor] == times[left] ? cursor : left
+}
+
+const memoryLifecycle = new Set([
+    'pool allocated', 'block allocated', 'block released', 'structure allocated',
+    'structure relocated', 'array allocated', 'backing buffer grown',
+  ])
+
+export func memoryChange(event any) any {
+  const row = event?.data?.memoryChange ?? event
+  return row && memoryLifecycle.has(row.kind) ? row : null
+}
+
+export func memoryFrames(events any, cursor number) number[] {
+  const frames number[] = []
+  const last = events.length - 1
+  for let index = cursor + 1; index <= last; index++ {
+    const event = events[index]
+    const kind = event.kind
+    if index == last || kind == 'snapshot' || kind.startsWith('structure ') || kind.startsWith('array ') ||
+    kind.startsWith('block ') || kind.startsWith('pool ') ||
+    ['structure', 'array', 'block', 'pool'].includes(event.data.category) ||
+    (kind == 'collection observed' && event.ids.some((id string) => id.startsWith('struct:') || id.startsWith('array:'))) {
+      frames.push(index)
+    }
+  }
+  return frames
+}
+
+// Give every playable memory state equal space. Events between those states remain
+// seekable by sequence within the interval, even if they share a recorded timestamp.
+export func memoryCoordinates(events any) number[] {
+  const positions number[] = []
+  if events.length == 0 { return positions }
+  positions.push(0)
+  let previous = 0
+  for step, next in memoryFrames(events, 0) {
+    for let index = previous + 1; index <= next; index++ {
+      positions.push(step + (index - previous) / (next - previous))
+    }
+    previous = next
+  }
+  return positions
+}
+
+export func timelineMode(view any) string {
+  return view.timelineMode ?? (view.tab == 'memory' ? 'steps' : 'time')
+}
+
+export func timelineCoordinates(data any, view any) number[] {
+  return timelineMode(view) == 'steps' ? data.steps : data.times
+}
+
+// A display frame can cover multiple recorded changes at the same or nearby times.
+export func lastDueMemoryFrame(frames number[], times number[], next number, at number) number {
+  let index = next
+  for index < frames.length && times[frames[index]] <= at {
+    index++
+  }
+  return index - 1
+}
+
+export func playbackFraction(before number, after number, at number) number {
+  return after > before ? Math.max(0, Math.min(1,(at - before) / (after - before))) : 1
+}

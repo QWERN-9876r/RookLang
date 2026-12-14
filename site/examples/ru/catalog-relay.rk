@@ -56,8 +56,11 @@ comp Benchmark() {
         busy = true
         timings = []
         report = 'Прогрев воркеров…'
+        const shared SharedRecord[] = []
         try {
             const lanes = [0, 1, 2, 3]
+            const initial = Array.from({length: 144}, () => 0)
+            const description = 'Catalog metadata'.repeat(size * 64)
             const samples number[][] = [[], [], []]
             for trial in 0..5 {
                 for position in 0..3 {
@@ -65,15 +68,15 @@ comp Benchmark() {
                     active = mode
                     report = `${modes[mode]} · замер ${trial + 1} / 5`
                     await <-after(20)
-                    const initial = Array.from({length: 144}, () => 0)
-                    const description = 'Catalog metadata'.repeat(size * 64)
                     const records = lanes.map(lane => {
                         const values = initial.filter((_, index) => index % 4 == lane)
                         return {values: values, description: description, revision: 0} as RecordData
                     })
-                    const shared = records.map(record => SharedRecord{
-                        values: [...record.values], description: record.description, revision: 0,
-                    })
+                    if mode == 2 && shared.length == 0 {
+                        for record in records {
+                            shared.push(SharedRecord{values: [...record.values], description: record.description, revision: 0})
+                        }
+                    }
                     const copyJobs = lanes.map(_ => chan<RecordData>())
                     const copyResults = lanes.map(_ => chan<RecordData>())
                     const deltaJobs = lanes.map(_ => chan<number[]>())
@@ -100,9 +103,11 @@ comp Benchmark() {
                             throw error('Общая память недоступна. Включите cross-origin isolation.')
                         }
                         // Warmup edits are reset before the measured workload.
-                        for lane in lanes {
-                            shared[lane].values = [...records[lane].values]
-                            shared[lane].revision = 0
+                        if mode == 2 {
+                            for lane in lanes {
+                                shared[lane].values = [...records[lane].values]
+                                shared[lane].revision = 0
+                            }
                         }
                         const start = performance.now()
                         for wave in 0..(rounds / 4) {
@@ -152,6 +157,7 @@ comp Benchmark() {
         } catch error {
             report = String(error)
         } finally {
+            shared.length = 0
             active = -1
             busy = false
         }
@@ -190,10 +196,10 @@ comp Benchmark() {
             }}
         </div>
         <div class="lab-controls">
-            <label>Данные на воркер <select ref={payloadSelect} disabled={busy} value={String(size)} onChange={size = Number(payloadSelect.value)}>
+            <label>Данные на воркер <select class="rui-select" ref={payloadSelect} disabled={busy} value={String(size)} onChange={size = Number(payloadSelect.value)}>
                 <option selected={size == 8} value="8">8 КиБ</option><option selected={size == 64} value="64">64 КиБ</option><option selected={size == 256} value="256">256 КиБ</option><option selected={size == 1024} value="1024">1 МиБ</option>
             </select></label>
-            <label>Шаги <select ref={stepsSelect} disabled={busy} value={String(rounds)} onChange={rounds = Number(stepsSelect.value)}>
+            <label>Шаги <select class="rui-select" ref={stepsSelect} disabled={busy} value={String(rounds)} onChange={rounds = Number(stepsSelect.value)}>
                 <option selected={rounds == 16} value="16">16</option><option selected={rounds == 64} value="64">64</option><option selected={rounds == 256} value="256">256</option>
             </select></label>
             <button class="lab-run" disabled={busy} onClick={run()}>{busy ? 'Выполняется…' : 'Запустить замер'}<span aria-hidden="true"> ↗</span></button>
@@ -211,7 +217,7 @@ comp Benchmark() {
         </div>
         <details class="lab-method">
             <summary>Как устроен замер</summary>
-            <p>Медиана пяти запусков с одинаковыми данными и проверкой каждой ячейки. Прогрев и создание общей памяти исключены. Задания передаются по каналам в четыре длительно работающие горутины. У каждого участка собственный мьютекс. Анимация показывает состояние замера, обновления результатов выполняются за пределами таймера.</p>
+            <p>Медиана пяти запусков с одинаковыми данными и проверкой каждой ячейки. Прогрев и создание общей памяти исключены. Задания передаются по каналам в четыре длительно работающие горутины. У каждого участка собственный мьютекс. Анимация показывает состояние замера, обновления результатов выполняются за пределами таймера. Четыре общие структуры переиспользуются в замерах. После завершения задание отпускает ссылки. Сборщик мусора возвращает блоки в пул, который сохраняет ёмкость для следующих запусков.</p>
         </details>
     </section>
 }

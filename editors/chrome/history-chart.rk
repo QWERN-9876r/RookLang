@@ -1,0 +1,158 @@
+import { formatBytes } from './memory.rk'
+import { signedBytes } from './memory-history.rk'
+import { nearestEvent, timeLabel, timelineUnits } from './interaction.rk'
+
+export func percent(index number, range any, times number[]) number {
+  const span = (times[range.last] ?? 0) - (times[range.first] ?? 0)
+  return span > 0 ? 100 * (times[index] - times[range.first]) / span :
+  100 * (index - range.first) / Math.max(1, range.last - range.first)
+}
+
+func graphPaths(points any[], range any, times number[], top number) any {
+  const paths any = { used: '', capacity: '' }
+  for field in Object.keys(paths) {
+    let last = -1
+    let x = 0
+    for let index = range.first; index <= range.last; index++ {
+      const point = points[index]
+      if!point?.known { last = -1; continue }
+      const at = percent(index, range, times)
+      const value = point[field]
+      const y = 98 - 94 * value / top
+      if last < 0 || !point.connected {
+        if last >= 0 { paths[field] += 'H' + String(x) }
+        paths[field] += `M${at},${y}h0.001`
+      } else if last != value {
+        paths[field] += `H${at}V${y}`
+      }
+      x = at
+      last = value
+      if index == range.last || !points[index + 1]?.known { paths[field] += 'H' + String(x) }
+    }
+  }
+  return paths
+}
+
+func bindPlot(plot any, state any, actions any) {
+  const { range, times, cursor, bounds } = state
+  const atPointer = (event PointerEvent) => {
+    const rect = plot.getBoundingClientRect()
+    return nearestEvent((event.clientX - rect.left) / rect.width * timelineUnits, range, times, cursor)
+  }
+  plot.onpointerdown = (event PointerEvent) => {
+    if event.button != 0 { return }
+    const target = event.target as HTMLElement
+    if target.closest('button') { return }
+    const handle = target.closest('[data-boundary]') as ?HTMLElement
+    const side = handle?.dataset.boundary ?? (bounds.choosing ? 'before' : '')
+    if handle != null { handle.focus({ preventScroll: true }) }
+    event.preventDefault()
+    plot.rookDrag = { side, pointer: event.pointerId }
+    plot.setPointerCapture(event.pointerId)
+    if handle == null {
+      if side != '' { actions.setBoundary(side, atPointer(event)) } else { actions.seek(atPointer(event)) }
+    }
+  }
+  plot.onpointermove = (event PointerEvent) => {
+    const drag = plot.rookDrag
+    if drag?.pointer != event.pointerId { return }
+    if drag.side { actions.setBoundary(drag.side, atPointer(event)) } else { actions.seek(atPointer(event)) }
+  }
+  plot.onlostpointercapture = () => { plot.rookDrag = null }
+}
+
+func drawBoundary(element any, side string, index number, state any, actions any) {
+  const { range, times, events, origin, bounds } = state
+  element.hidden = index < range.first || index > range.last
+  if element.hidden { return }
+  element.style.left = String(percent(index, range, times)) + '%'
+  element.setAttribute('aria-valuenow', String(events[index].seq))
+  const min = side == 'before' ? 0 : bounds.before + 1
+  const max = side == 'before' ? bounds.after - 1 : events.length - 1
+  element.setAttribute('aria-valuemin', String(events[min].seq))
+  element.setAttribute('aria-valuemax', String(events[max].seq))
+  const label = timeLabel(events[index].time, origin) + ' · #' + events[index].seq
+  element.setAttribute('aria-valuetext', label)
+  element.title = label
+  element.onkeydown = (event KeyboardEvent) => {
+    const delta any = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }
+    if delta[event.key] || event.key == 'Home' || event.key == 'End' {
+      event.preventDefault()
+      actions.setBoundary(side, event.key == 'Home' ? min : event.key == 'End' ? max : index + delta[event.key])
+    }
+  }
+}
+
+export func drawHistoryChart(find(string) => any, state any, actions any) {
+  const { events, history, range, times, cursor, origin, bounds, view } = state
+  const root = find('memory-history')
+  root.hidden = events.length == 0
+  if root.hidden { return }
+  const plot = find('history-plot')
+  const point = history.points[cursor]
+  const current = find('history-current')
+  current.textContent = point?.known ? formatBytes(point.used) + ' used · ' + formatBytes(point.capacity) + ' capacity' : 'Memory state incomplete'
+  current.title = current.textContent
+  find('history-cursor').style.left = String(percent(cursor, range, times)) + '%'
+  const first = Math.max(bounds.before, range.first)
+  const last = Math.min(bounds.after, range.last)
+  const band = find('history-band')
+  band.hidden = bounds.before < 0 || last < first
+  if!band.hidden {
+    band.style.left = String(percent(first, range, times)) + '%'
+    band.style.width = String(percent(last, range, times) - percent(first, range, times)) + '%'
+  }
+  drawBoundary(find('history-before'), 'before', bounds.before, state, actions)
+  drawBoundary(find('history-after'), 'after', bounds.after, state, actions)
+  bindPlot(plot, state, actions)
+  const marks = find('history-marks')
+  const width = plot.clientWidth
+  const threshold = view.jumpThreshold ?? 65536
+  const jumps = history.jumps.filter((jump any) => Math.abs(jump.delta) >= threshold)
+  const peak = history.peak
+  const choose = (index number) => {
+    if bounds.choosing { actions.setBoundary('before', index) } else { actions.seek(index) }
+  }
+  find('history-peak').disabled = peak < 0
+  find('history-peak').onclick = () => choose(peak)
+  const next = jumps.find((jump any) => jump.index > cursor) ?? jumps[0]
+  find('history-next').disabled = !next || next.index == cursor
+  find('history-next').onclick = () => choose(next?.index ?? cursor)
+  const signature = `${range.first}:${range.last}:${times[range.first]}:${times[range.last]}:${width}:${threshold}:${bounds.choosing}`
+  if marks.rookHistory == history && marks.dataset.signature == signature && marks.rookTimes == times { return }
+  marks.rookHistory = history
+  marks.rookTimes = times
+  marks.dataset.signature = signature
+  const top = history.points.reduce((max number, item any) => item.known ? Math.max(max, item.capacity, item.used) : max, 1)
+  const paths = graphPaths(history.points, range, times, top)
+  find('history-used').setAttribute('d', paths.used)
+  find('history-capacity').setAttribute('d', paths.capacity)
+  const candidates = [...jumps, ...(peak < 0 ? [] : [{ index: peak, peak: true }])].sort((a any, b any) => a.index - b.index)
+  const groups any[] = []
+  for mark in candidates {
+    if mark.index < range.first || mark.index > range.last { continue }
+    const x = percent(mark.index, range, times)
+    const lastGroup = groups.at(-1)
+    if lastGroup && (x - lastGroup.x) * width / 100 < 24 {
+      lastGroup.items.push(mark)
+    } else {
+      groups.push({ x, items:[mark] })
+    }
+  }
+  marks.replaceChildren(...groups.map((group any) => {
+        const firstMark = group.items[0]
+        const lastMark = group.items.at(-1)
+        const count = group.items.length
+        const hasPeak = group.items.some((mark any) => mark.peak)
+        const label = count > 1 ? `${count} memory markers${hasPeak ? ' including peak' : ''}` :
+        (hasPeak ? 'Peak · ' + formatBytes(history.points[firstMark.index].used) : 'Jump · ' + signedBytes(firstMark.delta))
+        const title = label + ' · ' + timeLabel(events[firstMark.index].time, origin)
+        const select = () => {
+          if count > 1 && firstMark.index != lastMark.index && !bounds.choosing { actions.zoomGroup(firstMark.index, lastMark.index) } else { choose(firstMark.index) }
+        }
+        return <button type="button" class={hasPeak ? 'history-mark peak' : 'history-mark'}
+          id={'history-mark:' + events[firstMark.index].seq} style={`left:${group.x}%`} title={title} aria-label={title} onClick={select()}>
+          {count > 1 ? count : hasPeak ? '◆' : firstMark.delta > 0 ? '↑' : '↓'}
+        </button>
+      }))
+}

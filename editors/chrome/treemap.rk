@@ -1,0 +1,97 @@
+const tolerance = 1e-12
+
+interface Edge {
+  top number
+  bottom number
+  right number
+}
+
+interface Slot {
+  x number
+  y number
+}
+
+// At a given height the block can slide up to the nearest occupied edge. Start
+// at profile boundaries: moving up within the same interval can't worsen the fit.
+func leftmost(edges Edge[], side number) ?Slot {
+  const active number[] = []
+  let first = 0
+  let next = 0
+  let best ?Slot = null
+
+  for i, edge in edges {
+    const bottom = edge.top + side
+    if bottom > 1 + tolerance { break }
+    if active[first] == i - 1 { first++ }
+
+    // Keep an ordered queue of the edges intercepted by this sliding window.
+    for next < edges.length && edges[next].top < bottom - tolerance {
+      for active.length > first && edges[active[active.length - 1]].right <= edges[next].right {
+        active.pop()
+      }
+      active.push(next)
+      next++
+    }
+
+    const x = edges[active[first]].right
+    if x + side <= 1 + tolerance && (best == null || x < best.x - tolerance) {
+      best = { x, y: edge.top }
+      if x == 0 { break }
+    }
+  }
+  return best
+}
+
+func addEdge(edges Edge[], slot Slot, side number) Edge[] {
+  const result Edge[] = []
+  const bottom = Math.min(1, slot.y + side)
+  const append = (edge Edge) => {
+    const last = result.at(-1)
+    if last != null && Math.abs(last.right - edge.right) <= tolerance {
+      last.bottom = edge.bottom
+    } else {
+      result.push(edge)
+    }
+  }
+
+  for edge in edges {
+    if edge.bottom <= slot.y || edge.top >= bottom - tolerance {
+      append(edge)
+    } else {
+      if edge.top == slot.y {
+        append({ top: slot.y, bottom, right: slot.x + side })
+      }
+      if edge.bottom > bottom + tolerance {
+        append({ top: bottom, bottom: edge.bottom, right: edge.right })
+      }
+    }
+  }
+  return result
+}
+
+export func layoutMemory(model any) any[] {
+  const tiles any[] = []
+  if model.capacity <= 0 { return tiles }
+
+  const blocks = model.buffers.flatMap((buffer any) => buffer.blocks)
+  .filter((block any) => block.group != 'free' && block.bytes > 0)
+  .sort((a any, b any) => b.bytes - a.bytes)
+  let edges Edge[] = [{ top: 0, bottom: 1, right: 0 }]
+  let top = 0
+  let height = 0
+
+  for item in blocks {
+    const side = Math.sqrt(item.bytes / model.capacity)
+    let slot = leftmost(edges, side)
+    if slot == null {
+      top += height
+      height = 0
+      edges = [{ top: 0, bottom: 1, right: 0 }]
+      slot = { x: 0, y: 0 }
+    }
+    tiles.push({ item, x: slot.x, y: top + slot.y, width: side, height: side })
+    edges = addEdge(edges, slot, side)
+    height = Math.max(height, slot.y + side)
+  }
+  return tiles
+}

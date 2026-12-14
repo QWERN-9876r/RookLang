@@ -7,6 +7,7 @@ import { CompileError, compileFile } from './compile-file.ts'
 import type { Markup } from './compile.ts'
 import { markupFor } from './config.ts'
 import type { Diagnostic } from './diagnostics.ts'
+import { serveDevelopment } from './development.ts'
 import { formatFiles } from './format-files.ts'
 import { InitConflict, initProject } from './init.ts'
 import { tokenize } from './lexer/lexer.ts'
@@ -28,6 +29,7 @@ Usage:
   rook build <file.rk | dir>...   Compile to .js files, with the .rk files they import
   rook check <file.rk | dir>...   Check types, including imports, without generating files
   rook run <file.rk>              Compile and run, with the .rk files it imports
+  rook dev <file.rk>              Serve a standalone browser development build
   rook fmt <file.rk | dir>...     Format Rook sources
   rook init [dir]                Create a Vite and Vitest project
   rook tokens <file.rk>           Print lexer tokens (for debugging)
@@ -198,6 +200,11 @@ function main(): void {
       }
 
       buildFiles(files, { markup, emit: false, strictSharedAccess })
+      break
+
+    case 'dev':
+      if (!file.endsWith('.rk')) throw new UsageError('"dev" needs a .rk entry file')
+      serveDevelopment(file, markup, typeCheck)
       break
 
     case 'run':

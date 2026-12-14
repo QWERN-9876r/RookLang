@@ -24,6 +24,13 @@ export function traceSite(options: JsOptions, offset: number): string {
   return options.traceFile ? JSON.stringify(`${options.traceFile}:${line}`) : String(line)
 }
 
+/** Optional call-site argument for the browser Performance track. */
+export function profileArgument(options: JsOptions, offset: number): string {
+  if (!options.profileFile) return ''
+
+  return `, ${JSON.stringify(`${options.profileFile}:${lineAt(options.source, offset)}`)}`
+}
+
 /** The names of the variables that channels are made for: `const jobs = chan<number>(2)`. */
 export function channelNames(program: ast.Program): Map<ast.ChanExpression, string> {
   const names = new Map<ast.ChanExpression, string>()

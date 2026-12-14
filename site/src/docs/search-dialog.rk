@@ -3,7 +3,7 @@
 // sections in the page (page.rk keeps the hidden ones there), and opens the chosen one at its
 // address, docs/goroutines/, without loading the page again.
 
-import { Icon } from '../../ui/icon.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import { Section, text } from '../i18n.rk'
 import styles from './search-dialog.module.css'
 import { Key } from './key.rk'

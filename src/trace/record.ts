@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compileModule, type Markup } from '../compile.ts'
 import { formatDiagnostic } from '../diagnostics.ts'
 import { SourceFile } from '../source.ts'
+import { libraryFor } from '../typescript/importer.ts'
 import type { Trace } from './model.ts'
 
 // Recording a trace: the program is compiled with the option `trace` and run by runner.js in a
@@ -32,6 +33,7 @@ export async function recordTrace(source: string, options: RecordOptions = {}): 
   const name = options.name ?? 'main.rk'
   // The modules are `.mjs`, so that Node takes them for ES modules wherever they are.
   const compiled = compileModule(source, {
+    library: libraryFor(join(process.cwd(), 'main.rk')),
     trace: true,
     runtime: 'inline',
     markup: options.markup ?? false,

@@ -1,0 +1,107 @@
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+export func captureMemoryFrame(container HTMLElement) any {
+  if reducedMotion.matches || !container.querySelector('.memory-usage') || container.getBoundingClientRect().width <= 0 {
+    return null
+  }
+  const tiles = new Map()
+  const bars = new Map()
+  for node in container.querySelectorAll('.memory-tile') {
+    tiles.set(node.id, { node, rect: node.getBoundingClientRect(), version: node.getAttribute('data-updated') })
+  }
+  for node in container.querySelectorAll('.usage-bar [data-segment]') {
+    bars.set(node.getAttribute('data-segment'), node.getBoundingClientRect().width)
+  }
+  return { tiles, bars, summary: container.querySelector('.memory-usage p')?.textContent }
+}
+
+func fallDistance(rect any, tiles any, frame any) number {
+  let distance = Math.min(90, Math.max(0, frame.right - rect.right))
+  for entry in tiles.values() {
+    const neighbor = entry.rect
+    if neighbor != rect && neighbor.left >= rect.right - 0.25 && neighbor.top < rect.bottom - 0.25 && neighbor.bottom > rect.top + 0.25 {
+      distance = Math.min(distance, Math.max(0, neighbor.left - rect.right))
+      if distance == 0 { break }
+    }
+  }
+  return distance
+}
+
+func leave(layer HTMLElement, entry any, frame any, duration number) {
+  const tile = entry.node.cloneNode(true)
+  tile.removeAttribute('id')
+  tile.removeAttribute('data-entity')
+  tile.removeAttribute('aria-label')
+  tile.tabIndex = -1
+  tile.disabled = true
+  const rect = entry.rect
+  tile.style.cssText += `;left:${rect.left - frame.left}px;top:${rect.top - frame.top}px;width:${rect.width}px;height:${rect.height}px`
+  layer.append(tile)
+  const animation = tile.animate([{ opacity: 0.85, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.82)' }],
+    { duration, easing: 'ease-out' })
+  animation.onfinish = () => tile.remove()
+}
+
+export func animateMemoryFrame(container HTMLElement, before any, speed number) {
+  if reducedMotion.matches || container.getBoundingClientRect().width <= 0 { return }
+  const duration = Math.min(280, Math.max(65, 150 / speed))
+  const viewport = container.querySelector('.map-viewport')
+  const bounds = viewport?.getBoundingClientRect()
+  const tiles = new Map()
+  for node in container.querySelectorAll('.memory-tile') {
+    tiles.set(node.id, { node, rect: node.getBoundingClientRect() })
+  }
+
+  for entry in tiles.values() {
+    const { node, rect } = entry
+    const previous = before.tiles.get(node.id)
+    if!previous {
+      const opacity = node.classList.contains('dim') ? 0.35 : 1
+      const distance = bounds ? fallDistance(rect, tiles, bounds) : 0
+      node.animate([
+          { opacity: 0, transform: `translateX(${distance}px)`, easing: 'cubic-bezier(.55,.05,.85,.5)' },
+          { opacity, transform: 'none', offset: 0.76 },
+          { opacity, transform: 'scaleX(.96)', offset: 0.88 },
+          { opacity, transform: 'none' },
+        ], { duration: Math.min(280, Math.max(65, 240 / speed)) })
+    } else if rect.width > 0 && rect.height > 0 {
+      const x = previous.rect.left - rect.left
+      const y = previous.rect.top - rect.top
+      const travel = Math.min(1, 90 / Math.max(1, Math.hypot(x, y)))
+      const scaleX = previous.rect.width / rect.width
+      const scaleY = previous.rect.height / rect.height
+      const moved = Math.abs(x) > 0.25 || Math.abs(y) > 0.25 || Math.abs(scaleX - 1) > 0.002 || Math.abs(scaleY - 1) > 0.002
+      const changed = previous.version != node.getAttribute('data-updated')
+      if moved || changed {
+        node.animate([
+            { transform: `translate(${x * travel}px,${y * travel}px) scale(${scaleX},${scaleY})`, filter: changed ? 'brightness(1.35)' : 'none' },
+            { transform: 'none', filter: 'none' },
+          ], { duration, easing: 'ease-out' })
+      }
+    }
+  }
+
+  if viewport != null {
+    const removed = [...before.tiles.values()].filter((entry any) =>!tiles.has(entry.node.id))
+    if removed.length > 0 {
+      const frame = viewport.getBoundingClientRect()
+      const layer = <div class="memory-exits" aria-hidden="true"></div>
+      layer.style.left = `${viewport.scrollLeft}px`
+      layer.style.top = `${viewport.scrollTop}px`
+      viewport.append(layer)
+      for entry in removed { leave(layer, entry, frame, duration) }
+      window.setTimeout(() => layer.remove(), duration + 30)
+    }
+  }
+  for bar in container.querySelectorAll('.usage-bar [data-segment]') {
+    const start = before.bars.get(bar.getAttribute('data-segment')) ?? 0
+    const width = bar.getBoundingClientRect().width
+    if Math.abs(start - width) > 0.25 {
+      bar.animate([{ width: `${start}px` }, { width: `${width}px` }], { duration, easing: 'ease-out' })
+    }
+  }
+  const summary = container.querySelector('.memory-usage p')
+  if summary != null && summary.textContent != before.summary {
+    summary.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration, easing: 'ease-out' })
+  }
+}

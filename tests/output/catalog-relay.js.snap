@@ -65,7 +65,9 @@ async function sharedWorker(record, jobs, results) {
 let $$benchmark1;
 {
   const payloadSelect = document.createElement("select");
+  payloadSelect.className = "rui-select";
   const stepsSelect = document.createElement("select");
+  stepsSelect.className = "rui-select";
   let busy = false;
   let size = 1024;
   let rounds = 256;
@@ -83,8 +85,11 @@ let $$benchmark1;
     $$updateTimings6();
     report = 'Warming up workers…';
     $$updateReport5();
+    const shared = [];
     try {
       const lanes = [0, 1, 2, 3];
+      const initial = Array.from({ length: 144 }, () => 0);
+      const description = 'Catalog metadata'.repeat(size * 64);
       const samples = [[], [], []];
       for (let trial = 0; trial < 5; trial++) {
         for (let position = 0; position < 3; position++) {
@@ -94,13 +99,15 @@ let $$benchmark1;
           report = `${modes[mode]} · sample ${trial + 1} / 5`;
           $$updateReport5();
           await await $$channels.receive($$channels.after(20), false, 0);
-          const initial = Array.from({ length: 144 }, () => 0);
-          const description = 'Catalog metadata'.repeat(size * 64);
           const records = lanes.map((lane) => {
             const values = initial.filter((_, index) => index % 4 === lane);
             return { values: values, description: description, revision: 0 };
           });
-          const shared = records.map((record) => SharedRecord({ values: [...record.values], description: record.description, revision: 0 }));
+          if (mode === 2 && shared.length === 0) {
+            for (const record of records) {
+              shared.push(SharedRecord({ values: [...record.values], description: record.description, revision: 0 }));
+            }
+          }
           const copyJobs = lanes.map((_) => $$channels.make(0, null));
           const copyResults = lanes.map((_) => $$channels.make(0, null));
           const deltaJobs = lanes.map((_) => $$channels.make(0, []));
@@ -134,9 +141,11 @@ let $$benchmark1;
               throw new Error('Shared memory is unavailable; enable cross-origin isolation');
             }
             // Warmup edits are reset before the measured workload.
-            for (const lane of lanes) {
-              shared[lane].values = [...records[lane].values];
-              shared[lane].revision = 0;
+            if (mode === 2) {
+              for (const lane of lanes) {
+                shared[lane].values = [...records[lane].values];
+                shared[lane].revision = 0;
+              }
             }
             const start = performance.now();
             for (let wave = 0, $$end = rounds / 4; wave < $$end; wave++) {
@@ -199,6 +208,7 @@ let $$benchmark1;
       report = String(error);
       $$updateReport5();
     } finally {
+      shared.length = 0;
       active = -1;
       $$updateActive9();
       busy = false;
@@ -407,7 +417,7 @@ let $$benchmark1;
   const $$summary77 = document.createElement("summary");
   $$summary77.append("How this is measured");
   const $$p78 = document.createElement("p");
-  $$p78.append("Median of five runs with identical inputs and every cell verified. Worker warmup and initial sharing are excluded. Channels feed four long-lived goroutines, each with its own shard and mutex. Animation indicates measurement state. Result updates happen outside the timer.");
+  $$p78.append("Median of five runs with identical inputs and every cell verified. Worker warmup and initial sharing are excluded. Channels feed four long-lived goroutines, each with its own shard and mutex. Animation indicates measurement state. Result updates happen outside the timer. The five shared-memory samples reuse four structures. When the run finishes it drops its references. Garbage collection returns the blocks to a pool that retains capacity for later runs.");
   $$details76.append($$summary77, $$p78);
   $$section10.append($$header13, $$div16, $$div37, $$div58, $$details76);
 

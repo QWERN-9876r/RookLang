@@ -74,6 +74,39 @@
   font-weight: 600;
 }
 
+.summary {
+  margin: 4px 0 0;
+  color: var(--rui-muted);
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+
+.catalog {
+  max-width: 1080px;
+  margin: auto;
+  padding: 32px var(--rui-gutter);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards .item {
+  height: 100%;
+  align-content: start;
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);

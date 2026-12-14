@@ -1,0 +1,113 @@
+import { Icon } from '#rook-ui/icon.rk'
+import { Button } from '#rook-ui/button.rk'
+import { Tabs } from '#rook-ui/tabs.rk'
+import { tabs } from './workspace.rk'
+import { RecordingControls } from './recording-controls.rk'
+
+export comp Controls(actions any) {
+  return <main class="profiler">
+    <header class="profiler-header">
+      <RecordingControls actions={actions} />
+      <div class="timeline-bar">
+        <div class="timeline-controls">
+          <Button size="sm" id="memory-play" aria-label="Play memory changes" aria-pressed="false" onClick={actions.play()}>
+            <span class="play-symbol"><Icon name="play" size={14} /></span>
+            <span class="pause-symbol"><Icon name="pause" size={14} /></span>
+          </Button>
+          <select class="rui-select" id="playback-speed" aria-label="Playback speed" title="Playback speed" onChange={actions.speed(Number((event.target as HTMLSelectElement).value))}>
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+            <option value="2">2×</option><option value="4">4×</option>
+          </select>
+          <Button size="sm" kind="ghost" id="prev" title="Previous event" aria-label="Previous event" onClick={actions.step(-1)}>←</Button>
+          <Button size="sm" kind="ghost" id="next" title="Next event" aria-label="Next event" onClick={actions.step(1)}>→</Button>
+          <Button size="sm" id="latest" onClick={actions.latest()}>Latest</Button>
+          <output id="position" for="timeline"></output>
+        </div>
+        <div class="timeline-tools">
+          <select class="rui-select" id="timeline-mode" aria-label="Timeline scale" title="Timeline scale" onChange={actions.axis((event.target as HTMLSelectElement).value)}>
+            <option value="steps">Memory steps</option>
+            <option value="time">Recorded time</option>
+          </select>
+          <Button size="sm" id="compare" onClick={actions.compare()}>Compare</Button>
+          <Button size="sm" id="zoom-out" title="Zoom out" aria-label="Zoom out" onClick={actions.zoom(0.5)}>−</Button>
+          <Button size="sm" id="zoom-in" title="Zoom in" aria-label="Zoom in" onClick={actions.zoom(2)}>+</Button>
+        </div>
+        <div class="timeline-track">
+          <div class="timeline-slider">
+            <input id="timeline" type="range" min="0" max="1000000" step="1" aria-label="Recording position" />
+            <div id="gaps" class="timeline-gaps" aria-hidden="true"></div>
+          </div>
+          <div class="timeline-markers" id="markers" aria-label="Selected object events"></div>
+          <div class="timeline-feedback">
+            <output id="memory-moment" for="timeline"></output>
+            <span id="seek-status"></span>
+          </div>
+          <output id="timeline-note"></output>
+        </div>
+      </div>
+      <section id="memory-history" class="memory-history" aria-label="Shared memory over the recording" hidden>
+        <div class="history-tools history-overview">
+          <div class="history-legend"><span>Used</span><span>Capacity</span><output id="history-current" aria-live="off"></output></div>
+          <div class="segmented">
+            <Button size="sm" id="history-peak">Go to peak</Button>
+            <Button size="sm" id="history-next">Next jump</Button>
+            <select class="rui-select" aria-label="Minimum memory jump" title="Minimum memory jump"
+              onChange={actions.jumpThreshold(Number((event.target as HTMLSelectElement).value))}>
+              <option value="1024">≥ 1 KiB</option><option value="65536" selected>≥ 64 KiB</option>
+              <option value="1048576">≥ 1 MiB</option>
+            </select>
+          </div>
+        </div>
+        <div id="history-plot" class="history-plot">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="history-capacity" vector-effect="non-scaling-stroke" />
+            <path id="history-used" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span id="history-band" aria-hidden="true" hidden></span>
+          <span id="history-cursor" aria-hidden="true"></span>
+          <span id="history-before" class="history-handle" data-boundary="before" role="slider" aria-label="Before" tabindex={0} hidden></span>
+          <span id="history-after" class="history-handle" data-boundary="after" role="slider" aria-label="After" tabindex={0} hidden></span>
+          <div id="history-marks" aria-label="Peaks and memory jumps"></div>
+        </div>
+        <div id="comparison-controls" class="history-tools" hidden>
+          <span id="comparison-hint" role="status"></span>
+          <div class="segmented">
+            <Button size="sm" id="comparison-start">Start of recording</Button>
+            <Button size="sm" id="comparison-previous">Previous memory change</Button>
+            <Button size="sm" id="comparison-before" title="Go to the before moment"></Button>
+            <Button size="sm" id="comparison-after" title="Go to the after moment"></Button>
+            <Button size="sm" id="clear-comparison" onClick={actions.clearComparison()}>Clear comparison</Button>
+          </div>
+        </div>
+        <div id="comparison-result"></div>
+      </section>
+    </header>
+    <div class="workspace" id="workspace">
+      <section class="primary">
+        <Tabs items={tabs} active="memory" onSelect={actions.tab} idPrefix="tab-" label="Recording views" />
+        <div class="view-tools">
+          <input id="search" type="search" aria-label="Filter this view" placeholder="Filter this view" onInput={actions.filter()} />
+          <Button size="sm" type="button" id="show-inspector" onClick={actions.open()}>Inspector</Button>
+        </div>
+        <div id="views" tabindex={-1}></div>
+      </section>
+      <div id="inspector-divider" role="separator" aria-label="Inspector width" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" tabindex={0}></div>
+      <aside class="inspector" id="inspector" aria-label="Entity inspector">
+        <div class="inspector-toolbar">
+          <Button size="sm" id="back" title="Previous entity" onClick={actions.back()}>← Back</Button>
+          <Button size="sm" id="previous-change" title="Previous event for this object" aria-label="Previous object event" onClick={actions.jump(-1)}>‹</Button>
+          <Button size="sm" id="next-change" title="Next event for this object" aria-label="Next object event" onClick={actions.jump(1)}>›</Button>
+          <Button size="sm" id="log-nearby" onClick={actions.relatedLog()}>Events</Button>
+          <Button size="sm" id="close-inspector" aria-label="Back to overview" onClick={actions.closeInspector()}>←</Button>
+        </div>
+        <div id="inspector-content"></div>
+      </aside>
+    </div>
+  </main>
+}
+
+export func drawTabs(find(string) => any, active string) {
+  for choice in tabs {
+    find('tab-' + choice.id).setAttribute('aria-selected', String(active == choice.id))
+  }
+}

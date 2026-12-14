@@ -71,6 +71,7 @@ export interface CoreCompileOptions {
    */
   trace?: boolean | undefined
   traceFile?: string | undefined
+  profileFile?: string | undefined
 }
 
 /**
@@ -173,6 +174,7 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
     runtime: options.runtime,
     trace: options.trace,
     traceFile: options.traceFile,
+    profileFile: options.runtime === 'inline' ? undefined : options.profileFile,
     dataClasses: new Set([...dataClasses, ...snapshots.factories]),
     snapshots,
     server: options.markup === 'html',

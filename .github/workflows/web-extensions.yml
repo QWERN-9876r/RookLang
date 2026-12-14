@@ -1,0 +1,104 @@
+name: Release browser extensions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/web-extensions.yml
+      - editors/chrome/**
+      - editors/firefox/**
+      - packages/rook-ui/**
+      - scripts/build-web-extension.ts
+      - scripts/package-web-extension.ts
+      - src/**
+      - package.json
+      - package-lock.json
+      - LICENSE
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-extension-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+          persist-credentials: false
+      - name: Check release version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./editors/chrome/manifest.json').version")
+          tag="devtools-v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          if release=$(gh release view "$tag" --json isDraft,assets,targetCommitish); then
+            if ! jq -e '.isDraft' <<< "$release" >/dev/null; then
+              jq -e --arg chrome "rook-devtools-chrome-$version.zip" --arg firefox "rook-devtools-firefox-$version.zip" '
+                [.assets[] | select(.state == "uploaded") | .name] | index($chrome) != null and index($firefox) != null
+              ' <<< "$release" >/dev/null || {
+                echo "::error::$tag is published but is missing one or both browser ZIPs."
+                exit 1
+              }
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [[ $(jq -r '.targetCommitish' <<< "$release") != "$GITHUB_SHA" ]]; then
+              echo "::error::Existing draft $tag points to a different commit. Rerun its original workflow."
+              exit 1
+            fi
+          fi
+
+          if tagged=$(git rev-parse --verify "refs/tags/${tag}^{commit}" 2>/dev/null) && [[ "$tagged" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $tag points to a different commit."
+            exit 1
+          fi
+
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.release.outputs.publish == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.release.outputs.publish == 'true'
+        run: npm ci
+      - name: Build and verify both ZIPs
+        if: steps.release.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          npm run chrome:package
+          npm run firefox:package
+          mkdir bundles
+          for browser in chrome firefox; do
+            source="editors/$browser/release/rook-devtools-$VERSION.zip"
+            unzip -tq "$source"
+            cp "$source" "bundles/rook-devtools-$browser-$VERSION.zip"
+          done
+      - name: Publish GitHub release
+        if: steps.release.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if ! gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --latest=false \
+              --title "Rook DevTools $VERSION" \
+              --notes "Chrome and Firefox builds of the Rook DevTools profiler. See the [installation guides](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/editors)."
+          fi
+          gh release upload "$TAG" bundles/*.zip --clobber
+          gh release edit "$TAG" --draft=false --latest=false

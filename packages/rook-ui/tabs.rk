@@ -1,0 +1,29 @@
+// RookUI tabs: the parent keeps which one is selected and changes it in `onSelect`. The children
+// are actions at the end of the row.
+
+import styles from './tabs.module.css'
+
+export interface TabItem {
+  id string
+  label string
+}
+
+export comp Tabs(items TabItem[], active string, onSelect func(string), idPrefix string = '', label string = '', children Content) {
+  const names any = label != '' ? { 'aria-label': label } : {}
+  return <div class={styles.tabs} role="tablist" {...names}>
+    {for item in items {
+        const attrs any = idPrefix != '' ? { id: idPrefix + item.id } : {}
+        <button
+          class={styles.tab}
+          {...attrs}
+          type="button"
+          role="tab"
+          aria-selected={item.id == active}
+          onClick={onSelect(item.id)}
+        >
+          {item.label}
+        </button>
+      }}
+    <div class={styles.actions}>{children}</div>
+  </div>
+}

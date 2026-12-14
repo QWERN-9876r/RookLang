@@ -1,6 +1,6 @@
 // Раздел «Сигналы и отмена» русского гайда; разделы перечислены в guide.rk.
 
-import { CodeBlock } from '../../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { ConcurrencyStage } from '../../stage/concurrency.rk'
 import { Example } from '../../example.rk'
 import { highlight } from '../../highlight.rk'

@@ -1,7 +1,7 @@
 // A card of the grid of what Rook has: a title, a line about it and a glimpse of it; it takes one
 // column, two or the whole row.
 
-import { Icon, IconName } from '../../ui/icon.rk'
+import { Icon, IconName } from '#rook-ui/icon.rk'
 import styles from './feature.module.css'
 
 /** How many columns of the grid a card takes: one, two, or the whole row. */

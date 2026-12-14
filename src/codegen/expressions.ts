@@ -346,8 +346,10 @@ export abstract class ExpressionEmitter extends CommentEmitter {
       : this.expression(node.argument, UNARY)
 
     if (node.operator === '++' || node.operator === '--') return `${argument}${node.operator}`
-    if (node.operator === 'await' && this.options.trace) {
-      return `await $$traceAwait(${argument}${this.traced(node)})`
+    if (node.operator === 'await') {
+      if (this.options.trace) return `await $$traceAwait(${argument}${this.traced(node)})`
+      if (this.options.profileFile)
+        return `await $$inspectAwait(${argument}, '${lock ? 'mutex' : 'unknown await'}')`
     }
 
     if (node.operator === 'typeof' || node.operator === 'await') {

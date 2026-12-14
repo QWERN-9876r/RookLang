@@ -1,0 +1,82 @@
+import { lastDueMemoryFrame, memoryFrames, playbackFraction } from './interaction.rk'
+
+export func memoryPlayer(read() => any, show(number) => void, paint(number, number, number) => void) any {
+  const player any = { running: false, speed: 1 }
+  let frame = 0
+  let frames number[] = []
+  let next = 0
+  let anchor = 0
+  let offset = 0
+  let resumeCursor = -1
+  const clock = () => offset + (performance.now() - anchor) * player.speed
+  const stop = () => {
+    player.running = false
+    cancelAnimationFrame(frame)
+  }
+  const paintTime = (current any, now number) => {
+    const target = frames[next]
+    if target != null {
+      paint(current.cursor, target, playbackFraction(current.times[current.cursor], current.times[target], now))
+    }
+  }
+  const tick func() = () => {
+    const current = read()
+    const now = clock()
+    const due = lastDueMemoryFrame(frames, current.times, next, now)
+    if due >= next {
+      next = due + 1
+      if next == frames.length { stop() }
+      show(frames[due])
+    }
+    if player.running {
+      paintTime(read(), now)
+      frame = requestAnimationFrame(tick)
+    }
+  }
+  player.pause = () => { stop(); resumeCursor = -1 }
+  player.rate = (speed number) => {
+    if player.running { offset = clock(); anchor = performance.now() }
+    player.speed = speed
+  }
+  player.toggle = () => {
+    const current = read()
+    if player.running {
+      offset = clock()
+      resumeCursor = current.cursor
+      stop()
+      show(current.cursor)
+      paintTime(current, offset)
+    } else if current.events.length > 1 {
+      const first = current.cursor >= current.events.length - 1 ? 0 : Math.max(0, current.cursor)
+      if first != resumeCursor {
+        frames = memoryFrames(current.events, first)
+        next = 0
+        offset = current.times[first]
+      }
+      resumeCursor = -1
+      anchor = performance.now()
+      player.running = true
+      show(first)
+      frame = requestAnimationFrame(tick)
+    }
+  }
+  return player
+}
+
+export func preparePlayback(view any, tab(string) => void, update() => void) {
+  view.scale = 1
+  if view.tab != 'memory' || !view.map || view.drawer {
+    view.map = true
+    if view.tab == 'memory' { view.drawer = false; update() } else { tab('memory') }
+  }
+}
+
+export func drawPlayback(find(string) => any, player any, active bool, count number) {
+  const control = find('memory-play')
+  const label = player.running ? 'Pause memory playback' : 'Play memory changes'
+  control.disabled = active || count < 2
+  control.title = label
+  control.setAttribute('aria-label', label)
+  control.setAttribute('aria-pressed', String(player.running))
+  find('playback-speed').disabled = active || count < 2
+}

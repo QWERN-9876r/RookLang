@@ -1,4 +1,8 @@
-import { FLATBUFFERS_RUNTIME_MODULE, RUNTIME_MODULE } from '../runtime-module.ts'
+import {
+  DEVELOPMENT_RUNTIME,
+  FLATBUFFERS_RUNTIME_MODULE,
+  RUNTIME_MODULE,
+} from '../runtime-module.ts'
 import { RUNTIME_FILES } from '../runtime/sources.ts'
 
 // The runtime of generated code, src/runtime. A module imports the names of it that its code uses
@@ -63,12 +67,34 @@ for (const [file, source] of Object.entries(RUNTIME_FILES)) {
 }
 
 /** The names of the runtime that code uses, in order. */
-export function runtimeNames(code: string): string[] {
-  return [...new Set(code.match(NAME))].filter((name) => owners.has(name)).sort()
+const developmentNames = new Set(['$$inspectArray', '$$inspectArrayTarget', '$$inspectAwait'])
+
+export function runtimeNames(code: string, development = false): string[] {
+  return [...new Set(code.match(NAME))]
+    .filter((name) => owners.has(name) || (development && developmentNames.has(name)))
+    .sort()
 }
 
 /** What gives a module these names of the runtime: an import, or the files that have them. */
-export function runtimeCode(names: readonly string[], mode: RuntimeMode): string[] {
+export function runtimeCode(
+  names: readonly string[],
+  mode: RuntimeMode,
+  development = false,
+): string[] {
+  if (development && mode === 'import') {
+    return [
+      `import "${DEVELOPMENT_RUNTIME}inspection.js";`,
+      ...runtimeImport(
+        names.filter((name) => owners.get(name) !== 'flatbuffers.js'),
+        DEVELOPMENT_RUNTIME + 'index.js',
+      ),
+      ...runtimeImport(
+        names.filter((name) => owners.get(name) === 'flatbuffers.js'),
+        DEVELOPMENT_RUNTIME + 'flatbuffers.js',
+      ),
+    ]
+  }
+
   if (names.length === 0) return []
 
   if (mode === 'import') {
@@ -117,18 +143,27 @@ function runtimeImport(names: readonly string[], module: string): string[] {
  * The `go` of a module: in a module, a call in a worker that starts with its worker module; in the
  * worker module, a call in the same worker, of a function of `$$goroutines`.
  */
-export function moduleGo(workerUrl: string | null, nodeLoader?: string, trace = false): string[] {
+export function moduleGo(
+  workerUrl: string | null,
+  nodeLoader?: string,
+  trace = false,
+  profile = false,
+): string[] {
   // With the option `trace`, a call passes the line of its `go` (trace.ts).
   const line = trace ? ', line' : ''
+  const parameters = line + (profile ? ', profile' : '')
+  const args = profile ? line || ', undefined' : line
 
   if (workerUrl === null) {
-    return [`const $$go = (fn, args${line}) => $$goHere($$goroutines, fn, args${line});`]
+    return [
+      `const $$go = (fn, args${parameters}) => $$goHere($$goroutines, fn, args${args}${profile ? ', undefined, profile' : ''});`,
+    ]
   }
 
   return [
     ...startWorker(workerUrl, nodeLoader),
     '',
-    `const $$go = (name, args${line}) => $$goWorker($$startWorker, name, args${line});`,
+    `const $$go = (name, args${parameters}) => $$goWorker($$startWorker, name, args${args}${profile ? ', profile' : ''});`,
   ]
 }
 

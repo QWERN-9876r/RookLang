@@ -2,7 +2,7 @@
 // that play `go`, select and the border between threads (small-board.rk), a counter that is a
 // real component, a component of a server, and the tools.
 
-import { Icon, IconName } from '../../ui/icon.rk'
+import { Icon, IconName } from '#rook-ui/icon.rk'
 import { highlight } from '../highlight.rk'
 import { sectionHref, text } from '../i18n.rk'
 import { Reveal } from '../layout/reveal.rk'

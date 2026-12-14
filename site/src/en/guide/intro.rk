@@ -1,8 +1,8 @@
 // The section "What is Rook" of the English guide; guide.rk lists the sections.
 
 import { Example } from '../../example.rk'
-import { Card } from '../../../ui/card.rk'
-import { CardGrid } from '../../../ui/card-grid.rk'
+import { Card } from '#rook-ui/card.rk'
+import { CardGrid } from '#rook-ui/card-grid.rk'
 import { Markup } from './markup.rk'
 import { Goroutines } from './goroutines.rk'
 

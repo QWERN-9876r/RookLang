@@ -1,0 +1,398 @@
+import '#rook-ui/theme.rk'
+import { read, reload, start, stop, watchAvailability } from './connection.rk'
+import { append, empty, exportRecording, replay } from './recording.rk'
+import { inspector } from './inspector.rk'
+import { fieldEvent, markerIndexes, timelineData } from './interaction.rk'
+import { EntityView, EventLog, MemoryView } from './workspace.rk'
+import { drawPlayback, memoryPlayer, preparePlayback } from './playback.rk'
+import { captureMemoryFrame, animateMemoryFrame } from './memory-motion.rk'
+import { restoreMapScroll } from './map-pan.rk'
+import { Controls, drawTabs } from './controls.rk'
+import { drawRecording, downloadRecording } from './recording-controls.rk'
+import { drawTimeline, zoomToEvents } from './timeline.rk'
+import { bindPanel, frameRenderer, narrow, seekFeedback } from './layout.rk'
+import { resetTree } from './memory-tree.rk'
+import { memoryHistory } from './memory-history.rk'
+import { comparison, comparisonActions, comparisonResult, drawComparison } from './comparison.rk'
+
+let recording = empty()
+let cursor = -1
+let follow = true
+let group = ''
+let selected = ''
+let selectedBorn number = 0
+let session = ''
+let starting = false
+let deadline = 0
+let long = false
+let busy = false
+let ending = false
+let timeline = timelineData(recording.events)
+let replayCache any = null
+let history = memoryHistory(recording.events)
+let comparisonCache any = {}
+let message = 'Checking the inspected page…'
+
+func element(id string) any {
+  return document.getElementById(id)
+}
+
+const view any = {
+  tab: 'memory', map: true, mapScale: 1, related: false, drawer: false,
+  scale: 1, baseline: -1, comparisonEnd: -1, comparisonGroup: '', trail: new Array(), pinned: new Set(), revision: 0,
+  rows: {}, scroll: {}, sort: 'large', openPools: new Set(), capture: '', mapTop: 0, mapLeft: 0,
+}
+let rendered = ''
+const scheduleDraw = frameRenderer(() => draw())
+const playback = memoryPlayer(() =>({ events: recording.events, times: timeline.times, cursor }),
+  (at number) => { cursor = at; follow = false; draw() },
+  (from number, to number, fraction number) => element('timeline').rookProgress(from, to, fraction))
+
+func update() {
+  view.revision++
+  draw()
+}
+
+func pick(id string, linked bool = false) {
+  if id != selected {
+    if linked && selected != '' {
+      view.trail.push(selected)
+    } else if!linked {
+      view.trail.length = 0
+    }
+    selected = id
+    selectedBorn = replay(recording.events, cursor).entities.get(id)?.created ?? 0
+  }
+  const opening = !view.drawer && narrow.matches
+  if!view.drawer { view.returnFocus = document.activeElement?.id }
+  view.drawer = true
+  update()
+  if opening { element('close-inspector')?.focus() }
+}
+
+func back() {
+  const prior = view.trail.pop()
+  if prior {
+    selected = prior
+    selectedBorn = replay(recording.events, cursor).entities.get(prior)?.created ?? 0
+    update()
+  }
+}
+
+func pickGroup(id string) {
+  group = group == id ? '' : id
+  update()
+}
+
+func tab(id string) {
+  if id != 'memory' { playback.pause() }
+  view.scroll[view.tab] = element('views').scrollTop
+  view.tab = id
+  view.related = false
+  view.drawer = false
+  element('search').value = ''
+  element('views').scrollTop = view.scroll[id] ?? 0
+  update()
+}
+
+func closeInspector() {
+  view.drawer = false
+  update()
+  const origin = element(view.returnFocus ?? '') ?? element('entity-row:' + selected) ?? element('search')
+  origin?.focus({ preventScroll: true })
+}
+
+func seek(at number) {
+  if recording.events.length == 0 { return }
+  playback.pause()
+  cursor = Math.max(0, Math.min(recording.events.length - 1, at))
+  follow = false
+  const waiting = recording.events.length > 2000
+  if waiting { seekFeedback(element, recording.events[cursor], recording.origin ?? 0) }
+  scheduleDraw(waiting)
+}
+
+func latest() {
+  playback.pause()
+  follow = true
+  cursor = recording.events.length - 1
+  draw()
+}
+
+func finish(messageText string) {
+  session = ''
+  starting = false
+  message = messageText
+  draw()
+}
+
+async func begin(fromReload bool) {
+  if session != '' {
+    return
+  }
+  const id = crypto.randomUUID()
+  const capture = element('capture-mode').value
+  long = capture == 'preview' || (capture == 'metadata' && element('long-metadata').checked)
+  const options = { long, values: capture != 'metadata', compact: capture == 'exact' }
+  playback.pause()
+  recording = empty()
+  view.capture = capture
+  timeline = timelineData(recording.events)
+  history = memoryHistory(recording.events)
+  view.rows = {}
+  view.mapTop = 0
+  view.mapLeft = 0
+  resetTree()
+  cursor = -1
+  follow = true
+  selected = ''
+  selectedBorn = 0
+  view.baseline = -1
+  view.comparisonEnd = -1
+  comparisonCache = {}
+  view.zoomAnchor = null
+  view.trail.length = 0
+  view.pinned.clear()
+  view.drawer = false
+  view.related = false
+  view.backFromEvent = null
+  view.scale = 1
+  view.mapScale = 1
+  rendered = ''
+  session = id
+  starting = true
+  deadline = Date.now() + 12000
+  message = fromReload ? 'Waiting for the development runtime after reload…' : 'Starting recording…'
+  draw()
+
+  if fromReload {
+    reload(id, options)
+  } else {
+    try {
+      const result = await start(id, options)
+      if!result {
+        finish('Rook development build required. Build the application in development mode.')
+      } else {
+        starting = false
+        message = result.snapshot ? 'Recording' : 'Initial state incomplete. Use Record reload for startup.'
+        await poll()
+      }
+    } catch {
+      finish('Rook development build required. Chrome could not inspect this page.')
+    }
+  }
+}
+
+func accept(batch any) {
+  const pinned = recording.events[cursor]?.seq
+  const previous = recording.last
+  append(recording, batch, long)
+  if previous == recording.last { return }
+  timeline = timelineData(recording.events)
+  history = memoryHistory(recording.events)
+  if follow {
+    cursor = recording.events.length - 1
+  } else {
+    cursor = Math.max(0, recording.events.findIndex((event any) => event.seq == pinned))
+  }
+}
+
+async func poll() {
+  if busy || ending || session == '' {
+    return
+  }
+  busy = true
+  const id = session
+  try {
+    const batch = await read(id)
+    if session != id {
+      return
+    }
+    if batch {
+      if starting {
+        message = 'Recording startup'
+      }
+      starting = false
+      accept(batch)
+      if recording.stopped {
+        await stop(id)
+        finish(recording.stopped)
+      }
+      draw()
+    } else if!starting || Date.now() >= deadline {
+      await stop(id)
+      finish('Recording ended. A Rook development build is required to record this page.')
+    }
+  } catch {
+    if!starting || Date.now() >= deadline {
+      finish('Recording ended because the inspected page changed.')
+    }
+  } finally {
+    busy = false
+  }
+}
+
+async func end() {
+  const id = session
+  if id == '' {
+    return
+  }
+  if ending {
+    return
+  }
+  ending = true
+  for busy {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  if session != id {
+    ending = false
+    return
+  }
+  try {
+    const batch = await stop(id)
+    if batch {
+      accept(batch)
+    }
+    finish(recording.stopped ? recording.stopped : 'Recording stopped')
+  } catch {
+    finish('Recording ended because the inspected page changed.')
+  } finally {
+    ending = false
+  }
+}
+
+func zoom(direction number) {
+  playback.pause()
+  view.scale = Math.max(1, Math.min(recording.events.length, view.scale * direction))
+  view.zoomAnchor = cursor
+  update()
+}
+
+func pickEvent(index number) {
+  seek(index)
+  const id = recording.events[index]?.ids?.[0]
+  if id {
+    pick(id)
+  }
+}
+
+func jump(direction number) {
+  const indexes = markerIndexes(recording.events, selected)
+  const at = direction > 0 ? indexes.find(index => index > cursor) : indexes.findLast(index => index < cursor)
+  if at != null {
+    seek(at)
+  }
+}
+
+func togglePin(key string) {
+  if view.pinned.has(key) {
+    view.pinned.delete(key)
+  } else {
+    view.pinned.add(key)
+  }
+  update()
+  element('pin:' + key)?.focus({ preventScroll: true })
+}
+
+func draw() {
+  const events = recording.events
+  const event = events[cursor]
+  const origin = recording.origin ?? 0
+  const time = event?.time ?? origin
+  const bounds = comparison(events, view)
+  const baseline = bounds.after == cursor && cursor >= 0 ? bounds.before : -1
+  const result = comparisonResult(events, bounds, comparisonCache, history)
+  const markers = markerIndexes(events, selected)
+  seekFeedback(element, null, origin)
+  drawTimeline(element, { events, view, cursor, origin, bounds, history, markers, follow, data: timeline, omissions: recording.omissions }, actions)
+  drawComparison(element, { bounds, events, origin, view, history, result }, actions)
+  drawRecording(element, Boolean(session), Boolean(events.length), view.capture, long)
+  drawPlayback(element, playback, Boolean(session), events.length)
+  element('previous-change').disabled = !markers.some(index => index < cursor)
+  element('next-change').disabled = !markers.some(index => index > cursor)
+  const key = `${event?.seq ?? -1}/${view.revision}/${message}/${recording.omissions}/${baseline >= 0}/${view.tab == 'log' ? recording.last : 0}`
+  if key == rendered {
+    return
+  }
+  rendered = key
+  const memoryFrame = event && event != replayCache?.event && view.tab == 'memory' ? captureMemoryFrame(element('views')) : null
+  if replayCache?.event != event || !replayCache { replayCache = { event, state: replay(events, cursor) } }
+  const state = replayCache.state
+  const previous = baseline >= 0 && result?.diff ? result.before : null
+  const item = state.entities.get(selected)
+  element('status').textContent = message + (event && state.incomplete ? ' · State incomplete' : '')
+  const rowKey = view.tab == 'memory' ? 'memory-list' : view.tab
+  view.rows[rowKey] ??= {}
+  const context = {
+    entities: state.entities, events, cursor, origin, time, selected, group, baseline: Boolean(previous), previous: previous?.entities, added: previous ? result.addedIds : null,
+    tab: view.tab, rows: view.rows[rowKey], sort: view.sort, openPools: view.openPools, mapScale: view.mapScale, query: element('search').value.trim().toLowerCase(), map: view.map,
+    related: view.related, backFromEvent: view.backFromEvent, pick:(id string) => pick(id), pickEvent, pickGroup,
+    setSort:(sort string) => { view.sort = sort; view.rows[rowKey] = {}; update() },
+    togglePool:(id string) => { if view.openPools.has(id) { view.openPools.delete(id) } else { view.openPools.add(id) }; update() },
+    setMap:(map bool) => { if!map { playback.pause() }; view.map = map; update() },
+    zoomMap:(delta number) => { view.mapScale = Math.min(3, Math.max(1, view.mapScale + delta)); update() },
+    toggleRelated:() => { view.related = !view.related; update() },
+  }
+  const main = element('views')
+  const side = element('inspector')
+  const content = element('inspector-content')
+  const focus = document.activeElement?.id ?? ''
+  tooltip.hidden = true
+  main.replaceChildren(view.tab == 'memory' ? <MemoryView context={context} /> :
+    view.tab == 'log' ? <EventLog context={context} /> : <EntityView context={context} />)
+  restoreMapScroll(element('map-viewport'), view)
+  if memoryFrame { animateMemoryFrame(main, memoryFrame, playback.speed) }
+  content.replaceChildren(inspector(item, context.baseline ? previous?.entities.get(selected) : null, {
+        ...context, pinned: view.pinned, togglePin, beforeLifetime: selectedBorn > time,
+        capturesValues: view.capture != 'metadata', recording: session != '', changedOnly: Boolean(view.changedOnly),
+        setChanged:(changed bool) => { view.changedOnly = changed; update() },
+        recordPreviews:() => { element('capture-mode').value = 'preview'; begin(false) },
+        fieldEvent:(field string) => fieldEvent(events, selected, field, baseline, cursor),
+        showEvent:(index number) => {
+          const saved = { tab: view.tab, related: view.related, seq: event?.seq }
+          view.backFromEvent = () => { view.tab = saved.tab; view.related = saved.related; view.backFromEvent = null; view.drawer = true; seek(Math.max(0, recording.events.findIndex((entry any) => entry.seq == saved.seq))); update(); element('close-inspector')?.focus() }
+          view.rows.log = {}; view.tab = 'log'; view.related = true; view.drawer = false
+          seek(index); update()
+          requestAnimationFrame(() => element('event:' + events[index].seq)?.focus())
+        },
+        pick:(id string) => pick(id, true),
+      }))
+  side.classList.toggle('drawer-open', view.drawer)
+  element('workspace').classList.toggle('inspecting', view.drawer)
+  element('back').hidden = view.trail.length == 0
+  element('show-inspector').disabled = selected == ''
+  element('log-nearby').disabled = selected == ''
+  drawTabs(element, view.tab)
+  element(focus)?.focus({ preventScroll: true })
+}
+
+func playMemory() {
+  if!playback.running { preparePlayback(view, tab, update) }
+  playback.toggle()
+}
+
+const actions = { begin, end, download:() => downloadRecording(exportRecording(recording, element('export-values').checked)), seek, step:(delta number) => seek(cursor + delta), latest, zoom, jump, tab, back, closeInspector,
+  play: playMemory, speed:(rate number) => playback.rate(rate), axis:(mode string) => { view.timelineMode = mode; update() },
+  ...comparisonActions(view,() =>({ events: recording.events, cursor }), playback.pause, update),
+  jumpThreshold:(bytes number) => { view.jumpThreshold = bytes; update() },
+  inspectComparison:(id string, before bool) => { const bounds = comparison(recording.events, view); if view.tab != 'memory' { tab('memory') }; seek(before ? bounds.before : bounds.after); pick(id) },
+  zoomGroup:(start number, end number) => {
+    playback.pause()
+    cursor = zoomToEvents(view, recording.events.length, start, end)
+    follow = false
+    update()
+  },
+  filter:() => { view.rows[view.tab == 'memory' ? 'memory-list' : view.tab] = {}; update() },
+  relatedLog:() => { tab('log'); view.related = true; update() }, open:() => { view.returnFocus = 'show-inspector'; view.drawer = true; update(); element('close-inspector')?.focus() } }
+document.body.append(<Controls actions={actions} />)
+const tooltip = bindPanel(element,() => scheduleDraw(false),() => { if view.drawer && narrow.matches { closeInspector() } })
+element('capture-mode').addEventListener('change', update)
+draw()
+setInterval(() => poll(), 200)
+
+watchAvailability((connected bool) => {
+    if session == '' && view.capture == '' {
+      message = connected ? 'Ready to record' : 'Rook development build required. Run the application in development mode.'
+      draw()
+    }
+  })

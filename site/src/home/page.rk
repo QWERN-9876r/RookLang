@@ -1,7 +1,7 @@
 // The home page: what Rook is and why, in sections one under another, from the first screen to
 // the way into the guide.
 
-import '../../ui/theme.rk'
+import '#rook-ui/theme.rk'
 import { SitePageData, sitePage } from '../i18n.rk'
 import { SiteFooter } from '../layout/footer.rk'
 import { SiteHeader } from '../layout/header.rk'

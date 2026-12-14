@@ -1,10 +1,33 @@
 /* The playground: a toolbar over two panes, the code and its output, as tall as the screen under
    the bar of the site. On narrow screens the panes go one under the other and the page scrolls. */
 
+.page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 65px);
+}
+
+.page > header {
+  padding: 10px var(--rui-gutter);
+  border-bottom: 1px solid var(--rui-line);
+}
+
+.page > header h1 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.page > header p {
+  margin: 2px 0 0;
+  color: var(--rui-muted);
+  font-size: 0.875rem;
+}
+
 .ide {
   display: grid;
+  flex: 1;
   grid-template-rows: auto minmax(0, 1fr);
-  height: calc(100dvh - 65px);
+  min-height: 0;
 }
 
 .toolbar {
@@ -139,7 +162,7 @@
 }
 
 @media (max-width: 860px) {
-  .ide {
+  .page {
     height: auto;
   }
 

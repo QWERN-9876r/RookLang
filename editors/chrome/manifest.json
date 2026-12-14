@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "name": "Rook DevTools",
+  "description": "Inspect goroutines, worker activity and shared memory in Rook applications.",
+  "version": "0.1.0",
+  "devtools_page": "devtools.html",
+  "icons": {
+    "16": "icons/rook-16.png",
+    "32": "icons/rook-32.png",
+    "48": "icons/rook-48.png",
+    "128": "icons/rook-128.png"
+  }
+}

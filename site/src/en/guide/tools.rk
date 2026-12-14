@@ -1,6 +1,6 @@
 // The section "Tools" of the English guide; guide.rk lists the sections.
 
-import { CodeBlock } from '../../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { MARKETPLACE, OPEN_VSX, REPOSITORY, text } from '../../i18n.rk'
 
 const COMMANDS = `npm install rooklang
@@ -54,6 +54,14 @@ export comp Tools() {
       {' '}<code>{'rook({ declarations: false })'}</code> to disable generation.
     </p>
     <p>
+      Chrome DevTools Performance shows goroutine queue time, worker execution, and shared
+      memory fallback in the <b>Rook</b> track group. Enable <b>Show custom tracks</b> before
+      recording. The Vite dev server and development builds include these tracks by default.
+      Run <code>vite build --mode development</code> for a development build, or
+      <code>rook dev app.rk</code> to serve a standalone browser entry.
+      Pass <code>{'rook({ profile: false })'}</code> to turn profiling off in development.
+    </p>
+    <p>
       The <code>rook init</code> template starts with a counter. Run <code>npm test</code>
       to execute Rook tests in <code>.test.rk</code> and <code>.spec.rk</code> files.
     </p>
@@ -70,9 +78,9 @@ export comp Tools() {
     </p>
     <p>
       The compiler is written in TypeScript; the source code is in the
-      {' '}<a href={REPOSITORY}>GitHub repository</a>. The language specification with the
-      reasons for its decisions is in <code>docs/spec.md</code>, the design of components in
-      {' '}<code>docs/components.md</code>. This page is written in Rook too: its code
+      {' '}<a href={REPOSITORY}>GitHub repository</a>. The <a href="../../reference/language/">language specification</a>
+      {' '}also describes <a href="../../reference/language/modules/#components">browser components</a>.
+      This page is written in Rook too: its code
       is in <code>site/src</code>, and the server, written with
       {' '}<a href="../server-components/">components of the server</a>, is
       {' '}<code>site/server/main.rk</code>. From the root of the repository:

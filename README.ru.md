@@ -61,8 +61,8 @@ close(results)
 
 Руководство с примерами и песочницей: <https://rooklang.tech/ru/>.
 [Справочник языка](https://rooklang.tech/ru/reference/).
-Спецификация: [docs/spec.ru.md](docs/spec.ru.md), концепция компонентов:
-[docs/components.ru.md](docs/components.ru.md), [структуры и общая память](docs/structs.ru.md),
+Спецификация: [docs/spec.ru.md](docs/spec.ru.md), [браузерные компоненты](docs/spec.ru.md#компоненты),
+[структуры и общая память](docs/spec.ru.md#общие-структуры-в-горутинах),
 [пример программы](examples/hello.rk).
 Rook 1.0.0 уже выпущен. [Дорожная карта](docs/roadmap.ru.md) фиксирует этапы релиза;
 [журнал изменений](CHANGELOG.ru.md) описывает версии.
@@ -193,7 +193,7 @@ Node.js ≥ 24 (`nvm use`). Компилятор написан на TypeScript,
   [site/src/playground/](site/src/playground/) — три страницы; руководство показывает по одному
   разделу, выбранному хешем адреса, и умеет искать; [site/src/layout/](site/src/layout/) — шапка
   и подвал;
-- [site/ui/](site/ui/) — RookUI, набор компонентов и тёмная тема, на которых построены страницы;
+- [packages/rook-ui/](packages/rook-ui/) — RookUI, набор компонентов и тёмная тема, на которых построены страницы;
 - [site/examples/](site/examples/) и [site/examples/ru/](site/examples/ru/) — примеры кода; тесты
   проверяют, что все они компилируются и что у каждого есть перевод;
 - [site/src/i18n.rk](site/src/i18n.rk) — язык страницы и тексты вокруг руководства;
@@ -236,6 +236,18 @@ export default defineConfig({ plugins: [rook()] })
 умолчанию выключены, поэтому `.rk`-модули подходят приложению на React, Svelte или Vue как
 есть; включить их можно через `"rook": { "markup": true }` в `package.json` или
 `rook({ markup: true })`.
+
+В Chrome DevTools откройте Performance, включите **Show custom tracks** и запишите запуск.
+Группа дорожек **Rook** показывает время в очереди, работу горутин в воркере и переход
+в поток-владелец при отсутствии общей памяти. В выбранной записи видны строка исходника и
+результат выполнения. Vite включает дорожки на сервере разработки и в dev-сборках.
+Сборка `vite build --mode development` включает рантайм разработки.
+`rook({ profile: false })` выключает профилирование в режиме разработки.
+
+[Расширение Rook DevTools](editors/chrome/README.ru.md) записывает общую память, горутины,
+каналы и мьютексы в отдельной вкладке Chrome. Используйте приложение в режиме разработки
+Vite или запустите браузерную точку входа командой `rook dev app.rk`. Расширение собирается
+командой `npm run chrome:build`.
 
 ## Webpack
 

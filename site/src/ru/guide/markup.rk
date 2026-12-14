@@ -1,6 +1,6 @@
 // Раздел «Разметка» русского гайда; разделы перечислены в guide.rk.
 
-import { Callout } from '../../../ui/callout.rk'
+import { Callout } from '#rook-ui/callout.rk'
 import { Example } from '../../example.rk'
 
 export comp Markup() {

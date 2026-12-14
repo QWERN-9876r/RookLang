@@ -3,8 +3,8 @@
 // each one at the same time (stage/array.rk). The card with the two loops shows the time of each
 // as it was measured. The scene plays once it is seen, and again on request.
 
-import { Button } from '../../ui/button.rk'
-import { Icon } from '../../ui/icon.rk'
+import { Button } from '#rook-ui/button.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import { encode } from '../code-link.rk'
 import { highlight } from '../highlight.rk'
 import { pageHref, text } from '../i18n.rk'

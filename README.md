@@ -61,8 +61,8 @@ close(results)
 
 The guide with examples and a playground: <https://rooklang.tech/>.
 [Language reference](https://rooklang.tech/reference/).
-Specification: [docs/spec.md](docs/spec.md), design of components:
-[docs/components.md](docs/components.md), [structures and shared memory](docs/structs.md),
+Specification: [docs/spec.md](docs/spec.md), [browser component design](docs/spec.md#components),
+[structures and shared memory](docs/spec.md#shared-structures-in-goroutines),
 and a [sample program](examples/hello.rk).
 Rook 1.0.0 is released. The [roadmap](docs/roadmap.md) records its milestones; the
 [changelog](CHANGELOG.md) lists changes in each version.
@@ -193,7 +193,7 @@ chapter also has an `index.md` next to its HTML.
   [site/src/playground/](site/src/playground/): the three pages; the guide shows one section at a
   time, at a path such as `docs/goroutines/`, and has a search; [site/src/layout/](site/src/layout/):
   the bar at the top and the footer;
-- [site/ui/](site/ui/): RookUI, the kit of components and the dark theme that the pages use;
+- [packages/rook-ui/](packages/rook-ui/): RookUI, the kit of components and the dark theme that the pages use;
 - [site/examples/](site/examples/) and [site/examples/ru/](site/examples/ru/): the examples; tests
   check that they all compile and that each has a translation;
 - [site/src/i18n.rk](site/src/i18n.rk): the language of the page and the texts around the
@@ -236,6 +236,16 @@ Then `.rk` files can be imported from JS, TS and other `.rk` modules. Type error
 build, and in development they show up over the page. Markup and components are off by default,
 so `.rk` modules fit a React, Svelte or Vue app as they are; turn them on with
 `"rook": { "markup": true }` in `package.json`, or `rook({ markup: true })`.
+
+Record a session in Chrome DevTools Performance with **Show custom tracks** enabled to see
+the **Rook** track group. It shows each goroutine's queue time, worker execution, and any fallback
+to the owning thread when shared memory is unavailable. Select an entry to see its source
+location and outcome. Vite enables the development runtime on its dev server and in builds
+using `vite build --mode development`. Use `rook({ profile: false })` to disable it.
+
+The [Rook DevTools extension](editors/chrome/README.md) records shared memory, goroutines,
+channels and mutexes in its own Chrome panel. Use a Vite development app or serve a browser
+entry point with `rook dev app.rk`. Build the extension with `npm run chrome:build`.
 
 ## Webpack
 

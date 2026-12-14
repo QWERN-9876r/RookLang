@@ -1,0 +1,55 @@
+export func restoreMapScroll(viewport any, view any) {
+  if!viewport { return }
+
+  viewport.scrollTop = view.mapTop
+  viewport.scrollLeft = view.mapLeft
+  viewport.addEventListener('scroll',() => { view.mapTop = viewport.scrollTop; view.mapLeft = viewport.scrollLeft })
+  if viewport.dataset.zoomed != 'true' { return }
+
+  let drag any = null
+  let suppressClick = false
+  viewport.addEventListener('pointerdown',(event PointerEvent) => {
+      if!event.isPrimary || event.button != 0 { return }
+      suppressClick = false
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+        left: viewport.scrollLeft, top: viewport.scrollTop, moved: false }
+    })
+  viewport.addEventListener('pointermove',(event PointerEvent) => {
+      if drag?.id != event.pointerId || event.buttons == 0 { return }
+      const dx = event.clientX - drag.x
+      const dy = event.clientY - drag.y
+      if!drag.moved && Math.hypot(dx, dy) >= 5 {
+        drag.moved = true
+        viewport.setPointerCapture(event.pointerId)
+        viewport.setAttribute('data-panning', '')
+      }
+      if drag.moved {
+        viewport.scrollLeft = drag.left - dx
+        viewport.scrollTop = drag.top - dy
+      }
+    })
+  const finish = (event PointerEvent) => {
+    if drag?.id != event.pointerId { return }
+    suppressClick = drag.moved
+    drag = null
+    viewport.removeAttribute('data-panning')
+  }
+  viewport.addEventListener('pointerup', finish)
+  viewport.addEventListener('pointercancel', finish)
+  viewport.addEventListener('lostpointercapture', finish)
+  viewport.addEventListener('click',(event MouseEvent) => {
+      if suppressClick && event.detail > 0 {
+        suppressClick = false
+        event.stopPropagation()
+      }
+    }, true)
+  viewport.addEventListener('keydown',(event KeyboardEvent) => {
+      if event.target != viewport { return }
+      const horizontal = event.key == 'ArrowRight' ? 1 : event.key == 'ArrowLeft' ? -1 : 0
+      const vertical = event.key == 'ArrowDown' ? 1 : event.key == 'ArrowUp' ? -1 : 0
+      if horizontal != 0 || vertical != 0 {
+        event.preventDefault()
+        viewport.scrollBy(horizontal * 56, vertical * 56)
+      }
+    })
+}

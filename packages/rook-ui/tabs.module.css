@@ -1,0 +1,52 @@
+/* RookUI tabs: the bar at the top of a window of code. The selected tab is white and underlined,
+   the actions sit at the end of the bar. */
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--rui-line);
+  background: var(--rui-surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--rui-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.tab:hover {
+  color: var(--rui-text);
+}
+
+.tab[aria-selected='true'],
+.tab[aria-selected='true']:hover {
+  color: var(--rui-text);
+}
+
+.tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px -1px;
+  height: 1px;
+  background: var(--rui-text);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}

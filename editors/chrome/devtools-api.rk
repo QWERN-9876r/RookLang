@@ -1,0 +1,4 @@
+const host any = globalThis
+
+export const firefox = location.protocol == 'moz-extension:'
+export const devtools = firefox ? host.browser.devtools : host.chrome.devtools

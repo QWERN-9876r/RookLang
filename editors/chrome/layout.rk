@@ -1,0 +1,81 @@
+import { timeLabel } from './interaction.rk'
+
+export const narrow = matchMedia('(max-width: 650px)')
+
+export func bindDivider(workspace HTMLElement, divider HTMLElement) {
+  const size = () => divider.getBoundingClientRect().right - workspace.getBoundingClientRect().left
+  const resize = (width number) => {
+    const total = workspace.clientWidth
+    const right = Math.max(250, Math.min(total - 310, total - width))
+    workspace.style.setProperty('--inspector-width', String(right) + 'px')
+    divider.setAttribute('aria-valuenow', String(Math.round(100 * right / total)))
+  }
+  divider.addEventListener('pointerdown',(event PointerEvent) => {
+      if event.button != 0 { return }
+      divider.setPointerCapture(event.pointerId)
+      event.preventDefault()
+      divider.focus()
+    })
+  divider.addEventListener('pointermove',(event PointerEvent) => {
+      if divider.hasPointerCapture(event.pointerId) { resize(event.clientX - workspace.getBoundingClientRect().left) }
+    })
+  divider.addEventListener('keydown',(event KeyboardEvent) => {
+      if event.key == 'ArrowLeft' || event.key == 'ArrowRight' {
+        event.preventDefault()
+        resize(size() + (event.key == 'ArrowLeft' ? -16 : 16))
+      }
+    })
+}
+
+export func bindHighlights(main HTMLElement, tooltip HTMLElement) {
+  const set = (target any) => {
+    const hit = target?.closest?.('[data-entity]')
+    const id = hit?.getAttribute('data-entity') ?? ''
+    for node in main.querySelectorAll('[data-entity]') {
+      node.classList.toggle('highlighted', id != '' && node.getAttribute('data-entity') == id)
+    }
+    const label = hit?.getAttribute('data-tooltip')
+    tooltip.hidden = !label
+    if label {
+      tooltip.textContent = label
+      const rect = hit.getBoundingClientRect()
+      tooltip.style.left = String(Math.max(8, Math.min(rect.left, innerWidth - tooltip.offsetWidth - 8))) + 'px'
+      const below = rect.bottom + 5
+      tooltip.style.top = String(below + tooltip.offsetHeight < innerHeight ? below : Math.max(8, rect.top - tooltip.offsetHeight - 5)) + 'px'
+    }
+  }
+  main.addEventListener('pointerover',(event any) => set(event.target))
+  main.addEventListener('pointerleave',() => set(document.activeElement))
+  main.addEventListener('focusin',(event any) => set(event.target))
+  main.addEventListener('focusout',(event FocusEvent) => set(event.relatedTarget))
+  main.addEventListener('scroll',() => { tooltip.hidden = true }, true)
+}
+
+export func bindPanel(find(string) => any, redraw() => void, escape() => void) HTMLElement {
+  const tooltip = <div class="tile-tooltip" id="tile-tooltip" role="tooltip" hidden></div>
+  document.body.append(tooltip)
+  bindHighlights(find('views'), tooltip)
+  bindDivider(find('workspace'), find('inspector-divider'))
+  window.addEventListener('resize', redraw)
+  document.addEventListener('keydown',(event KeyboardEvent) => {
+      if event.key != 'Escape' || event.defaultPrevented { return }
+      if!Boolean(tooltip.hidden) { tooltip.hidden = true; return }
+      escape()
+    })
+  return tooltip
+}
+
+export func seekFeedback(find(string) => any, event any, origin number) {
+  find('seek-status').textContent = event ? 'Seeking to ' + timeLabel(event.time, origin) + ' · #' + event.seq : ''
+  find('workspace').setAttribute('aria-busy', String(Boolean(event)))
+}
+
+export func frameRenderer(draw() => void) func(bool) {
+  let queued = false
+  const paint = () => { queued = false; draw() }
+  return (waitForFeedback bool) => {
+    if queued { return }
+    queued = true
+    if waitForFeedback { requestAnimationFrame(() => { requestAnimationFrame(paint) }) } else { requestAnimationFrame(paint) }
+  }
+}

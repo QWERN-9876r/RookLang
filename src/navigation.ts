@@ -93,6 +93,8 @@ function hoverDetail(
       return `interface ${name.name}`
 
     case 'ClassDeclaration':
+      if (declaration.struct) return `struct ${name.name}`
+
       return `${declaration.abstract ? 'abstract ' : ''}${declaration.data ? 'data ' : ''}class ${name.name}`
 
     case 'ComponentDeclaration':
@@ -114,6 +116,7 @@ function hoverDetail(
 
   if (
     !detail ||
+    symbol?.space === 'type' ||
     detail === name.name ||
     detail === `class ${name.name}` ||
     detail.startsWith('dec ')

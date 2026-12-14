@@ -2,8 +2,8 @@
 // with the one rook of `main` (stage/endgame.rk). The game of the page is over, and the next move
 // is the reader's: the rook waits, and hops when the reader comes to the button of the guide.
 
-import { LinkButton } from '../../ui/link-button.rk'
-import { Icon } from '../../ui/icon.rk'
+import { LinkButton } from '#rook-ui/link-button.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import { pageHref, text } from '../i18n.rk'
 import { Reveal } from '../layout/reveal.rk'
 import { makeDust } from '../stage/board.rk'

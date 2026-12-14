@@ -1,6 +1,6 @@
 // Раздел «Инструменты» русского гайда; разделы перечислены в guide.rk.
 
-import { CodeBlock } from '../../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { MARKETPLACE, OPEN_VSX, REPOSITORY, text } from '../../i18n.rk'
 
 const COMMANDS = `npm install rooklang
@@ -55,6 +55,15 @@ export comp Tools() {
       настройку. Чтобы отключить генерацию, передайте плагину <code>{'rook({ declarations: false })'}</code>.
     </p>
     <p>
+      Группа дорожек <b>Rook</b> в Chrome DevTools Performance показывает время горутин
+      в очереди, работу в воркерах и переход в поток-владелец при отсутствии общей памяти.
+      Перед записью включите <b>Show custom tracks</b>. На сервере разработки Vite и в
+      dev-сборках дорожки включены по умолчанию. Соберите приложение командой
+      <code>vite build --mode development</code> или запустите браузерную точку входа через
+      <code>rook dev app.rk</code>.
+      Передайте <code>{'rook({ profile: false })'}</code>, чтобы выключить профилирование в разработке.
+    </p>
+    <p>
       Шаблон <code>rook init</code> открывается со счётчиком. Команда <code>npm test</code>
       запускает тесты на Rook из файлов <code>.test.rk</code> и <code>.spec.rk</code>.
     </p>
@@ -72,9 +81,9 @@ export comp Tools() {
     </p>
     <p>
       Компилятор написан на TypeScript, исходный код — в
-      {' '}<a href={REPOSITORY}>репозитории на GitHub</a>. Спецификация языка с обоснованиями
-      решений — в <code>docs/spec.ru.md</code>, концепция компонентов — в
-      {' '}<code>docs/components.ru.md</code>. Эта страница тоже написана на Rook: её
+      {' '}<a href={REPOSITORY}>репозитории на GitHub</a>. В <a href="../../reference/language/">спецификации языка</a>
+      {' '}описаны и <a href="../../reference/language/modules/#компоненты">браузерные компоненты</a>.
+      Эта страница тоже написана на Rook: её
       код — в <code>site/src</code>, а сервер, написанный
       {' '}<a href="../server-components/">серверными компонентами</a>, —
       {' '}<code>site/server/main.rk</code>. Из корня репозитория:

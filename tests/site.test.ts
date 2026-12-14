@@ -5,6 +5,7 @@ import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { compile, complete } from '../src/browser.ts'
 import { build } from '../src/build.ts'
+import { inlineExampleUi } from '../site/src/example-ui.ts'
 import { markupOf } from '../site/src/server-programs.ts'
 
 // The documentation site is a real Rook program. CI checks its frontend with `site:build`; this
@@ -18,7 +19,7 @@ describe('documentation site', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'rook-site-'))
     const compileFrontend = process.env.ROOK_SITE_BUILD_COVERS_FRONTEND !== '1'
     const entries = compileFrontend
-      ? [site('src'), site('server/main.rk')]
+      ? [site('src'), site('server/main.rk'), site('../packages/rook-ui')]
       : [site('server/main.rk')]
     const result = build(entries, { outDir })
 
@@ -202,24 +203,15 @@ describe('documentation site', () => {
       'src/stage/strings.js',
       'src/stage/trace.js',
       // The RookUI kit, which the pages import.
-      'ui/button.js',
-      'ui/callout.js',
-      'ui/card-grid.js',
-      'ui/card.js',
-      'ui/code-block.js',
-      'ui/copy-button.js',
-      'ui/drawer.js',
-      'ui/icon-button.js',
-      'ui/icon-link.js',
-      'ui/icon.js',
-      'ui/link-button.js',
-      'ui/nav-list.js',
-      'ui/prose.js',
-      'ui/tabs.js',
-      'ui/theme.js',
     ]
 
-    expect(outputs).toEqual(compileFrontend ? expectedOutputs : ['main.js'])
+    const uiDirectory = new URL('../packages/rook-ui/', import.meta.url)
+    const uiOutputs = readdirSync(uiDirectory)
+      .filter((name) => name.endsWith('.rk'))
+      .map((name) => `packages/rook-ui/${name.replace(/\.rk$/, '.js')}`)
+    const expected = [...expectedOutputs.map((name) => `site/${name}`), ...uiOutputs].sort()
+
+    expect(outputs).toEqual(compileFrontend ? expected : ['main.js'])
 
     expect(result.warnings).toEqual([])
   }, 30_000)
@@ -242,7 +234,10 @@ describe('documentation site', () => {
     'compiles the example %s in the browser compiler',
     (path) => {
       const source = readFileSync(site(path), 'utf8')
-      const result = compile(source, null, { markup: markupOf(source) })
+      const loadingDots = readFileSync(site('../packages/rook-ui/loading-dots.rk'), 'utf8')
+      const result = compile(inlineExampleUi(source, loadingDots), null, {
+        markup: markupOf(source),
+      })
 
       expect(result.diagnostics).toEqual([])
       expect(result.warnings).toEqual([])

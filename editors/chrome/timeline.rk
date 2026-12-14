@@ -1,0 +1,127 @@
+import { formatBytes } from './memory.rk'
+import { memoryChange, nearestEvent, timeLabel, timelineCoordinates, timelineMode, timelineRange, timelineUnits } from './interaction.rk'
+
+import { drawHistoryChart, percent } from './history-chart.rk'
+
+export func zoomToEvents(view any, count number, start number, end number) number {
+  view.scale = Math.min(count, Math.max(view.scale * 2,(count - 1) / Math.max(1, end - start + 2)))
+  view.zoomAnchor = Math.floor((start + end) / 2)
+  return view.zoomAnchor
+}
+
+func groups(indexes number[], range any, times number[], width number) any[] {
+  const result any[] = []
+  for index in indexes {
+    if index < range.first || index > range.last { continue }
+    const at = percent(index, range, times)
+    const previous = result.at(-1)
+    if previous && (at - previous.position) * width / 100 < 26 {
+      previous.last = index
+      previous.count++
+    } else {
+      result.push({ first: index, last: index, count: 1, position: at })
+    }
+  }
+  return result
+}
+
+const changeLabels any = {
+  'pool allocated': 'Pool observed',
+  'block allocated': 'Memory allocated',
+  'block released': 'Memory released',
+  'structure allocated': 'Structure created',
+  'structure relocated': 'Structure relocated',
+  'array allocated': 'Shared array created',
+  'backing buffer grown': 'Shared memory grew',
+}
+
+func moment(event any) string {
+  const change = memoryChange(event)
+  if!change {
+    if event?.kind == 'snapshot' {
+      if event.seq != 0 { return 'Retained snapshot' }
+      const existing = event.data.entities?.some((item any) =>['block', 'structure', 'array'].includes(item.category))
+      return existing ? 'Initial snapshot · Existing allocations' : 'Initial snapshot'
+    }
+    return ''
+  }
+  const bytes = change.data.allocated ?? change.data.capacity
+  return changeLabels[change.kind] + (change.data.type ? ' · ' + change.data.type : '') +
+  (typeof bytes == 'number' ? ' · ' + formatBytes(bytes) : '')
+}
+
+export func drawTimeline(find(string) => any, timeline any, actions any) {
+  const { events, view, cursor, origin, markers, omissions } = timeline
+  const event = events[cursor]
+  const input = find('timeline')
+  const track = find('markers')
+  const gaps = find('gaps')
+  const range = timelineRange(events.length, view.zoomAnchor ?? cursor, view.scale)
+  if cursor < range.first || cursor > range.last {
+    view.zoomAnchor = cursor
+  }
+  const visible = timelineRange(events.length, view.zoomAnchor ?? cursor, view.scale)
+  const data = timeline.data
+  const mode = timelineMode(view)
+  const positions = timelineCoordinates(data, view)
+  find('timeline-mode').value = mode
+  find('timeline-mode').disabled = !event
+  const describe = (entry any) => timeLabel(entry.time, origin) + ' · #' + entry.seq
+  const seek = (at number) => { if timeline.bounds.choosing { actions.setBoundary('before', at) } else { actions.seek(at) } }
+  input.value = event ? String(Math.round(percent(cursor, visible, positions) * timelineUnits / 100)) : '0'
+  input.rookProgress = (from number, to number, fraction number) => {
+    const start = percent(from, visible, positions)
+    const end = percent(to, visible, positions)
+    const at = start + (end - start) * fraction
+    input.value = String(Math.round(at * timelineUnits / 100))
+    find('history-cursor').style.left = String(at) + '%'
+  }
+  input.disabled = !event
+  input.setAttribute('aria-valuetext', event ? describe(event) : 'No recording')
+  input.oninput = () => seek(nearestEvent(Number(input.value), visible, positions, cursor))
+  input.onkeydown = (event KeyboardEvent) => {
+    const steps any = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 10, PageDown: -10 }
+    const step = steps[event.key]
+    if step || event.key == 'Home' || event.key == 'End' {
+      event.preventDefault()
+      seek(step ? cursor + step : event.key == 'Home' ? visible.first : visible.last)
+    }
+  }
+  const position = find('position')
+  position.textContent = event ? describe(event) : 'No recording'
+  position.title = position.textContent
+  const memoryMoment = find('memory-moment')
+  memoryMoment.textContent = moment(event)
+  memoryMoment.title = memoryMoment.textContent
+  find('latest').disabled = timeline.follow || !event
+  find('prev').disabled = cursor <= 0
+  find('next').disabled = cursor >= events.length - 1
+  find('zoom-in').disabled = events.length < 3 || view.scale >= events.length
+  find('zoom-out').disabled = view.scale <= 1
+  drawHistoryChart(find, { ...timeline, range: visible, times: positions }, actions)
+  const note = new Array()
+  if events[0]?.seq > 0 { note.push('History starts at ' + describe(events[0])) }
+  if omissions { note.push(String(omissions) + ' omitted events') }
+  if data.gaps.length { note.push('Hatched intervals have incomplete history') }
+  if data.unlocated { note.push('Some gaps have unknown bounds') }
+  find('timeline-note').textContent = note.join(' · ')
+  const shown = view.tab == 'memory' ? [...new Set([...data.milestones, ...markers])].sort((a number, b number) => a - b) : markers
+  const signature = `${visible.first}:${visible.last}:${events[0]?.seq}:${events.at(-1)?.seq}:${view.tab}:${mode}:${track.clientWidth}:${timeline.bounds.choosing}:${shown.join(',')}`
+  if track.dataset.signature == signature { return }
+  track.dataset.signature = signature
+  track.replaceChildren(...groups(shown, visible, positions, track.clientWidth).map((mark any) => {
+        const label = mark.count > 1 ? `${mark.count} events · ${describe(events[mark.first])} to ${describe(events[mark.last])}` :
+        describe(events[mark.first]) + ' · ' + (moment(events[mark.first]) != '' ? moment(events[mark.first]) : events[mark.first].kind)
+        const move = () => { if mark.count > 1 { actions.zoomGroup(mark.first, mark.last) } else { seek(mark.first) } }
+        return <button id={'marker:' + events[mark.first].seq} class={mark.count > 1 ? 'timeline-marker marker-group' : 'timeline-marker'}
+          type="button" style={`left:${mark.position}%`} aria-label={label} title={label}
+          onClick={move()}>
+          {mark.count > 1 ? mark.count : ''}
+        </button>
+      }))
+  gaps.replaceChildren(...data.gaps.filter((gap any) => gap.to >= visible.first && gap.from <= visible.last).map((gap any) => {
+        const from = percent(Math.max(gap.from, visible.first), visible, positions)
+        const to = percent(Math.min(gap.to, visible.last), visible, positions)
+        return <span style={`left:${from}%;width:${to - from}%`}></span>
+      }))
+}

@@ -6,6 +6,7 @@ import { snapshotLayout, snapshotLoops } from '../struct-snapshots.ts'
 import type { BindingKind } from './analysis.ts'
 import { RangeLoopEmitter } from './range-loops.ts'
 import { ARROW } from './syntax.ts'
+import { profileArgument } from './trace.ts'
 
 // `go for i, v in items { ... }`: `await $$goFor("$$goroutine0", items, ...)` splits the array into
 // parts and runs each as a goroutine (src/runtime/parallel.js). In the worker module, the function of a part
@@ -36,7 +37,9 @@ export abstract class ParallelLoopEmitter extends RangeLoopEmitter {
     ]
 
     const line = this.traced(node)
-    const start = line ? `(name, args) => $$go(name, args${line})` : '$$go'
+    const profile = profileArgument(this.options, node.start)
+    const locations = line + profile
+    const start = locations ? `(name, args) => $$go(name, args${locations})` : '$$go'
     const plan = snapshotLoops.get(node)
     let dispatch = start
 
@@ -50,9 +53,11 @@ export abstract class ParallelLoopEmitter extends RangeLoopEmitter {
       const factory = element ? name(element.factory) : 'null'
       const captured = captures.some(Boolean)
         ? `, [${captures.map((entry) => (entry ? snapshotLayout(entry, name) : 'null')).join(', ')}]`
-        : ''
+        : profile
+          ? ', []'
+          : ''
 
-      dispatch = `$$sharedParts(${start}, ${fields}, ${factory}, async (${params}) => ${body}${captured})`
+      dispatch = `$$sharedParts(${start}, ${fields}, ${factory}, async (${params}) => ${body}${captured}${profile})`
     }
 
     const run = `$$goFor(${dispatch}, ${args.join(', ')})`

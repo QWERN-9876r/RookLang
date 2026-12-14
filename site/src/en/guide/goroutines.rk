@@ -23,6 +23,11 @@ export comp Goroutines() {
     <GoNote message="Ordinary arguments and results are copied. Named structures use shared memory in supported calls." />
     <Example name="goroutines" />
     <p>
+      The program counts primes below ten million twice, first on one thread and then in ten goroutines.
+      Both runs print the same count and report their own elapsed time. See the
+      {' '}<a href="../../reference/language/concurrency/#goroutines">goroutine specification</a>.
+    </p>
+    <p>
       On Node, <code>rook run</code> reports deadlocks with wait sites in the source.
       Add <code>--trace</code> to see any goroutines still alive at exit.
     </p>

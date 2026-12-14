@@ -1,0 +1,52 @@
+import { Button } from '#rook-ui/button.rk'
+import { Dropdown, closeDropdown } from '#rook-ui/dropdown.rk'
+
+export comp RecordingControls(actions any) {
+  const run = (event Event, action() => void) => {
+    closeDropdown(event.currentTarget as HTMLElement)
+    action()
+  }
+
+  return <div class="toolbar recording-tools">
+    <Dropdown id="new-recording" group="rook-recording" label="New recording" accent={true}>
+      <label>Capture <select class="rui-select" id="capture-mode">
+          <option value="metadata">Metadata only</option>
+          <option value="preview">Value previews</option>
+          <option value="exact">Exact values</option>
+        </select></label>
+      <label id="metadata-options"><input id="long-metadata" type="checkbox" checked /> Keep recording with truncation</label>
+      <div class="segmented recording-actions">
+        <Button size="sm" kind="primary" id="record" onClick={run(event,() => actions.begin(false))}>Record current page</Button>
+        <Button size="sm" id="reload" onClick={run(event,() => actions.begin(true))}>Record reload</Button>
+      </div>
+    </Dropdown>
+    <Button size="sm" id="stop" onClick={actions.end()}>Stop</Button>
+    <Dropdown id="export-options" group="rook-recording" label="Export">
+      <label><input id="export-values" type="checkbox" /> Include values in export</label>
+      <Button size="sm" id="export" onClick={run(event, actions.download)}>Export JSON</Button>
+    </Dropdown>
+    <p id="status" role="status"></p>
+    <output id="capture-status"></output>
+  </div>
+}
+
+export func drawRecording(find(string) => any, active bool, hasEvents bool, capture string, long bool) {
+  find('record').disabled = active
+  find('reload').disabled = active
+  find('capture-mode').disabled = active
+  find('long-metadata').disabled = active
+  find('metadata-options').hidden = find('capture-mode').value != 'metadata'
+  find('stop').disabled = !active
+  find('export').disabled = !hasEvents
+  find('capture-status').textContent = capture == 'preview' ? 'Value previews' : capture == 'exact' ? 'Exact values' : capture == 'metadata' ? (long ? 'Metadata only · Long' : 'Metadata only · Exact') : ''
+}
+
+export func downloadRecording(json string) {
+  const blob = new Blob([json], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'rook-recording.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

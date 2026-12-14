@@ -3,7 +3,14 @@
   "name": "Rook",
   "scopeName": "source.rook",
   "fileTypes": ["rk"],
-  "patterns": [{ "include": "#statements" }],
+  "patterns": [
+    {
+      "comment": "The hover displays a named struct without its body.",
+      "name": "storage.type.struct.rook",
+      "match": "\\Astruct(?=[ \\t]+[A-Za-z_$][\\w$]*[ \\t]*$)"
+    },
+    { "include": "#statements" }
+  ],
   "repository": {
     "statements": {
       "patterns": [

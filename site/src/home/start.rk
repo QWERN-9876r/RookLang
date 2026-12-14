@@ -1,6 +1,6 @@
 // Three steps from nothing to a running program, near the end of the home page.
 
-import { CodeBlock } from '../../ui/code-block.rk'
+import { CodeBlock } from '#rook-ui/code-block.rk'
 import { highlight } from '../highlight.rk'
 import { text } from '../i18n.rk'
 import { Reveal } from '../layout/reveal.rk'

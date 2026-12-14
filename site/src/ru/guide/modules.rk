@@ -1,7 +1,7 @@
 // Раздел «Модули» русского гайда; разделы перечислены в guide.rk.
 
 import { Example } from '../../example.rk'
-import { Callout } from '../../../ui/callout.rk'
+import { Callout } from '#rook-ui/callout.rk'
 
 export comp Modules() {
   return <>

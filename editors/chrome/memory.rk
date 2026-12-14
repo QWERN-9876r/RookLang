@@ -1,0 +1,151 @@
+const groups = [
+  { id: 'structure', name: 'Structures', color: '#6787eb' },
+  { id: 'array', name: 'Arrays', color: '#32b5a1' },
+  { id: 'bookkeeping', name: 'Bookkeeping', color: '#b480d4' }
+]
+
+func block(id string, group string, bytes number, label string) any {
+  return { id, group, bytes, label }
+}
+
+export func memoryName(item any) string {
+  if item.category == 'array' {
+    return (item.type ?? 'Array') + '(' + (item.length ?? '?') + ')'
+  }
+  return item.type ?? (item.category == 'structure' ? 'Structure' : item.id)
+}
+
+export func memory(entities any) any {
+  const buffers = new Map()
+  const linked = new Map()
+  const unknown any[] = []
+  for item in entities.values() {
+    if item.category == 'structure' && Boolean(item.pool) && !item.released {
+      linked.set(item.pool + ':' + item.offset, item)
+    }
+    if['pool', 'array', 'structure'].includes(item.category) && !Boolean(item.pool) && !item.released {
+      if typeof item.capacity == 'number' {
+        buffers.set(item.id, { id: item.id, capacity: item.capacity, blocks: new Array(), name: memoryName(item) })
+      } else {
+        unknown.push(item)
+      }
+    }
+  }
+  for item in entities.values() {
+    if item.released {
+      continue
+    }
+    if item.category == 'block' {
+      const owner = buffers.get(item.pool)
+      const content = linked.get(item.pool + ':' + item.offset)
+      owner?.blocks.push(block(content?.id ?? item.id, 'structure', item.allocated, content ? memoryName(content) : 'Structure block'))
+    }
+    const owner = buffers.get(item.id)
+    if owner && ['array', 'structure'].includes(item.category) {
+      owner.blocks.push(block(item.id, item.category, item.allocated ?? 0, memoryName(item)))
+    }
+    if item.bookkeeping {
+      if owner {
+        owner.blocks.push(block(item.id, 'bookkeeping', item.bookkeeping, 'Bookkeeping'))
+      } else if item.category == 'structure' {
+        buffers.set(item.id, { id: item.id, name: item.id, capacity: item.bookkeeping, blocks:[
+              block(item.id, 'bookkeeping', item.bookkeeping, memoryName(item) + ' bookkeeping')
+            ] })
+      }
+    }
+  }
+
+  const totals any = { structure: 0, array: 0, bookkeeping: 0, free: 0 }
+  let capacity = 0
+  for buffer in buffers.values() {
+    capacity += buffer.capacity
+    const used = buffer.blocks.reduce((sum number, item any) => sum + item.bytes, 0)
+    if used < buffer.capacity {
+      buffer.blocks.push(block(buffer.id, 'free', buffer.capacity - used, 'Free'))
+    }
+    for item in buffer.blocks {
+      totals[item.group] += item.bytes
+    }
+  }
+
+  return { buffers:[...buffers.values()], totals, capacity, unknown }
+}
+
+export func formatBytes(bytes number) string {
+  const scale = bytes >= 1024 ** 3 ? 3 : bytes >= 1024 ** 2 ? 2 : bytes >= 1024 ? 1 : 0
+  const unit = ['B', 'KiB', 'MiB', 'GiB'][scale]
+  return String(Number((bytes / 1024 ** scale).toFixed(1))) + ' ' + unit
+}
+
+export func exactBytes(bytes number) string {
+  return bytes.toLocaleString() + ' B'
+}
+
+export func occupiedMemory(model any) any {
+  const buffers = model.buffers.map((buffer any) => {
+      const blocks = buffer.blocks.filter((item any) => item.group != 'free')
+      const capacity = blocks.reduce((sum number, item any) => sum + item.bytes, 0)
+      return { ...buffer, blocks, capacity }
+    }).filter((buffer any) => buffer.capacity > 0)
+  return {
+    ...model, buffers, capacity: model.capacity - model.totals.free,
+    totals: { ...model.totals, free: 0 }
+  }
+}
+
+func color(id string) string {
+  return groups.find((group) => group.id == id)?.color ?? '#999'
+}
+
+export comp MemoryUsage(model any, group string, selectGroup(string) => void) {
+  const used = model.totals.structure + model.totals.array + model.totals.bookkeeping
+  const summary = model.capacity > 0
+  ? formatBytes(used) + ' used of ' + formatBytes(model.capacity) + ' · ' +
+  String(Math.round(100 * used / model.capacity)) + '% · ' + formatBytes(model.totals.free) + ' free'
+  : model.unknown.length > 0 ? 'Capacity unknown' : 'No shared memory allocated'
+  return <section class="memory-usage" aria-label="Shared memory usage">
+    <p title={summary + '. Free space in a shared memory pool can be reused.'}>{summary}{model.capacity > 0 && model.unknown.length > 0 ? ' · Some sizes unknown' : ''}</p>
+    <div class="usage-bar" aria-hidden="true" title={exactBytes(used) + ' used of ' + exactBytes(model.capacity)}>
+      {for item in groups {
+          const share = model.capacity > 0 ? 100 * model.totals[item.id] / model.capacity : 0
+          <span data-segment={item.id} style={`width:${share}%;background:${item.color}`}></span>
+        }}
+    </div>
+    <div class="legend">
+      {for item in groups {
+          if model.totals[item.id] > 0 {
+            <button id={'memory-group:' + item.id} type="button" title={item.name + ' · ' + exactBytes(model.totals[item.id])} aria-pressed={String(group == item.id)} onClick={selectGroup(item.id)}>
+              <span class="swatch" style={'background:' + item.color}></span>{item.name} · {formatBytes(model.totals[item.id])}
+            </button>
+          }
+        }}
+    </div>
+  </section>
+}
+
+func tileStyle(tile any, rows number) string {
+  return `left:${tile.x * 100}%;top:${tile.y / rows * 100}%;width:${tile.width * 100}%;height:${tile.height / rows * 100}%;background:${color(tile.item.group)}`
+}
+
+export comp Treemap(tiles any[], scale number, group string, selected string, selectEntity(string) => void) {
+  const rows = tiles.reduce((bottom number, tile any) => Math.max(bottom, tile.y + tile.height), 1)
+  return <div id="map-viewport" class="map-viewport" style={`--map-rows:${rows}`} data-zoomed={String(scale > 1)}
+    role="group" aria-label="Occupied memory treemap" tabindex={scale > 1 ? 0 : -1}>
+    <div class="treemap" id="treemap" style={`width:${scale * 100}%;--map-scale:${scale}`}>
+      {for tile in tiles {
+          <button type="button" id={'tile:' + tile.item.id + ':' + tile.item.group} data-entity={tile.item.id} data-updated={tile.version}
+            class={tile.filtered || (group != '' && group != tile.item.group) ? 'memory-tile dim' : 'memory-tile'}
+            style={tileStyle(tile, rows)} data-added={String(tile.added)}
+            aria-pressed={String(tile.item.id == selected)}
+            aria-label={tile.label}
+            data-tooltip={tile.label}
+            onClick={selectEntity(tile.item.id)}>
+            <span>{tile.item.label}<small>{formatBytes(tile.item.bytes)} · #{tile.item.id.slice(-6)}</small>
+              <small class="tile-preview">{tile.detail}</small></span>
+            {if tile.added || tile.changed { <b class="tile-change" aria-hidden="true">{tile.added ? ' + ' : '∆'}</b> }}
+          </button>
+        }}
+    </div>
+    {if tiles.length == 0 { <p class="empty-note map-empty">No occupied blocks with known sizes at this event.</p> }}
+  </div>
+}
