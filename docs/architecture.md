@@ -2,10 +2,10 @@
 
 **English** · [Русский](architecture.ru.md)
 
-This review covers the working tree at `21429e9` plus local changes, including the browser
-profiler and the shared UI workspace. The options below are proposals. The
-[1.x compatibility contract](spec.md#compatibility-in-1x) defines the stable language and
-tooling APIs. The compiler and its runtime are distributed together.
+This review covers the project code at `5fd2ae0`, including the browser profiler and the shared
+UI workspace. The options below are proposals. The
+[1.x compatibility contract](spec.md#compatibility-in-1x) defines the stable language and tooling
+APIs. The compiler and its runtime are distributed together.
 
 ## Current architecture
 
@@ -14,7 +14,7 @@ flowchart LR
     Node["CLI, Vite, Webpack, Bun, VS Code"] --> API["Node API and project host"]
     API --> Files[".rk modules, package settings, CSS, .d.ts"]
     API --> Core["compileModule and semantic services"]
-    Web["Playground and Monaco"] --> Browser["Browser API and generated JS/DOM types"]
+    Web["Site, playground and Monaco"] --> Browser["Browser API and generated JS/DOM types"]
     Browser --> Core
     Core --> AST["Lexer and parser → AST"]
     AST --> Check["Checker"]
@@ -58,15 +58,15 @@ flowchart LR
 
 ### Distribution and applications
 
-| Area             | Responsibility and entry points                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| npm package      | `rooklang` exposes the Node/compiler API, browser API, integrations and the `rook` executable. TypeScript builds into `dist/`. The plain JavaScript runtime ships from `src/runtime/`. [Package manifest](../package.json)                                                                                                                                                                              |
-| Runtime          | Channels, workers, shared memory, structs, signals and DOM updates live in plain JS. Emitted code imports the `$$` helpers it uses or embeds their dependency closure from generated sources. The separate `rooklang/server` entry handles HTML and requests. [Runtime entry](../src/runtime/index.js) · [Runtime emission](../src/codegen/runtime.ts) · [Server entry](../src/runtime/server.js)       |
-| VS Code          | The extension starts the LSP. In a trusted workspace it prefers the installed compiler when available and fills missing editor methods from the bundled one. Monaco in the site uses the same TextMate grammar. [Compiler selection](../editors/vscode/src/compiler.mts) · [LSP](../editors/vscode/src/server.mts) · [Grammar](../editors/vscode/syntaxes/)                                             |
-| Site             | Rook pages and examples, Monaco and an in-browser compiler. Vite builds the site, then Chrome prerenders per-language routes and examples. A separate Rook entry can serve the build over HTTP. [Vite config](../vite.config.ts) · [Playground](../site/src/sandbox.rk) · [Prerender](../scripts/prerender.ts) · [Server](../site/server/main.rk)                                                       |
-| Browser DevTools | The shared panel is written in Rook under `editors/chrome/`. One build script targets Chrome or Firefox with browser-specific manifests. The page and its workers generate inspection data. The panel reads versioned batches and replays them at the selected event. [Build](../scripts/build-web-extension.ts) · [Bridge](../editors/chrome/connection.rk) · [Replay](../editors/chrome/recording.rk) |
-| Shared UI        | `@rooklang/ui` is a private npm workspace used by the site and the DevTools panel. [UI package](../packages/rook-ui/package.json)                                                                                                                                                                                                                                                                       |
-| CI and release   | Releases produce the npm package and Pages deployment, the VS Code package, and browser extension release archives through their respective workflows. Each has its own entry point and version source. [npm](../.github/workflows/publish.yml) · [Pages](../.github/workflows/pages.yml) · [VS Code](../.github/workflows/vscode.yml) · [Browser extensions](../.github/workflows/web-extensions.yml)  |
+| Area             | Responsibility and entry points                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm package      | `rooklang` exposes the Node/compiler API, browser API, integrations and the `rook` executable. TypeScript builds into `dist/`. The plain JavaScript runtime ships from `src/runtime/`. [Package manifest](../package.json)                                                                                                                                                                                                   |
+| Runtime          | Channels, workers, shared memory, structs, signals and DOM updates live in plain JS. Emitted code imports the `$$` helpers it uses or embeds their dependency closure from generated sources. The separate `rooklang/server` entry handles HTML and requests. [Runtime entry](../src/runtime/index.js) · [Runtime emission](../src/codegen/runtime.ts) · [Server entry](../src/runtime/server.js)                            |
+| VS Code          | The extension starts the LSP. In a trusted workspace it prefers the installed compiler when available and fills missing editor methods from the bundled one. Monaco in the site uses the same TextMate grammar. [Compiler selection](../editors/vscode/src/compiler.mts) · [LSP](../editors/vscode/src/server.mts) · [Grammar](../editors/vscode/syntaxes/)                                                                  |
+| Site             | Rook pages and examples, Monaco and an in-browser compiler. Vite builds the site, then Chrome prerenders per-language routes and examples. A separate Rook entry can serve the build over HTTP. [Vite config](../vite.config.ts) · [Playground](../site/src/sandbox.rk) · [Prerender](../scripts/prerender.ts) · [Server](../site/server/main.rk)                                                                            |
+| Browser DevTools | The shared panel is written in Rook under `editors/chrome/`. One build script targets Chrome or Firefox with browser-specific manifests. The page and its workers generate inspection data. The panel reads versioned batches and replays them at the selected event. [Build](../scripts/build-web-extension.ts) · [Bridge](../editors/chrome/connection.rk) · [Replay](../editors/chrome/recording.rk)                      |
+| Shared UI        | `@rooklang/ui` is a private npm workspace used by the site and the DevTools panel. [UI package](../packages/rook-ui/package.json)                                                                                                                                                                                                                                                                                            |
+| CI and release   | The npm package, Pages deployment, VS Code package and browser extension archives have their own workflows. An npm release triggers the regular Pages deployment. The editor and browser extensions carry their own versions. [npm](../.github/workflows/publish.yml) · [Pages](../.github/workflows/pages.yml) · [VS Code](../.github/workflows/vscode.yml) · [Browser extensions](../.github/workflows/web-extensions.yml) |
 
 ### Boundaries worth enforcing
 
@@ -92,9 +92,9 @@ callbacks. The regular runtime, development runtime and panel meet at the emitte
 and inspection protocol.
 
 Start with import constraints for the portable graph and production artifacts. Then make the shared
-semantic handoff explicit where `compileModule`, completion and navigation repeat work. A project
-session is a separate step, justified by a concrete need for shared results and invalidation. The
-current class chains remain suitable for feature-local changes.
+semantic handoff explicit where `compileModule`, completion and navigation prepare the same data.
+A project session is a separate step, justified by a concrete need for shared results and
+invalidation. The current class chains remain suitable for feature-local changes.
 
 ### B. Private workspaces behind the public package
 
