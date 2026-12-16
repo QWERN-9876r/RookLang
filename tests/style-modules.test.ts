@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
-import { styleModule } from '../src/style-modules.ts'
+import { styleModule } from '../src/compiler/css/style-modules.ts'
 import { mountJsWithDom } from './fake-dom.ts'
 import { markupProject } from './project.ts'
 

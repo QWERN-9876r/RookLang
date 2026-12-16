@@ -126,7 +126,7 @@ export comp Stage(title string, program Program, hero ?Content = null, liveTrace
   }
 
   func toggle() {
-    if!playing && time >= trace.events.length {
+    if !playing && time >= trace.events.length {
       time = 0
     }
     playing = !playing

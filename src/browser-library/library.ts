@@ -1,5 +1,5 @@
-import type { Library } from '../checker/context.ts'
-import { instantiate, type ObjectType, type Type } from '../checker/types.ts'
+import type { Library } from '../compiler/checker/context.ts'
+import { instantiate, type ObjectType, type Type } from '../compiler/checker/types.ts'
 import { DATA } from './data.ts'
 import { readGraph, type PackedLibraryGraph } from './graph.ts'
 

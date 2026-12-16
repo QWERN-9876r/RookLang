@@ -1,10 +1,10 @@
 import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { compileModule } from '../src/compile.ts'
+import type { compileModule } from '../src/compiler/compile.ts'
 import { openTab } from '../scripts/chrome.ts'
 
 interface Measurement {
@@ -15,9 +15,10 @@ interface Measurement {
 
 async function measure(): Promise<Measurement> {
   const root = process.env['ROOK_BENCH_ROOT']
+  const current = root && resolve(root, 'src/compiler/compile.ts')
   const compiler = root
-    ? pathToFileURL(resolve(root, 'src/compile.ts'))
-    : new URL('../src/compile.ts', import.meta.url)
+    ? pathToFileURL(current && existsSync(current) ? current : resolve(root, 'src/compile.ts'))
+    : new URL('../src/compiler/compile.ts', import.meta.url)
   const { compileModule: compile } = (await import(compiler.href)) as {
     compileModule: typeof compileModule
   }

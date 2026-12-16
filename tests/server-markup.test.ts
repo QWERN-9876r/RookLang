@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { compile as compileInBrowser } from '../src/browser.ts'
-import { markupFor } from '../src/config.ts'
+import { markupFor } from '../src/project/config.ts'
 import { runOnServer, serverErrors, serverJs } from './server.ts'
 
 // Markup on the server: "rook": { "markup": "html" } makes markup a string of HTML, of the type

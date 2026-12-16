@@ -82,7 +82,7 @@ const decoded, err = decode<string[]>(data)
     expect(modules.some((id) => id.includes('/src/browser-library/data.ts'))).toBe(true)
     expect(
       modules.some(
-        (id) => id.includes('/node_modules/typescript/') || id.includes('/src/typescript/'),
+        (id) => id.includes('/node_modules/typescript/') || id.includes('/src/project/typescript/'),
       ),
     ).toBe(false)
   })

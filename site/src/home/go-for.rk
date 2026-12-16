@@ -111,7 +111,7 @@ export comp GoFor() {
     sizes.observe(scene)
     const watcher = new IntersectionObserver(entries => {
         onScreen = entries[0].isIntersecting
-        if!started && entries[0].intersectionRatio >= 0.3 {
+        if !started && entries[0].intersectionRatio >= 0.3 {
           started = true
           play()
         }
@@ -135,7 +135,7 @@ export comp GoFor() {
       }
       request = requestAnimationFrame(tick)
     }
-    if!still {
+    if !still {
       request = requestAnimationFrame(tick)
     }
     defer {

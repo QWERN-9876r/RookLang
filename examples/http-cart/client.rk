@@ -1,0 +1,98 @@
+import { AddItem, CartItem, CartSnapshot } from './protocol.rk'
+
+store RemoteCart(endpoint string) {
+  public state items CartItem[] = []
+  public state pending = false
+  public state problem = ''
+
+  public async func sync(next ?AddItem, signal AbortSignal) bool {
+    if pending || signal.aborted {
+      return false
+    }
+    pending = true
+    problem = ''
+    defer { pending = false }
+
+    const response, networkError = try await fetch(endpoint, {
+        method: next == null ? 'GET' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: next == null ? null : JSON.stringify(next),
+        signal
+      })
+    if networkError != null {
+      if !signal.aborted {
+        problem = 'Could not reach the server.'
+      }
+      return false
+    }
+    if !response.ok {
+      problem = `Server returned HTTP ${response.status}.`
+            return false
+    }
+
+    const text, readError = try await response.text()
+    if readError != null {
+      if !signal.aborted {
+        problem = 'Could not read the response.'
+      }
+      return false
+    }
+
+    const snapshot, invalid = decode<CartSnapshot>(text)
+    if invalid != null {
+      problem = 'Invalid cart data.'
+      return false
+    }
+
+    items = snapshot.items
+    return true
+  }
+}
+
+comp Cart(cart RemoteCart) {
+  const controller = new AbortController()
+  state draft = ''
+  derived canAdd = draft.trim() != '' && !cart.pending
+
+  mount {
+    cart.sync(null, controller.signal)
+    defer controller.abort()
+  }
+
+  async func submit(event Event) {
+    event.preventDefault()
+    if !canAdd {
+      return
+    }
+
+    const submitted = draft
+    if await cart.sync({ name: submitted.trim() }, controller.signal) && draft == submitted {
+      draft = ''
+    }
+  }
+
+  return <section>
+    <form onSubmit={submit}>
+      <label>Product <input bind:value={draft} required /></label>
+      <button type="submit" disabled={!canAdd}>Add</button>
+    </form>
+    <button disabled={cart.pending} onClick={cart.sync(null, controller.signal)}>Reload</button>
+    <p aria-live="polite">{cart.pending ? 'Syncing…' : cart.problem}</p>
+    <ul>
+      {for item in cart.items with key item.id { <li>{item.name}</li> }}
+    </ul>
+  </section>
+}
+
+comp App() {
+  const cart = RemoteCart('/api/cart')
+  state open = true
+
+  return <main>
+    <h1>Cart</h1>
+    <button onClick={open = !open}>{open ? 'Close cart' : 'Open cart'}</button>
+    {if open { <Cart cart={cart} /> }}
+  </main>
+}
+
+document.body.append(<App />)

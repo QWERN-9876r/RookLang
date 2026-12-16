@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
-import { tokenize } from '../src/lexer/lexer.ts'
+import { tokenize } from '../src/compiler/lexer/lexer.ts'
 import { expr } from './parser-helpers.ts'
 
 // bigint: whole numbers of any size, `10n`, as in JS. They do not mix with numbers in arithmetic,

@@ -34,7 +34,7 @@ export func liveStalemate(raw any[]) bool {
   const parents Map<string, { actor string; line number }> = new Map()
 
   func addActor(id string) {
-    if!actors.includes(id) {
+    if !actors.includes(id) {
       actors.push(id)
     }
   }
@@ -93,7 +93,7 @@ export func liveTrace(raw any[]) Trace {
   const parents Map<string, { actor string; line number }> = new Map()
 
   func addActor(id string) {
-    if!actors.some(actor => actor.id == id) {
+    if !actors.some(actor => actor.id == id) {
       actors.push({ id: id, label: actorLabel(id) })
     }
   }

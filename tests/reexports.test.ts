@@ -1,9 +1,11 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { compileModule } from '../src/compiler/compile.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
+import { editorModuleLoader } from '../src/project/modules.ts'
 import { rook } from '../src/vite.ts'
 import { mountJsWithDom } from './fake-dom.ts'
 import { markupProject } from './project.ts'
@@ -140,6 +142,104 @@ describe('types', () => {
         'index.rk',
       ).diagnostics.map((d) => d.message),
     ).toEqual(['"add" is not defined'])
+  })
+})
+
+describe('dependency changes', () => {
+  const numeric = 'export const answer number = 7\n'
+  const text = 'export const answer string = "seven"\n'
+  const source = 'import { answer } from "./index.rk"\nconst value number = answer\n'
+
+  it('rechecks unchanged re-exports after their dependency is changed, deleted and restored', () => {
+    const dir = project({
+      'leaf.rk': numeric,
+      'middle.rk': 'export * from "./leaf.rk"\n',
+      'index.rk': 'export { answer } from "./middle.rk"\n',
+    })
+    const leaf = join(dir, 'leaf.rk')
+    const filename = join(dir, 'main.rk')
+    const errors = () => compile(source, { filename }).diagnostics.map(({ message }) => message)
+
+    try {
+      expect(errors()).toEqual([])
+      writeFileSync(leaf, text)
+      expect(errors()).toEqual(['cannot use string as number'])
+      rmSync(leaf)
+      expect(errors()).not.toEqual([])
+      writeFileSync(leaf, numeric)
+      expect(errors()).toEqual([])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('rechecks a re-export when a package alias points to a different file', () => {
+    const dir = project({
+      'numeric.rk': numeric,
+      'text.rk': text,
+      'index.rk': 'export { answer } from "#answer.rk"\n',
+    })
+    const filename = join(dir, 'main.rk')
+    const settings = join(dir, 'package.json')
+    const alias = (path: string) =>
+      writeFileSync(settings, JSON.stringify({ imports: { '#answer.rk': path } }))
+    const errors = () => compile(source, { filename }).diagnostics.map(({ message }) => message)
+
+    try {
+      alias('./numeric.rk')
+      expect(errors()).toEqual([])
+      alias('./text.rk')
+      expect(errors()).toEqual(['cannot use string as number'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps unsaved imports isolated from disk checks and subsequent editor requests', () => {
+    const dir = project({
+      'leaf.rk': numeric,
+      'index.rk': 'export { answer } from "./leaf.rk"\n',
+    })
+    const filename = join(dir, 'main.rk')
+    const leaf = join(dir, 'leaf.rk')
+    const documents = new Map([[leaf, text]])
+    const original = editorModuleLoader(documents)
+    const errors = (load: ReturnType<typeof editorModuleLoader>) =>
+      compileModule(source, {
+        importModule: (specifier) => load(filename, specifier, undefined),
+      }).diagnostics.map(({ message }) => message)
+
+    try {
+      expect(compile(source, { filename }).diagnostics).toEqual([])
+      expect(errors(original)).toEqual(['cannot use string as number'])
+      documents.set(leaf, numeric)
+      expect(errors(original)).toEqual(['cannot use string as number'])
+      expect(errors(editorModuleLoader(documents))).toEqual([])
+      expect(compile(source, { filename }).diagnostics).toEqual([])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('does not reuse incomplete exports from a cycle in another compilation', () => {
+    const dir = project({
+      'a.rk': 'import { b } from "./b.rk"\nexport const a number = 1\n',
+      'b.rk': 'import { a } from "./a.rk"\nexport const b = a\n',
+    })
+    const filename = join(dir, 'main.rk')
+
+    try {
+      expect(
+        compile('import { a } from "./a.rk"\nconst value number = a\n', { filename }).diagnostics,
+      ).toEqual([])
+      expect(
+        compile('import { b } from "./b.rk"\nconst value string = b\n', {
+          filename,
+        }).diagnostics.map(({ message }) => message),
+      ).toEqual(['cannot use number as string'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 

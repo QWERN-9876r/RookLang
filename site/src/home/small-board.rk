@@ -76,7 +76,7 @@ export comp SmallBoard(
         if seen && !running {
           last = performance.now()
           request = requestAnimationFrame(tick)
-        } else if!seen && running {
+        } else if !seen && running {
           cancelAnimationFrame(request)
         }
         running = seen

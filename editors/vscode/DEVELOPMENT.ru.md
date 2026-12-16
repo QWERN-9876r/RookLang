@@ -30,9 +30,9 @@ code --extensionDevelopmentPath="$PWD/editors/vscode"
 Code, `compiler.mts` выбирает компилятор файла (`rooklang`, установленный рядом с ним в доверенной
 папке, иначе встроенный; тесты в `tests/vscode-compiler.test.ts`), а `convert.mts` переводит то,
 что даёт компилятор, в типы протокола. Само автодополнение — в
-компиляторе (`src/completion.ts` и последний слой проверки типов, `src/checker/completion.ts`), там же
-импорты, которые оно добавляет, и быстрые исправления неизвестных имён (`src/auto-import.ts`;
-экспорты модулей пакета даёт `src/project-modules.ts`). Их проверяют `tests/completion.test.ts`,
+компиляторе (`src/language-service/completion.ts` и последний слой проверки типов, `src/compiler/checker/completion.ts`), там же
+импорты, которые оно добавляет, и быстрые исправления неизвестных имён (`src/language-service/node/auto-import.ts`;
+экспорты модулей пакета даёт `src/project/project-modules.ts`). Их проверяют `tests/completion.test.ts`,
 `tests/auto-import.test.ts` и `tests/vscode-server.test.ts`.
 
 Грамматика проверяется тестами в `tests/vscode-grammar.test.ts` тем же движком, что использует VS

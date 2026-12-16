@@ -147,8 +147,11 @@ Options of `build`: `--out-dir dir` writes the `.js` files to a separate folder,
 the JS of one file, `--no-check` skips type checking, `--no-source-map` writes no source maps
 (`app.js.map`, by default next to each `.js`). `--markup` and `--no-markup` turn markup and
 components on or off for all files (with `run` too); by default they are off, and a package turns
-them on in its `package.json`: `"rook": { "markup": true }`. `run --watch` runs the program again
-when a `.rk` file or a CSS module of it changes, after stopping it with `SIGTERM`.
+them on in its `package.json`: `"rook": { "markup": true }`. `run --watch` stops the program
+with `SIGTERM` and runs it again when a Rook file, CSS module, or an input to type checking changes.
+Type-checking inputs include declarations and `tsconfig.json` files, including inherited configs.
+Shared declaration and config files can live outside the package in a monorepo. Watch mode
+picks up their removal and recreation.
 
 ## Releases
 
@@ -206,7 +209,7 @@ chapter also has an `index.md` next to its HTML.
   completion; TypeScript for the browser, checked with [site/tsconfig.json](site/tsconfig.json);
 - [site/server/main.rk](site/server/main.rk): a static server written with components of the server, with a log through a decorator.
 
-Vite builds the site ([vite.config.ts](vite.config.ts)): the plugin [src/vite.ts](src/vite.ts)
+Vite builds the site ([vite.config.ts](vite.config.ts)): the plugin [src/integrations/vite.ts](src/integrations/vite.ts)
 compiles `.rk` modules with type checking, the playground's compiler comes straight from
 [src/browser.ts](src/browser.ts), and the code of the examples gets into the bundle from the
 `virtual:examples/en` and `virtual:examples/ru` modules. The compiler is a chunk of its own,
@@ -223,7 +226,7 @@ npm run site        # builds the site to site/dist and runs site/server/main.rk 
 
 ## Vite
 
-The plugin `rooklang/vite` ([src/vite.ts](src/vite.ts)) adds Rook to any Vite project:
+The plugin `rooklang/vite` ([src/integrations/vite.ts](src/integrations/vite.ts)) adds Rook to any Vite project:
 
 ```ts
 import { defineConfig } from 'vite'
@@ -265,6 +268,10 @@ The plugin checks types and generates `.d.rk.ts` declarations by default; disabl
 the nearest `package.json`, or can be enabled for every file with `rook({ markup: true })`.
 Goroutines are bundled as worker chunks. Component styles are applied by the Rook runtime rather
 than extracted into a CSS asset.
+
+In watch mode, webpack rebuilds when a declaration or TypeScript configuration used to check
+a Rook module changes, including shared files outside the package. It continues tracking those
+inputs after a type error or file removal.
 
 ### Tests
 

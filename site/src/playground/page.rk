@@ -153,7 +153,7 @@ comp Playground() {
     if tab == 'board' {
       run(true)
     }
-    if!matchMedia('(pointer: coarse)').matches {
+    if !matchMedia('(pointer: coarse)').matches {
       loadEditor()
       .then(module => module.createEditor(host, {
             value: source,

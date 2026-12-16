@@ -56,7 +56,7 @@ export class Flow {
   step(pos number) number {
     if this.settled[pos] != 0 { return this.next[pos] }
     // A stranded unit can leave a newly flooded tile via an adjacent dry tile.
-    if!walkable(this.cells[pos]) {
+    if !walkable(this.cells[pos]) {
       const shore = adjacent(pos, this.size).find(cell => this.settled[cell] != 0)
       if shore != null { return shore }
     }

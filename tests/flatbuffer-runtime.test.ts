@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { FlatFields } from '../src/struct-snapshots.ts'
-import { snapshotFields } from '../src/struct-snapshots.ts'
+import type { FlatFields } from '../src/compiler/analysis/struct-snapshots.ts'
+import { snapshotFields } from '../src/compiler/codegen/struct-snapshots.ts'
 
 const source = '../src/runtime/flatbuffers.js'
 const { $$packStruct, $$unpackStruct } = (await import(source)) as {

@@ -56,7 +56,7 @@ func reduce(entities any, owned any, event any, strings any) {
     owned.add(id)
     next.value[data.index] = data.value
   }
-  if!data.delta && Object.hasOwn(data, 'value') {
+  if !data.delta && Object.hasOwn(data, 'value') {
     owned.delete(id)
   }
   if data.request {
@@ -94,7 +94,7 @@ export func replay(events any, cursor number) any {
 
   for let i = first; i <= cursor; i++ {
     const event = events[i]
-    if!event {
+    if !event {
       continue
     }
     if event.kind == 'snapshot' {
@@ -155,7 +155,7 @@ export func append(recording any, batch any, long bool) {
       return
     }
     if recording.events.length >= 16000 || recording.bytes + size > 16 * 1024 * 1024 {
-      if!long {
+      if !long {
         recording.stopped = 'Exact recording reached its storage limit.'
         return
       }

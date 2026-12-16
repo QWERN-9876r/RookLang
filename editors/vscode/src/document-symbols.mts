@@ -1,8 +1,8 @@
 import { SymbolKind, type DocumentSymbol } from 'vscode-languageserver/node'
 import type { TextDocument } from 'vscode-languageserver-textdocument'
-import type * as ast from '../../../src/ast.ts'
-import { markupFor } from '../../../src/config.ts'
-import { parse } from '../../../src/parser/parser.ts'
+import type * as ast from '../../../src/compiler/ast.ts'
+import { markupFor } from '../../../src/project/config.ts'
+import { parse } from '../../../src/compiler/parser/parser.ts'
 
 type Declaration = ast.Statement | ast.ClassMember | ast.TypeMember
 

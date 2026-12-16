@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
-import type { FlatFields } from '../src/struct-snapshots.ts'
+import type { FlatFields } from '../src/compiler/analysis/struct-snapshots.ts'
 import { moduleProject } from './project.ts'
 
 const runtime = 'rooklang/runtime'

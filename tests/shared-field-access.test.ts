@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import type { FlatFields } from '../src/struct-snapshots.ts'
+import type { FlatFields } from '../src/compiler/analysis/struct-snapshots.ts'
 
 type Pack = (
   this: void,

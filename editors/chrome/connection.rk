@@ -68,7 +68,7 @@ export func watchAvailability(status(bool) => void) {
     const report = (connected bool) => {
       if probe != generation { return }
       status(connected)
-      if!connected { timer = window.setTimeout(check, 1200) }
+      if !connected { timer = window.setTimeout(check, 1200) }
     }
     available().then(report,() => report(false))
   }

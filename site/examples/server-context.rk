@@ -19,7 +19,7 @@ dec session(request Request) {
 
 // @session is applied to a component above, App
 dec admin() {
-  if!(@session.user?.admin ?? false) {
+  if !(@session.user?.admin ?? false) {
     return reply('Forbidden', { status: 403 })
   }
 }

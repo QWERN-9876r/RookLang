@@ -47,6 +47,12 @@ export function serverProject(): string {
   )
   mkdirSync(join(dir, 'node_modules'))
   symlinkSync(new URL('..', import.meta.url).pathname, join(dir, 'node_modules', 'rooklang'), 'dir')
+  mkdirSync(join(dir, 'node_modules/@types'))
+  symlinkSync(
+    new URL('../node_modules/@types/node', import.meta.url).pathname,
+    join(dir, 'node_modules/@types/node'),
+    'dir',
+  )
 
   return dir
 }

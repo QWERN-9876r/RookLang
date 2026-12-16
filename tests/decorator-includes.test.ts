@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type * as ast from '../src/ast.ts'
-import { check } from '../src/checker/checker.ts'
-import { parse } from '../src/parser/parser.ts'
+import type * as ast from '../src/compiler/ast.ts'
+import { check } from '../src/compiler/checker/checker.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import { mountWithDom } from './fake-dom.ts'
 
 // Decorators that include others, `dec shop(start number) includes counter(start), framed { ... }`:

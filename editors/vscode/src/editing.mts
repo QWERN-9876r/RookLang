@@ -8,7 +8,7 @@ import {
   type TextDocuments,
 } from 'vscode-languageserver/node'
 import type { TextDocument } from 'vscode-languageserver-textdocument'
-import { markupFor } from '../../../src/config.ts'
+import { markupFor } from '../../../src/project/config.ts'
 import type { Compiler } from './compiler.mts'
 import { toDefinition } from './navigation.mts'
 

@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { arrayMember, boolMember, numberMember, stringMember } from '../src/checker/builtins.ts'
+import {
+  arrayMember,
+  boolMember,
+  numberMember,
+  stringMember,
+} from '../src/compiler/checker/builtins.ts'
 import {
   ARRAY_MEMBERS,
   BOOL_MEMBERS,
   NUMBER_MEMBERS,
   STRING_MEMBERS,
-} from '../src/checker/completion-names.ts'
-import { NUMBER } from '../src/checker/types.ts'
-import { completeModule, type CompletionList } from '../src/completion.ts'
+} from '../src/compiler/checker/completion-names.ts'
+import { NUMBER } from '../src/compiler/checker/types.ts'
+import { completeModule, type CompletionList } from '../src/language-service/completion.ts'
 import { complete } from '../src/index.ts'
 
 // Completion for editors. `‸` marks the cursor. Without a library (as in the browser) only the

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { compile as compileInBrowser } from '../src/browser.ts'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile, complete } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 
 // The standard library and the DOM from TypeScript's lib files, which compile() uses in Node.
 // Without them (in the browser), the hand-written types of builtins.ts and dom.ts are used.

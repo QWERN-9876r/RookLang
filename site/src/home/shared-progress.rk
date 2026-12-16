@@ -91,9 +91,9 @@ export comp SharedProgress() {
   }
 
   func syncPlayback() {
-    if!onScreen || document.hidden {
+    if !onScreen || document.hidden {
       stopPlayback()
-    } else if!started {
+    } else if !started {
       loadReports()
     } else if reports.length == BATCH_COUNT && timer == 0 {
       if still {

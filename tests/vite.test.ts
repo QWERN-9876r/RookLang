@@ -1,6 +1,6 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { build, createServer } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { rook } from '../src/vite.ts'
@@ -142,6 +142,56 @@ describe('Vite plugin', { timeout: 30_000 }, () => {
       expect(ssr?.code).not.toContain('virtual:rook-runtime-development')
     } finally {
       await server.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('produces identical production artifacts regardless of the profiling option', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rook-vite-production-'))
+
+    try {
+      writeFileSync(join(dir, 'index.html'), '<script type="module" src="./main.rk"></script>')
+      writeFileSync(
+        join(dir, 'main.rk'),
+        'func work() number { return 7 }\nconsole.log(await go work())\n',
+      )
+
+      const artifacts = async (profile: boolean) => {
+        await build({
+          configFile: false,
+          root: dir,
+          logLevel: 'silent',
+          mode: 'production',
+          plugins: [rook({ profile })],
+          build: {
+            minify: false,
+            sourcemap: true,
+            rolldownOptions: { treeshake: false },
+          },
+          worker: { rolldownOptions: { treeshake: false } },
+        })
+
+        const dist = join(dir, 'dist')
+
+        return Object.fromEntries(
+          readdirSync(dist, { recursive: true, withFileTypes: true })
+            .filter((file) => file.isFile())
+            .map((file) => [
+              join(relative(dist, file.parentPath), file.name),
+              readFileSync(join(file.parentPath, file.name), 'utf8'),
+            ]),
+        )
+      }
+
+      const enabled = await artifacts(true)
+      const disabled = await artifacts(false)
+
+      expect(Object.keys(enabled).some((file) => /goroutines.*\.js\.map$/.test(file))).toBe(true)
+      expect(enabled).toEqual(disabled)
+      expect(Object.values(enabled).join('\n')).not.toMatch(
+        /rook\.inspector\.v1|rook-runtime-development|runtime\/development\//,
+      )
+    } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })

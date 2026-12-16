@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openTab } from '../scripts/chrome.ts'
-import { serveDevelopment } from '../src/development.ts'
+import { serveDevelopment } from '../src/project/development/server.ts'
 
 const source = `const values = make(uint32[], 65536, shared)
 func step() number {

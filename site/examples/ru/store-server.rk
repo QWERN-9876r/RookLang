@@ -32,7 +32,7 @@ store RemoteCart(request SyncCart) {
       problem = 'Не удалось связаться с сервером.'
       return
     }
-    if!response.ok {
+    if !response.ok {
       problem = `Сервер вернул HTTP ${response.status}.`
             return
     }

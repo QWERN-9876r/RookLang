@@ -1,16 +1,16 @@
 import { browserLibrary } from './browser-library/library.ts'
-import { compileModule, type Markup } from './compile.ts'
-import { completeModule, type CompletionList } from './completion.ts'
-import type { Diagnostic } from './diagnostics.ts'
-import { SourceFile } from './source.ts'
+import { compileModule, type Markup } from './compiler/compile.ts'
+import { completeModule, type CompletionList } from './language-service/completion.ts'
+import type { Diagnostic } from './compiler/diagnostics.ts'
+import { SourceFile } from './compiler/source.ts'
 
 // The playground compiler uses an offline library of types, and has no access to imported files.
 // Completion uses the same checker as the language server.
 // There is no package.json here: markup and components are on only with `{ markup: true }`.
 
-export { tokenize } from './lexer/lexer.ts'
-export { KEYWORDS } from './lexer/token.ts'
-export type { Completion, CompletionList } from './completion.ts'
+export { tokenize } from './compiler/lexer/lexer.ts'
+export { KEYWORDS } from './compiler/lexer/token.ts'
+export type { Completion, CompletionList } from './language-service/completion.ts'
 
 export interface BrowserDiagnostic {
   message: string

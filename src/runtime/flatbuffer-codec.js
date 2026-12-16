@@ -45,24 +45,6 @@ function $$tableLayout(fields) {
 
 const $$flatEncoder = new globalThis.TextEncoder()
 
-function $$utf8Length(value) {
-  let length = 0
-
-  for (let i = 0; i < value.length; i++) {
-    const unit = value.charCodeAt(i)
-
-    if (unit < 0x80) length++
-    else if (unit < 0x800) length += 2
-    else if (unit >= 0xd800 && unit <= 0xdbff) {
-      // The caller has already checked that every lead surrogate has a trail.
-      length += 4
-      i++
-    } else length += 3
-  }
-
-  return length
-}
-
 class $$flatWriter {
   bytes = new Uint8Array(256)
   view = new DataView(this.bytes.buffer)
@@ -147,11 +129,12 @@ class $$flatWriter {
       throw new $$rookTypeError('FlatBuffer strings require well-formed Unicode')
     }
 
-    const length = $$utf8Length(value)
+    const encoded = $$flatEncoder.encode(value)
+    const length = encoded.length
     const at = this.reserve(5 + length, 4)
 
     this.view.setUint32(at, length, true)
-    $$flatEncoder.encodeInto(value, this.bytes.subarray(at + 4, at + 4 + length))
+    this.bytes.set(encoded, at + 4)
 
     return at
   }

@@ -43,11 +43,11 @@ export func shard(initial World, lane number) World {
 }
 
 func homeRow(home Home) number[] {
-  return[home.id, home.type, home.pos, home.wood, home.stone]
+  return [home.id, home.type, home.pos, home.wood, home.stone]
 }
 
 func unitRow(unit Unit) number[] {
-  return[unit.id, unit.pos, unit.job, unit.cargo, unit.state, unit.delay, unit.next, unit.route, unit.trips]
+  return [unit.id, unit.pos, unit.job, unit.cargo, unit.state, unit.delay, unit.next, unit.route, unit.trips]
 }
 
 func encode(rows number[][], previous Map<number, number[]>, delta bool) number[] {

@@ -7,9 +7,14 @@ import type {
   PackedLibraryGraph,
   Value,
 } from '../src/browser-library/graph.ts'
-import { memberNames, OPAQUE, type FunctionType, type Member } from '../src/checker/types.ts'
-import { TypeConverter } from '../src/typescript/convert.ts'
-import { LibraryTypes } from '../src/typescript/library.ts'
+import {
+  memberNames,
+  OPAQUE,
+  type FunctionType,
+  type Member,
+} from '../src/compiler/checker/types.ts'
+import { TypeConverter } from '../src/project/typescript/convert.ts'
+import { LibraryTypes } from '../src/project/typescript/library.ts'
 import {
   preferInferredMap,
   projectMember,

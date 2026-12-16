@@ -41,7 +41,7 @@ export func valuePreview(value any) string {
 }
 
 export func differs(before any, after any) bool {
-  return!Object.is(before, after) && JSON.stringify(before) != JSON.stringify(after)
+  return !Object.is(before, after) && JSON.stringify(before) != JSON.stringify(after)
 }
 
 export func recordedChange(before any, after any, partial bool) bool {
@@ -56,7 +56,7 @@ export func recordedChange(before any, after any, partial bool) bool {
   }
   // One retained string can be a prefix of the other when either preview is truncated.
   if partial && typeof before == 'string' && typeof after == 'string' {
-    return!before.startsWith(after) && !after.startsWith(before)
+    return !before.startsWith(after) && !after.startsWith(before)
   }
   return differs(before, after)
 }
@@ -68,7 +68,7 @@ export func topFields(item any) any[] {
   }
   const value = item.value
   const names = new Set([...schema.keys(), ...Object.keys(value ?? {})])
-  return[...names].map((name string) =>({
+  return [...names].map((name string) =>({
         name, shape: schema.get(name), value: value?.[name],
         captured: value != null && Object.hasOwn(value, name)
       }))

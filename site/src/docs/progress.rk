@@ -4,7 +4,7 @@ func readVisited(ids string[]) string[] {
   try {
     const saved, err = decode<unknown[]>(localStorage.getItem(STORAGE_KEY) ?? '[]')
     if err != null {
-      return[]
+      return []
     }
     const progress string[] = []
     for id in saved {
@@ -15,7 +15,7 @@ func readVisited(ids string[]) string[] {
     return progress
   } catch error {
     console.warn('could not read guide progress:', error)
-    return[]
+    return []
   }
 }
 

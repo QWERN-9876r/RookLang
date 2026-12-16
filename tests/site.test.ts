@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { compile, complete } from '../src/browser.ts'
-import { build } from '../src/build.ts'
+import { build } from '../src/project/build.ts'
 import { inlineExampleUi } from '../site/src/example-ui.ts'
 import { markupOf } from '../site/src/server-programs.ts'
 

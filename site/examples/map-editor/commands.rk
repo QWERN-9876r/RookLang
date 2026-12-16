@@ -2,10 +2,10 @@ import { Command, Home, Patch, World, emptyPatch } from './model.rk'
 import { BRIDGE, FOREST, MAX_SLOPE, MAX_SPAN, ROAD, WATER, adjacent, cell, cost, flags, height, walkable } from './world.rk'
 
 func span(size number, start number, end number) number[] {
-  if start == end || (start % size != end % size && Math.floor(start / size) != Math.floor(end / size)) { return[] }
+  if start == end || (start % size != end % size && Math.floor(start / size) != Math.floor(end / size)) { return [] }
   const stride = start % size == end % size ? size : 1
   const distance = Math.abs(end - start) / stride
-  if distance < 2 || distance - 1 > MAX_SPAN { return[] }
+  if distance < 2 || distance - 1 > MAX_SPAN { return [] }
   const line number[] = []
   for index in 0..(distance + 1) { line.push(start + index * stride * Math.sign(end - start)) }
   return line
@@ -33,7 +33,7 @@ export func plan(world World, command Command, id number) Patch {
     const value = cells[first]
     if occupied.has(first) { return reject('occupied') }
     if height(value) <= WATER || (value & BRIDGE) != 0 { return reject('dryLand') }
-    if!adjacent(first, size).some(pos =>(cells[pos] & ROAD) != 0 && cost(value, cells[pos]) != 0) && (value & ROAD) == 0 {
+    if !adjacent(first, size).some(pos =>(cells[pos] & ROAD) != 0 && cost(value, cells[pos]) != 0) && (value & ROAD) == 0 {
       return reject('roadAccess')
     }
     patch.add = { id, pos: first, type: command.type, wood: 0, stone: 0 }
@@ -67,7 +67,7 @@ export func plan(world World, command Command, id number) Patch {
       if h <= WATER || (old & (ROAD | BRIDGE)) != 0 || occupied.has(pos) { return reject('forestLand') }
       next = old ^ FOREST
     } else if tool == 'road' {
-      if!walkable(old) || (old & BRIDGE) != 0 { return reject('roadLand') }
+      if !walkable(old) || (old & BRIDGE) != 0 { return reject('roadLand') }
       next = cell(h, ROAD)
     }
     if next != old { patch.cells.push(pos, next) }

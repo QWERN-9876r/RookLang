@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { build } from '../src/build.ts'
+import { build } from '../src/project/build.ts'
 
 // The block "Write Rook. Ship JavaScript" of the home page turns a piece of Rook into its
 // JavaScript word by word (site/src/home/words.rk). Which words stay, leave and come is a pure

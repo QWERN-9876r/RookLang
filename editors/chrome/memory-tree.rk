@@ -14,7 +14,7 @@ export func branch(key string, label HTMLElement, build() => HTMLElement[]) HTML
   const node = <details>{summary}{content}</details>
   let loaded = false
   const load = () => {
-    if!loaded {
+    if !loaded {
       loaded = true
       content.append(...build())
     }
@@ -73,7 +73,7 @@ func fields(value any, schema any, key string, previous any, partial bool) HTMLE
       names.add(name)
     }
   }
-  return[...names].map((name string) => {
+  return [...names].map((name string) => {
       const captured = has(value, name)
       return valueNode(name, captured ? value[name] : null, types.get(name), captured, key + '/' + JSON.stringify(name), { value: previous?.[name], captured: has(previous, name), partial })
     })
@@ -111,7 +111,7 @@ export func valueNode(name string, value any, shape any, captured bool, key stri
   if shape?.fields || (captured && value != null && typeof value == 'object') {
     return branch(key, label(name, type != '' ? type : 'Object'),() => fields(value, shape?.fields, key, previous?.value, Boolean(previous?.partial)))
   }
-  if!captured {
+  if !captured {
     return line(name, type != '' ? type + (previous?.indicateMissing ? ' · Value not captured' : '') : 'Value not captured', 'tree-muted')
   }
   if typeof value == 'string' && value.length > 100 {

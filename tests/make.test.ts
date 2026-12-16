@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { build } from '../src/build.ts'
+import { build } from '../src/project/build.ts'
 import { compile } from '../src/index.ts'
 import { errors as syntaxErrors, expr, sx } from './parser-helpers.ts'
 

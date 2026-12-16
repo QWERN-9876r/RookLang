@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, createServer as vite } from 'vite'
-import { serveDevelopment } from '../src/development.ts'
+import { serveDevelopment } from '../src/project/development/server.ts'
 import { rook } from '../src/vite.ts'
 import { openTab, type Tab } from './chrome.ts'
 

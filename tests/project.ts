@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 /**
  * A temporary project directory whose package.json turns markup and components on, as a project
- * with components does: they are off by default (src/config.ts).
+ * with components does: they are off by default (src/project/config.ts).
  */
 export function markupProject(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))

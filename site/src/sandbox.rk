@@ -146,7 +146,7 @@ export func runProgram(source string, preview HTMLElement, output func(string[])
       const compiled = compile(source, '', true, tracing)
       if compiled.errors.length > 0 {
         output(compiled.errors)
-      } else if!canRunExample(source) {
+      } else if !canRunExample(source) {
         output([text().noImports])
       } else if compiled.worker == '' {
         runCompiled(compiled.code, null, preview, output, onTrace, run)

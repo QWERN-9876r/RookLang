@@ -15,7 +15,7 @@ func graphPaths(points any[], range any, times number[], top number) any {
     let x = 0
     for let index = range.first; index <= range.last; index++ {
       const point = points[index]
-      if!point?.known { last = -1; continue }
+      if !point?.known { last = -1; continue }
       const at = percent(index, range, times)
       const value = point[field]
       const y = 98 - 94 * value / top
@@ -98,7 +98,7 @@ export func drawHistoryChart(find(string) => any, state any, actions any) {
   const last = Math.min(bounds.after, range.last)
   const band = find('history-band')
   band.hidden = bounds.before < 0 || last < first
-  if!band.hidden {
+  if !band.hidden {
     band.style.left = String(percent(first, range, times)) + '%'
     band.style.width = String(percent(last, range, times) - percent(first, range, times)) + '%'
   }

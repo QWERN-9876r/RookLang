@@ -20,8 +20,12 @@ npx rook fmt --check src
 
 The built-in formatter uses four spaces for indentation. The `rooklang/prettier` plugin uses
 Prettier’s `tabWidth` and `useTabs` options. Prettier defaults to two spaces, so the two commands can
-produce different indentation. [Formatter implementation](../src/format.ts) ·
+produce different indentation. [Formatter implementation](../src/language-service/format.ts) ·
 [Prettier plugin implementation](../src/prettier.ts)
+
+`rook fmt --check` verifies the formatter’s whitespace and indentation rules. It does not currently
+rewrite every convention of this style guide: for example, blocks, trailing commas, and line length
+remain the author’s responsibility. CI may add a separate check for those conventions later.
 
 ## Formatting
 

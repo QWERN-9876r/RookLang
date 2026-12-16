@@ -3,8 +3,8 @@
 import { compile as compileBrowser } from '../../src/browser.ts'
 import type { BrowserCompileResult, BrowserOptions } from '../../src/browser.ts'
 import { browserLibrary } from '../../src/browser-library/library.ts'
-import { compileModule } from '../../src/compile.ts'
-import { DEVELOPMENT_RUNTIME } from '../../src/runtime-module.ts'
+import { compileModule } from '../../src/compiler/compile.ts'
+import { DEVELOPMENT_RUNTIME } from '../../src/compiler/runtime-module.ts'
 import runtimeUrl from './sandbox-runtime.js?worker&url'
 
 const address = new URL(runtimeUrl, import.meta.url).href

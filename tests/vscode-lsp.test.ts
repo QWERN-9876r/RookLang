@@ -117,7 +117,7 @@ describe('VS Code language server over stdio', () => {
     })
   }
 
-  editingTests(() => connection, open)
+  editingTests(() => connection, open, diagnostics)
 
   it('lists document declarations with nested members and selects the name', async () => {
     const doc = await open(

@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { expect, it } from 'vitest'
 
 const run = promisify(execFile)
-const loader = fileURLToPath(new URL('../src/loader.ts', import.meta.url))
+const loader = fileURLToPath(new URL('../src/project/execution/loader.ts', import.meta.url))
 const fixture = fileURLToPath(new URL('./fixtures/map-editor.js', import.meta.url))
 
 it.each([

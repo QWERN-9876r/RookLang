@@ -53,7 +53,7 @@ func activity(events any, before number, after number) any {
   let released = 0
   for let index = before + 1; index <= after; index++ {
     const event = memoryChange(events[index])
-    if['block allocated', 'array allocated'].includes(event?.kind) ||
+    if ['block allocated', 'array allocated'].includes(event?.kind) ||
     (event?.kind == 'structure allocated' && !event.data.pool) { allocated++ }
     if event?.kind == 'block released' { released++ }
   }

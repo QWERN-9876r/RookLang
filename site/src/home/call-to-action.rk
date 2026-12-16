@@ -72,7 +72,7 @@ export comp CallToAction() {
         const seen = entries[0].isIntersecting && !still
         if seen && !running {
           request = requestAnimationFrame(tick)
-        } else if!seen && running {
+        } else if !seen && running {
           cancelAnimationFrame(request)
         }
         running = seen

@@ -25,7 +25,7 @@ hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool) {
       tab = id
       return
     }
-    if!allowMorph {
+    if !allowMorph {
       tab = id
       return
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 
 // Values returned with an error: a function of `(User, error)` may return `null, err`, the unpacked
 // value may be null, and it is not null once the error is found to be null.

@@ -37,8 +37,13 @@ export async function activate(context: ExtensionContext): Promise<void> {
   }
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ language: 'rook' }],
-    // Changes on disk of the modules and the CSS a file imports.
-    synchronize: { fileEvents: workspace.createFileSystemWatcher('**/*.{rk,css}') },
+    // Changes on disk also affect the types of open Rook modules.
+    synchronize: {
+      fileEvents: [
+        workspace.createFileSystemWatcher('**/*.{rk,css,d.ts,d.mts,d.cts}'),
+        workspace.createFileSystemWatcher('**/{tsconfig.json,tsconfig.*.json}'),
+      ],
+    },
     initializationOptions: { trusted: workspace.isTrusted },
   }
   const status = window.createStatusBarItem(StatusBarAlignment.Right, 100)

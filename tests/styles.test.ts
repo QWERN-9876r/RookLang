@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
-import { parseCss } from '../src/css/parse.ts'
-import { scopeSelector } from '../src/css/selectors.ts'
-import { formatDiagnostic } from '../src/diagnostics.ts'
+import { check } from '../src/compiler/checker/checker.ts'
+import { parseCss } from '../src/compiler/css/parse.ts'
+import { scopeSelector } from '../src/compiler/css/selectors.ts'
+import { formatDiagnostic } from '../src/compiler/diagnostics.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
-import { SourceFile } from '../src/source.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
+import { SourceFile } from '../src/compiler/source.ts'
 
 // `style { ... }` in components and decorators: CSS for their own markup, whose elements get the
 // class of the style, with values from code in `{...}` that become CSS variables.

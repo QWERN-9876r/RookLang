@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 
 // Tagged unions and paths: comparing a tag, a field with literal types in every member of a
 // union, narrows the union; a path of fields from a variable, `order.delivery`, is narrowed like
@@ -43,6 +43,36 @@ const user = `interface User { name string; boss ?User }
 `
 
 const mayBeNull = 'this value may be null: check it for null or use "?."'
+
+it('uses the written fields when several union members share a tag', () => {
+  const command = `type Command { action 'advance' } |
+    { action 'answer' | 'choose'; option string } |
+    { action 'answer' | 'write'; title string }
+func send(command Command) { console.log(command) }
+`
+
+  expect(
+    errors(`${command}send({ action: 'advance' })
+send({ action: 'answer', option: 'a' })
+send({ title: 'Moon', action: 'answer' })`),
+  ).toEqual([])
+  expect(errors(`${command}send({ action: 'answer', option: 1 })`)).toEqual([
+    'cannot use number as string for field "option"',
+  ])
+  expect(errors(`${command}send({ action: 'answer' })`)).not.toEqual([])
+})
+
+it('infers the literal action field of an object passed to a union', () => {
+  const command = `type Command { action 'advance' } | { action 'answer'; option string } | { action 'answer'; title string }
+func send(command Command) { console.log(command) }
+`
+
+  expect(
+    errors(`${command}send({ action: 'advance' })
+send({ action: 'answer', option: 'a' })
+send({ action: 'answer', title: 'Moon' })`),
+  ).toEqual([])
+})
 
 describe('narrowing by a tag', () => {
   it('narrows in if and else, and after a branch that returns', () => {

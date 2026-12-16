@@ -35,7 +35,7 @@ export func adjacent(id number, size number) number[] {
 
 export func cost(from number, to number) number {
   const slope = Math.abs(level(from) - level(to))
-  if!walkable(to) || !walkable(from) || slope > MAX_SLOPE { return 0 }
+  if !walkable(to) || !walkable(from) || slope > MAX_SLOPE { return 0 }
   return ((to & (ROAD | BRIDGE)) != 0 ? 1 : (to & FOREST) != 0 ? 4 : 2) + slope
 }
 

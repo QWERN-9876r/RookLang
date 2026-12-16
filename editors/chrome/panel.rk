@@ -57,14 +57,14 @@ func pick(id string, linked bool = false) {
   if id != selected {
     if linked && selected != '' {
       view.trail.push(selected)
-    } else if!linked {
+    } else if !linked {
       view.trail.length = 0
     }
     selected = id
     selectedBorn = replay(recording.events, cursor).entities.get(id)?.created ?? 0
   }
   const opening = !view.drawer && narrow.matches
-  if!view.drawer { view.returnFocus = document.activeElement?.id }
+  if !view.drawer { view.returnFocus = document.activeElement?.id }
   view.drawer = true
   update()
   if opening { element('close-inspector')?.focus() }
@@ -170,7 +170,7 @@ async func begin(fromReload bool) {
   } else {
     try {
       const result = await start(id, options)
-      if!result {
+      if !result {
         finish('Rook development build required. Build the application in development mode.')
       } else {
         starting = false
@@ -219,12 +219,12 @@ async func poll() {
         finish(recording.stopped)
       }
       draw()
-    } else if!starting || Date.now() >= deadline {
+    } else if !starting || Date.now() >= deadline {
       await stop(id)
       finish('Recording ended. A Rook development build is required to record this page.')
     }
   } catch {
-    if!starting || Date.now() >= deadline {
+    if !starting || Date.now() >= deadline {
       finish('Recording ended because the inspected page changed.')
     }
   } finally {
@@ -329,7 +329,7 @@ func draw() {
     related: view.related, backFromEvent: view.backFromEvent, pick:(id string) => pick(id), pickEvent, pickGroup,
     setSort:(sort string) => { view.sort = sort; view.rows[rowKey] = {}; update() },
     togglePool:(id string) => { if view.openPools.has(id) { view.openPools.delete(id) } else { view.openPools.add(id) }; update() },
-    setMap:(map bool) => { if!map { playback.pause() }; view.map = map; update() },
+    setMap:(map bool) => { if !map { playback.pause() }; view.map = map; update() },
     zoomMap:(delta number) => { view.mapScale = Math.min(3, Math.max(1, view.mapScale + delta)); update() },
     toggleRelated:() => { view.related = !view.related; update() },
   }
@@ -367,7 +367,7 @@ func draw() {
 }
 
 func playMemory() {
-  if!playback.running { preparePlayback(view, tab, update) }
+  if !playback.running { preparePlayback(view, tab, update) }
   playback.toggle()
 }
 

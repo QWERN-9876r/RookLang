@@ -19,7 +19,7 @@ dec session(request Request) {
 
 // @session применён к компоненту выше, к App
 dec admin() {
-  if!(@session.user?.admin ?? false) {
+  if !(@session.user?.admin ?? false) {
     return reply('Доступ запрещён', { status: 403 })
   }
 }

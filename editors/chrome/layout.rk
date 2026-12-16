@@ -59,7 +59,7 @@ export func bindPanel(find(string) => any, redraw() => void, escape() => void) H
   window.addEventListener('resize', redraw)
   document.addEventListener('keydown',(event KeyboardEvent) => {
       if event.key != 'Escape' || event.defaultPrevented { return }
-      if!Boolean(tooltip.hidden) { tooltip.hidden = true; return }
+      if !Boolean(tooltip.hidden) { tooltip.hidden = true; return }
       escape()
     })
   return tooltip

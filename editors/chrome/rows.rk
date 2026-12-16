@@ -22,7 +22,7 @@ export func virtualRows(rows any[], render(any) => HTMLElement, state any, curre
   list.style.height = `min(${rows.length * rowHeight}px, clamp(152px, 60dvh, 640px))`
   list.addEventListener('scroll',() => { state.top = list.scrollTop; paint() })
   list.addEventListener('keydown',(event KeyboardEvent) => {
-      if!['ArrowUp', 'ArrowDown'].includes(event.key) || rows.length == 0 { return }
+      if !['ArrowUp', 'ArrowDown'].includes(event.key) || rows.length == 0 { return }
       const target any = event.target
       const index = target.dataset.row == null ? Math.floor(list.scrollTop / rowHeight) :
       Number(target.dataset.row) + (event.key == 'ArrowDown' ? 1 : -1)
@@ -35,7 +35,7 @@ export func virtualRows(rows any[], render(any) => HTMLElement, state any, curre
       track.querySelector(`[data-row="${index}"]`)?.focus({ preventScroll: true })
     })
   requestAnimationFrame(() => {
-      if!list.isConnected { return }
+      if !list.isConnected { return }
       list.scrollTop = state.top ?? Math.max(0, current * rowHeight - list.clientHeight / 2)
       paint()
     })

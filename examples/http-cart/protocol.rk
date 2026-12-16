@@ -1,0 +1,12 @@
+export interface CartItem {
+  id number
+  name string
+}
+
+export interface CartSnapshot {
+  items CartItem[]
+}
+
+export interface AddItem {
+  name string
+}

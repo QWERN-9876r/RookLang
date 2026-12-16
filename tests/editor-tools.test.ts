@@ -128,4 +128,27 @@ console.log(value, numbers.numberValue)`
     expect(markup.code).toBe('const node = <div>\n    <span>Hello</span>\n</div>\n')
     expect(format('const message=`keep  spaces ${5}`').code).toContain('`keep  spaces ${5}`')
   })
+
+  it('keeps separation between a keyword and a unary expression or array literal', () => {
+    const source = `func allowed(locked bool) bool { return!locked }
+
+func choose(locked bool) number[] {
+    if!locked { return[1] }
+    return[
+        1,
+        2,
+    ]
+}
+`
+    const result = format(source)
+
+    expect(result).toEqual({
+      code: source
+        .replace('return!', 'return !')
+        .replace('if!', 'if !')
+        .replaceAll('return[', 'return ['),
+      diagnostics: [],
+    })
+    expect(format(result.code)).toEqual(result)
+  })
 })

@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { flatBufferSchema } from '../src/flatbuffer-schema.ts'
+import { flatBufferSchema } from '../src/compiler/declarations/flatbuffer-schema.ts'
 
 describe('FlatBuffers schema emission', () => {
   it('preserves the payload field order and widths, excluding mutexes at every level', () => {

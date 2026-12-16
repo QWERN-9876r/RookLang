@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import { mountWithDom } from './fake-dom.ts'
 import { errors as syntaxErrors, expr, first, sx } from './parser-helpers.ts'
 

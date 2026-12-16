@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { compile as compileInBrowser } from '../src/browser.ts'
-import { build } from '../src/build.ts'
+import { build } from '../src/project/build.ts'
 import { compile } from '../src/index.ts'
 import { moduleProject } from './project.ts'
 

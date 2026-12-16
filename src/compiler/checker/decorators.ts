@@ -1,0 +1,398 @@
+import type * as ast from '../ast.ts'
+import { isForwardedNeed } from '../analysis/context-needs.ts'
+import { freeNames } from '../analysis/names.ts'
+import { forEachChild } from '../ast/walk.ts'
+import {
+  withIncluded,
+  type ComponentInfo,
+  type DecoratorInfo,
+  type PublicMember,
+  type Scope,
+} from './context.ts'
+import { DecoratorExportChecker } from './decorator-exports.ts'
+import { lookupIn, ownStatements } from './helpers.ts'
+import { func, UNKNOWN, type Type } from './types.ts'
+
+export abstract class DecoratorChecker extends DecoratorExportChecker {
+  protected override resolveDecoratorParams(info: DecoratorInfo): void {
+    const names = new Set<string>()
+    let optional: ast.Parameter | null = null
+
+    info.params = info.node.params.map((param) => {
+      const { name } = param.name
+
+      if (names.has(name)) this.error(`duplicate parameter "${name}"`, param.name)
+      names.add(name)
+      if (param.defaultValue) optional = param
+      else if (optional) {
+        this.error(
+          `"${name}" needs a default value: the arguments are positional, so parameters with default values go last`,
+          param.name,
+        )
+      }
+
+      return param.type ? this.resolveType(param.type) : UNKNOWN
+    })
+    this.resolveWrapper(info)
+    this.checkNeedsDeclaration(info)
+  }
+
+  protected checkNeedsDeclaration(info: DecoratorInfo): void {
+    const needed = new Set<string>()
+
+    for (const need of info.node.needs) {
+      const { name } = need
+
+      const other = this.decorators.get(name)
+
+      if (name === info.node.name.name) this.error(`@${name} cannot need itself`, need)
+      else if (needed.has(name)) this.error(`@${name} is needed twice: name it once`, need)
+      else if (other) info.needed.push(other)
+      else if (!isForwardedNeed(need)) this.error(`unknown decorator @${name}`, need)
+      needed.add(name)
+    }
+  }
+
+  /**
+   * Decorators after the ones they need or include. A cycle is an error: none can be first.
+   */
+  protected override orderByNeeds(decorators: readonly DecoratorInfo[]): DecoratorInfo[] {
+    const order: DecoratorInfo[] = []
+    const path: DecoratorInfo[] = []
+    const visit = (info: DecoratorInfo): void => {
+      if (order.includes(info)) return
+
+      const at = path.indexOf(info)
+
+      if (at >= 0) {
+        const cycle = path.slice(at)
+        const steps = cycle.map((each, i) => {
+          const next = cycle[(i + 1) % cycle.length]!
+          const how = each.included.includes(next) ? 'includes' : 'needs'
+
+          return `@${each.node.name.name} ${how} @${next.node.name.name}`
+        })
+
+        this.error(
+          `decorators cannot need or include each other: ${steps.join(', ')}; remove one of them`,
+          info.node.name,
+        )
+
+        return
+      }
+
+      path.push(info)
+      for (const needed of [...info.needed, ...info.included]) visit(needed)
+
+      path.pop()
+      order.push(info)
+    }
+
+    decorators.forEach(visit)
+
+    return order
+  }
+
+  /**
+   * The body is checked once, by itself: it does not see the components it is applied to. Its
+   * public members get their types here, before the bodies of components are checked.
+   */
+  protected override checkDecoratorBody(info: DecoratorInfo): void {
+    const { node } = info
+
+    node.params.forEach((param, i) => {
+      if (!param.defaultValue) return
+
+      const type = info.params[i] ?? UNKNOWN
+
+      this.expectAssignable(this.checkValue(param.defaultValue, type), type, param.defaultValue)
+    })
+    // On the server the body runs in the function of the component, where defer works.
+    for (const statement of this.server ? [] : ownStatements(node.body)) {
+      if (statement.kind === 'DeferStatement') {
+        this.error('defer is not supported in decorators yet', statement)
+      }
+    }
+
+    const saved = { component: this.component, decorator: this.decorator }
+
+    this.component = null
+    this.decorator = info
+    try {
+      this.withRefs(node.body, () =>
+        this.withClass(null, () =>
+          this.checkFunction(node.params, func(info.params, []), null, node.body, {
+            paramKind: 'prop',
+            inspect: (scope) => this.collectMembers(info, scope),
+          }),
+        ),
+      )
+    } finally {
+      this.component = saved.component
+      this.decorator = saved.decorator
+    }
+
+    this.checkWrapper(info)
+    this.checkStyles(node.name.name, node.body, `@${node.name.name}`)
+    if (node.exported) this.checkExportedDecorator(info)
+  }
+
+  protected collectMembers(info: DecoratorInfo, scope: Scope): void {
+    const add = (name: ast.Identifier, kind: PublicMember['kind']) => {
+      const type = scope.values.get(name.name)?.type ?? UNKNOWN
+
+      if (name.name !== '_') info.members.set(name.name, { kind, type })
+    }
+
+    for (const param of info.node.params.filter((each) => each.property)) add(param.name, 'const')
+
+    for (const statement of info.node.body.body) {
+      if (statement.kind === 'FuncDeclaration' && statement.isPublic) {
+        add(statement.name, 'func')
+      } else if (
+        statement.kind === 'VariableDeclaration' &&
+        statement.isPublic &&
+        statement.keyword !== 'let'
+      ) {
+        for (const name of statement.names) add(name, statement.keyword)
+      }
+    }
+  }
+
+  /**
+   * The decorators before `comp`: they exist, are applied once and below the ones they need, get
+   * valid arguments, and their wrappers get what they can take. Those that a decorator includes
+   * are applied with it, above it.
+   */
+  protected override checkDecoratorUses(info: ComponentInfo): void {
+    // The decorator that each one is applied with, for those that another includes.
+    const applied = new Map<DecoratorInfo, string | null>()
+    const props = info.node.params.map((param): [ast.Identifier, Type] => [
+      param.name,
+      info.props.get(param.name.name)?.type ?? UNKNOWN,
+    ])
+
+    for (const use of info.node.decorators) {
+      const name = use.name.name
+      const decorator = this.decorators.get(name)
+
+      if (!decorator) {
+        this.error(`unknown decorator @${name}`, use.name)
+        continue
+      }
+
+      for (const each of withIncluded([decorator])) {
+        const via = each === decorator ? null : name
+
+        this.checkApplied(each, via, applied, use, info.node.needs)
+        applied.set(each, via)
+        this.checkInlinedNames(use, each, info)
+      }
+
+      this.checkDecoratorArguments(use, decorator, props)
+    }
+  }
+
+  /** Applied once, below the ones it needs; `via` is the decorator that includes it. */
+  private checkApplied(
+    decorator: DecoratorInfo,
+    via: string | null,
+    applied: ReadonlyMap<DecoratorInfo, string | null>,
+    use: ast.DecoratorUse,
+    needs: readonly ast.Identifier[] = [],
+  ): void {
+    const name = decorator.node.name.name
+    const where = (other: string | null) => (other === null ? '' : ` (it is in @${other})`)
+
+    if (applied.has(decorator)) {
+      const before = applied.get(decorator) ?? null
+
+      this.error(
+        before === null && via === null
+          ? `@${name} is applied twice: apply it once`
+          : `@${name} is applied twice${where(via ?? before)}: apply it once`,
+        use,
+      )
+    }
+
+    for (const needed of decorator.needed) {
+      if (
+        applied.has(needed) ||
+        this.server ||
+        needs.some((need) => need.name === needed.node.name.name)
+      )
+        continue
+
+      const other = needed.node.name.name
+
+      this.error(
+        `@${name}${where(via)} needs @${other} above it: @${other} @${via ?? name} comp ...`,
+        use,
+      )
+    }
+  }
+
+  /**
+   * Arguments are positional and see `params`: the properties of the component, as its body does,
+   * or the parameters of the decorator that includes this one.
+   */
+  protected checkDecoratorArguments(
+    use: ast.DecoratorUse,
+    decorator: DecoratorInfo,
+    scope: readonly [ast.Identifier, Type][],
+  ): void {
+    const name = use.name.name
+    const { params } = decorator.node
+    const extra = use.arguments[params.length]
+
+    if (extra) {
+      const count = params.length === 1 ? '1 argument' : `${params.length} arguments`
+
+      this.error(
+        params.length === 0 ? `@${name} takes no arguments` : `@${name} takes ${count}`,
+        extra,
+      )
+    }
+
+    this.withScope(() => {
+      for (const [param, type] of scope) this.declareValue(param, 'prop', type)
+
+      params.forEach((param, i) => {
+        const type = decorator.params[i] ?? UNKNOWN
+        const arg = use.arguments[i]
+
+        if (!arg) {
+          if (!param.defaultValue) {
+            this.error(`@${name} needs the argument "${param.name.name}"`, use)
+          }
+
+          return
+        }
+
+        const context = ` for "${param.name.name}" of @${name}`
+
+        this.expectAssignable(this.checkValue(arg, type), type, arg, context)
+      })
+    })
+  }
+
+  /**
+   * The code of the decorator and its arguments go into the component's body, so the names of the
+   * module they use must not be hidden there by the component's declarations.
+   */
+  protected checkInlinedNames(
+    use: ast.DecoratorUse,
+    decorator: DecoratorInfo,
+    info: ComponentInfo,
+  ): void {
+    const name = use.name.name
+    const component = info.node.name.name
+    const declared = bodyNames(info.node.body)
+    const params = new Set(info.node.params.map((param) => param.name.name))
+
+    // Those of another module come through hidden exports, under names of their own.
+    const imported = this.importedDecorators.has(decorator)
+    const hidden = imported ? decorator.moduleNames : []
+
+    decorator.freeNames ??= freeNames(decorator.node)
+
+    // The global names that the code of another module uses, its components' too, stay global.
+    const globals = imported
+      ? [...decorator.freeNames].filter((used) => !hidden.includes(used))
+      : []
+
+    for (const used of [...globals, ...(decorator.inline?.globals ?? [])]) {
+      const binding = lookupIn(this.moduleScope, used)
+
+      if (!declared.has(used) && !params.has(used) && (!binding || binding.kind === 'builtin')) {
+        continue
+      }
+
+      this.error(
+        `@${name} uses the global "${used}", but here it is another declaration: rename it`,
+        use,
+      )
+
+      return
+    }
+
+    for (const used of decorator.freeNames) {
+      if (hidden.includes(used)) continue
+      if (declared.has(used) || params.has(used)) {
+        this.error(
+          `@${name} uses "${used}" of the module, but ${component} declares its own "${used}": rename one of them`,
+          use,
+        )
+
+        return
+      }
+    }
+
+    const statements = use.arguments.map((expression): ast.Statement => {
+      return { kind: 'ExpressionStatement', expression, start: use.start, end: use.end }
+    })
+    const body: ast.BlockStatement = {
+      kind: 'BlockStatement',
+      body: statements,
+      start: use.start,
+      end: use.end,
+    }
+
+    for (const used of freeNames({ params: info.node.params, body })) {
+      if (declared.has(used)) {
+        this.error(
+          `the arguments of @${name} use "${used}" of the module, but ${component} declares its own "${used}": rename one of them`,
+          use,
+        )
+
+        return
+      }
+    }
+  }
+}
+
+/**
+ * Names declared in a component's body outside nested functions: those that the code of its
+ * decorators, which goes into the body, could see instead of the module's.
+ */
+function bodyNames(body: ast.BlockStatement): Set<string> {
+  const names = new Set<string>()
+  const visit = (node: ast.Node): void => {
+    switch (node.kind) {
+      case 'VariableDeclaration':
+        for (const name of node.names) names.add(name.name)
+        break
+
+      case 'FuncDeclaration':
+      case 'ClassDeclaration':
+        names.add(node.name.name)
+
+        return
+
+      case 'FuncExpression':
+      case 'ArrowFunction':
+      case 'EventHandler':
+      case 'MountStatement':
+      case 'EffectStatement':
+        return
+
+      case 'ForInStatement':
+        names.add(node.value.name)
+        if (node.key) names.add(node.key.name)
+        break
+
+      case 'CatchClause':
+        if (node.param) names.add(node.param.name)
+        break
+
+      default:
+        break
+    }
+
+    forEachChild(node, visit)
+  }
+
+  forEachChild(body, visit)
+
+  return names
+}

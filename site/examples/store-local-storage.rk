@@ -1,15 +1,15 @@
 func readItems(key string) string[] {
   const saved, readError = try localStorage.getItem(key)
   if readError != null {
-    return[]
+    return []
   }
   if saved == null {
-    return[]
+    return []
   }
   const json string = saved
   const items, invalid = decode<string[]>(json)
   if invalid != null {
-    return[]
+    return []
   }
   return items
 }

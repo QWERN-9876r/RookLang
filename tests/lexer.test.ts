@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { tokenize } from '../src/lexer/lexer.ts'
-import type { Token } from '../src/lexer/token.ts'
+import { tokenize } from '../src/compiler/lexer/lexer.ts'
+import type { Token } from '../src/compiler/lexer/token.ts'
 
 /** Token texts, with automatic semicolons shown as "⏎" and EOF dropped. Fails on diagnostics. */
 function texts(source: string): string[] {

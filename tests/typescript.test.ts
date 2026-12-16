@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
-import { DeclarationImporter } from '../src/typescript/importer.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
+import { DeclarationImporter } from '../src/project/typescript/importer.ts'
 
 // Types of imports from TypeScript declarations: packages with `.d.ts`, `.ts` files and
 // `node:` modules from @types/node.

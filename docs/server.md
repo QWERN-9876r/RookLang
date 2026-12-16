@@ -38,7 +38,7 @@ The mode of markup is a setting of the package, as markup itself is:
 - `"html"` turns markup into strings of HTML and components into the components of the server
   described here.
 - A server in the same repository as the browser code gets a `package.json` of its own in its
-  folder, which is how a file finds its settings now (`src/config.ts`), as `site/server/` of this
+  folder, which is how a file finds its settings now (`src/project/config.ts`), as `site/server/` of this
   repository does. Its `"type": "module"` keeps the compiled `.js` files modules.
 - The Vite plugin takes `rook({ markup: "html" })`, the browser compiler `{ markup: "html" }`. The
   CLI reads the setting of the package; its `--markup` is the markup of the browser.
@@ -59,7 +59,7 @@ const link = $$html`<a href="/users?sort=name" class="nav">Hello, ${name}</a>`
   `text` is the HTML, so that the runtime tells it from text too; `String(page)` and
   `` `${page}` `` give the text.
 - **Attributes are checked by the DOM**, as in the browser: `<input value={1}>` and
-  `<a hreff="/">` are errors. The types come from the same `lib.dom` or `src/checker/dom.ts`, only
+  `<a hreff="/">` are errors. The types come from the same `lib.dom` or `src/compiler/checker/dom.ts`, only
   the result is `Html` instead of `HTMLAnchorElement`.
 - **Escaping.** Text and the values of attributes are escaped; an `Html` is put in as it is. A
   string that is known to be HTML (from a Markdown renderer, say) becomes one with `html(s)`:
@@ -569,7 +569,7 @@ async function $$Page({ title }, $$ctx) {
 
 ## What the compiler has for it
 
-- **The settings:** `markup: boolean | "html"` in `src/config.ts`, the Vite plugin and the browser
+- **The settings:** `markup: boolean | "html"` in `src/project/config.ts`, the Vite plugin and the browser
   compiler.
 - **The parser:** type parameters of `comp`, the type of the result after the properties, `needs`
   after them, and `await` in the bodies of components and decorators; the type `comp(...) T`.
@@ -579,7 +579,7 @@ async function $$Page({ title }, $$ctx) {
   guards, wrappers of any value, members read from context); `server.ts` has the types of `Html`,
   `Content<T>` and `rooklang/server`.
 - **The generator:** the layers `html-markup.ts` (templates of `$$html`) and `server-components.ts`
-  (functions of components, their calls, the context); `src/server-context.ts` says what a
+  (functions of components, their calls, the context); `src/compiler/markup/server-context.ts` says what a
   component takes and gives, for the checker and the generator alike.
 - **The runtime:** `src/runtime/html.js` (`$$safeHtml`, `$$html`, `$$attr`, `$$need`, `$$provide`) and
   `src/runtime/server.js`, exported as `rooklang/server` (`handler`, `serve`, `reply`, `html`).

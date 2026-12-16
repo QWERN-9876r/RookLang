@@ -50,7 +50,7 @@ func resolvePath(pathname string)(string, error) {
     return '', error('malformed URL')
   }
   const path string = resolve(ROOT, `.${decoded}`)
-  if!path.startsWith(ROOT + sep) {
+  if !path.startsWith(ROOT + sep) {
     return '', error('outside of the site')
   }
   return path, null

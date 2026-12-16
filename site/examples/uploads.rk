@@ -86,7 +86,7 @@ comp Uploads() {
       }
       const last = attempt == TRIES
       set(i, by, last ? 'failed' : 'retrying', err.message)
-      if!last {
+      if !last {
         <-after(300 * attempt) // longer after each failure
       }
     }

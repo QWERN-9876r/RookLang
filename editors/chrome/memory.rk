@@ -23,7 +23,7 @@ export func memory(entities any) any {
     if item.category == 'structure' && Boolean(item.pool) && !item.released {
       linked.set(item.pool + ':' + item.offset, item)
     }
-    if['pool', 'array', 'structure'].includes(item.category) && !Boolean(item.pool) && !item.released {
+    if ['pool', 'array', 'structure'].includes(item.category) && !Boolean(item.pool) && !item.released {
       if typeof item.capacity == 'number' {
         buffers.set(item.id, { id: item.id, capacity: item.capacity, blocks: new Array(), name: memoryName(item) })
       } else {

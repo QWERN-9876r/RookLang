@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type * as ast from '../src/ast.ts'
-import { check } from '../src/checker/checker.ts'
+import type * as ast from '../src/compiler/ast.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 
 // Generics in the style of Go: `func first<T any>(xs T[]) T`, `interface Box<T>`,
 // `class Stack<T>`, and type arguments in types: `Box<number>`.

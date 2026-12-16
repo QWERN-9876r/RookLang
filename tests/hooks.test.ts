@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import { mountWithDom } from './fake-dom.ts'
 import { loadGrammar, scopeOf } from './textmate.ts'
 

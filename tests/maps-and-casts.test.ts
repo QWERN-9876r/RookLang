@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { parse } from '../src/parser/parser.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import { first, member, sx, ty } from './parser-helpers.ts'
 
 // Objects used as maps, `{ [string]: T }`, with `delete`; function types written as arrows,

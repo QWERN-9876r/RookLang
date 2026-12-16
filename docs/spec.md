@@ -2422,6 +2422,11 @@ The types of imports that are not `.rk` modules come from TypeScript declaration
 from `@types/node`). The `typescript` package reads them during type checking, along with the
 standard library. A module without declarations, such as a JS file without a `.d.ts`, stays `any`.
 
+The next check in a running Node process reads changes to declarations, including declarations
+reached through other imports. Rook uses the nearest `tsconfig.json` for `paths`, `baseUrl`,
+`types` and `typeRoots`, including settings inherited through `extends`. When these settings
+change, subsequent checks use the updated type environment.
+
 ```go
 import { readFileSync } from "node:fs"
 import { createServer, IncomingMessage, ServerResponse } from "node:http"

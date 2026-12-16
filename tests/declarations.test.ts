@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { build } from '../src/build.ts'
+import { build } from '../src/project/build.ts'
 
 // `.d.ts` files that `rook build` writes next to the `.js`, so that TypeScript code can use
 // Rook modules with types. They are checked by the TypeScript compiler itself.

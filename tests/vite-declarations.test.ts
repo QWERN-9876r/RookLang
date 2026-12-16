@@ -86,4 +86,46 @@ console.log(x);
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  it('invalidates checked modules and sidecars on declaration and tsconfig changes', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'rook-vite-ts-refresh-'))
+    const write = (file: string, value: string) => writeFileSync(join(root, file), value)
+    const types = join(root, 'data.d.ts')
+    const config = join(root, 'tsconfig.json')
+
+    write('data.js', 'export const value = 1')
+    write('data.d.ts', 'export declare const value: number')
+    write('other.d.ts', 'export declare const value: number')
+    write('main.rk', 'import { value } from "./data.js"\nconst n number = value')
+    write('alias.rk', 'import { value } from "@data"\nexport const result = value')
+    write('tsconfig.json', '{"compilerOptions":{"paths":{"@data":["./other.d.ts"]}}}')
+
+    const server = await createServer({
+      configFile: false,
+      root,
+      logLevel: 'silent',
+      server: { middlewareMode: true, ws: false },
+      plugins: [rook()],
+    })
+
+    try {
+      expect((await server.transformRequest('/main.rk'))?.code).toContain('const n = value')
+      expect(readFileSync(join(root, 'alias.d.rk.ts'), 'utf8')).toContain('result: number')
+
+      write('data.d.ts', 'export declare const value: string')
+      server.watcher.emit('change', types)
+      await expect(server.transformRequest('/main.rk')).rejects.toThrow(
+        'cannot use string as number',
+      )
+
+      write('tsconfig.json', '{"compilerOptions":{"paths":{"@data":["./data.d.ts"]}}}')
+      server.watcher.emit('change', config)
+      await vi.waitFor(() =>
+        expect(readFileSync(join(root, 'alias.d.rk.ts'), 'utf8')).toContain('result: string'),
+      )
+    } finally {
+      await server.close()
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })

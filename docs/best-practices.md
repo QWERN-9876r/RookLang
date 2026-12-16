@@ -120,6 +120,72 @@ const cart = Cart()
 document.body.append(<CartPanel cart={cart} />)
 ```
 
+## One browser and API flow
+
+Keep the boundary data separate from component state. Share `RoomSnapshot` between the browser and
+server, decode an HTTP response with `decode<RoomSnapshot>`, keep only the form draft in a
+component, and key a player or result list by its server id. If the component owns a timer, event
+listener, or WebGL resource, set it up in `mount` and return cleanup through `defer`.
+
+```go
+interface Member {
+    id string
+    name string
+}
+
+interface RoomSnapshot {
+    roomId string
+    members Member[]
+}
+
+async func loadRoom(roomId string) RoomSnapshot {
+    const response, fetchError = try await fetch(`/api/rooms/${roomId}`)
+    if fetchError != null {
+        throw fetchError
+    }
+    const snapshot, invalid = decode<RoomSnapshot>(await response.json())
+    if invalid != null {
+        throw invalid
+    }
+    return snapshot
+}
+
+comp RoomView(roomId string) {
+    state snapshot ?RoomSnapshot = null
+    state draft = ''
+    state error = ''
+
+    mount {
+        async func load() {
+            const loaded, loadError = try await loadRoom(roomId)
+            if loadError != null {
+                error = loadError.message
+            } else {
+                snapshot = loaded
+            }
+        }
+
+        load()
+        defer console.log(`leave room ${roomId}`)
+    }
+
+    return <main>
+        {snapshot != null
+            ? <ul>
+                {for member in snapshot.members with key member.id {
+                    <li>{member.name}</li>
+                }}
+            </ul>
+            : <p>{error == '' ? 'Loading' : error}</p>}
+        <input bind:value={draft} />
+    </main>
+}
+```
+
+This shape keeps JS at one boundary: `decode` verifies the server shape, `try` handles failures, and
+the component contains only rendering and UI state. It can be bundled for browser or Bun with the
+official plugin; the plugin resolves Rook’s runtime imports for both targets.
+
 ## Server code and concurrent work
 
 - **Scope request data to the request.** Pass it as props when it stays close to the entry point.

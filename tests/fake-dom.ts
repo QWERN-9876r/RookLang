@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import { compile } from '../src/index.ts'
+import { formProperties } from './fake-forms.ts'
 
 // A tiny DOM, enough to run generated code in tests without a browser.
 
@@ -369,7 +370,7 @@ export function mountJsWithDom(code: string): { output: string[]; body: FakeNode
     body,
     head,
     getElementById: (id: string) => head.byId(id) ?? body.byId(id),
-    createElement: (tag: string) => customElements.create(tag),
+    createElement: (tag: string) => formProperties(customElements.create(tag)),
     createElementNS: (namespace: string, tag: string) =>
       Object.assign(new FakeNode(tag), { namespaceURI: namespace }),
     createDocumentFragment: () => new FakeNode('#fragment'),

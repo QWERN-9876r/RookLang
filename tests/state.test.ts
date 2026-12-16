@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type * as ast from '../src/ast.ts'
-import { check } from '../src/checker/checker.ts'
-import { parse } from '../src/parser/parser.ts'
+import type * as ast from '../src/compiler/ast.ts'
+import { check } from '../src/compiler/checker/checker.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 
 // Component state: `state count = 0`, markup that follows it, and `bind:`. Syntax and types here;
 // code generation in state-codegen.test.ts, behavior in state-runtime.test.ts.

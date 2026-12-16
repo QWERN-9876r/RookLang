@@ -5,7 +5,7 @@ import { branch, historicalValues, label, line, valueNode } from './memory-tree.
 import { differs, recordedChange, shortId, timeLabel, topFields, valuePreview } from './interaction.rk'
 
 export func entityName(item any) string {
-  if['structure', 'array'].includes(item.category) {
+  if ['structure', 'array'].includes(item.category) {
     return memoryName(item)
   }
   if item.category == 'pool' { return 'Pool' }
@@ -35,7 +35,7 @@ func captureNotice(context any, item any) HTMLElement {
   }
   return <div class="capture-notice">
     <p>This recording contains only metadata. Value previews are collected in a new recording.</p>
-    {if!context.recording {
+    {if !context.recording {
         <Button size="sm" kind="primary" id="record-previews" onClick={context.recordPreviews()}>New recording with value previews</Button>
       }}
   </div>
@@ -64,7 +64,7 @@ func structure(item any, previous any, context any) HTMLElement {
     visible++
     const row = <div class="inspector-field"></div>
     const lock = 'mutex:' + item.id.slice('struct:'.length) + ':' + JSON.stringify([name])
-    if['mutex', 'readMutex', 'writeMutex'].includes(field.shape) && context.entities.has(lock) {
+    if ['mutex', 'readMutex', 'writeMutex'].includes(field.shape) && context.entities.has(lock) {
       row.append(link(lock, name + ' · ' + mutexState(context.entities.get(lock)), context.pick))
     } else {
       row.append(valueNode(name, field.value, field.shape, field.captured, key, { value: before?.value, truncated: item.truncated, partial: Boolean(previous?.truncated || item.truncated), indicateMissing: context.capturesValues }))
@@ -109,7 +109,7 @@ func mutexState(item any) string {
 
 func participants(title string, entries any, context any) HTMLElement {
   const view = <section class="participants"><h3>{title}</h3></section>
-  if!entries?.length {
+  if !entries?.length {
     view.append(<p class="tree-muted">None</p>)
     return view
   }
@@ -138,7 +138,7 @@ export func inspector(item any, previous any, context any) HTMLElement {
   if item {
     view.append(<p class="inspector-identity">#{shortId(item.id)} {typeof item.allocated == 'number' ? '· ' + formatBytes(item.allocated) : ''}</p>)
   }
-  if!item || item.released {
+  if !item || item.released {
     view.append(<p class="empty-note">{item?.released ? 'Released by this event.' : context.beforeLifetime ? 'Allocated later in this recording.' : 'Outside the available lifetime.'}</p>)
     return view
   }

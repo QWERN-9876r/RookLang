@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
-import { tokenize } from '../src/lexer/lexer.ts'
-import { parse } from '../src/parser/parser.ts'
+import { tokenize } from '../src/compiler/lexer/lexer.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import { mountWithDom } from './fake-dom.ts'
 import { first, errors as syntaxErrors, sx } from './parser-helpers.ts'
 

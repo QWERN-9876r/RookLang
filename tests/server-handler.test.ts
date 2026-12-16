@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { describe, expect, it } from 'vitest'
@@ -236,15 +237,17 @@ describe('html and serve', () => {
       // The IncomingMessage of node:http comes after the request.
       export const server = serve(App, {
           port: 0,
+          hostname: "127.0.0.1",
           props: (request, incoming) => ({ local: incoming.socket.remoteAddress != null }),
       })
     `)
     const server = module.server as Server
 
-    await new Promise((resolve) => server.once('listening', resolve))
     try {
+      if (!server.listening) await once(server, 'listening')
+
       const { port } = server.address() as AddressInfo
-      const response = await fetch(`http://localhost:${port}/hello`)
+      const response = await fetch(`http://127.0.0.1:${port}/hello`)
 
       expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8')
       expect(await response.text()).toBe('<p>GET /hello local</p>')

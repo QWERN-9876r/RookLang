@@ -4,7 +4,7 @@ func fibonacci() func(yield func(number) bool) {
     let a, b = 0, 1
     for {
       // false: the loop over it has stopped, so the iterator ends too
-      if!yield(a) {
+      if !yield(a) {
         return
       }
       a, b = b, a + b
@@ -23,7 +23,7 @@ for n in fibonacci() {
 func numbered(words string[]) func(yield func(number, string) bool) {
   return func(yield func(number, string) bool) {
     for i, word in words {
-      if!yield(i + 1, word) {
+      if !yield(i + 1, word) {
         return
       }
     }

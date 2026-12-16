@@ -22,7 +22,7 @@ export func memoryHistory(events any) any {
   let peak = -1
   let previous = -1
   const change = (item any, sign number) => {
-    if!item || item.released { return }
+    if !item || item.released { return }
     if item.category == 'block' {
       const bytes = sign * (item.allocated ?? 0)
       poolBytes.set(item.pool,(poolBytes.get(item.pool) ?? 0) + bytes)
@@ -61,7 +61,7 @@ export func memoryHistory(events any) any {
       poolBytes.clear()
       known = !event.data.incomplete
       for item in event.data.entities {
-        if['pool', 'block', 'structure', 'array'].includes(item.category) { store(item.id, item) }
+        if ['pool', 'block', 'structure', 'array'].includes(item.category) { store(item.id, item) }
       }
     } else {
       known = known && continuous && !event.data.omitted
@@ -118,10 +118,10 @@ export func compareMemory(before any, after any) any {
   for entry in pending {
     const { key, item } = entry
     const old = a.entries.get(key)
-    if!old || matched.has(old) || (old.named && item.named) { added.push(item) } else { pair(old, item) }
+    if !old || matched.has(old) || (old.named && item.named) { added.push(item) } else { pair(old, item) }
   }
   for item in a.entries.values() {
-    if!matched.has(item) { released.push(item) }
+    if !matched.has(item) { released.push(item) }
   }
   return { added, released, resized, used: b.used - a.used, capacity: b.capacity - a.capacity, unknown: a.unknown || b.unknown }
 }

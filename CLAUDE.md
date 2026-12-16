@@ -43,24 +43,24 @@ npm run format                        # prettier --write, eslint --fix for blank
   `import type`.
 - The lexer, parser, checker, code generator and TypeScript converter are **chains of layer
   classes**, one area per file. The order of each chain is in the comment at the top of its
-  `base.ts` (`src/codegen/emitter.ts` for the generator). A method that an earlier layer calls but a
+  `base.ts` (`src/compiler/codegen/emitter.ts` for the generator). A method that an earlier layer calls but a
   later one implements is declared `protected abstract` in the base and implemented with
   `protected override`. A new area becomes a new layer file inserted into the chain.
-- `src/ast.ts` and `src/checker/types.ts` are barrels over `src/ast/` and `src/checker/types/`.
-  `src/checker/types/model.ts` must not have runtime imports: that would create an ESM cycle.
+- `src/compiler/ast.ts` and `src/compiler/checker/types.ts` are barrels over `src/compiler/ast/` and `src/compiler/checker/types/`.
+  `src/compiler/checker/types/model.ts` must not have runtime imports: that would create an ESM cycle.
 - The editor of the playground is Monaco (`site/src/editor/`, TypeScript with the DOM, checked by
   `site/tsconfig.json`); it highlights with the grammar of `editors/vscode/syntaxes/`, so a change
   of the grammar shows there too.
-- Markup and components are off unless the package turns them on (`src/config.ts`): this
+- Markup and components are off unless the package turns them on (`src/project/config.ts`): this
   repository does, with `"rook": { "markup": true }` in `package.json`, and tests in
   temporary directories use `markupProject()` of `tests/project.ts`. The browser compiler takes
   `{ markup: true }`.
 - `src/browser.ts` is the compiler of the site's playground: it has no TypeScript compiler. Code in
-  `src/typescript/` (types from `.d.ts` and `lib.dom`) is Node-only and must not be imported from
-  it; without it the checker falls back to `src/checker/builtins.ts` and `src/checker/dom.ts`.
+  `src/project/typescript/` (types from `.d.ts` and `lib.dom`) is Node-only and must not be imported from
+  it; without it the checker falls back to `src/compiler/checker/builtins.ts` and `src/compiler/checker/dom.ts`.
 - Names in generated JS start with `$$`; Rook code cannot use such names. The runtime that
   generated code imports from `rooklang/runtime` is plain JS in `src/runtime/` (exported as is,
-  without a build); the generator imports the names its output uses (`src/codegen/runtime.ts`).
+  without a build); the generator imports the names its output uses (`src/compiler/codegen/runtime.ts`).
   `src/runtime/sources.ts` has the text of these files for `runtime: 'inline'` (the playground,
   tests that run code without imports): `npm run format` writes it again, and a test fails if it is
   out of date.
@@ -89,7 +89,7 @@ npm run format                        # prettier --write, eslint --fix for blank
   its users; building the extension and working on it go to `editors/vscode/DEVELOPMENT.md`.
 
 - The site is itself a Rook program (`site/src`, server `site/server/main.rk`, whose own `package.json` makes its markup HTML), built by Vite
-  with the plugin `src/vite.ts`. `tests/site.test.ts` compiles it, compiles every example with the
+  with the plugin `src/integrations/vite.ts`. `tests/site.test.ts` compiles it, compiles every example with the
   browser compiler and checks that each example exists in both languages and is used by the guide
   (`site/src/<lang>/guide/`, a file for each section) or by the page of examples
   (`site/src/<lang>/cases.rk`, laid out by `site/src/examples/`: the list of examples at the side,
@@ -110,7 +110,7 @@ npm run format                        # prettier --write, eslint --fix for blank
 
 Go through the whole list; tests must cover each layer that changed.
 
-1. Lexer, AST (`src/ast/`), parser; `src/walk.ts` if the AST has new children.
+1. Lexer, AST (`src/compiler/ast/`), parser; `src/compiler/ast/walk.ts` if the AST has new children.
 2. Checker: types, error messages.
 3. Code generator; the runtime in `src/runtime/` if needed.
 4. Tests in `tests/` by area. DOM behaviour is tested with the small fake DOM in

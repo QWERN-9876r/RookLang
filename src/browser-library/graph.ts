@@ -5,7 +5,7 @@ import {
   substitute,
   type FunctionType,
   type ObjectType,
-} from '../checker/types.ts'
+} from '../compiler/checker/types.ts'
 
 /** References are single-element arrays. Plain arrays and maps have their own graph entries. */
 export type Value = string | number | boolean | null | [number]

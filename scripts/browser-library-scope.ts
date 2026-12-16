@@ -1,7 +1,7 @@
-import { DOM_TYPES } from '../src/checker/dom.ts'
-import { SVG_TYPES } from '../src/checker/dom-svg.ts'
-import { GLOBAL_VALUES } from '../src/checker/builtins.ts'
-import { BUFFERS } from '../src/checker/transfer.ts'
+import { DOM_TYPES } from '../src/compiler/checker/dom.ts'
+import { SVG_TYPES } from '../src/compiler/checker/dom-svg.ts'
+import { GLOBAL_VALUES } from '../src/compiler/checker/builtins.ts'
+import { BUFFERS } from '../src/compiler/checker/transfer.ts'
 import {
   arrayOf,
   func,
@@ -12,8 +12,8 @@ import {
   type FunctionType,
   type Member,
   type TypeParam,
-} from '../src/checker/types.ts'
-import type { LibraryTypes } from '../src/typescript/library.ts'
+} from '../src/compiler/checker/types.ts'
+import type { LibraryTypes } from '../src/project/typescript/library.ts'
 
 // Roots of the browser library. Node globals and third-party declarations stay in the Node compiler.
 export const WEB_VALUES = [

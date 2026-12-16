@@ -55,7 +55,7 @@ export func animateMemoryFrame(container HTMLElement, before any, speed number) 
   for entry in tiles.values() {
     const { node, rect } = entry
     const previous = before.tiles.get(node.id)
-    if!previous {
+    if !previous {
       const opacity = node.classList.contains('dim') ? 0.35 : 1
       const distance = bounds ? fallDistance(rect, tiles, bounds) : 0
       node.animate([

@@ -1,9 +1,13 @@
-import { expect, it } from 'vitest'
+import { writeFileSync } from 'node:fs'
+import { expect, it, vi } from 'vitest'
 import {
+  DidChangeWatchedFilesNotification,
   DocumentFormattingRequest,
+  FileChangeType,
   ReferencesRequest,
   RenameRequest,
   SignatureHelpRequest,
+  type Diagnostic,
   type ProtocolConnection,
 } from 'vscode-languageserver/node'
 import { TextDocument } from 'vscode-languageserver-textdocument'
@@ -11,6 +15,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument'
 export function editingTests(
   connect: () => ProtocolConnection,
   open: (file: string, source: string) => Promise<TextDocument>,
+  diagnostics: (document: TextDocument) => Promise<Diagnostic[]>,
 ): void {
   it('finds references, renames, shows call parameters and formats open documents', async () => {
     const connection = connect()
@@ -50,5 +55,26 @@ export function editingTests(
     })
 
     expect(TextDocument.applyEdits(doc, edits ?? [])).toBe(source.replace('n*2', 'n * 2') + '\n')
+  })
+
+  it('rechecks open Rook code when an imported declaration is saved', async () => {
+    const doc = await open(
+      'types-refresh.rk',
+      'import { value } from "./types-refresh.js"\nconst n number = value',
+    )
+    const declaration = new URL('./types-refresh.d.ts', doc.uri)
+
+    expect(await diagnostics(doc)).toEqual([])
+    writeFileSync(declaration, 'export declare const value: string')
+    await connect().sendNotification(DidChangeWatchedFilesNotification.type, {
+      changes: [{ uri: declaration.href, type: FileChangeType.Created }],
+    })
+    await vi.waitFor(
+      async () =>
+        expect((await diagnostics(doc)).map(({ message }) => message)).toEqual([
+          'cannot use string as number',
+        ]),
+      { timeout: 10_000 },
+    )
   })
 }

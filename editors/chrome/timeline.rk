@@ -37,7 +37,7 @@ const changeLabels any = {
 
 func moment(event any) string {
   const change = memoryChange(event)
-  if!change {
+  if !change {
     if event?.kind == 'snapshot' {
       if event.seq != 0 { return 'Retained snapshot' }
       const existing = event.data.entities?.some((item any) =>['block', 'structure', 'array'].includes(item.category))

@@ -50,8 +50,16 @@ export default defineConfig(
     },
   },
   {
-    files: ['**/*.js'],
+    files: ['**/*.js', '**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
+    files: ['examples/http-cart/**/*.mjs'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['Bun', 'URL', 'Response', 'console'].map((name) => [name, 'readonly']),
+      ),
+    },
   },
   {
     files: ['site/examples/**/js/**/*.js', 'site/src/map-editor/**/*.js'],

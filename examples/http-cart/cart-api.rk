@@ -1,0 +1,32 @@
+import { AddItem, CartItem, CartSnapshot } from './protocol.rk'
+
+const items CartItem[] = []
+let nextID = 1
+
+export async func cartAPI(request Request) Response {
+  switch request.method {
+  case 'GET':
+    return snapshot()
+  case 'POST':
+    const text, readError = try await request.text()
+    if readError != null {
+      return new Response('Could not read the request', { status: 400 })
+    }
+
+    const item, invalid = decode<AddItem>(text)
+    if invalid != null || item.name.trim() == '' {
+      return new Response('Expected a non-empty item name', { status: 400 })
+    }
+
+    items.push({ id: nextID, name: item.name.trim() })
+    nextID++
+    return snapshot()
+  default:
+    return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } })
+  }
+}
+
+func snapshot() Response {
+  const body CartSnapshot = { items }
+  return Response.json(body, { headers: { 'Cache-Control': 'no-store' } })
+}

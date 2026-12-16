@@ -97,7 +97,7 @@ console.log(<-jobs)
           return
         }
         output = lines.join(' ')
-        if!received {
+        if !received {
           status = labels.taskError(output)
         }
       }, trace)

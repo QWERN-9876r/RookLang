@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type * as ast from '../src/ast.ts'
-import { parse } from '../src/parser/parser.ts'
+import type * as ast from '../src/compiler/ast.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import {
   errors,
   expr,

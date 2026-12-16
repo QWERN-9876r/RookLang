@@ -126,6 +126,74 @@ const cart = Cart()
 document.body.append(<CartPanel cart={cart} />)
 ```
 
+## Один поток браузера и API
+
+Держите данные границы отдельно от состояния компонента. Общий тип `RoomSnapshot` используйте на
+браузере и сервере, ответ HTTP проверяйте через `decode<RoomSnapshot>`, в компоненте храните только
+черновик формы, а списки игроков или результатов обновляйте по идентификатору с `with key`.
+Если компонент владеет таймером, слушателем или WebGL-ресурсом, настройте его в `mount`, а очистку
+верните через `defer`.
+
+```go
+interface Member {
+    id string
+    name string
+}
+
+interface RoomSnapshot {
+    roomId string
+    members Member[]
+}
+
+async func loadRoom(roomId string) RoomSnapshot {
+    const response, fetchError = try await fetch(`/api/rooms/${roomId}`)
+    if fetchError != null {
+        throw fetchError
+    }
+    const snapshot, invalid = decode<RoomSnapshot>(await response.json())
+    if invalid != null {
+        throw invalid
+    }
+    return snapshot
+}
+
+comp RoomView(roomId string) {
+    state snapshot ?RoomSnapshot = null
+    state draft = ''
+    state error = ''
+
+    mount {
+        async func load() {
+            const loaded, loadError = try await loadRoom(roomId)
+            if loadError != null {
+                error = loadError.message
+            } else {
+                snapshot = loaded
+            }
+        }
+
+        load()
+        defer console.log(`leave room ${roomId}`)
+    }
+
+    return <main>
+        {snapshot != null
+            ? <ul>
+                {for member in snapshot.members with key member.id {
+                    <li>{member.name}</li>
+                }}
+            </ul>
+            : <p>{error == '' ? 'Loading' : error}</p>}
+        <input bind:value={draft} />
+    </main>
+}
+```
+
+Так граница с JS остаётся в одном месте: `decode` проверяет форму ответа сервера, `try` обрабатывает
+ошибки, а компонент отвечает только за отображение и состояние интерфейса. Тот же код можно собрать
+для браузера или Bun официальным плагином: плагин самостоятельно переводит импорты runtime Rook
+для обеих целей сборки.
+
 ## Серверный код и конкурентность
 
 - **Ограничивайте время жизни данных запроса самим запросом.** Передавайте их через параметры,

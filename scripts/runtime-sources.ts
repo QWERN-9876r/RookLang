@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import * as prettier from 'prettier'
 
 // Writes src/runtime/sources.ts: the code of the files of src/runtime as text, which the compiler
-// puts into a module with `runtime: 'inline'` (src/codegen/runtime.ts). The browser compiler cannot
+// puts into a module with `runtime: 'inline'` (src/compiler/codegen/runtime.ts). The browser compiler cannot
 // read files, so the text is a module of its own. `npm run format` runs this after formatting the
 // files, and tests/runtime.test.ts checks that the text is that of the files.
 

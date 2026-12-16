@@ -154,7 +154,7 @@ export func isStalemate(trace Trace) bool {
  */
 export func files(trace Trace) string[] {
   const actors = trace.actors.map(actor => actor.id)
-  return[actors[0], ...trace.channels.map(channel => channel.id), ...actors.slice(1)]
+  return [actors[0], ...trace.channels.map(channel => channel.id), ...actors.slice(1)]
 }
 
 /** A move along a rank: from one file to another, maybe through the file of a channel. */

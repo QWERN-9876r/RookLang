@@ -30,10 +30,10 @@ The sources of the extension are in `src/`: `extension.mts` starts the server, `
 VS Code, `compiler.mts` picks the compiler of a file (the `rooklang` installed next to it in a
 trusted workspace, else the bundled one; tested in `tests/vscode-compiler.test.ts`) and
 `convert.mts` turns what the compiler gives into the types of the protocol. Completion
-itself is in the compiler (`src/completion.ts` and the last layer of the checker,
-`src/checker/completion.ts`), and so are the imports it adds and the quick fixes of names that are
-not defined (`src/auto-import.ts`, with the exports of the modules of the package from
-`src/project-modules.ts`). They are tested in `tests/completion.test.ts`,
+itself is in the compiler (`src/language-service/completion.ts` and the last layer of the checker,
+`src/compiler/checker/completion.ts`), and so are the imports it adds and the quick fixes of names that are
+not defined (`src/language-service/node/auto-import.ts`, with the exports of the modules of the package from
+`src/project/project-modules.ts`). They are tested in `tests/completion.test.ts`,
 `tests/auto-import.test.ts` and `tests/vscode-server.test.ts`.
 
 The grammar is checked by the tests in `tests/vscode-grammar.test.ts` with the same engine that VS

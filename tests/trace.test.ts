@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compile as compileBrowser } from '../src/browser.ts'
-import { compileModule } from '../src/compile.ts'
+import { compileModule } from '../src/compiler/compile.ts'
 import { recordTrace } from '../src/trace/record.ts'
 
 // Tracing: with the option `trace` the generated code tells the runtime where each operation of

@@ -86,7 +86,7 @@ export class Lane {
       for home in world.homes { targets.set(home.id, home) }
 
       for unit in world.units {
-        if!targets.has(unit.job) || (job.advance && finished(unit)) {
+        if !targets.has(unit.job) || (job.advance && finished(unit)) {
           unit.job = choose(world.homes, unit, unit.cargo != 0)
           unit.state = unit.job < 0 ? 5 : unit.cargo != 0 ? 3 : 1
           unit.delay = 0
@@ -104,7 +104,7 @@ export class Lane {
         const home = targets.get(unit.job)
         unit.route = this.flowsAt
         unit.next = -1
-        if!job.advance && finished(unit) { continue }
+        if !job.advance && finished(unit) { continue }
         if home == null { continue }
         if unit.pos == home.pos {
           unit.state = unit.cargo != 0 ? 4 : 2
@@ -121,7 +121,7 @@ export class Lane {
         }
         unit.next = next
         unit.state = unit.cargo != 0 ? 3 : 1
-        if!job.advance { continue }
+        if !job.advance { continue }
         if unit.delay > 0 {
           unit.delay--
           continue

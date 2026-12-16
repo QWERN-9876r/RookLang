@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
-import { tokenize } from '../src/lexer/lexer.ts'
+import { tokenize } from '../src/compiler/lexer/lexer.ts'
 import { expr } from './parser-helpers.ts'
 
 // Regular expression literals, `/ab+c/gi`, as in JS: where a value cannot end, `/` starts one,

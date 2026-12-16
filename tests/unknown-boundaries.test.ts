@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { compileModule } from '../src/compile.ts'
+import { compileModule } from '../src/compiler/compile.ts'
+import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
 
 describe('unknown at JS boundaries', () => {
@@ -32,6 +33,49 @@ const decoded, err = decode<number>(value)
     expect(result.diagnostics).toEqual([])
     expect(result.declarations).toContain('value: unknown')
     expect(result.code).toContain('$$decode(value, "number")')
+  })
+
+  it('narrows unknown with Array.isArray in both compilers', () => {
+    const source = `
+func inspect(value unknown) {
+    if !Array.isArray(value) {
+        return
+    }
+    for item in value {
+        const checked string = item
+    }
+}
+func inspectPath(box { items unknown }) {
+    if Array.isArray(box.items) {
+        const items unknown[] = box.items
+    }
+}
+func known(value ?(string | number[])) {
+    if Array.isArray(value) {
+        for item in value { const n number = item }
+    } else {
+        const text ?string = value
+    }
+}
+`
+
+    for (const result of [compile(source), compileInBrowser(source)]) {
+      expect(result.diagnostics.map(({ message }) => message)).toEqual([
+        'cannot use unknown as string',
+      ])
+    }
+  })
+
+  it('does not narrow with a shadowing Array value', () => {
+    const result = compile(`func inspect(Array { isArray func(unknown) bool }, value unknown) {
+    if Array.isArray(value) {
+        for item in value { console.log(item) }
+    }
+}`)
+
+    expect(result.diagnostics.map(({ message }) => message)).toEqual([
+      'cannot iterate over unknown',
+    ])
   })
 })
 

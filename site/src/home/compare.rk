@@ -67,7 +67,7 @@ export comp Compare() {
   /** The topic turns into JavaScript by itself once; then the switch is the reader's. */
   func turn() {
     clearTimeout(timer)
-    if!still {
+    if !still {
       timer = setTimeout(() => {
           language = 'js'
         }, PAUSE)

@@ -31,6 +31,24 @@ function js(source: string): string {
 }
 
 describe('typed arrays', () => {
+  it('distinguishes array inputs from buffer inputs when selecting JS overloads', () => {
+    const { diagnostics, declarations } = compile(
+      `func upload(gl WebGLRenderingContext) {
+    const vertices = new Float32Array([0, 1, -1, 0])
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
+}
+export const buffer = new Float32Array([0, 1]).buffer
+export const shared = new Float32Array(new SharedArrayBuffer(16)).buffer
+`,
+      { declarations: true },
+    )
+
+    expect(diagnostics).toEqual([])
+    expect(declarations).toContain('buffer: ArrayBuffer;')
+    expect(declarations).toContain('shared: SharedArrayBuffer;')
+    expect(errors('const buffer SharedArrayBuffer = new Float32Array([1]).buffer')).not.toEqual([])
+  })
+
   it('are indexed by position, and are array-like', () => {
     expect(
       errors(`const data = new Float64Array(3)

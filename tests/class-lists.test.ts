@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { check } from '../src/checker/checker.ts'
-import { parse } from '../src/parser/parser.ts'
+import { check } from '../src/compiler/checker/checker.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 import { mountWithDom } from './fake-dom.ts'
 
 // Values of attributes that save a conditional: a list of classes, `class={[a, on ? b : null]}`,

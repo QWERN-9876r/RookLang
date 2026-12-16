@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { build as viteBuild } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
-import type { SourceMap } from '../src/source-map.ts'
+import type { SourceMap } from '../src/compiler/source-map.ts'
 import { rook } from '../src/vite.ts'
 import { markupProject, moduleProject } from './project.ts'
 

@@ -3,8 +3,8 @@
 // almost the same. Only the lexer is imported: the rest of the compiler is loaded on first use
 // (compiler.ts), and the code is highlighted as soon as the page is drawn.
 
-import { tokenize } from '../../src/lexer/lexer.ts'
-import { KEYWORDS } from '../../src/lexer/token.ts'
+import { tokenize } from '../../src/compiler/lexer/lexer.ts'
+import { KEYWORDS } from '../../src/compiler/lexer/token.ts'
 import { highlightCss } from './highlight-css.rk'
 import './highlight.module.css'
 
@@ -248,7 +248,7 @@ func isTypeArgsCall(tokens any, i number) bool {
       if depth <= 0 {
         return depth == 0 && tokens[j + 1].kind == '('
       }
-    } else if!TYPE_ARG_TOKENS.includes(kind) {
+    } else if !TYPE_ARG_TOKENS.includes(kind) {
       return false
     }
     j++

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileModule } from '../src/compile.ts'
+import { compileModule } from '../src/compiler/compile.ts'
 
 const COUNTER = `comp Counter() {
     state count = 0

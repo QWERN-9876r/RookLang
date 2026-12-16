@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatDiagnostic } from '../src/diagnostics.ts'
-import { SourceFile } from '../src/source.ts'
+import { formatDiagnostic } from '../src/compiler/diagnostics.ts'
+import { SourceFile } from '../src/compiler/source.ts'
 
 describe('SourceFile', () => {
   const file = new SourceFile('a.rk', 'ab\ncd\r\n\nef')

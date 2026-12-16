@@ -1,4 +1,4 @@
-import { rook, type BunPlugin } from './bun.ts'
+import { rook, type BunPlugin } from './integrations/bun.ts'
 
 // `preload = ["rooklang/bun/register"]` in bunfig.toml: Bun then compiles `.rk` modules when they
 // load, in `bun app.rk`, in imports from TypeScript and in `bun test` (bun.ts). `rook run` under

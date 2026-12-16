@@ -14,7 +14,7 @@ export const tabs = [
 ]
 
 func matches(item any, query string) bool {
-  return[entityName(item), item.id, item.category, item.pool, item.state, item.type].join(' ').toLowerCase().includes(query)
+  return [entityName(item), item.id, item.category, item.pool, item.state, item.type].join(' ').toLowerCase().includes(query)
 }
 
 func bytes(item any) any {
@@ -65,7 +65,7 @@ func memoryList(items any[], model any, context any) HTMLElement {
   const children = new Map()
   for entry in entries {
     if pools.has(entry.pool) {
-      if!children.has(entry.pool) { children.set(entry.pool, new Array()) }
+      if !children.has(entry.pool) { children.set(entry.pool, new Array()) }
       children.get(entry.pool).push(entry)
     }
   }

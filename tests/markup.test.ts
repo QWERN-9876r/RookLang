@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type * as ast from '../src/ast.ts'
-import { check } from '../src/checker/checker.ts'
+import type * as ast from '../src/compiler/ast.ts'
+import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
 import { runWithDom } from './fake-dom.ts'
-import { tokenize } from '../src/lexer/lexer.ts'
-import { parse } from '../src/parser/parser.ts'
+import { tokenize } from '../src/compiler/lexer/lexer.ts'
+import { parse } from '../src/compiler/parser/parser.ts'
 
 // Markup: `<a href="/">Ссылка {name}</a>` creates a DOM element.
 

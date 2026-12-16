@@ -10,7 +10,7 @@ interface Fruit {
 
 // A pretend server: the same fruits with fresh stock, as new objects
 func load() Fruit[] {
-  return['Guava', 'Lychee', 'Mango'].map((name, i) =>({
+  return ['Guava', 'Lychee', 'Mango'].map((name, i) =>({
         id: i + 1,
         name,
         stock: Math.round(Math.random() * 9),

@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 const hasBun = spawnSync('bun', ['--version']).status === 0
 const register = fileURLToPath(new URL('../src/bun-register.ts', import.meta.url))
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
+const plugin = fileURLToPath(new URL('../src/bun.ts', import.meta.url))
 
 const squares = `func square(n number) number {
     return n * n
@@ -37,6 +38,33 @@ function bun(files: Record<string, string>, args: string[]) {
 }
 
 describe.skipIf(!hasBun)('Bun', () => {
+  it.each(['browser', 'bun'])('bundles the Rook runtime for target %s', (target) => {
+    const result = bun(
+      {
+        'demo.rk': `comp Demo() {
+    state visible = true
+    return <main>{if visible { <p>Visible</p> }}</main>
+}
+document.body.append(<Demo />)
+`,
+        'build.mjs': `import { rook } from ${JSON.stringify(plugin)}
+const result = await Bun.build({
+  entrypoints: ['./demo.rk'],
+  plugins: [rook({ markup: true })],
+  target: ${JSON.stringify(target)},
+})
+const code = await result.outputs[0].text()
+if (!code.includes('function $$branches') || !code.includes('Visible')) {
+  throw new Error('the bundle is missing the component or its runtime')
+}
+`,
+      },
+      ['build.mjs'],
+    )
+
+    expect(result.status, result.stderr).toBe(0)
+  })
+
   it('runs a .rk module with goroutines through the plugin', () => {
     const { stdout, status } = bun({ 'app.rk': squares }, ['--preload', register, 'app.rk'])
 

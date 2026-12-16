@@ -2424,6 +2424,11 @@ await $$channels.send(jobs, 1)
 из `@types/node`). Пакет `typescript` читает их при проверке типов вместе со стандартной
 библиотекой. Модуль без объявлений, например JS-файл без `.d.ts`, остаётся `any`.
 
+Следующая проверка в работающем процессе Node учитывает изменения деклараций, в том числе
+подключённых через другие импорты. Rook берёт `paths`, `baseUrl`, `types` и `typeRoots` из
+ближайшего `tsconfig.json` с учётом `extends`. После изменения этих настроек следующие проверки
+используют обновлённое окружение типов.
+
 ```go
 import { readFileSync } from "node:fs"
 import { createServer, IncomingMessage, ServerResponse } from "node:http"

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { build } from '../src/build.ts'
+import { build } from '../src/project/build.ts'
 import { recordScene, type RecordedScene } from '../site/scenes.ts'
 
 // The scene of the documentation site (site/src/stage/) plays a trace of a program. What it draws
