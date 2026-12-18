@@ -48,6 +48,9 @@ describe('rook init', () => {
 
     expect(vite).toContain('plugins: [rook()]')
     expect(vite).toContain("'**/*.{test,spec}.rk'")
+    expect(JSON.parse(readFileSync(join(root, 'tsconfig.json'), 'utf8'))).toMatchObject({
+      compilerOptions: { allowArbitraryExtensions: true, rootDirs: ['src', 'dist/src'] },
+    })
     expect(existsSync(join(root, 'src/counter.test.rk'))).toBe(true)
     expect(existsSync(join(root, '.vscode/extensions.json'))).toBe(true)
 

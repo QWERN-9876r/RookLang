@@ -126,7 +126,9 @@ export declare function dist(p: Point): number;
     rook(dir, 'build', 'src/main.rk', '--out-dir', 'build')
     expect(existsSync(join(dir, 'build/main.js'))).toBe(true)
     expect(existsSync(join(dir, 'build/lib/geom.js'))).toBe(true)
+    expect(existsSync(join(dir, 'build/lib/geom.d.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src/main.js'))).toBe(false)
+    expect(existsSync(join(dir, 'src/lib/geom.d.ts'))).toBe(false)
     expect(node(dir, 'build/main.js').stdout).toBe('5\n')
   })
 

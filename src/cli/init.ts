@@ -59,6 +59,7 @@ export default defineConfig({
             module: 'ESNext',
             moduleResolution: 'Bundler',
             allowArbitraryExtensions: true,
+            rootDirs: ['src', 'dist/src'],
             strict: true,
             noEmit: true,
           },
@@ -289,7 +290,7 @@ it("increments the count on each call", () => {
 `,
     '.vscode/extensions.json': '{ "recommendations": ["Qwern9876r.rooklang"] }\n',
     '.vscode/settings.json': '{ "[rook]": { "editor.defaultFormatter": "Qwern9876r.rooklang" } }\n',
-    '.gitignore': 'node_modules/\ndist/\n*.d.rk.ts\n',
+    '.gitignore': 'node_modules/\ndist/\n',
   }
 
   for (const path of Object.keys(files)) {

@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
 import webpack from 'webpack'
@@ -6,18 +14,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { rook } from '../src/webpack.ts'
 import { monorepoTypeWatchProject, typeWatchProject } from './type-watch-project.ts'
 
-function compilerFor(root: string) {
+function compilerFor(root: string, outDir = 'dist') {
   return webpack({
     mode: 'development',
     context: root,
     entry: './main.rk',
-    output: { path: join(root, 'dist'), filename: 'bundle.js' },
+    output: { path: join(root, outDir), filename: 'bundle.js' },
     plugins: [rook()],
   })
 }
 
-function bundle(root: string) {
-  const compiler = compilerFor(root)
+function bundle(root: string, outDir?: string) {
+  const compiler = compilerFor(root, outDir)
 
   return new Promise<webpack.Stats>((resolve, reject) => {
     compiler.run((error, stats) => {
@@ -87,20 +95,22 @@ describe('webpack plugin', { timeout: 30_000 }, () => {
     const root = mkdtempSync(join(tmpdir(), 'rook-webpack-'))
 
     try {
+      mkdirSync(join(root, 'lib'))
       writeFileSync(
-        join(root, 'math.rk'),
+        join(root, 'lib/math.rk'),
         'export func double(x number) number {\n    return x * 2\n}\n',
       )
       writeFileSync(
         join(root, 'main.rk'),
-        'import { double } from "./math.rk"\nconsole.log(double(21))\n',
+        'import { double } from "./lib/math.rk"\nconsole.log(double(21))\n',
       )
 
-      const stats = await bundle(root)
+      const stats = await bundle(root, 'release')
 
       expect(stats.hasErrors()).toBe(false)
-      expect(readFileSync(join(root, 'dist/bundle.js'), 'utf8')).toContain('x * 2')
-      expect(readFileSync(join(root, 'math.d.rk.ts'), 'utf8')).toContain('double')
+      expect(readFileSync(join(root, 'release/bundle.js'), 'utf8')).toContain('x * 2')
+      expect(readFileSync(join(root, 'release/lib/math.d.rk.ts'), 'utf8')).toContain('double')
+      expect(existsSync(join(root, 'lib/math.d.rk.ts'))).toBe(false)
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
@@ -138,6 +148,7 @@ describe('webpack plugin', { timeout: 30_000 }, () => {
       const stats = await bundle(root)
 
       expect(stats.toString()).toContain('main.rk:1:18: error: cannot use string as number')
+      expect(stats.compilation.getAsset('main.d.rk.ts')).toBeUndefined()
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
@@ -147,13 +158,14 @@ describe('webpack plugin', { timeout: 30_000 }, () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'rook-webpack-type-watch-')))
     const edit = typeWatchProject(root)
     const { built, close, count, missing } = watchBuilds(root)
-    const sidecar = join(root, 'main.d.rk.ts')
+    const sidecar = join(root, 'dist/main.d.rk.ts')
     const declaration = join(root, 'value.d.ts')
 
     try {
       await built(0, (stats) => {
         expect(stats.hasErrors()).toBe(false)
         expect(readFileSync(sidecar, 'utf8')).toContain('selected: number')
+        expect(existsSync(join(root, 'main.d.rk.ts'))).toBe(false)
       })
 
       const beforeEdit = count()
@@ -161,7 +173,7 @@ describe('webpack plugin', { timeout: 30_000 }, () => {
       edit.declaration('string')
       await built(beforeEdit, (stats) => {
         expect(stats.toString()).toContain('cannot use string as number')
-        expect(existsSync(sidecar)).toBe(false)
+        expect(stats.compilation.getAsset('main.d.rk.ts')).toBeUndefined()
       })
 
       const beforeConfig = count()
@@ -209,7 +221,7 @@ describe('webpack plugin', { timeout: 30_000 }, () => {
     const { app, config, declaration, writeConfig, writeDeclaration } =
       monorepoTypeWatchProject(root)
     const { built, close, count, missing } = watchBuilds(app)
-    const sidecar = join(app, 'main.d.rk.ts')
+    const sidecar = join(app, 'dist/main.d.rk.ts')
     const selected = (type: string) => (stats: webpack.Stats) => {
       expect(stats.hasErrors()).toBe(false)
       expect(readFileSync(sidecar, 'utf8')).toContain(`selected: ${type}`)

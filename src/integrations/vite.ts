@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin, ViteDevServer } from 'vite'
-import { isTypeScriptInput, viteDeclarations } from './vite-declarations.ts'
+import { buildDeclarations } from './build-declarations.ts'
 import type { Markup } from '../compiler/compile.ts'
 import {
   DEVELOPMENT_RUNTIME,
@@ -36,7 +36,7 @@ const LOADER = new URL(
 export interface RookPluginOptions {
   /** Check types before generating code. Defaults to `true`. */
   typeCheck?: boolean
-  /** Generate TypeScript declaration sidecars for imports of .rk files. Defaults to true. */
+  /** Emit declarations for .rk imports in the build output. Defaults to true. */
   declarations?: boolean
   /** Show goroutines in Chrome DevTools Performance. Defaults to development builds. */
   profile?: boolean
@@ -53,8 +53,6 @@ export function rook(options: RookPluginOptions = {}): Plugin {
   let profile = false
   let devServer: ViteDevServer | undefined
   const stylesheets = new Map<string, string>()
-  const declarations =
-    typeCheck && options.declarations !== false ? viteDeclarations(options) : null
 
   return {
     name: 'rooklang',
@@ -72,11 +70,14 @@ export function rook(options: RookPluginOptions = {}): Plugin {
     },
     configureServer(server) {
       devServer = server
-      declarations?.watch(server)
       if (typeCheck) watchTypeScriptInput(server)
     },
-    buildStart() {
-      declarations?.refresh(root)
+    generateBundle() {
+      if (!typeCheck || options.declarations === false) return
+
+      for (const asset of buildDeclarations(root, options.markup)) {
+        this.emitFile({ type: 'asset', ...asset })
+      }
     },
     configResolved(config) {
       root = config.root
@@ -196,7 +197,7 @@ export function rook(options: RookPluginOptions = {}): Plugin {
 
 function watchTypeScriptInput(server: ViteDevServer): void {
   const invalidate = (file: string) => {
-    if (!isTypeScriptInput(file)) return
+    if (!/\.d\.[cm]?ts$/.test(file) && !/^tsconfig(?:\..+)?\.json$/.test(basename(file))) return
 
     let changed = false
     const seen = new Set<Parameters<typeof server.moduleGraph.invalidateModule>[0]>()

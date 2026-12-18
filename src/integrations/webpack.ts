@@ -1,7 +1,7 @@
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Compiler, WebpackPluginInstance } from 'webpack'
-import { viteDeclarations } from './vite-declarations.ts'
+import { buildDeclarations } from './build-declarations.ts'
 import type { Markup } from '../compiler/compile.ts'
 import {
   FLATBUFFERS_RUNTIME_MODULE,
@@ -18,7 +18,7 @@ const LOADER = fileURLToPath(
 export interface RookWebpackPluginOptions {
   /** Check types before generating code. Defaults to `true`. */
   typeCheck?: boolean
-  /** Generate TypeScript declaration sidecars for imports of .rk files. Defaults to true. */
+  /** Emit declarations for .rk imports in the build output. Defaults to true. */
   declarations?: boolean
   /**
    * Markup and components, for every `.rk` file; by default as the package.json of the file
@@ -36,18 +36,32 @@ export class RookWebpackPlugin implements WebpackPluginInstance {
   }
 
   apply(compiler: Compiler): void {
-    const typeCheck = this.options.typeCheck ?? true
-    const declarations =
-      typeCheck && this.options.declarations !== false ? viteDeclarations(this.options) : null
-
     compiler.options.module.rules.push({
       test: /\.rk$/,
       type: 'javascript/auto',
       use: [{ loader: LOADER, options: this.options }],
     })
 
-    compiler.hooks.beforeRun.tap(PLUGIN, () => declarations?.refresh(compiler.context))
-    compiler.hooks.watchRun.tap(PLUGIN, () => declarations?.refresh(compiler.context))
+    if (this.options.typeCheck !== false && this.options.declarations !== false) {
+      compiler.hooks.thisCompilation.tap(PLUGIN, (compilation) => {
+        const { Compilation, sources } = compiler.webpack
+
+        compilation.hooks.processAssets.tap(
+          { name: PLUGIN, stage: Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL },
+          () => {
+            if (compilation.errors.length > 0) return
+
+            for (const { fileName, source } of buildDeclarations(
+              compiler.context,
+              this.options.markup,
+            )) {
+              compilation.emitAsset(fileName, new sources.RawSource(source))
+            }
+          },
+        )
+      })
+    }
+
     compiler.hooks.normalModuleFactory.tap(PLUGIN, (factory) => {
       factory.hooks.beforeResolve.tap(PLUGIN, (data) => {
         if (!data) return

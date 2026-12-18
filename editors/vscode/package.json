@@ -2,7 +2,7 @@
   "name": "rooklang",
   "displayName": "Rook Language",
   "description": "Rook support: highlighting, errors as you type, completion and auto-imports",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "Qwern9876r",
   "icon": "icons/rook.png",
   "license": "MIT",

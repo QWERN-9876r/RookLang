@@ -2484,8 +2484,9 @@ func handle(request IncomingMessage, response ServerResponse) {
 `rook build` с проверкой типов пишет рядом с каждым `.js` файл `.d.ts`, и TypeScript-код
 импортирует модуль Rook с типами. С `--no-check` объявлений нет: без проверки типы неизвестны.
 
-Плагин Vite сохраняет декларацию для импорта `app.rk` рядом с исходником как `app.d.rk.ts`.
-Для разрешения такого импорта TypeScript использует `allowArbitraryExtensions`.
+Vite и webpack выпускают `.d.rk.ts` в каталог сборки, сохраняя пути относительно корня проекта
+или контекста webpack. TypeScript использует `allowArbitraryExtensions` для импортов `.rk`
+и `rootDirs`, чтобы сопоставить пути исходников с декларациями в каталоге сборки.
 
 ```go
 export type Filter "all" | "active" | "done"

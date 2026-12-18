@@ -1,9 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { build, createServer } from 'vite'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { rook } from '../src/vite.ts'
 
 describe('Vite declarations', { timeout: 30_000 }, () => {
@@ -12,18 +12,21 @@ describe('Vite declarations', { timeout: 30_000 }, () => {
     const write = (file: string, contents: string) => writeFileSync(join(root, file), contents)
 
     try {
-      write('index.html', '<script type="module" src="./main.ts"></script>')
-      write('data.rk', 'export interface Point { x number }\nexport const x = 42')
-      write('panel.rk', 'export comp Panel() { return <strong>Panel</strong> }')
+      mkdirSync(join(root, 'src'))
+      write('index.html', '<script type="module" src="./src/main.ts"></script>')
+      write('src/shape.rk', 'export interface Point { x number }')
+      write('src/data.rk', 'export const x = 42')
+      write('src/panel.rk', 'export comp Panel() { return <strong>Panel</strong> }')
       write(
-        'app.rk',
-        `import { Point, x } from "./data.rk"
+        'src/app.rk',
+        `import { Point } from "./shape.rk"
+import { x } from "./data.rk"
 import { Panel } from "./panel.rk"
 const panel = <Panel />
 export func point() Point { return { x } }`,
       )
       write(
-        'main.ts',
+        'src/main.ts',
         `import { point } from './app.rk';
 const x: number = point().x;
 console.log(x);
@@ -33,17 +36,22 @@ console.log(x);
         configFile: false,
         root,
         logLevel: 'silent',
+        build: { outDir: 'release' },
         plugins: [rook({ markup: true })],
       })
 
-      expect(readFileSync(join(root, 'app.d.rk.ts'), 'utf8')).toContain('from "./data.rk"')
-      expect(readFileSync(join(root, 'panel.d.rk.ts'), 'utf8')).toContain('export {};')
+      expect(existsSync(join(root, 'src/app.d.rk.ts'))).toBe(false)
+      expect(readFileSync(join(root, 'release/src/app.d.rk.ts'), 'utf8')).toContain(
+        'from "./shape.rk"',
+      )
+      expect(readFileSync(join(root, 'release/src/panel.d.rk.ts'), 'utf8')).toContain('export {};')
 
-      const program = ts.createProgram([join(root, 'main.ts')], {
+      const program = ts.createProgram([join(root, 'src/main.ts')], {
         allowArbitraryExtensions: true,
         module: ts.ModuleKind.ESNext,
         moduleResolution: ts.ModuleResolutionKind.Bundler,
         noEmit: true,
+        rootDirs: [join(root, 'src'), join(root, 'release/src')],
         strict: true,
         types: [],
       })
@@ -54,15 +62,11 @@ console.log(x);
     }
   })
 
-  it('updates dependent declarations and removes sidecars on unlink in dev', async () => {
+  it('keeps the dev server from writing declarations at startup or when files are added', async () => {
     const root = mkdtempSync(join(tmpdir(), 'rook-vite-dev-declarations-'))
-    const leaf = join(root, 'leaf.rk')
-    const declarations = join(root, 'main.d.rk.ts')
-    const source = join(root, 'main.rk')
+    const added = join(root, 'added.rk')
 
-    writeFileSync(leaf, 'export const x = 1')
-    writeFileSync(join(root, 'mid.rk'), 'export { x } from "./leaf.rk"')
-    writeFileSync(source, 'import { x } from "./mid.rk"\nexport const y = x')
+    writeFileSync(join(root, 'main.rk'), 'export const y = 1')
 
     const server = await createServer({
       configFile: false,
@@ -73,21 +77,22 @@ console.log(x);
     })
 
     try {
-      await server.transformRequest('/main.rk')
-      expect(readFileSync(declarations, 'utf8')).toContain('y: number')
-      writeFileSync(leaf, 'export const x = "one"')
-      server.watcher.emit('change', leaf)
-      await vi.waitFor(() => expect(readFileSync(declarations, 'utf8')).toContain('y: string'))
-      rmSync(source)
-      server.watcher.emit('unlink', source)
-      await vi.waitFor(() => expect(existsSync(declarations)).toBe(false))
+      expect((await server.transformRequest('/main.rk'))?.code).toContain('const y = 1')
+      expect(existsSync(join(root, 'main.d.rk.ts'))).toBe(false)
+
+      writeFileSync(added, 'export const x = 2')
+      server.watcher.emit('add', added)
+
+      expect((await server.transformRequest('/added.rk'))?.code).toContain('const x = 2')
+      expect(existsSync(join(root, 'added.d.rk.ts'))).toBe(false)
+      expect(existsSync(join(root, 'dist'))).toBe(false)
     } finally {
       await server.close()
       rmSync(root, { recursive: true, force: true })
     }
   })
 
-  it('invalidates checked modules and sidecars on declaration and tsconfig changes', async () => {
+  it('invalidates checked modules on declaration and tsconfig changes', async () => {
     const root = mkdtempSync(join(tmpdir(), 'rook-vite-ts-refresh-'))
     const write = (file: string, value: string) => writeFileSync(join(root, file), value)
     const types = join(root, 'data.d.ts')
@@ -95,10 +100,11 @@ console.log(x);
 
     write('data.js', 'export const value = 1')
     write('data.d.ts', 'export declare const value: number')
-    write('other.d.ts', 'export declare const value: number')
+    write('number.d.ts', 'export type Amount = number')
+    write('string.d.ts', 'export type Amount = string')
     write('main.rk', 'import { value } from "./data.js"\nconst n number = value')
-    write('alias.rk', 'import { value } from "@data"\nexport const result = value')
-    write('tsconfig.json', '{"compilerOptions":{"paths":{"@data":["./other.d.ts"]}}}')
+    write('alias.rk', 'import { Amount } from "@data"\nexport const result Amount = 1')
+    write('tsconfig.json', '{"compilerOptions":{"paths":{"@data":["./number.d.ts"]}}}')
 
     const server = await createServer({
       configFile: false,
@@ -110,7 +116,7 @@ console.log(x);
 
     try {
       expect((await server.transformRequest('/main.rk'))?.code).toContain('const n = value')
-      expect(readFileSync(join(root, 'alias.d.rk.ts'), 'utf8')).toContain('result: number')
+      expect((await server.transformRequest('/alias.rk'))?.code).toContain('const result = 1')
 
       write('data.d.ts', 'export declare const value: string')
       server.watcher.emit('change', types)
@@ -118,10 +124,10 @@ console.log(x);
         'cannot use string as number',
       )
 
-      write('tsconfig.json', '{"compilerOptions":{"paths":{"@data":["./data.d.ts"]}}}')
+      write('tsconfig.json', '{"compilerOptions":{"paths":{"@data":["./string.d.ts"]}}}')
       server.watcher.emit('change', config)
-      await vi.waitFor(() =>
-        expect(readFileSync(join(root, 'alias.d.rk.ts'), 'utf8')).toContain('result: string'),
+      await expect(server.transformRequest('/alias.rk')).rejects.toThrow(
+        'cannot use number as string',
       )
     } finally {
       await server.close()

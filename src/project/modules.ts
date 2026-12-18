@@ -35,11 +35,6 @@ export function editorModuleLoader(documents: ReadonlyMap<string, string>) {
   return moduleLoader(new Map(), declarationRequest(), new Map(documents))
 }
 
-/** Also clear cached checks when a build host explicitly refreshes the project. */
-export function clearModuleExports(): void {
-  disk.clear()
-}
-
 function moduleLoader(
   cache: Map<string, CheckedModule>,
   types: DeclarationRequest,

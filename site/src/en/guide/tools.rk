@@ -48,9 +48,10 @@ export comp Tools() {
       is built that way; its <code>package.json</code> turns markup and components on.
     </p>
     <p>
-      The plugin writes <code>app.d.rk.ts</code> next to <code>app.rk</code> and updates it
-      as files change. Enable <code>allowArbitraryExtensions</code> in TypeScript.
-      {' '}<code>rook init</code> includes this setting. Pass
+      <code>vite build</code> writes <code>dist/src/app.d.rk.ts</code> for
+      {' '}<code>src/app.rk</code> with the default output directory. TypeScript uses
+      {' '}<code>allowArbitraryExtensions</code> and <code>rootDirs</code> to find those declarations.
+      {' '}<code>rook init</code> includes these settings. Pass
       {' '}<code>{'rook({ declarations: false })'}</code> to disable generation.
     </p>
     <p>

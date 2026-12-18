@@ -2482,8 +2482,9 @@ How TypeScript types become Rook types:
 Rook module with types. With `--no-check` there are no declarations: without checking, the
 types are unknown.
 
-The Vite plugin writes `app.d.rk.ts` next to `app.rk` for TypeScript imports.
-TypeScript uses `allowArbitraryExtensions` to resolve those imports.
+Vite and webpack emit `.d.rk.ts` files into the build output directory, preserving paths from the
+project root or webpack context. TypeScript uses `allowArbitraryExtensions` for `.rk` imports and
+`rootDirs` to match source paths to declarations in the output directory.
 
 ```go
 export type Filter "all" | "active" | "done"

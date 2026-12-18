@@ -49,10 +49,11 @@ export comp Tools() {
       разметку и компоненты.
     </p>
     <p>
-      Плагин записывает рядом с <code>app.rk</code> декларацию <code>app.d.rk.ts</code>
-      и обновляет её при изменениях. В TypeScript включите
-      {' '}<code>allowArbitraryExtensions</code>. Шаблон <code>rook init</code> включает эту
-      настройку. Чтобы отключить генерацию, передайте плагину <code>{'rook({ declarations: false })'}</code>.
+      <code>vite build</code> записывает для <code>src/app.rk</code> декларацию
+      {' '}<code>dist/src/app.d.rk.ts</code> при стандартном каталоге вывода. TypeScript находит
+      её с помощью <code>allowArbitraryExtensions</code> и <code>rootDirs</code>.
+      Шаблон <code>rook init</code> включает эти настройки. Чтобы отключить генерацию,
+      передайте плагину <code>{'rook({ declarations: false })'}</code>.
     </p>
     <p>
       Группа дорожек <b>Rook</b> в Chrome DevTools Performance показывает время горутин

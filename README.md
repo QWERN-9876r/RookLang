@@ -143,7 +143,7 @@ staged version is formatted, so edits that are not staged stay out of the commit
 | `npm run vscode:install`          | Build and install the VS Code extension                 |
 | `npm run vscode:package`          | Pack the VS Code extension into `rooklang.vsix`         |
 
-Options of `build`: `--out-dir dir` writes the `.js` files to a separate folder, `--stdout` prints
+Options of `build`: `--out-dir dir` writes the `.js` and `.d.ts` files to a separate folder, `--stdout` prints
 the JS of one file, `--no-check` skips type checking, `--no-source-map` writes no source maps
 (`app.js.map`, by default next to each `.js`). `--markup` and `--no-markup` turn markup and
 components on or off for all files (with `run` too); by default they are off, and a package turns
@@ -240,6 +240,11 @@ build, and in development they show up over the page. Markup and components are 
 so `.rk` modules fit a React, Svelte or Vue app as they are; turn them on with
 `"rook": { "markup": true }` in `package.json`, or `rook({ markup: true })`.
 
+`vite build` emits `src/app.d.rk.ts` under `build.outDir` for `src/app.rk`. For TypeScript imports
+from `src`, enable `allowArbitraryExtensions` and set `rootDirs` to `["src", "dist/src"]` when
+using the default output directory. `rook init` includes those settings.
+Use `rook({ declarations: false })` to disable declaration output.
+
 Record a session in Chrome DevTools Performance with **Show custom tracks** enabled to see
 the **Rook** track group. It shows each goroutine's queue time, worker execution, and any fallback
 to the owning thread when shared memory is unavailable. Select an entry to see its source
@@ -263,8 +268,9 @@ export default {
 }
 ```
 
-The plugin checks types and generates `.d.rk.ts` declarations by default; disable either with
-`rook({ typeCheck: false })` or `rook({ declarations: false })`. Markup and components follow
+The plugin checks types and emits `.d.rk.ts` declarations in `output.path`, preserving source
+paths relative to the webpack context. Disable type checking with `rook({ typeCheck: false })`
+or declaration output with `rook({ declarations: false })`. Markup and components follow
 the nearest `package.json`, or can be enabled for every file with `rook({ markup: true })`.
 Goroutines are bundled as worker chunks. Component styles are applied by the Rook runtime rather
 than extracted into a CSS asset.
@@ -274,9 +280,6 @@ a Rook module changes, including shared files outside the package. It continues 
 inputs after a type error or file removal.
 
 ### Tests
-
-The plugin generates `app.d.rk.ts` next to `app.rk` on dev startup and build.
-Enable `allowArbitraryExtensions` in TypeScript. The template from `rook init` includes it.
 
 Vitest runs tests written in Rook through the `rooklang/vite` plugin. The `rook init`
 template discovers `.test.rk` and `.spec.rk` files and includes a counter test.
