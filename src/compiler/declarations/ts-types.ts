@@ -6,6 +6,7 @@ import {
   isQueue,
   isTopic,
   memberNames,
+  nullable,
   queueElement,
   type FunctionType,
   type Member,
@@ -185,19 +186,28 @@ function objectType(type: ObjectType): string {
     return args ? `${type.name}<${args.map((arg) => tsType(arg)).join(', ')}>` : type.name
   }
 
-  const members = [...memberNames(type.members)].map((name) => {
-    const member: Member | undefined = type.members.get(name)
+  const finiteKeys = new Set(type.finiteIndex?.keys ?? [])
+  const members = [...memberNames(type.members)]
+    .filter((name) => !finiteKeys.has(name))
+    .map((name) => {
+      const member: Member | undefined = type.members.get(name)
 
-    if (!member) return ''
-    if (member.method && member.type.kind === 'function') return methodType(name, member.type)
+      if (!member) return ''
+      if (member.method && member.type.kind === 'function') return methodType(name, member.type)
 
-    return property(name, member.type)
-  })
+      return property(name, member.type)
+    })
 
   if (type.call) members.push(methodType('', type.call))
   if (type.index) members.unshift(`[key: string]: ${tsType(type.index)};`)
+  if (type.finiteIndex) members.unshift(typeIndexSignature(type.finiteIndex))
 
   return members.length === 0 ? '{}' : `{ ${members.filter(Boolean).join(' ')} }`
+}
+
+/** The TypeScript form of a finite, optional key map. */
+export function typeIndexSignature(finiteIndex: NonNullable<ObjectType['finiteIndex']>): string {
+  return `[K in ${tsType(finiteIndex.key)}]?: ${tsType(nullable(finiteIndex.type))};`
 }
 
 /** Parentheses around unions and functions inside `| null`: `(string | number) | null`. */

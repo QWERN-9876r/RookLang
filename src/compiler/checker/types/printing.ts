@@ -109,13 +109,21 @@ export function typeToString(type: Type): string {
       if (objectDepth >= MAX_OBJECT_DEPTH) return '{ ... }'
       objectDepth++
       try {
-        const members = [...type.members]
+        const finiteKeys = new Set(type.finiteIndex?.keys ?? [])
+        const visibleMembers = [...type.members].filter(([name]) => !finiteKeys.has(name))
+        const members = visibleMembers
           .slice(0, MAX_OBJECT_MEMBERS)
           .map(([name, member]) => `${name} ${typeToString(member.type)}`)
 
-        if (type.members.size > MAX_OBJECT_MEMBERS) members.push('...')
+        if (visibleMembers.length > MAX_OBJECT_MEMBERS) members.push('...')
         if (type.numberIndex) members.unshift(`[number]: ${typeToString(type.numberIndex)}`)
         if (type.index) members.unshift(`[string]: ${typeToString(type.index)}`)
+        if (type.finiteIndex) {
+          members.unshift(
+            `[${typeToString(type.finiteIndex.key)}]: ${typeToString(type.finiteIndex.type)}`,
+          )
+        }
+
         if (members.length === 0 && type.call && !type.construct) return typeToString(type.call)
 
         const text = members.length === 0 ? '{}' : `{ ${members.join('; ')} }`

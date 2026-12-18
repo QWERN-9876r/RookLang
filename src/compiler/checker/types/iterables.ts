@@ -50,6 +50,22 @@ export function indexAssignable(source: Type, index: Type, assuming: [Type, Type
   })
 }
 
+/** A finite index accepts only fields from its key union, but any of them may be absent. */
+export function finiteIndexAssignable(
+  source: Type,
+  target: NonNullable<ObjectType['finiteIndex']>,
+): boolean {
+  if (source.kind !== 'object' || source.index || source.numberIndex) return false
+
+  const allowed = new Set(target.keys)
+  const keys = source.finiteIndex?.keys ?? [...memberNames(source.members)]
+
+  return (
+    keys.every((key) => allowed.has(key)) &&
+    [...memberNames(source.members)].every((key) => allowed.has(key))
+  )
+}
+
 /** `ArrayLike<T>` from a `.d.ts` accepts an array, a string or a typed array of `T`. */
 export function numberIndexAssignable(
   source: Type,

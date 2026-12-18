@@ -13,3 +13,22 @@ for name in Object.keys(prices) {
 // as sees a value as a related type: JSON.parse gives unknown
 const saved = JSON.parse(`{ "guava": 5 }`) as {[string]: number }
 console.log('saved:', saved['guava'])
+
+// A union of string literals limits a map to optional keys from that union
+type FigureKind 'pawn' | 'rook' | 'knight'
+type Move(x number, y number) => number[][]
+const moves {[FigureKind]: Move } = {
+  rook:(x, y) =>[[x + 1, y],[x - 1, y]]
+}
+
+func movesFor(kind FigureKind, x, y number) ?number[][] {
+  const move = moves[kind]
+
+  if move != null {
+    return move(x, y)
+  }
+
+  return null
+}
+
+console.log('moves:', movesFor('rook', 4, 4), movesFor('pawn', 4, 4))

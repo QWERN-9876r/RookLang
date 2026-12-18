@@ -199,10 +199,10 @@ export interface ObjectType extends NodeBase {
 /** Members of interfaces and object types. */
 export type TypeMember = PropertySignature | MethodSignature | IndexSignature
 
-/** `[string]: Shape`: the type of the fields an object has besides the ones listed. */
+/** `[string]: Shape` or `[Keys]: Shape`: the type of fields an object may have. */
 export interface IndexSignature extends NodeBase {
   kind: 'IndexSignature'
-  /** `string` or `number`. */
+  /** A string or number key, or a union of string literals. */
   key: TypeNode
   type: TypeNode
 }

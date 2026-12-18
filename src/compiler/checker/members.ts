@@ -8,6 +8,7 @@ import {
   findClassMember,
   hasUntypedBase,
   isComparable,
+  isAssignable,
   isNullable,
   isSubclass,
   literal,
@@ -152,6 +153,27 @@ export abstract class MemberChecker extends ServerDecoratorChecker {
    * object by keys whose values are known. `null` when they are not.
    */
   private fieldsByKey(object: ObjectType, index: ast.Expression): Type | null {
+    if (object.finiteIndex) {
+      const { key: expected } = object.finiteIndex
+      const key = this.checkValue(index, expected)
+
+      if (key.kind === 'any') return ANY
+      if (key.kind === 'unknown') return UNKNOWN
+      if (!isAssignable(key, expected)) {
+        this.expectAssignable(key, expected, index)
+
+        return UNKNOWN
+      }
+
+      return union(
+        unionMembers(key).map((each) =>
+          each.kind === 'literal' && typeof each.value === 'string'
+            ? (object.members.get(each.value)?.type ?? UNKNOWN)
+            : UNKNOWN,
+        ),
+      )
+    }
+
     const names = [...memberNames(object.members)].filter(
       (name) => object.members.get(name)?.method === false,
     )

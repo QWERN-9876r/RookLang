@@ -3,7 +3,7 @@ import type { CheckOptions, CheckResult } from '../checker/checker.ts'
 import type { FunctionType, ObjectType, TypeParam } from '../checker/types.ts'
 import { typeValueNames } from '../checker/type-values.ts'
 import { accessor, expressionName, jsName, parameters } from './declaration-parts.ts'
-import { generatorType, property, resultType, tsType } from './ts-types.ts'
+import { generatorType, property, resultType, tsType, typeIndexSignature } from './ts-types.ts'
 
 // A TypeScript declaration file (`.d.ts`) for a compiled module, so that TypeScript code can use
 // it with types. Parameter names come from the code, types from the type checker:
@@ -211,6 +211,16 @@ class DeclarationPrinter {
 
     const exported = node.exported ? 'export ' : ''
 
+    if (type.finiteIndex) {
+      this.lines.push(
+        `${exported}type ${node.name.name}${this.typeParams(type.typeParams ?? [])} = {`,
+        ...this.objectMembers(node.members, type).map((line) => `    ${line}`),
+        '};',
+      )
+
+      return
+    }
+
     this.lines.push(
       `${exported}interface ${node.name.name}${this.typeParams(type.typeParams ?? [])} {`,
       ...this.objectMembers(node.members, type).map((line) => `    ${line}`),
@@ -246,6 +256,8 @@ class DeclarationPrinter {
   private objectMembers(members: readonly ast.TypeMember[], type: ObjectType): string[] {
     return members.map((member) => {
       if (member.kind === 'IndexSignature') {
+        if (type.finiteIndex) return typeIndexSignature(type.finiteIndex)
+
         return `[key: string]: ${type.index ? tsType(type.index, false) : 'any'};`
       }
 

@@ -1,5 +1,5 @@
 import type * as ast from '../ast.ts'
-import { DeclarationChecker } from './declarations.ts'
+import { FiniteIndexChecker } from './finite-index.ts'
 import { notCopied } from './transfer.ts'
 import {
   findClassMember,
@@ -14,7 +14,7 @@ import {
 // The members of classes that are more than a field or a method: getters and setters, the
 // properties of constructor parameters, abstract methods; ClassChecker declares and checks them.
 
-export abstract class ClassMemberChecker extends DeclarationChecker {
+export abstract class ClassMemberChecker extends FiniteIndexChecker {
   /** The signatures of getters and setters: their members have the type of the value. */
   protected readonly accessorSignatures = new Map<ast.MethodDeclaration, FunctionType>()
 

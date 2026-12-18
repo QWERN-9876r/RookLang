@@ -13,3 +13,22 @@ for name in Object.keys(prices) {
 // as позволяет смотреть на значение как на связанный тип: JSON.parse даёт unknown
 const saved = JSON.parse(`{ "guava": 150 }`) as {[string]: number }
 console.log('сохранено:', saved['guava'])
+
+// Union строковых литералов задаёт конечный набор необязательных ключей
+type FigureKind 'pawn' | 'rook' | 'knight'
+type Move(x number, y number) => number[][]
+const moves {[FigureKind]: Move } = {
+  rook:(x, y) =>[[x + 1, y],[x - 1, y]]
+}
+
+func movesFor(kind FigureKind, x, y number) ?number[][] {
+  const move = moves[kind]
+
+  if move != null {
+    return move(x, y)
+  }
+
+  return null
+}
+
+console.log('ходы:', movesFor('rook', 4, 4), movesFor('pawn', 4, 4))

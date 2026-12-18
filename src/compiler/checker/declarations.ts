@@ -270,7 +270,6 @@ export abstract class DeclarationChecker extends StoreChecker {
   /** Members of an interface or object type: `name string; area() number`. */
   protected fillMembers(object: ObjectType, members: readonly ast.TypeMember[]): void {
     for (const member of members) {
-      // `[string]: T`: the parser allows only string and number keys, which JS objects have.
       if (member.kind === 'IndexSignature') {
         object.index = this.resolveType(member.type)
         continue

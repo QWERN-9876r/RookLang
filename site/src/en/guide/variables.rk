@@ -58,6 +58,11 @@ export comp Variables() {
       a value as a related type, for example what <code>JSON.parse</code> returns; unrelated
       types, such as <code>count as string</code>, are a compile error.
     </p>
+    <p>
+      A union of string literals can limit a map to a finite set of keys:
+      {' '}<code>{'{ [FigureKind]: Move }'}</code>. Keys are optional, so reading one gives
+      {' '}<code>?Move</code>.
+    </p>
     <Example name="maps" />
     <p>
       Regular expressions are written as in JS, <code>/ab+c/gi</code>, and the compiler

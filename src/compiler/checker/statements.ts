@@ -181,7 +181,14 @@ export abstract class StatementChecker extends AssignmentChecker {
           ? target.index.value
           : null
 
-    if (target.kind === 'IndexExpression') this.checkValue(target.index)
+    if (target.kind === 'IndexExpression') {
+      if (object.kind === 'object' && object.finiteIndex) {
+        this.keyedIndex(object, target.index)
+      } else {
+        this.checkValue(target.index)
+      }
+    }
+
     // `delete user.boss` makes the field null again.
     this.forget(target)
     if (isUntyped(object)) return
@@ -193,7 +200,7 @@ export abstract class StatementChecker extends AssignmentChecker {
 
     const field = name === null || object.kind !== 'object' ? undefined : object.members.get(name)
 
-    if (object.kind === 'object' && object.index && !field) return
+    if (object.kind === 'object' && (object.index || object.finiteIndex) && !field) return
     if (field && !field.method && isNullable(field.type)) return
     this.error(
       name === null

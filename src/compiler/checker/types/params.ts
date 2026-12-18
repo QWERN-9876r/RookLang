@@ -197,6 +197,15 @@ function substituteObject(
         return member && { ...member, type: sub(member.type) }
       },
     ),
+    ...(type.finiteIndex
+      ? {
+          finiteIndex: {
+            ...type.finiteIndex,
+            key: sub(type.finiteIndex.key),
+            type: sub(type.finiteIndex.type),
+          },
+        }
+      : {}),
   }
 
   Object.defineProperty(result, 'call', {

@@ -58,6 +58,11 @@ export comp Variables() {
       {' '}<code>JSON.parse</code>; несвязанные типы, как <code>count as string</code>, —
       ошибка компиляции.
     </p>
+    <p>
+      Union строковых литералов ограничивает словарь конечным набором ключей:
+      {' '}<code>{'{ [FigureKind]: Move }'}</code>. Ключи необязательны, поэтому чтение даёт
+      {' '}<code>?Move</code>.
+    </p>
     <Example name="maps" />
     <p>
       Регулярные выражения пишутся как в JS, <code>/ab+c/gi</code>, а компилятор проверяет

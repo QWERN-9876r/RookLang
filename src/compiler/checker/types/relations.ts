@@ -1,7 +1,7 @@
 import { inIntegerRange } from '../integers.ts'
 import { mutexShape } from '../mutex.ts'
 import { instanceMembers, isSubclass, publicMembers } from './classes.ts'
-import { isNullable, literalBase, nonNull, union } from './constructors.ts'
+import { isNullable, literalBase, nonNull } from './constructors.ts'
 import {
   UNKNOWN,
   VOID,
@@ -10,7 +10,12 @@ import {
   type Member,
   type Type,
 } from './model.ts'
-import { indexAssignable, iterableAssignable, numberIndexAssignable } from './iterables.ts'
+import {
+  finiteIndexAssignable,
+  indexAssignable,
+  iterableAssignable,
+  numberIndexAssignable,
+} from './iterables.ts'
 import { typedArrayOf, typeToString } from './printing.ts'
 import { isQueue, queueElement } from './queue.ts'
 import { isTopic, topicElement } from './topic.ts'
@@ -164,6 +169,8 @@ export function assignable(source: Type, target: Type, assuming: [Type, Type][])
         if (source.kind === 'function') return target.members.size === 0
       }
 
+      if (target.finiteIndex && !finiteIndexAssignable(source, target.finiteIndex)) return false
+
       // `Iterable<T>`: what `for` gives of the value fits.
       const iterable = target.iterates && iterableAssignable(source, target, nested)
 
@@ -301,30 +308,6 @@ export function explainMismatch(source: Type, target: Type): string | null {
   if (missing.found === null) return `missing "${missing.name}"`
 
   return `"${missing.name}" is ${typeToString(missing.found)}, not ${typeToString(missing.expected)}`
-}
-
-/**
- * Can values of these types be compared with `==`? Literals must be able to be equal:
- * `filter == "activ"` is an error when `filter` is `"all" | "active"`.
- */
-export function isComparable(a: Type, b: Type): boolean {
-  if (a.kind === 'null' || b.kind === 'null') return true
-
-  const x = nonNull(a)
-  const y = nonNull(b)
-
-  if (x.kind === 'union') return x.types.some((type) => isComparable(type, y))
-  if (y.kind === 'union') return y.types.some((type) => isComparable(x, type))
-
-  return isAssignable(x, y) || isAssignable(y, x)
-}
-
-/** A type that both can be used as, e.g. for array elements: one of them, or their union. */
-export function commonType(a: Type, b: Type): Type {
-  if (isAssignable(b, a)) return a.kind === 'never' ? b : a
-  if (isAssignable(a, b)) return b
-
-  return union([a, b])
 }
 
 export function typesEqual(a: Type, b: Type): boolean {

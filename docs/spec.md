@@ -251,31 +251,32 @@ only reports at compile time what would fail at run time.
 
 ## 3. Types
 
-| Rook              | Values                                       | In JS               |
-| ----------------- | -------------------------------------------- | ------------------- |
-| `number`          | numbers                                      | `number`            |
-| `bigint`          | whole numbers of any size, `10n`             | `bigint`            |
-| `byte`            | a number from 0 to 255                       | `number`            |
-| `string`          | strings                                      | `string`            |
-| `bool`            | `true`, `false`                              | `boolean`           |
-| `any`             | anything, unchecked                          | —                   |
-| `void`            | no value: `Promise<void>`                    | `undefined`         |
-| `never`           | no value at all: a function that never ends  | —                   |
-| `error`           | an error or `null`                           | `Error` or `null`   |
-| `T[]`             | an array                                     | `Array`             |
-| `byte[]`          | bytes                                        | `Uint8Array`        |
-| `float64[]`, ...  | numbers of a fixed size                      | `Float64Array`, ... |
-| `queue T`         | values in order, taken out at both ends      | `$$deque`           |
-| `?T`              | a value of type `T` or `null`                | a value or `null`   |
-| `func(A, B) R`    | a function                                   | a function          |
-| `(a A) => R`      | the same function type, written as an arrow  | a function          |
-| `comp(a A)`       | a component, which a tag takes from a value  | a function          |
-| `A \| B`          | a value of type `A` or of type `B`           | a value             |
-| `"all"`, `42`     | exactly that value                           | a value             |
-| `{ x number }`    | an object with these fields                  | an object           |
-| `{ [string]: T }` | an object used as a map: any key, values `T` | an object           |
-| a class name      | an instance of the class                     | an instance         |
-| an interface      | any value with the needed fields and methods | —                   |
+| Rook              | Values                                              | In JS               |
+| ----------------- | --------------------------------------------------- | ------------------- |
+| `number`          | numbers                                             | `number`            |
+| `bigint`          | whole numbers of any size, `10n`                    | `bigint`            |
+| `byte`            | a number from 0 to 255                              | `number`            |
+| `string`          | strings                                             | `string`            |
+| `bool`            | `true`, `false`                                     | `boolean`           |
+| `any`             | anything, unchecked                                 | —                   |
+| `void`            | no value: `Promise<void>`                           | `undefined`         |
+| `never`           | no value at all: a function that never ends         | —                   |
+| `error`           | an error or `null`                                  | `Error` or `null`   |
+| `T[]`             | an array                                            | `Array`             |
+| `byte[]`          | bytes                                               | `Uint8Array`        |
+| `float64[]`, ...  | numbers of a fixed size                             | `Float64Array`, ... |
+| `queue T`         | values in order, taken out at both ends             | `$$deque`           |
+| `?T`              | a value of type `T` or `null`                       | a value or `null`   |
+| `func(A, B) R`    | a function                                          | a function          |
+| `(a A) => R`      | the same function type, written as an arrow         | a function          |
+| `comp(a A)`       | a component, which a tag takes from a value         | a function          |
+| `A \| B`          | a value of type `A` or of type `B`                  | a value             |
+| `"all"`, `42`     | exactly that value                                  | a value             |
+| `{ x number }`    | an object with these fields                         | an object           |
+| `{ [string]: T }` | an object used as a map: any key, values `T`        | an object           |
+| `{ [Keys]: T }`   | an object with a finite set of optional string keys | an object           |
+| a class name      | an instance of the class                            | an instance         |
+| an interface      | any value with the needed fields and methods        | —                   |
 
 The type goes after the name, without a colon: `x number`, `xs string[]`, `cb func(number) bool`,
 `user ?User`.
@@ -305,6 +306,8 @@ methods of the needed types.
 - **An object used as a map,** `{ [string]: number }`, has any keys with values of that type; the
   key is `string` or `number`. An object literal or another object fits it if all its fields do.
   `scores["ann"]` and `scores[name]` are a `number`, and `delete scores[name]` removes a key.
+- **A finite-key map,** `{ [FigureKind]: Move }`, takes a union of string literals as its key type.
+  Only those keys are allowed, but none is required; reading `moves[kind]` gives `?Move`.
 - **There is no `map[K]V` of Go:** an object with string keys is the map that JS code and JSON
   use, written as a literal, and a `Map<K, V>` of JS, typed from its lib, takes keys of any type.
   A third map with its own syntax would only have to be converted to them.

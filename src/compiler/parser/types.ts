@@ -273,17 +273,9 @@ export abstract class TypeParser extends ClassParser {
   protected parseTypeMember(): ast.TypeMember[] {
     const start = this.peek().start
 
-    // `[string]: Shape`: an object used as a map.
+    // `[string]: Shape` or `[Keys]: Shape`: an object used as a map.
     if (this.accept('[')) {
       const key = this.parseType()
-
-      if (key.kind !== 'TypeReference' || !['string', 'number'].includes(key.name.name)) {
-        this.error(
-          'the key of [key]: T is string or number, e.g. [string]: number',
-          key.start,
-          key.end,
-        )
-      }
 
       this.expect(']')
       this.expect(':', '":" and the type of the values, e.g. [string]: number')

@@ -63,6 +63,14 @@ export function instantiate(template: ObjectType, args: readonly Type[]): Object
     instanceOf: { template, args: [...args] },
   }
 
+  if (template.finiteIndex) {
+    instance.finiteIndex = {
+      ...template.finiteIndex,
+      key: substitute(template.finiteIndex.key, bindings),
+      type: substitute(template.finiteIndex.type, bindings),
+    }
+  }
+
   if (template.construct) {
     instance.construct = substitute(template.construct, bindings) as FunctionType
   }

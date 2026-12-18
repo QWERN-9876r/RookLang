@@ -16,6 +16,23 @@ for (const name of Object.keys(prices)) {
 const saved = JSON.parse(`{ "guava": 5 }`);
 console.log('saved:', saved['guava']);
 
+// A union of string literals limits a map to optional keys from that union
+const moves = { rook: (x, y) => [[x + 1, y], [x - 1, y]] };
+
+function movesFor(kind, x, y) {
+  const move = moves[kind];
+
+  if (move != null) {
+    return move(x, y);
+  }
+
+  return null;
+}
+
+console.log('moves:', movesFor('rook', 4, 4), movesFor('pawn', 4, 4));
+
 // maps.d.ts
 
+type FigureKind = "pawn" | "rook" | "knight";
+type Move = (arg1: number, arg2: number) => number[][];
 export {};

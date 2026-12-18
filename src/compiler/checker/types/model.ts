@@ -151,6 +151,8 @@ export interface ObjectType {
   index?: Type
   /** `[index: number]: T` in a `.d.ts`: what `x[i]` gives, as with typed arrays. */
   numberIndex?: Type
+  /** `[Keys]: T`, where `Keys` is a finite union of string literals; each key may be absent. */
+  finiteIndex?: { key: Type; type: Type; keys: readonly string[] }
   /** What `for v in x` gives: the values of `[Symbol.iterator]()` in a `.d.ts`. */
   iterates?: Type
   /** What `for v in x` waits for: the values of `[Symbol.asyncIterator]()`, as of a Node stream. */

@@ -1,11 +1,14 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
 import { parse } from '../src/compiler/parser/parser.ts'
 import { first, member, sx, ty } from './parser-helpers.ts'
 
-// Objects used as maps, `{ [string]: T }`, with `delete`; function types written as arrows,
-// `(x number) => string`; and `value as Type`.
+// Objects used as maps, `{ [string]: T }` and `{ [Keys]: T }`, with `delete`; function types
+// written as arrows, `(x number) => string`; and `value as Type`.
 
 function errors(source: string): string[] {
   const { program, diagnostics } = parse(source)
@@ -32,7 +35,7 @@ describe('maps: { [string]: T }', () => {
       'total number',
     ])
     expect(errors('type M { [bool]: number }')).toEqual([
-      'the key of [key]: T is string or number, e.g. [string]: number',
+      'the key of [key]: T must be string, number, or a union of string literals, e.g. [FigureKind]: number',
     ])
   })
 
@@ -60,9 +63,67 @@ describe('maps: { [string]: T }', () => {
   })
 })
 
+describe('finite-key maps', () => {
+  it('resolves an imported literal-union alias as a finite key type', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rook-finite-key-'))
+
+    writeFileSync(join(dir, 'figure.rk'), 'export type FigureKind "pawn" | "rook"\n')
+
+    const { diagnostics } = compile(
+      'import { FigureKind } from "./figure.rk"\nconst moves { [FigureKind]: number } = {}',
+      { filename: join(dir, 'main.rk') },
+    )
+
+    expect(diagnostics).toEqual([])
+  })
+
+  it('accepts a subset of literal-union keys and reads values as nullable', () => {
+    expect(
+      errors(`type FigureKind "pawn" | "rook" | "empty"
+type Move (x number, y number) => number[][]
+const moves { [FigureKind]: Move } = { rook: (x, y) => [[x, y]] }
+func lookup(kind FigureKind) ?Move {
+    return moves[kind]
+}
+const absent ?Move = moves["empty"]`),
+    ).toEqual([])
+  })
+
+  it('rejects keys outside the literal union, including on an existing object', () => {
+    expect(
+      errors(`type FigureKind "pawn" | "rook"
+const extra = { rook: 1, empty: 2 }
+const moves { [FigureKind]: number } = extra`),
+    ).toEqual(['cannot use { rook number; empty number } as { [FigureKind]: number }'])
+  })
+
+  it('rejects indexing with a key outside the literal union', () => {
+    expect(
+      errors(`type FigureKind "pawn" | "rook"
+const moves { [FigureKind]: number } = {}
+const value = moves["empty"]`),
+    ).toEqual(['cannot use "empty" as FigureKind'])
+  })
+
+  it('writes a finite-key map into the .d.ts as an optional mapped type', () => {
+    const { declarations } = compile(
+      `export type FigureKind "pawn" | "rook"
+export const moves { [FigureKind]: (x number, y number) => number[][] } = {}`,
+      { declarations: true },
+    )
+
+    expect(declarations).toContain(
+      '[K in FigureKind]?: ((arg1: number, arg2: number) => number[][]) | null;',
+    )
+  })
+})
+
 describe('delete', () => {
   it.each([
     ['const m { [string]: number } = { a: 1 }\ndelete m["a"]\ndelete m.b'],
+    [
+      'type Kind "rook" | "knight"\nconst m { [Kind]: number } = { rook: 1 }\nconst key Kind = "rook"\ndelete m[key]',
+    ],
     ['interface U { name string; nick ?string }\nconst u U = { name: "a" }\ndelete u.nick'],
     ['const a any = {}\ndelete a.x'],
   ])('deletes keys of maps, optional fields and anything untyped: %j', (source) => {

@@ -35,7 +35,7 @@ import {
 } from './types.ts'
 
 // The type checker is a chain of layers, one per area, like the code generator: base → imports →
-// shared state → declarations → class members → classes → structs → resolution → initializers → assignments → statements → control flow →
+// shared state → declarations → finite indexes → class members → classes → structs → resolution → initializers → assignments → statements → control flow →
 // tagged unions → functions → expressions → array literals → operators → markup → server markup → forwarding → component bindings → components → web components →
 // component generics → server components → component values → refs → styles → decorator wrappers → decorator exports → decorators → decorator includes → decorator members →
 // server decorators → members → callback calls → calls → routes → tags → goroutines → channels → signals → queues → topics → make → decode → try → bytes → loops → go for →
