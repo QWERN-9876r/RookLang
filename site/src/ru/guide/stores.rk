@@ -10,11 +10,11 @@ export comp Stores() {
     <Example name="stores" />
     <h3>Синхронизация с сервером</h3>
     <p>
-      Компонент загружает корзину в <code>mount</code>. <code>RemoteCart</code> хранит
-      последний подтверждённый сервером список товаров и выполняет по одному запросу за раз.
-      В примере данные хранятся в памяти. В приложении передайте асинхронную функцию, которая
-      загружает корзину через <code>GET</code> или сохраняет через <code>PUT</code> с помощью
-      <code>fetch</code>.
+      <code>RemoteCart</code> проверяет ответ через <code>decode&lt;CartSnapshot&gt;</code>,
+      прежде чем заменить список. Форма хранит свой черновик, а DOM-узлы строк сохраняются
+      по ключам. При закрытии корзины <code>defer</code> в <code>mount</code> отменяет её запрос.
+      В предпросмотре ответ формируется в памяти. Полный пример обращается к HTTP API на Bun.
+      <a href="https://github.com/Qwern9876r/RookLang/tree/main/examples/http-cart">Исходники корзины с HTTP API</a>
     </p>
     <Example name="store-server" />
     <h3>Сохранение в localStorage</h3>

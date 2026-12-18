@@ -412,6 +412,9 @@ require-corp`); elsewhere `make` throws an error that says so. Node always has i
   `push`.
 - A program that declares a type `float64` or another of these names uses its own: `float64[]`
   is then an array of it.
+- The JavaScript constructor overloads preserve the buffer type. `new Float32Array([0, 1]).buffer`
+  has type `ArrayBuffer`, while `new Float32Array(shared).buffer` has type `SharedArrayBuffer`
+  when `shared` has that type. Both views can be passed to WebGL `bufferData`.
 
 ### Queues
 
@@ -540,6 +543,8 @@ where({ id: 1, delivery: { kind: "pickup", shop: "Main st." } })
 - **An object literal** where a union is expected is checked as the member that its tag chooses:
   `{ kind: "pickup", shop: "..." }` is a `Pickup`, with the usual check of its fields. A tag of no
   member is an error: `"plane" is not a kind of Delivery: write "pickup" or "courier"`.
+  When multiple members share the same tag value, written field names can identify the intended
+  member. The tag keeps its literal type while the fields are checked.
 - `decode<Delivery>(text)` checks such a union when the program runs (section 7), and its result
   narrows too.
 - There is no check that a `switch` covers every kind: a `switch` without `default` that leaves a
@@ -2829,6 +2834,11 @@ comp Todos() {
 `bind:checked={done}` on `<input>` show the variable's value and write what the user entered into
 it. Anything assignable can be bound: a variable or a field. The type is `string`, `number` (only
 for `<input type="number">` and `type="range"`) or `bool` for `checked`.
+For `<select>`, the binding applies the model value after creating its options and reapplies
+it after reactive updates to the options. A missing option leaves the selection empty.
+
+A boolean `disabled` on `<fieldset>` controls the native disabled state of the group.
+ARIA attributes such as `aria-disabled` receive string values.
 
 **Mounting.** `mount { ... }` at the top level of a component's body runs once its markup is on
 the page. What it defers with `defer`, as an effect does, runs when `{if}`, `{switch}`, `{for}` or
@@ -3224,6 +3234,9 @@ Unions narrow the same way:
 - `typeof x == "string"` keeps the members for which `typeof` gives `"string"`, and `!=` the rest;
   for `any` it narrows to `string`, `number` or `bool`;
 - `x instanceof Point` keeps the instances of `Point` and removes them in the false branch;
+- `Array.isArray(x)` narrows an `unknown` value to `unknown[]` in the true branch. For a union
+  of an array and a primitive type, the array stays in the true branch and the primitive stays
+  in the false branch;
 - `filter == "all"` narrows a union of literals to `"all"`, and `!=` removes `"all"`;
 - in `switch filter { case "active": ... }`, in each branch `filter` is the literals of its `case`,
   and in `default` those that matched no `case`;

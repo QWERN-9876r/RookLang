@@ -75,7 +75,12 @@ export const WEB_TYPES = [
   'TextDecoderStream',
   'Blob',
   'ArrayBuffer',
+  'ArrayBufferLike',
+  'ArrayBufferView',
+  'BufferSource',
+  'AllowSharedBufferSource',
   'SharedArrayBuffer',
+  'WebGLRenderingContext',
   'Worker',
   'MessageChannel',
   'MessagePort',
@@ -96,6 +101,8 @@ const members = new Set([
     createLinearGradient createRadialGradient createPattern addColorStop beginPath arc fill
     stroke moveTo lineTo fillText font textAlign textBaseline strokeStyle lineWidth
     canvas data buffer length size text html json status ok headers url method body
+    ARRAY_BUFFER ELEMENT_ARRAY_BUFFER STATIC_DRAW DYNAMIC_DRAW STREAM_DRAW
+    bindBuffer bufferData bufferSubData createBuffer deleteBuffer
     requestAnimationFrame cancelAnimationFrame requestIdleCallback fetch queueMicrotask
     pathname search searchParams hash origin href protocol hostname host port
     addEventListener removeEventListener dispatchEvent getBoundingClientRect

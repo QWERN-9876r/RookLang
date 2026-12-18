@@ -28,13 +28,16 @@ export comp NullSafety() {
       {' '}<code>{'type Filter "all" | "active" | "done"'}</code> ловит опечатки в строках.
       Union сужают так же, как <code>?T</code>: через <code>typeof</code>,
       {' '}<code>instanceof</code>, сравнение с литералом и <code>switch</code>.
+      После <code>if !Array.isArray(value) {'{ return }'}</code> значение типа <code>unknown</code>
+      можно обойти как <code>unknown[]</code>. Тип каждого элемента проверяйте перед использованием.
     </p>
     <Example name="unions" />
     <p>
       Сообщения, события и ответы API часто бывают одним из нескольких видов, а вид задаёт
       поле вроде <code>kind</code>: это tagged union. Сравнение метки сужает значение, и после
       {' '}<code>{'message.kind == "photo"'}</code> можно читать поля фотографии. Объектный
-      литерал тоже выбирает свой член по метке, а несуществующий вид — ошибка. Пути полей
+      литерал тоже выбирает свой член по метке. Если несколько членов имеют одинаковую метку,
+      их можно различить по остальным указанным полям. Пути полей
       сужаются так же, как переменные, без промежуточной <code>const</code>: после
       {' '}<code>message.caption != null</code> подпись — это <code>string</code>, а после
       {' '}<code>{'order.delivery.kind == "courier"'}</code> <code>order.delivery</code> —

@@ -17,7 +17,8 @@ export comp Reactivity() {
     <Example name="cart" />
     <p>
       <code>bind:value</code> и <code>bind:checked</code> связывают поле ввода с состоянием в
-      обе стороны.
+      обе стороны. У <code>select</code> привязка выставляет значение после создания или
+      обновления вариантов. Булево <code>disabled</code> у <code>fieldset</code> отключает группу полей.
     </p>
     <Example name="bind" />
     <p>

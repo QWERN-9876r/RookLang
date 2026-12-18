@@ -1,73 +1,75 @@
 // store-server.js
 
 import {
+  $$branches,
   $$catchAsync,
   $$changed,
   $$channels,
   $$decodeJson,
+  $$list,
   $$mount,
   $$observeStore,
+  $$owner,
   $$storeListeners,
   $$typePlan,
 } from "rooklang/runtime";
 
 const $$typeCartSnapshot = $$typePlan("CartSnapshot", () => [
-  ["items", { array: "string" }],
+  ["items", { array: $$typeCartItem }],
+]);
+const $$typeCartItem = $$typePlan("CartItem", () => [
+  ["id", "number"],
+  ["name", "string"],
 ]);
 
-// null loads the cart; a snapshot replaces its contents.
 function RemoteCart(request) {
-  const $$storeListeners5 = new Set();
+  const $$storeListeners4 = new Set();
   let items = [];
   let pending = false;
-  let ready = false;
   let problem = '';
 
-  async function add(name) {
-    if (ready) {
-      await sync({ items: [...items, name] });
-    }
-  }
-
-  async function sync(next) {
-    if (pending) {
-      return;
+  async function sync(next, signal) {
+    if (pending || signal.aborted) {
+      return false;
     }
     pending = true;
     $$updatePending2();
     problem = '';
-    $$updateProblem4();
+    $$updateProblem3();
     try {
-      const [response, networkError] = await $$catchAsync(async () => await request(next));
+      const [response, networkError] = await $$catchAsync(async () => await request(next, signal));
       if (networkError != null) {
-        problem = 'Could not reach the server.';
-        $$updateProblem4();
-        return;
+        if (!signal.aborted) {
+          problem = 'Could not reach the server.';
+          $$updateProblem3();
+        }
+        return false;
       }
       if (!response.ok) {
         problem = `Server returned HTTP ${response.status}.`;
-        $$updateProblem4();
-        return;
+        $$updateProblem3();
+        return false;
       }
 
-      const [body, readError] = await $$catchAsync(async () => await response.text());
+      const [text, readError] = await $$catchAsync(async () => await response.text());
       if (readError != null) {
-        problem = 'Could not read the response.';
-        $$updateProblem4();
-        return;
+        if (!signal.aborted) {
+          problem = 'Could not read the response.';
+          $$updateProblem3();
+        }
+        return false;
       }
-      const json = body;
-      const [snapshot, invalid] = $$decodeJson(json, $$typeCartSnapshot);
+
+      const [snapshot, invalid] = $$decodeJson(text, $$typeCartSnapshot);
       if (invalid != null) {
         problem = 'Invalid cart data.';
-        $$updateProblem4();
-        return;
+        $$updateProblem3();
+        return false;
       }
 
       items = snapshot.items;
       $$updateItems1();
-      ready = true;
-      $$updateReady3();
+      return true;
     } finally {
       pending = false;
       $$updatePending2();
@@ -75,107 +77,178 @@ function RemoteCart(request) {
   }
 
   function $$updateItems1() {
-    $$changed($$storeListeners5);
+    $$changed($$storeListeners4);
   }
 
   function $$updatePending2() {
-    $$changed($$storeListeners5);
+    $$changed($$storeListeners4);
   }
 
-  function $$updateReady3() {
-    $$changed($$storeListeners5);
-  }
-
-  function $$updateProblem4() {
-    $$changed($$storeListeners5);
+  function $$updateProblem3() {
+    $$changed($$storeListeners4);
   }
   return {
     get items() { return items; },
     get pending() { return pending; },
-    get ready() { return ready; },
     get problem() { return problem; },
-    add,
     sync,
-    [$$storeListeners]: $$storeListeners5,
+    [$$storeListeners]: $$storeListeners4,
   };
 }
 
-// The preview uses an in-memory server with the same response format.
-let saved = { items: ['Mango', 'Guava'] };
-async function demoRequest(next) {
+// The preview supplies the same JSON response as the HTTP API.
+const saved = [{ id: 1, name: 'Mango' }];
+async function demoRequest(next, signal) {
   await $$channels.receive($$channels.after(250), false, 0);
+  if (signal.aborted) {
+    throw new Error('Request aborted');
+  }
   if (next != null) {
-    saved = next;
+    saved.push({ id: saved.length + 1, name: next.name });
   }
-  return new Response(JSON.stringify(saved));
+  const snapshot = { items: saved };
+  return new Response(JSON.stringify(snapshot));
 }
 
-// <SyncPanel>
-const $$0 = RemoteCart(demoRequest);
-let $$syncPanel6, $$mountNode7;
+// <App>
+let $$app5;
 {
-  const cart = $$0;
-  const $$observed = $$observeStore($$updateObserved8);
-  $$mount(() => $$mountNode7, () => {
-    cart.sync(null);
-  });
+  const cart = RemoteCart(demoRequest);
+  let open = true;
 
-  const $$section9 = document.createElement("section");
-  const $$p10 = document.createElement("p");
-  const $$text11 = document.createTextNode($$observed(0, cart).ready ? $$observed(1, cart).items.length === 0 ? 'The cart is empty' : $$observed(2, cart).items.join(', ') : 'Cart not loaded');
-  $$p10.append($$text11);
-  const $$attributeValue13 = $$observed(3, cart).pending;
-  const $$button12 = document.createElement("button");
-  $$button12.disabled = $$attributeValue13;
-  $$button12.addEventListener("click", () => {
-    cart.sync(null);
+  const $$section7 = document.createElement("section");
+  const $$button8 = document.createElement("button");
+  $$button8.addEventListener("click", () => {
+    open = !open;
+    $$updateOpen6();
   });
-  $$button12.append("Reload");
-  const $$attributeValue15 = $$observed(4, cart).pending || !$$observed(5, cart).ready;
-  const $$button14 = document.createElement("button");
-  $$button14.disabled = $$attributeValue15;
-  $$button14.addEventListener("click", () => {
-    cart.add('Mango');
-  });
-  $$button14.append("Add mango");
-  const $$attributeValue17 = $$observed(6, cart).pending || !$$observed(7, cart).ready;
-  const $$button16 = document.createElement("button");
-  $$button16.disabled = $$attributeValue17;
-  $$button16.addEventListener("click", () => {
-    cart.add('Guava');
-  });
-  $$button16.append("Add guava");
-  const $$p18 = document.createElement("p");
-  $$p18.setAttribute("aria-live", "polite");
-  const $$text19 = document.createTextNode($$observed(8, cart).pending ? 'Syncing…' : $$observed(9, cart).problem);
-  $$p18.append($$text19);
-  $$section9.append($$p10, $$button12, $$button14, $$button16, $$p18);
+  const $$text9 = document.createTextNode(open ? 'Close cart' : 'Open cart');
+  $$button8.append($$text9);
+  const [$$if10, $$updateIf10] = $$branches(() => open ? 0 : -1, [() => {
+    const $$block11 = document.createDocumentFragment();
+    // <Cart>
+    const $$0 = cart;
+    let $$cart12, $$mountNode13;
+    {
+      const cart = $$0;
+      const $$observed = $$observeStore($$updateObserved14);
+      const controller = new AbortController();
+      let draft = '';
+      let canAdd = draft.trim() !== '' && !$$observed(0, cart).pending;
 
-  function $$updateObserved8() {
-    $$text11.data = $$observed(0, cart).ready ? $$observed(1, cart).items.length === 0 ? 'The cart is empty' : $$observed(2, cart).items.join(', ') : 'Cart not loaded';
-    $$button12.disabled = $$observed(3, cart).pending;
-    $$button14.disabled = $$observed(4, cart).pending || !$$observed(5, cart).ready;
-    $$button16.disabled = $$observed(6, cart).pending || !$$observed(7, cart).ready;
-    $$text19.data = $$observed(8, cart).pending ? 'Syncing…' : $$observed(9, cart).problem;
+      const $$cleanups16 = [];
+      $$mount(() => $$mountNode13, () => {
+        cart.sync(null, controller.signal);
+        $$cleanups16.push(() => controller.abort());
+      }, $$cleanups16);
+
+      async function submit(event) {
+        event.preventDefault();
+        if (!canAdd) {
+          return;
+        }
+
+        const submitted = draft;
+        if (await cart.sync({ name: submitted.trim() }, controller.signal) && draft === submitted) {
+          draft = '';
+          $$updateDraft15();
+        }
+      }
+
+      const $$section17 = document.createElement("section");
+      const $$form18 = document.createElement("form");
+      $$form18.addEventListener("submit", submit);
+      const $$label19 = document.createElement("label");
+      const $$input20 = document.createElement("input");
+      $$input20.required = true;
+      $$input20.value = draft;
+      $$input20.addEventListener("input", () => {
+        draft = $$input20.value;
+        $$updateDraft15();
+      });
+      $$label19.append("Product ", $$input20);
+      const $$attributeValue22 = !canAdd;
+      const $$button21 = document.createElement("button");
+      $$button21.type = "submit";
+      $$button21.disabled = $$attributeValue22;
+      $$button21.append("Add");
+      $$form18.append($$label19, $$button21);
+      const $$attributeValue24 = $$observed(1, cart).pending;
+      const $$button23 = document.createElement("button");
+      $$button23.disabled = $$attributeValue24;
+      $$button23.addEventListener("click", () => {
+        cart.sync(null, controller.signal);
+      });
+      $$button23.append("Reload");
+      const $$p25 = document.createElement("p");
+      $$p25.setAttribute("aria-live", "polite");
+      const $$text26 = document.createTextNode($$observed(2, cart).pending ? 'Syncing…' : $$observed(3, cart).problem);
+      $$p25.append($$text26);
+      const $$ul27 = document.createElement("ul");
+      const [$$for28, $$updateFor28] = $$list(() => $$observed(4, cart).items, (item) => {
+        const $$block29 = document.createDocumentFragment();
+        const $$ownerFrame30 = globalThis[$$owner];
+        const $$li31 = document.createElement("li");
+        const $$text32 = document.createTextNode(item.name);
+        $$li31.append($$text32);
+        $$block29.append($$li31);
+        return [$$block29, ($$index, $$item) => {
+          item = $$item;
+          $$text32.data = item.name;
+        }];
+      }, (item) => item.id);
+      $$ul27.append($$for28);
+      $$section17.append($$form18, $$button23, $$p25, $$ul27);
+
+      function $$updateObserved14() {
+        canAdd = draft.trim() !== '' && !$$observed(0, cart).pending;
+        $$button21.disabled = !canAdd;
+        $$button23.disabled = $$observed(1, cart).pending;
+        $$text26.data = $$observed(2, cart).pending ? 'Syncing…' : $$observed(3, cart).problem;
+        $$updateFor28();
+      }
+
+      function $$updateDraft15() {
+        canAdd = draft.trim() !== '' && !$$observed(0, cart).pending;
+        if (!$$cart12) return;
+        if ($$input20.value !== draft) $$input20.value = draft;
+        $$button21.disabled = !canAdd;
+      }
+
+      $$cart12 = $$section17;
+      $$mountNode13 = $$cart12?.nodeType === 11 ? $$cart12.firstChild : $$cart12;
+    }
+    $$block11.append($$cart12);
+    return [$$block11];
+  }]);
+  $$section7.append($$button8, $$if10);
+
+  function $$updateOpen6() {
+    $$text9.data = open ? 'Close cart' : 'Open cart';
+    $$updateIf10();
   }
 
-  $$syncPanel6 = $$section9;
-  $$mountNode7 = $$syncPanel6?.nodeType === 11 ? $$syncPanel6.firstChild : $$syncPanel6;
+  $$app5 = $$section7;
 }
-document.body.append($$syncPanel6);
+document.body.append($$app5);
 
 // store-server.d.ts
 
-interface CartSnapshot {
-    items: string[];
+interface CartItem {
+    id: number;
+    name: string;
 }
-type SyncCart = (arg1: CartSnapshot | null) => Promise<Response>;
+interface CartSnapshot {
+    items: CartItem[];
+}
+interface AddItem {
+    name: string;
+}
+type RequestCart = (arg1: AddItem | null, arg2: AbortSignal) => Promise<Response>;
 interface RemoteCart {
-    readonly items: string[];
+    readonly items: CartItem[];
     readonly pending: boolean;
-    readonly ready: boolean;
     readonly problem: string;
-    readonly add: (arg1: string) => Promise<void>;
-    readonly sync: (arg1: CartSnapshot | null) => Promise<void>;
+    readonly sync: (arg1: AddItem | null, arg2: AbortSignal) => Promise<boolean>;
 }
 export {};

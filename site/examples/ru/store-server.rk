@@ -1,81 +1,119 @@
-interface CartSnapshot {
-  items string[]
+interface CartItem {
+  id number
+  name string
 }
 
-// null загружает корзину, снимок заменяет её содержимое.
-type SyncCart func(?CartSnapshot) Promise<Response>
+interface CartSnapshot {
+  items CartItem[]
+}
 
-store RemoteCart(request SyncCart) {
-  public state items string[] = []
+interface AddItem {
+  name string
+}
+
+type RequestCart func(?AddItem, AbortSignal) Promise<Response>
+
+store RemoteCart(request RequestCart) {
+  public state items CartItem[] = []
   public state pending = false
-  public state ready = false
   public state problem = ''
 
-  public async func add(name string) {
-    if ready {
-      await sync({ items:[...items, name] })
-    }
-  }
-
-  public async func sync(next ?CartSnapshot) {
-    if pending {
-      return
+  public async func sync(next ?AddItem, signal AbortSignal) bool {
+    if pending || signal.aborted {
+      return false
     }
     pending = true
     problem = ''
-    defer {
-      pending = false
-    }
+    defer { pending = false }
 
-    const response, networkError = try await request(next)
+    const response, networkError = try await request(next, signal)
     if networkError != null {
-      problem = 'Не удалось связаться с сервером.'
-      return
+      if !signal.aborted {
+        problem = 'Не удалось связаться с сервером.'
+      }
+      return false
     }
     if !response.ok {
       problem = `Сервер вернул HTTP ${response.status}.`
-            return
+      return false
     }
 
-    const body, readError = try await response.text()
+    const text, readError = try await response.text()
     if readError != null {
-      problem = 'Не удалось прочитать ответ.'
-      return
+      if !signal.aborted {
+        problem = 'Не удалось прочитать ответ.'
+      }
+      return false
     }
-    const json string = body
-    const snapshot, invalid = decode<CartSnapshot>(json)
+
+    const snapshot, invalid = decode<CartSnapshot>(text)
     if invalid != null {
       problem = 'Некорректные данные корзины.'
-      return
+      return false
     }
 
     items = snapshot.items
-    ready = true
+    return true
   }
 }
 
-// В примере сервер хранит данные в памяти и возвращает тот же формат ответа.
-let saved CartSnapshot = { items:['Манго', 'Гуава'] }
-async func demoRequest(next ?CartSnapshot) Response {
-  <-after(250)
-  if next != null {
-    saved = next
-  }
-  return new Response(JSON.stringify(saved))
-}
+comp Cart(cart RemoteCart) {
+  const controller = new AbortController()
+  state draft = ''
+  derived canAdd = draft.trim() != '' && !cart.pending
 
-comp SyncPanel(cart RemoteCart) {
   mount {
-    cart.sync(null)
+    cart.sync(null, controller.signal)
+    defer controller.abort()
+  }
+
+  async func submit(event { preventDefault func() }) {
+    event.preventDefault()
+    if !canAdd {
+      return
+    }
+
+    const submitted = draft
+    if await cart.sync({ name: submitted.trim() }, controller.signal) && draft == submitted {
+      draft = ''
+    }
   }
 
   return <section>
-    <p>{cart.ready ? (cart.items.length == 0 ? 'Корзина пуста' : cart.items.join(', ')) : 'Корзина ещё не загружена'}</p>
-    <button disabled={cart.pending} onClick={cart.sync(null)}>Загрузить снова</button>
-    <button disabled={cart.pending || !cart.ready} onClick={cart.add('Манго')}>Добавить манго</button>
-    <button disabled={cart.pending || !cart.ready} onClick={cart.add('Гуава')}>Добавить гуаву</button>
+    <form onSubmit={submit}>
+      <label>Продукт <input bind:value={draft} required /></label>
+      <button type="submit" disabled={!canAdd}>Добавить</button>
+    </form>
+    <button disabled={cart.pending} onClick={cart.sync(null, controller.signal)}>Загрузить снова</button>
     <p aria-live="polite">{cart.pending ? 'Синхронизация…' : cart.problem}</p>
+    <ul>
+      {for item in cart.items with key item.id { <li>{item.name}</li> }}
+    </ul>
   </section>
 }
 
-document.body.append(<SyncPanel cart={RemoteCart(demoRequest)} />)
+// The preview supplies the same JSON response as the HTTP API.
+const saved CartItem[] = [{ id: 1, name: 'Манго' }]
+async func demoRequest(next ?AddItem, signal AbortSignal) Response {
+  <-after(250)
+  if signal.aborted {
+    throw new Error('Запрос отменён')
+  }
+  if next != null {
+    saved.push({ id: saved.length + 1, name: next.name })
+  }
+  const snapshot CartSnapshot = { items: saved }
+  return new Response(JSON.stringify(snapshot))
+}
+
+comp App() {
+  const cart = RemoteCart(demoRequest)
+  state open = true
+
+  return <section>
+    <button onClick={open = !open}>{open ? 'Закрыть корзину' : 'Открыть корзину'}</button>
+    {if open { <Cart cart={cart} /> }}
+  </section>
+}
+
+document.body.append(<App />)

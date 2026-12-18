@@ -17,6 +17,8 @@ export comp Reactivity() {
     <Example name="cart" />
     <p>
       <code>bind:value</code> and <code>bind:checked</code> bind an input to state both ways.
+      On a <code>select</code>, the binding applies the state after the options are created or
+      updated. A boolean <code>disabled</code> on a <code>fieldset</code> disables its controls as a group.
     </p>
     <Example name="bind" />
     <p>

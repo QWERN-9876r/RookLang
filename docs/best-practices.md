@@ -184,7 +184,10 @@ comp RoomView(roomId string) {
 
 This shape keeps JS at one boundary: `decode` verifies the server shape, `try` handles failures, and
 the component contains only rendering and UI state. It can be bundled for browser or Bun with the
-official plugin; the plugin resolves Rook’s runtime imports for both targets.
+official plugin, which resolves Rook’s runtime imports for both targets.
+
+The runnable cart example adds an HTTP server, shared protocol types, a form that keeps its draft
+while it submits, and a request that is aborted when the cart closes. [Run the HTTP cart](../examples/http-cart/README.md)
 
 ## Server code and concurrent work
 

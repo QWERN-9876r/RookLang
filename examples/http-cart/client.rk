@@ -27,7 +27,7 @@ store RemoteCart(endpoint string) {
     }
     if !response.ok {
       problem = `Server returned HTTP ${response.status}.`
-            return false
+      return false
     }
 
     const text, readError = try await response.text()

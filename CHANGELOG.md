@@ -9,6 +9,28 @@ that led to it.
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
 
+## 1.0.1
+
+- Browser markup reflects a boolean `disabled` on `<fieldset>`. A bound `<select>` applies its
+  value after creating or updating the options.
+- `Array.isArray` narrows `unknown` to `unknown[]`. Object literals preserve their tag when
+  several members of a union share it and the other fields identify the member.
+- Typed array constructors preserve the backing buffer type. A `Float32Array` created from a
+  list can be passed directly to WebGL `bufferData` in both the CLI and the playground.
+- The Bun plugin resolves Rook runtime imports in browser and Bun bundles. Packed shared strings
+  preserve multibyte UTF-8 data.
+- `rook fmt` keeps the space in `if !ready` and `return [1]`. The style guide documents which
+  conventions `fmt --check` verifies.
+- Finite-key object maps use a union of string literals as their key type. Reads of optional
+  entries produce a nullable value.
+- Vite and webpack emit `.d.rk.ts` declarations during builds, under the configured output
+  directory. Set TypeScript's `rootDirs` to include the matching output path. `rook init` adds
+  this setting to new projects.
+- The development runtime records goroutines, channels, mutexes and shared memory for the Rook
+  DevTools profiler. Try it with Vite's dev server or `rook dev`.
+- The HTTP cart example includes a shared protocol, a Rook client and API, and Bun builds for
+  both targets. [Run the example](examples/http-cart/README.md)
+
 ## 1.0.0
 
 The [1.x compatibility contract](docs/spec.md#compatibility-in-1x) defines the stable language,

@@ -23,9 +23,9 @@ Prettier’s `tabWidth` and `useTabs` options. Prettier defaults to two spaces, 
 produce different indentation. [Formatter implementation](../src/language-service/format.ts) ·
 [Prettier plugin implementation](../src/prettier.ts)
 
-`rook fmt --check` verifies the formatter’s whitespace and indentation rules. It does not currently
-rewrite every convention of this style guide: for example, blocks, trailing commas, and line length
-remain the author’s responsibility. CI may add a separate check for those conventions later.
+`rook fmt --check` verifies the formatter’s whitespace and indentation rules, including the space
+in `if !ready` and `return [1]`. Expanding single-line blocks, removing trailing commas, and
+wrapping long lines are manual style choices.
 
 ## Formatting
 
