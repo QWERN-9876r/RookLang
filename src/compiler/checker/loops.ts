@@ -107,6 +107,7 @@ export abstract class LoopChecker extends BytesChecker {
 
       const item = this.declareValue(node.value, 'loop', value)
 
+      this.checkedTypes.numericRange(node, item)
       if (iterable.kind === 'array') item.iterable = node.iterable
       if (node.withKey) this.checkListKey(node.withKey)
       this.dropNarrowing(node.body)

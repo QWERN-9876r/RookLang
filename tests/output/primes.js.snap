@@ -3,7 +3,7 @@
 // A long job on another processor. It reports how far it got
 // through a channel, the page stays free while it works, and
 // Cancel stops it even in the middle of its loop
-import { $$cancel, $$channels, $$goWorker, $$selectPlan, $$style } from "rooklang/runtime";
+import { $$cancel, $$channels, $$goWorker, $$selectReceives, $$style } from "rooklang/runtime";
 
 async function $$startWorker(name) {
   if (typeof Worker === "function") {
@@ -17,6 +17,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["countPrimes"]:{"ports":"relay"}};
 const $$styles = [];
 
 $$style($$styles, "rook-primes-1luw6cz", `.job.rook-primes-1luw6cz {
@@ -148,7 +149,7 @@ let $$primes1;
     const start = performance.now();
     while (true) {
       {
-        const [$$case, $$received, $$ok] = await $$selectPlan("rr", [updates, null, stop, false], false);
+        const [$$case, $$received, $$ok] = await $$selectReceives(updates, null, stop, false, false);
         switch ($$case) {
           case 0: {
             const p = $$received;

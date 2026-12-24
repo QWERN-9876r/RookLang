@@ -10,7 +10,9 @@ func guide(id string) string {
 
 export comp RoadmapText() {
   return <>
-    <h1>Rook 1.0 is released</h1>
+    <h1>Rook 1.1.0</h1>
+    <p><a href={`${REPOSITORY}/blob/main/docs/concurrency-1.1.md`}>Goroutines, channels and select in 1.1.0</a>. How the pool distributes work after a wait, when channels use shared memory and how microtask ordering changed.</p>
+    <h2>The road to 1.0</h2>
     <p>
       Rook 1.0.0 is the first stable release. The
       {' '}<a href="../reference/language/compatibility/">1.x compatibility contract</a>

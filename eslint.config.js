@@ -10,6 +10,7 @@ export default defineConfig(
       'coverage',
       'examples/**/*.js',
       'site/dist',
+      'packages/liquid-glass-rook/dist',
       'editors/vscode/dist',
       'editors/chrome/dist',
       'editors/firefox/dist',

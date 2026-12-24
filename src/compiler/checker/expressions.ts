@@ -83,7 +83,7 @@ export abstract class ExpressionChecker extends FunctionChecker {
   protected override checkExpression(node: ast.Expression, expected: Type | null): Type {
     const type = integerLiteral(node, expected) ?? this.computeType(node, expected)
 
-    this.checkedTypes.set(node, type)
+    this.checkedTypes.expression(node, type)
 
     return type
   }
@@ -258,6 +258,8 @@ export abstract class ExpressionChecker extends FunctionChecker {
 
       return UNKNOWN
     }
+
+    this.checkedTypes.read(node, binding)
 
     return this.flow.get(placeOf(binding)) ?? binding.type
   }

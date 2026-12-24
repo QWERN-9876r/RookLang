@@ -2,7 +2,7 @@ import type * as ast from '../ast.ts'
 import { mutexDefaults } from '../checker/mutex.ts'
 import { implicitReceivers } from '../analysis/implicit-receivers.ts'
 import { forEachChild } from '../ast/walk.ts'
-import { ParallelLoopEmitter } from './parallel.ts'
+import { BatchEmitter } from './batches.ts'
 import { ARROW } from './syntax.ts'
 
 function usesReceiver(node: ast.Node): boolean {
@@ -23,7 +23,7 @@ function usesReceiver(node: ast.Node): boolean {
   return found
 }
 
-export abstract class StructEmitter extends ParallelLoopEmitter {
+export abstract class StructEmitter extends BatchEmitter {
   protected abstract classBody(members: readonly ast.ClassMember[]): string
 
   protected fieldInitializer(member: ast.FieldDeclaration): string | null {

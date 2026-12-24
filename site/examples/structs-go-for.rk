@@ -4,7 +4,7 @@ struct Reading {
     calibrated int32 = 0
 
     calibrate(offset int32) {
-        calibrated = (raw + offset) as int32
+        calibrated = raw + offset
     }
 }
 

@@ -16,6 +16,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["$$goroutine0"]:{"ports":"relay"}};
 
 const WIDTH = 1600;
 const HEIGHT = 900;
@@ -215,7 +216,7 @@ document.body.append($$filters1);
 
 // Filters of a picture on one thread and on every processor: go for splits the pixels
 // among the workers, and each applies the same function to its part
-import { $$serve, $$transfer } from "rooklang/runtime";
+import { $$serve, $$transferPart } from "rooklang/runtime";
 
 const WIDTH = 1600;
 const HEIGHT = 900;
@@ -245,7 +246,7 @@ async function $$goroutine0(out, $$from, src, filter) {
     const i = $$from + $$i;
     out[$$i] = filteredAt(src, i, filter);
   }
-  return $$transfer(out);
+  return $$transferPart(out);
 }
 
 const $$goroutines = { $$goroutine0 };

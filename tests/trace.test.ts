@@ -64,7 +64,7 @@ const value = await Channel.receive(jobs)
     expect(code).toContain('await $$traceAwait($$channels.receive(jobs, false, null, 3), 3)')
   })
 
-  it('leaves the code as it was without the option', () => {
+  it('omits trace locations and specializes scalar worker loops without the option', () => {
     const { code, worker } = compileModule(WORKER)
 
     expect(code).toContain('const $$go = (name, args) => $$goWorker($$startWorker, name, args);')
@@ -73,7 +73,7 @@ const value = await Channel.receive(jobs)
     expect(code).toContain('await $$channels.send(jobs, 7);')
     expect(code).toContain('$$channels.close(jobs);')
     expect(code).toContain('await $$channels.receive(done, false, "")')
-    expect(worker).toContain('for await (const n of $$channels.range(jobs)) {')
+    expect(worker).toContain('for await (const n of $$scalarRange(jobs)) {')
   })
 })
 

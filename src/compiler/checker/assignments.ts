@@ -1,3 +1,5 @@
+import { arithmetic } from '../analysis/arithmetic.ts'
+import { integerResult } from './integers.ts'
 import type * as ast from '../ast.ts'
 import { implicitReceivers } from '../analysis/implicit-receivers.ts'
 import { placeOf } from './context.ts'
@@ -79,12 +81,15 @@ export abstract class AssignmentChecker extends InitializerChecker {
       const target = targets[0]!
       const targetType = this.checkTarget(target)
       const valueType = this.checkValue(values[0]!, targetType)
-      const result = this.binaryResult(
-        operator.slice(0, -1) as ast.BinaryOperator,
-        targetType,
-        valueType,
-        node,
-      )
+      const integer = arithmetic(operator.slice(0, -1))
+        ? integerResult(targetType, valueType)
+        : null
+
+      if (integer) this.checkedTypes.set(target, targetType)
+
+      const result =
+        integer ??
+        this.binaryResult(operator.slice(0, -1) as ast.BinaryOperator, targetType, valueType, node)
 
       this.expectAssignable(result, targetType, values[0]!)
       this.forget(target)

@@ -1,7 +1,7 @@
 // struct-snapshots.js
 
 // Both references see the goroutine’s updates.
-import { $$checkInteger, $$goWorker, $$structType } from "rooklang/runtime";
+import { $$checkInteger, $$goWorker, $$integerTarget, $$structType } from "rooklang/runtime";
 import { $$callStruct, $$flatLayout } from "rooklang/runtime/flatbuffers";
 
 async function $$startWorker(name) {
@@ -16,6 +16,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["move"]:{"ports":"none"}};
 
 class $$struct$48 {
   x = 0;
@@ -23,7 +24,7 @@ class $$struct$48 {
   z = 0;
 
   total() {
-    return this.x + this.y + this.z;
+    return $$checkInteger($$checkInteger(this.x + this.y, "int") + this.z, "int");
   }
 }
 function Vec3($$fields = {}) {
@@ -37,7 +38,7 @@ Vec3.prototype = $$struct$48.prototype;
 $$structType(Vec3);
 
 function move(point) {
-  point.x = $$checkInteger(point.x + 10, "int");
+  $$integerTarget(point, "x", "int").value += 10;
   return point;
 }
 
@@ -49,7 +50,7 @@ console.log(point.total(), moved.total());
 // struct-snapshots.worker.js
 
 // Both references see the goroutine’s updates.
-import { $$checkInteger, $$serve, $$structType } from "rooklang/runtime";
+import { $$checkInteger, $$integerTarget, $$serve, $$structType } from "rooklang/runtime";
 import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
 
 class $$struct$48 {
@@ -58,7 +59,7 @@ class $$struct$48 {
   z = 0;
 
   total() {
-    return this.x + this.y + this.z;
+    return $$checkInteger($$checkInteger(this.x + this.y, "int") + this.z, "int");
   }
 }
 function Vec3($$fields = {}) {
@@ -72,7 +73,7 @@ Vec3.prototype = $$struct$48.prototype;
 $$structType(Vec3);
 
 function move(point) {
-  point.x = $$checkInteger(point.x + 10, "int");
+  $$integerTarget(point, "x", "int").value += 10;
   return point;
 }
 

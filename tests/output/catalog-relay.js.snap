@@ -22,6 +22,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["copyWorker"]:{"ports":"relay"},["deltaWorker"]:{"ports":"relay"},["sharedWorker"]:{"ports":"relay","segments":{"waits":["mutex","channel"]}}};
 
 function SharedRecord($$fields = {}) {
   const $$value = ({ __proto__: SharedRecord.prototype, mu: new $$rwMutex(), values: [], description: "", revision: 0 });
@@ -480,7 +481,7 @@ document.body.append($$benchmark1);
 
 // catalog-relay.worker.js
 
-import { $$channels, $$rwMutex, $$serve, $$structType } from "rooklang/runtime";
+import { $$channels, $$rwMutex, $$scalarRange, $$serve, $$structType } from "rooklang/runtime";
 import { $$flatLayout, $$structTarget } from "rooklang/runtime/flatbuffers";
 
 function SharedRecord($$fields = {}) {
@@ -510,7 +511,7 @@ async function deltaWorker(jobs, results) {
 }
 
 async function sharedWorker(record, jobs, results) {
-  for await (const _ of $$channels.range(jobs)) {
+  for await (const _ of $$scalarRange(jobs)) {
     await record.mu.muteAsync();
     for (let i = 0, $$end = record.values.length; i < $$end; i++) {
       record.values[i]++;

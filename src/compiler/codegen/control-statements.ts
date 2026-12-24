@@ -1,11 +1,11 @@
 import type * as ast from '../ast.ts'
-import { isChan } from '../checker/channel.ts'
+import { elementOf, isChan } from '../checker/channel.ts'
 import { asyncIterated, isMap } from '../checker/iterables.ts'
 import { isTopic, typedArrayOf } from '../checker/types.ts'
 import { declaredIn } from '../analysis/names.ts'
 import { containsBreak } from '../analysis/breaks.ts'
 import { declarationsOf, endsWithJump, type BindingKind } from './analysis.ts'
-import { ScalarStatementEmitter } from './scalar-statements.ts'
+import { ChannelStatementEmitter } from './channel-statements.ts'
 import { ARROW, BINARY, POSTFIX } from './syntax.ts'
 import { traceSite } from './trace.ts'
 
@@ -14,7 +14,7 @@ import { traceSite } from './trace.ts'
 /** Names that keep their value, so a loop over the indexes may read the array through them. */
 const FIXED: ReadonlySet<BindingKind> = new Set(['const', 'import', 'loop'])
 
-export abstract class ControlStatementEmitter extends ScalarStatementEmitter {
+export abstract class ControlStatementEmitter extends ChannelStatementEmitter {
   protected override ifStatement(node: ast.IfStatement): string {
     const { init } = node
 
@@ -92,7 +92,7 @@ export abstract class ControlStatementEmitter extends ScalarStatementEmitter {
         return this.assignment(node)
 
       case 'IncDecStatement':
-        return `${this.expression(node.target, POSTFIX)}${node.operator}`
+        return this.update(node.target, node.operator)
 
       case 'DeleteStatement':
         return `delete ${this.expression(node.target, POSTFIX)}`
@@ -132,10 +132,18 @@ export abstract class ControlStatementEmitter extends ScalarStatementEmitter {
 
       // A channel gives its values as they come, until it is closed, and so does a topic.
       if (iterable && (isChan(iterable) || isTopic(iterable))) {
+        const scalar =
+          this.inWorker &&
+          !this.options.trace &&
+          !this.options.profileFile &&
+          isChan(iterable) &&
+          ['number', 'string', 'bool', 'bigint'].includes(elementOf(iterable).kind)
+        const range = this.rangeHelper(node, scalar)
+
         this.line(
           this.labeled(
             node,
-            `for await (const ${value} of $$channels.range(${this.receivedFrom(node.iterable)}${this.traced(node)})) ${this.loopBody(node.body)}`,
+            `for await (const ${value} of ${range}(${this.receivedFrom(node.iterable)}${this.traced(node)})) ${this.loopBody(node.body)}`,
           ),
         )
 
@@ -300,9 +308,8 @@ export abstract class ControlStatementEmitter extends ScalarStatementEmitter {
       : ''
     let index = 0
     const select = this.block(() => {
-      this.line(
-        `const [$$case, $$received, $$ok] = await $$selectPlan("${plan}", [${operations.join(', ')}], ${hasDefault}${trace});`,
-      )
+      this.selectResult(node, plan, operations, hasDefault, trace)
+      if (this.sharedConsumer(node)) return
 
       const body = this.withBreakTarget(null, () =>
         this.block(() => {

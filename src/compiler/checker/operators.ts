@@ -1,3 +1,5 @@
+import { arithmetic } from '../analysis/arithmetic.ts'
+import { integerLiteral, integerResult } from './integers.ts'
 import type * as ast from '../ast.ts'
 import { mutexAcquisition } from './mutex.ts'
 import { bigintBinary, bigintUnary } from './bigint.ts'
@@ -35,12 +37,9 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
     if (node.operator === '++' || node.operator === '--') {
       const type = this.checkTarget(node.argument)
 
-      if (type.kind === 'number' && type.integer) {
-        this.error(
-          'update a scalar integer with a checked assignment before using it as an index',
-          node.argument,
-        )
-      } else if (!isNumeric(type) && type.kind !== 'bigint') {
+      if (type.kind === 'number' && type.integer) this.checkedTypes.set(node.argument, type)
+
+      if (!isNumeric(type) && type.kind !== 'bigint') {
         this.error(`"${node.operator}" needs a number, not ${typeToString(type)}`, node.argument)
       }
 
@@ -118,7 +117,7 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
           this.error(`"${node.operator}" needs a number, not ${typeToString(type)}`, node.argument)
         }
 
-        return NUMBER
+        return node.operator !== '~' && type.kind === 'number' && type.integer ? type : NUMBER
       }
     }
   }
@@ -143,7 +142,9 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
       const saved = this.flow
 
       this.flow = withNarrowing(saved, this.narrow(node.left, operator === '&&'))
-      this.expectBool(this.checkValue(node.right, BOOL), node.right, `"${operator}"`)
+      this.checkedTypes.branches.within(node.left, operator === '&&', () => {
+        this.expectBool(this.checkValue(node.right, BOOL), node.right, `"${operator}"`)
+      })
       this.flow = saved
 
       return BOOL
@@ -158,6 +159,15 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
 
     const left = this.checkValue(node.left)
     const right = this.checkValue(node.right, operator === '==' || operator === '!=' ? left : null)
+
+    if (arithmetic(operator)) {
+      const integer = integerResult(
+        integerLiteral(node.left, right) ?? left,
+        integerLiteral(node.right, left) ?? right,
+      )
+
+      if (integer) return integer
+    }
 
     return this.binaryResult(operator, left, right, node)
   }
@@ -287,11 +297,15 @@ export abstract class OperatorChecker extends ArrayLiteralChecker {
 
     this.flow = withNarrowing(before, whenTrue)
 
-    const consequent = this.checkValue(node.consequent, expected)
+    const consequent = this.checkedTypes.branches.within(node.test, true, () =>
+      this.checkValue(node.consequent, expected),
+    )
 
     this.flow = withNarrowing(before, whenFalse)
 
-    const alternate = this.checkValue(node.alternate, expected)
+    const alternate = this.checkedTypes.branches.within(node.test, false, () =>
+      this.checkValue(node.alternate, expected),
+    )
 
     this.flow = before
 

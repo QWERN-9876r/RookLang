@@ -1,15 +1,14 @@
-import { assignmentTarget } from './development.ts'
 import type * as ast from '../ast.ts'
 import { mutexInitializer } from '../checker/mutex.ts'
 import { isIterator } from '../analysis/iterators.ts'
 import { sourceMark } from '../source-map.ts'
 import { holdsBigInts, TYPED_ARRAYS, TYPED_ELEMENTS } from '../analysis/typed-arrays.ts'
 import { declarationsOf } from './analysis.ts'
-import { TryEmitter } from './try.ts'
+import { AssignmentEmitter } from './integer-assignments.ts'
 import { ARROW, arrayPattern, POSTFIX } from './syntax.ts'
 
 /** Statements: lists and blocks of them, variables, assignments, `return`; the others are in later layers. */
-export abstract class SimpleStatementEmitter extends TryEmitter {
+export abstract class SimpleStatementEmitter extends AssignmentEmitter {
   protected abstract forInStatement(node: ast.ForInStatement): void
 
   protected abstract selectStatement(node: ast.SelectStatement): void
@@ -185,11 +184,11 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
         break
 
       case 'AssignmentStatement':
-        this.line(`${this.assignment(node)};`)
+        if (!this.integerAssignment(node)) this.line(`${this.assignment(node)};`)
         break
 
       case 'IncDecStatement':
-        this.line(`${this.expression(node.target, POSTFIX)}${node.operator};`)
+        this.line(`${this.update(node.target, node.operator)};`)
         break
 
       case 'DeleteStatement':
@@ -208,11 +207,11 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
       }
 
       case 'ForStatement':
-        this.forStatement(node)
+        this.integerLoop(node, () => this.forStatement(node))
         break
 
       case 'ForInStatement':
-        this.forInStatement(node)
+        this.integerLoop(node, () => this.forInStatement(node))
         break
 
       case 'SelectStatement':
@@ -362,33 +361,6 @@ export abstract class SimpleStatementEmitter extends TryEmitter {
         }
       }
     }
-  }
-
-  /** `a = b`, `a, b = b, a` → `[a, b] = [b, a]`, `q, err = f()` → `[q, err] = f()`. */
-  protected assignment(node: ast.AssignmentStatement): string {
-    const isBlank = (target: ast.Expression) => target.kind === 'Identifier' && target.name === '_'
-
-    if (node.targets.every(isBlank)) {
-      // `_ = f()` only evaluates the values.
-      if (node.values.length === 1) return this.expressionStatement(node.values[0]!)
-
-      return `[${node.values.map((value) => this.expression(value, ARROW)).join(', ')}]`
-    }
-
-    this.markCommaOk(node.targets.length, node.values)
-
-    const values = node.values.map((value) => this.expression(value, ARROW))
-
-    if (node.targets.length === 1) {
-      return `${assignmentTarget(node.targets[0]!, this.options.profileFile, (value, prec) => this.expression(value, prec))} ${node.operator} ${values[0]}`
-    }
-
-    const pattern = node.targets.map((target) =>
-      isBlank(target) ? '' : this.expression(target, POSTFIX),
-    )
-    const value = values.length === 1 ? values[0]! : `[${values.join(', ')}]`
-
-    return `${arrayPattern(pattern)} = ${value}`
   }
 
   protected returnStatement(node: ast.ReturnStatement): string {

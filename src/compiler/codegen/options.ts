@@ -1,3 +1,6 @@
+import type { Balance } from '../analysis/balance.ts'
+import type { RingPlan } from '../analysis/channel-rings.ts'
+import type { ComputeEntry } from '../analysis/worker-plan.ts'
 import type { Goroutine, GoroutineFacts } from '../analysis/goroutines.ts'
 import type * as ast from '../ast.ts'
 import type { TypeValues } from '../checker/type-values.ts'
@@ -14,6 +17,8 @@ import type { CommentAnchors } from './comments.ts'
 // takes of other modules.
 
 export interface JsOptions {
+  balance?: Balance | undefined
+  rings?: WeakMap<ast.Node, RingPlan>
   /** The Rook source, used to keep the blank lines between statements. */
   source: string
   /** Records the generated lines next to which source comments can go. */
@@ -40,10 +45,16 @@ export interface JsOptions {
   styleModules?: ReadonlyMap<string, StyleModule> | undefined
   goroutineTargets: ReadonlyMap<Goroutine, string>
   goroutineFacts?: GoroutineFacts | undefined
+  dispatch?: ReadonlyMap<Goroutine, string>
   /** For `go`: where the worker module is (`./app.worker.js`), or in it, the functions it runs. */
   goroutines?:
-    | { workerUrl: string; nodeLoader?: string | undefined }
-    | { targets: readonly string[] }
+    | {
+        workerUrl: string
+        kernels?: ReadonlyMap<string, ComputeEntry>
+        schedule?: string
+        nodeLoader?: string | undefined
+      }
+    | { targets: readonly string[]; kernels?: ReadonlyMap<string, ComputeEntry> }
     | undefined
   /** Pass the places of the operations of goroutines and channels to the runtime (trace.ts). */
   trace?: boolean | undefined

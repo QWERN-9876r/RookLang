@@ -10,7 +10,9 @@ func guide(id string) string {
 
 export comp RoadmapText() {
   return <>
-    <h1>Rook 1.0 выпущен</h1>
+    <h1>Rook 1.1.0</h1>
+    <p><a href={`${REPOSITORY}/blob/main/docs/concurrency-1.1.ru.md`}>Горутины, каналы и select в 1.1.0</a>. Как пул распределяет работу после ожидания, когда каналы используют общую память и что изменилось в порядке микрозадач.</p>
+    <h2>Путь к версии 1.0</h2>
     <p>
       Rook 1.0.0 — первый стабильный выпуск. Стабильный язык и публичные API пакетов
       определяет <a href="../reference/language/compatibility/">контракт совместимости 1.x</a>.

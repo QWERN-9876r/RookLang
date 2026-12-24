@@ -10,6 +10,7 @@ import {
   $$deliverChannelResult,
   $$dropChannelValue,
 } from './channel-values.js'
+import { $$channelSlot, $$localChannel } from './channel-local.js'
 import { $$deque } from './queue.js'
 import { $$message } from './chan-remote.js'
 import { $$commit, $$lock, $$unlock } from './select.js'
@@ -25,31 +26,61 @@ export function $$chan(size, zero, name, line) {
   const id = `${registry.key}:${registry.channels++}`
   const channel = { $$chan: id, size, zero }
 
-  registry.states.set(id, {
+  const state = {
     size,
     zero,
-    buffer: new $$deque(),
+    buffer: size === 1 ? new $$channelSlot() : new $$deque(),
     receivers: new $$deque(),
     senders: new $$deque(),
     closed: false,
     holders: 1,
     busy: false,
-  })
+  }
+
+  registry.states.set(id, state)
+  Object.defineProperty(channel, $$localChannel, { value: state })
   $$adopt(channel)
   $$tracer()?.emit({ kind: 'chan', channel: id, name: name ?? '', size, line })
 
   return channel
 }
 
+function $$placeForTrace() {
+  const trace = $$tracer()
+
+  return trace && !trace.diagnostic
+}
+
 // A local operation waits in the queue of its channel; one of another thread asks the thread
 // that made the channel.
 export function $$send(channel, value, line) {
+  const state = channel[$$localChannel] ?? $$registry().states.get(channel.$$chan)
+
+  if (
+    state &&
+    state.holders > 0 &&
+    !$$placeForTrace() &&
+    !state.busy &&
+    !state.closed &&
+    state.senders.length === 0 &&
+    state.receivers.length === 0 &&
+    state.buffer.length < state.size
+  ) {
+    state.buffer.push(value)
+
+    return Promise.resolve()
+  }
+
+  return $$sendSlow(channel, value, line, state)
+}
+
+function $$sendSlow(channel, value, line, state) {
   const id = channel.$$chan
 
   if ($$isEmpty(id)) return Promise.resolve()
 
   const registry = $$registry()
-  const owner = $$ownerOf(id)
+  const owner = state ? registry.key : $$ownerOf(id)
   const at = $$place(registry, line)
 
   if (owner !== registry.key) {
@@ -62,23 +93,6 @@ export function $$send(channel, value, line) {
     return $$traceWait(sent, line, 'send', id)
   }
 
-  const state = registry.states.get(id)
-
-  // A ready local buffer needs no queue entry or rendezvous.
-  if (
-    !at &&
-    state &&
-    !state.busy &&
-    !state.closed &&
-    state.senders.length === 0 &&
-    state.receivers.length === 0 &&
-    state.buffer.length < state.size
-  ) {
-    state.buffer.push(value)
-
-    return Promise.resolve()
-  }
-
   const sent = new Promise((resolve, reject) =>
     $$wait(id, 'senders', { value, done: resolve, fail: reject, at }),
   )
@@ -87,15 +101,12 @@ export function $$send(channel, value, line) {
 }
 
 export function $$receive(channel, withOk = false, zero = null, line) {
-  const id = channel.$$chan
-  const registry = $$registry()
-  const owner = $$ownerOf(id)
-  const at = $$isEmpty(id) ? undefined : $$place(registry, line)
-  const state = owner === registry.key ? registry.states.get(id) : undefined
+  const state = channel[$$localChannel] ?? $$registry().states.get(channel.$$chan)
 
   if (
-    !at &&
     state &&
+    state.holders > 0 &&
+    !$$placeForTrace() &&
     !state.busy &&
     state.receivers.length === 0 &&
     state.senders.length === 0 &&
@@ -103,10 +114,22 @@ export function $$receive(channel, withOk = false, zero = null, line) {
   ) {
     const value = state.buffer.shift()
 
+    if (!withOk && typeof value !== 'object' && typeof value !== 'function')
+      return Promise.resolve(value)
+
     const result = $$channelUnpack(channel, [value, true])
 
     return Promise.resolve(withOk ? result : result[0])
   }
+
+  return $$receiveSlow(channel, withOk, zero, line, state)
+}
+
+function $$receiveSlow(channel, withOk, zero, line, state) {
+  const id = channel.$$chan
+  const registry = $$registry()
+  const owner = state ? registry.key : $$ownerOf(id)
+  const at = $$isEmpty(id) ? undefined : $$place(registry, line)
 
   const received = $$isEmpty(id)
     ? Promise.resolve([zero, false])
@@ -212,6 +235,12 @@ export function $$pump(id) {
 
 // Whether the pump can go on at once: a pair whose selects are all in this thread is decided here.
 export function $$pair(id, state, receiver, sender) {
+  if (!receiver?.select && !sender?.select) {
+    $$complete(state, receiver, sender, id)
+
+    return true
+  }
+
   const entries = [receiver, sender].filter((entry) => entry !== null)
   const key = $$registry().key
 
@@ -318,9 +347,9 @@ export function $$complete(state, receiver, sender, id) {
 // Tells the listener of a value that went through a channel (trace.js): from the sender or the
 // buffer to the receiver or the buffer. Who came to the channel later made the move.
 export function $$passed(id, receiver, sender, value) {
-  const places = [receiver?.at, sender?.at].filter(Boolean)
+  if (!receiver?.at && !sender?.at) return
 
-  if (places.length === 0) return
+  const places = [receiver?.at, sender?.at].filter(Boolean)
 
   const mover = places.reduce((a, b) => (a.order > b.order ? a : b))
 

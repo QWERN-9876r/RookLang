@@ -35,7 +35,9 @@ function run(source: string, how: 'run' | 'build'): { stdout: string; stderr: st
     const built = spawnSync(process.execPath, [cli, 'build', 'main.rk'], options)
 
     expect(built.stderr).toBe('')
-    expect(readFileSync(join(dir, 'main.worker.js'), 'utf8')).toContain('$$serve($$goroutines);')
+    expect(readFileSync(join(dir, 'main.worker.js'), 'utf8')).toMatch(
+      /\$\$serve\(\$\$goroutines(?:, \[.*\])?\);/,
+    )
 
     return spawnSync(process.execPath, ['main.js'], options)
   }
@@ -147,12 +149,12 @@ describe('code generation', () => {
   it('calls the function in the pool of the program, which starts the worker module', () => {
     const { code } = compiled(`${work}const n = await go square(2)`)
 
-    expect(code).toContain('const n = await $$go("square", [2]);')
+    expect(code).toContain('const n = await $$go.c0.wait("square", [2]);')
     expect(code).toContain(
       'return new Worker(new URL("./main.worker.js", import.meta.url), { type: "module", name });',
     )
     expect(code).toContain('const $$go = (name, args) => $$goWorker($$startWorker, name, args);')
-    expect(code).toContain('import { $$goWorker } from "rooklang/runtime";')
+    expect(code).toContain('import { $$computeWorker, $$goWorker } from "rooklang/runtime";')
   })
 
   it('puts into the worker module what the functions reach, and not the rest of the module', () => {

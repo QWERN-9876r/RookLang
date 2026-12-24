@@ -62,3 +62,72 @@ export async func run(note func(number)) number {
   await expect(run((n) => notes.push(n))).resolves.toBe(42)
   expect(notes).toEqual([1, 2, 3, 4])
 })
+
+const slots = `
+export async func run(note func(number)) number {
+    const a = chan<number>(1)
+    const b = chan<number>(1)
+    a <- 7
+    note(<-a)
+    b <- 0
+    note(1)
+    select {
+    case x = <-a: note(x)
+    case y, ok = <-b: if ok { note(y) }
+    }
+    select {
+    case <-a: return 1
+    case <-b: return 2
+    default: return 3
+    }
+}
+`
+
+it('specializes private slots and yields once for a ready select', async () => {
+  const { code } = compile(slots)
+
+  expect(code).toContain('$$putSlot(')
+  expect(code).toContain('$$takeSlot(')
+  expect(code).toContain('$$pickSlot(')
+  expect(compile(slots, { trace: true }).code).not.toContain('$$slotOf(')
+
+  for (const source of [slots, slots.replaceAll('chan<number>(1)', 'chan<number>(2)')]) {
+    const { run } = await inline<{ run(this: void, note: (n: number) => void): Promise<number> }>(
+      source,
+    )
+    const order: number[] = []
+
+    const result = await run((n) => {
+      order.push(n)
+      if (n === 1)
+        queueMicrotask(() => {
+          order.push(2)
+          queueMicrotask(() => {
+            order.push(3)
+            queueMicrotask(() => order.push(4))
+          })
+        })
+    })
+
+    expect(result).toBe(3)
+    expect(order).toEqual([7, 1, 2, 0, 3, 4])
+  }
+})
+
+it('keeps the normal channel path for closure, aliases, captures and shadowing', () => {
+  for (const body of [
+    'close(a)\nreturn <-a',
+    'const alias = a\nalias <- 4\nreturn <-a',
+    'async func fill() { a <- 4 }\nawait fill()\nreturn <-a',
+    'if true { const a = chan<number>(2)\na <- 4 }\na <- 3\nreturn <-a',
+  ]) {
+    const source = `export async func run() number {
+      const a = chan<number>(1)
+      ${body}
+    }`
+    const { code, diagnostics } = compile(source)
+
+    expect(diagnostics).toEqual([])
+    expect(code).not.toContain('$$slotOf(')
+  }
+})

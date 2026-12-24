@@ -4,7 +4,7 @@
 // uploaders that take files from one queue, each the next one only
 // when it is done with its own. A try that takes longer than 2 s is
 // aborted, and a file is tried up to three times
-import { $$channels, $$list, $$mount, $$selectPlan, $$style } from "rooklang/runtime";
+import { $$channels, $$list, $$mount, $$selectReceives, $$style } from "rooklang/runtime";
 
 const $$styles = [];
 
@@ -112,7 +112,7 @@ const TIMEOUT = 2000;
 async function upload(file, signal) {
   const fate = Math.random();
   {
-    const [$$case, $$received, $$ok] = await $$selectPlan("rr", [$$channels.after(fate < 1 / 6 ? 60_000 : file.size), 0, $$channels.done(signal), null], false);
+    const [$$case, $$received, $$ok] = await $$selectReceives($$channels.after(fate < 1 / 6 ? 60_000 : file.size), 0, $$channels.done(signal), null, false);
     switch ($$case) {
       case 0: {
         break;

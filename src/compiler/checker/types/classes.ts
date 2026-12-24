@@ -11,6 +11,10 @@ ERROR_CLASS.members.set('stack', property(nullable(STRING), ERROR_CLASS))
 ERROR_CLASS.members.set('cause', property(ANY, ERROR_CLASS))
 ERROR_CLASS.ctor = func([STRING], [], { required: 0 })
 
+export const RANGE_ERROR_CLASS = createClass('RangeError')
+RANGE_ERROR_CLASS.superClass = ERROR_CLASS
+RANGE_ERROR_CLASS.ctor = ERROR_CLASS.ctor
+
 export const ERROR: Type = nullable(ERROR_CLASS.instance)
 
 // ─── Classes ─────────────────────────────────────────────────────────────────────────────────────

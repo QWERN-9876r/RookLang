@@ -78,7 +78,7 @@ export abstract class ControlFlowParser extends StatementParser {
   ] {
     if (this.check('{')) return [null, null, null]
 
-    const init = this.check(';') ? null : this.parseSimpleStatement()
+    const init = this.check(';') ? null : this.parseSimpleStatement(true)
 
     if (init?.kind === 'ExpressionStatement' && this.check('{')) {
       return [null, init.expression, null]
@@ -90,7 +90,7 @@ export abstract class ControlFlowParser extends StatementParser {
 
     this.expect(';')
 
-    const update = this.check('{') ? null : this.parseSimpleStatement()
+    const update = this.check('{') ? null : this.parseSimpleStatement(true)
 
     return [init, condition, update]
   }

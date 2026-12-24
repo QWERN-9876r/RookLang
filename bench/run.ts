@@ -13,6 +13,8 @@ interface Measurement {
   results: Record<string, { count: number; rook: number; js: number }>
 }
 
+const scheduler = process.argv[2] === '--scheduler'
+
 async function measure(): Promise<Measurement> {
   const root = process.env['ROOK_BENCH_ROOT']
   const current = root && resolve(root, 'src/compiler/compile.ts')
@@ -23,24 +25,29 @@ async function measure(): Promise<Measurement> {
     compileModule: typeof compileModule
   }
   const read = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8')
-  const compiled = compile(read('workloads.rk'), {
+  const sourceName = scheduler ? 'scheduler.rk' : 'workloads.rk'
+  const compiled = compile(read(sourceName), {
     markup: true,
     runtime: 'inline',
     workerUrl: './workloads.worker.js',
-    sourceName: 'workloads.rk',
+    sourceName,
   })
 
   if (compiled.diagnostics.length > 0) {
     throw new Error(compiled.diagnostics.map((diagnostic) => diagnostic.message).join('\n'))
   }
 
+  const probe = scheduler && process.argv.includes('--waits') ? read('waits.js') + '\n' : ''
   const files = new Map([
     ['/workloads.js', compiled.code],
-    ['/workloads.worker.js', compiled.worker ?? ''],
+    ['/workloads.worker.js', probe + (compiled.worker ?? '')],
     ...['measure.js', 'handwritten.js', 'worker.js'].map(
       (name) => ['/' + name, read(name)] as const,
     ),
   ])
+
+  if (scheduler) files.set('/measure.js', read('scheduler.js'))
+
   const server = createServer((request, response) => {
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
@@ -69,6 +76,11 @@ async function measure(): Promise<Measurement> {
       const { port } = server.address() as AddressInfo
 
       await tab.open(`http://127.0.0.1:${port}/`)
+
+      if (scheduler && process.argv[3] === '--stress')
+        return await tab.evaluate<Measurement>(
+          'import("/measure.js").then((mod) => mod.measure(10000))',
+        )
 
       return await tab.evaluate<Measurement>('import("/measure.js").then((mod) => mod.measure())')
     } finally {
@@ -103,6 +115,6 @@ function compare(current: Measurement, reference: Measurement): void {
 const current = await measure()
 
 console.log(JSON.stringify(current, null, 2))
-if (process.argv[2]) {
+if (!scheduler && process.argv[2]) {
   compare(current, JSON.parse(readFileSync(process.argv[2], 'utf8')) as Measurement)
 }

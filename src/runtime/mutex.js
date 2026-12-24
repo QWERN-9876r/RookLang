@@ -30,6 +30,29 @@ export class $$rwMutex {
     this.#shared = state
   }
 
+  // An admission hint only. The worker still competes for and owns
+  // the real lock. Bound the delay so dispatch never depends on a wake.
+  $$admission(read) {
+    if (!this.#shared || typeof Atomics.waitAsync !== 'function') return
+
+    const state = Atomics.load(this.#shared, 0)
+
+    if (read ? state >= 0 : state === 0) return
+
+    const wait = Atomics.waitAsync(this.#shared, 0, state, 8)
+
+    if (!wait.async) return
+
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, 8)
+
+      wait.value.then(() => {
+        clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
+
   mute() {
     this.#lock(true)
   }

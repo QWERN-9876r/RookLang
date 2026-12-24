@@ -21,6 +21,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["workShared"]:{"ports":"relay"},["work"]:{"ports":"relay"}};
 
 function SharedEntities($$fields = {}) {
   const $$value = ({ __proto__: SharedEntities.prototype, homes: [], units: [] });

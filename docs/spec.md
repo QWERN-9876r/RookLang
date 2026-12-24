@@ -1000,8 +1000,8 @@ Workers in the browser and worker threads in Node, and a worker can run several 
 - **The result:** as an expression, `go f(x)` is a Promise of what `f` returns, or of what its
   Promise gives for an async `f`: `const n, err = await go load(id)`. As a statement nothing waits
   for it, and an exception in it is not caught: in Node it ends the program, like a panic in Go.
-- **The pool:** the workers start on the first `go`, up to one per processor, and the modules of
-  the program share them. A call waits in one queue for a free worker of its module, one whose
+- **The pool:** the workers start on the first `go`, normally targeting one per logical processor, and the modules of
+  the program share them. A call waits in a queue for a compatible free worker of its module, one whose
   thread is not running code: a worker that is busy with a long call gets no more, and the next
   call goes to the first worker that is free. A worker runs several calls at once while they wait
   in `await`, so a call goes to a free worker without calls, else to a new worker, else to a free
@@ -1009,7 +1009,31 @@ Workers in the browser and worker threads in Node, and a worker can run several 
   module makes room, unless it keeps channels. In Node, idle workers do not keep the program
   running, but, unlike Go, the program waits for the goroutines that run, even for one that waits
   forever to send to a channel nobody reads, and for a worker whose channel it waits for. `go`
-  inside a goroutine runs in the same worker.
+  inside a goroutine normally runs in the same worker.
+- When workers are starting, the scheduler reserves queued calls for them. A worker waiting
+  in `await` retains an estimate of its remaining computation. For a known first mutex
+  acquisition, dispatch may briefly wait for contention to ease. The worker still takes the lock.
+- A nested call or a final computation after a wait can share work with idle workers of the
+  same module when the compiler proves it is an independent numeric reduction. Only numeric
+  inputs travel. An executing reduction keeps its accumulator and may yield between chunks.
+  Locks, cleanup, captured state and the caller's Promise stay with the original worker.
+  This includes nested numeric ranges and private numeric array literals with proven
+  in-bounds access. The original worker evaluates waits and intermediate scalar expressions
+  in source order. Each invocation keeps its own buffers across checkpoints. After two
+  suspended calls, the scheduler may start a fourth worker alongside the third.
+  The compiler checks every branch of an `if` and keeps dependent accumulators in source
+  order. Private `float32` and `float64` arrays created with `make` can have a runtime length
+  when the indices stay in bounds. Shared arrays stay on the original path. A browser can
+  queue a solitary directly awaited numeric computation while the first worker loads.
+  A worker may combine complete periods of additive integer updates when their increments
+  repeat independently of the accumulated values and every intermediate result is exact.
+  Partial periods and the final return expression still run in source order.
+- **Scheduling.** The compiler identifies computations that can share a module worker.
+  Several simple expressions with scalar arguments can travel in a single message.
+  Each call keeps its own result, error and cancellation. The pool opens a direct port pair
+  when a worker receives a channel owned by another worker. If a goroutine may pass channels
+  through other channels or analysis is inconclusive, the pool connects potential relays
+  in advance.
 
 The worker module goes next to the module: `rook build app.rk` writes `app.js` and
 `app.worker.js`, `rook run` compiles it on the fly, and the Vite plugin gives it to Vite, which
@@ -1064,7 +1088,7 @@ array has what the body wrote into it.
   module. An exception in a part fails the loop, as in `Promise.all`. `continue` skips an element;
   `break`, `return` and `defer` are errors, since the parts run at once and apart from the
   function.
-- **Parts:** four per processor, each to the first worker that is free, so that the workers end at
+- **Parts:** up to four per processor, each to the first worker that is free, so that the workers end at
   about the same time when some elements take longer than others (in `isPrime(i)` the large `i`)
   or some processors are slower. The other names are copied with each part, so if one of them is an
   object or an array, there is one part per processor.
@@ -1074,7 +1098,7 @@ array has what the body wrote into it.
   `SharedArrayBuffer`, `make(float64[], n, shared)`, is not copied: the workers write into it.
   Only a page with cross-origin isolation (the COOP and COEP headers) can make one; GitHub Pages, where the site of Rook
   is, cannot send them, so its playground copies.
-- Inside a goroutine, `go for` runs its parts in the same worker, as `go` does.
+- Inside a goroutine, `go for` runs its parts in the same worker.
 
 ### Channels
 
@@ -1136,7 +1160,7 @@ number` is a channel that is safe to use before it is given one; a `?chan T` is 
   it, to another module, into an object, out of a function or through a channel, is left to that
   code, and so are an exported variable, `after(ms)` and `chan(stream)`, which close themselves.
   A warning does not stop the build.
-- **Between threads:** a channel goes to another thread as its id, so goroutines in different
+- **Between threads:** by default a channel goes to another thread as its id, so goroutines in different
   workers and the main thread share its queue. Ordinary values sent between threads are copied.
   A typed structure channel passed directly through `go` sends a shared handle, so the receiving
   thread sees the same structure, including its methods and mutexes. Within one thread a value
@@ -1151,6 +1175,13 @@ number` is a channel that is safe to use before it is given one; a `?chan T` is 
   takes `out chan<- string` can only send to it, and `close` it. A `chan T` goes where either is
   expected, but not the other way round. `<-` goes with the leftmost `chan`, so `chan<- chan T` is
   a channel that sends channels, and a channel of `<-chan T` is written `chan (<-chan T)`.
+- **Private channels.** When the compiler proves paired operations on a local one-slot buffer
+  ready, it can store the value in a variable. A ready operation still yields at its await.
+  A dedicated producer and consumer of numbers or booleans can share a queue in memory.
+  FIFO order, capacity, waiting on a full buffer and draining after close all still apply.
+  Without shared memory the ordinary queue handles these operations.
+- **Ports.** When a channel crosses workers, the runtime connects a participant to the queue
+  owner as needed. Sending channels through other channels can require additional connections.
 
 ### select
 
@@ -1196,6 +1227,8 @@ as in Go. A case receives, `case v = <-ch:` or `case <-ch:`, or sends, `case ch 
   keep the value, assign it in the case.
 - **Which case:** one that can go on at once, a random one if several can; otherwise `default`, if
   there is one; otherwise `select` waits for the first one that can.
+- When a local operation is ready, `select` commits it synchronously. The chosen case starts in a
+  microtask after one `await`, as does an immediate `default`.
 - **A null channel** turns its case off, as a nil channel does in Go: the channel of a case may be
   a `?chan T`, and a case whose channel is `null` never goes on. So a loop can stop waiting on a
   channel by setting a variable to `null`.
@@ -1245,7 +1278,7 @@ $$cancel(task)
   leaves the queue, and a running one stops with its worker (`terminate()`), even in the middle of
   a loop. Its Promise fails with "goroutine cancelled", and nothing else fails because of it if
   nobody waits for it. The other calls that wait in that worker in `await` fail too, and the
-  channels that the worker made are gone. Inside a goroutine, `go` runs in the same worker, so
+  channels that the worker made are gone. For nested `go`,
   `cancel` makes its Promise fail, but code that has started goes on. A Promise that is not of
   `go`, or of one that has finished, is left as it is.
 - `after`, `tick` and `cancel` are predeclared, like `close`: a declaration with one of these names
@@ -2159,8 +2192,47 @@ Scalar `int` accepts safe JavaScript integers and `int32` accepts integers
 from −2³¹ through 2³¹−1. Both are JavaScript numbers. Literal arguments are
 checked by the compiler. For a dynamic `number`, use `value as int` or
 `value as int32`. The conversion throws `RangeError` outside the range.
-Use a checked assignment such as `x = (x + 1) as int` when arithmetic may
-leave the range. `int32[]` still uses JavaScript `Int32Array`.
+
+**Checked arithmetic.** The operators `+`, `-`, `*`, `/`, `%` and `**` preserve the type of
+two `int32` or two `int` operands. Mixing `int32` with `int` produces `int`. Unary `+`
+and `-` preserve the integer type. An integer literal in the other operand's range
+takes its type on either side, as in `x - 1`, `2 * x` and `x + -3`. Two ordinary
+numeric literals, a mix with `number`, a fractional literal or an out-of-range literal
+produce `number`. For fractional division, widen an operand first with
+`const n number = x`, then compute `n / 2`.
+
+Each intermediate result is checked before writing, even when later used as a `number`.
+Overflow, a fraction, infinity and NaN raise `RookRangeError` (a subclass of `RangeError`).
+Thus `x / 2` fails for odd `x`, as do division and remainder by zero. There is no rounding
+or wraparound. The operators `+=`, `-=`, `*=`, `/=`, `%=`, `**=`, `++` and `--` check before
+updating a variable, field or element. The receiver and index are evaluated once.
+In `items[i++]` the old value of `i` supplies the index. Elements of the typed array
+`int32[]` still have type `number`.
+
+**Receiving the error.** A standalone assignment can take a second target for the
+error of a checked arithmetic expression.
+
+```go
+struct Reading {
+    sensor string
+    raw int32
+    calibrated int32 = 0
+
+    calibrate(offset int32) {
+        calibrated, err = raw + offset
+        if err instanceof RangeError {
+            console.log(err.message)
+        }
+    }
+}
+```
+
+On success the field receives the result and `err` receives `null`. A `RookRangeError`
+on the right skips the first write and goes to `err`. Other exceptions propagate
+normally. Side effects of evaluation remain. The first target must exist. An unbound
+second name introduces a local variable of type `error` for the rest of the block.
+An existing mutable variable is reused. For arbitrary expressions use
+`const value, err = try expression`.
 
 ```go
 export struct Totals {

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import ts from 'typescript'
 import * as prettier from 'prettier'
 
 // Writes src/runtime/sources.ts: the code of the files of src/runtime as text, which the compiler
@@ -21,8 +22,30 @@ export function runtimeFiles(): Record<string, string> {
   return Object.fromEntries(names.map((name) => [name, readFileSync(new URL(name, dir), 'utf8')]))
 }
 
+// Parse the maintained JS at build time. The browser compiler only needs
+// offsets into the existing strings, never a second copy or a JS parser.
+export function workerSpans(files: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(files).map(([name, source]) => {
+      const file = ts.createSourceFile(
+        name,
+        source,
+        ts.ScriptTarget.Latest,
+        false,
+        ts.ScriptKind.JS,
+      )
+      const spans = file.statements.flatMap((node) =>
+        ts.isImportDeclaration(node) ? [] : [node.getStart(file), node.end],
+      )
+
+      return [name, spans] as const
+    }),
+  )
+}
+
 if (import.meta.main) {
-  const entries = Object.entries(runtimeFiles()).map(
+  const files = runtimeFiles()
+  const entries = Object.entries(files).map(
     ([name, code]) => `  ${JSON.stringify(name)}: ${JSON.stringify(code)},`,
   )
   const text = [
@@ -32,6 +55,13 @@ if (import.meta.main) {
     '/** The code of the runtime by file, for modules that have it in them (codegen/runtime.ts). */',
     'export const RUNTIME_FILES: Readonly<Record<string, string>> = {',
     ...entries,
+    '};',
+    '',
+    '/** Top-level statement offsets, excluding imports and leading comments. */',
+    'export const WORKER_SPANS: Readonly<Record<string, readonly number[]>> = {',
+    ...Object.entries(workerSpans(files)).map(
+      ([name, spans]) => `  ${JSON.stringify(name)}: ${JSON.stringify(spans)},`,
+    ),
     '};',
     '',
   ].join('\n')

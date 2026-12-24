@@ -1,3 +1,4 @@
+import { CheckedTypes } from './integer-ranges.ts'
 import type * as ast from '../ast.ts'
 import { undeclaredGlobal } from './untyped-globals.ts'
 import type { Diagnostic } from '../diagnostics.ts'
@@ -35,7 +36,7 @@ import {
 } from './types.ts'
 
 // The type checker is a chain of layers, one per area, like the code generator: base → imports →
-// shared state → declarations → finite indexes → class members → classes → structs → resolution → initializers → assignments → statements → control flow →
+// shared state → declarations → finite indexes → class members → classes → structs → resolution → initializers → assignments → integer assignments → statements → control flow →
 // tagged unions → functions → expressions → array literals → operators → markup → server markup → forwarding → component bindings → components → web components →
 // component generics → server components → component values → refs → styles → decorator wrappers → decorator exports → decorators → decorator includes → decorator members →
 // server decorators → members → callback calls → calls → routes → tags → goroutines → channels → signals → queues → topics → make → decode → try → bytes → loops → go for →
@@ -385,7 +386,7 @@ export abstract class CheckerBase {
    * Remembers the types of checked expressions that may narrow a variable, e.g.
    * `let u ?User = new User()` makes `u` non-null until it is assigned again.
    */
-  protected readonly checkedTypes = new WeakMap<ast.Expression, Type>()
+  protected readonly checkedTypes = new CheckedTypes()
 
   protected typeOfChecked(node: ast.Expression): Type {
     return this.checkedTypes.get(node) ?? UNKNOWN

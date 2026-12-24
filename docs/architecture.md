@@ -2,6 +2,8 @@
 
 **English** · [Русский](architecture.ru.md)
 
+[rooklang 1.1.0 — goroutines, channels, select and measurements](concurrency-1.1.md)
+
 This document describes Rook's modular compiler in one npm package, its surrounding tools and the
 alternatives considered. The [1.x compatibility contract](spec.md#compatibility-in-1x) defines
 the stable language and tooling APIs. The compiler and its runtime are distributed together.

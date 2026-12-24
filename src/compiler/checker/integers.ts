@@ -40,3 +40,21 @@ export function inIntegerRange(value: unknown, type: NonNullable<SimpleType['int
     (type === 'int' || (value >= -2147483648 && value <= 2147483647))
   )
 }
+
+// A literal can borrow the other operand's width. Two bare literals still use JS arithmetic.
+export function integerResult(left: Type, right: Type): Type | null {
+  if (left.kind === 'number' && left.integer) {
+    if (right.kind === 'number' && right.integer) return left.integer === 'int' ? left : right
+    if (right.kind === 'literal' && inIntegerRange(right.value, left.integer)) return left
+  }
+
+  if (
+    right.kind === 'number' &&
+    right.integer &&
+    left.kind === 'literal' &&
+    inIntegerRange(left.value, right.integer)
+  )
+    return right
+
+  return null
+}

@@ -1,6 +1,6 @@
 import type * as ast from '../ast.ts'
 import { guardedByError } from './error-results.ts'
-import { AssignmentChecker } from './assignments.ts'
+import { IntegerAssignmentChecker } from './integer-assignments.ts'
 import { placeOf, type Binding } from './context.ts'
 import { isTerminating, markNeverEnding } from './flow.ts'
 import { isUntyped, isNumeric, ownStatements } from './helpers.ts'
@@ -18,7 +18,7 @@ import {
 // Statements: declarations of variables, blocks, `mount`, `effect`. Assignments and `return`
 // are in assignments.ts.
 
-export abstract class StatementChecker extends AssignmentChecker {
+export abstract class StatementChecker extends IntegerAssignmentChecker {
   /** `ch <- value`; implemented by ChannelChecker. */
   protected abstract checkSend(node: ast.SendStatement): void
 
@@ -62,12 +62,9 @@ export abstract class StatementChecker extends AssignmentChecker {
       case 'IncDecStatement': {
         const type = this.checkTarget(node.target)
 
-        if (type.kind === 'number' && type.integer) {
-          this.error(
-            `use a checked assignment such as "x = (x + 1) as ${type.integer}" for a scalar integer`,
-            node.target,
-          )
-        } else if (!isNumeric(type) && type.kind !== 'bigint') {
+        if (type.kind === 'number' && type.integer) this.checkedTypes.set(node.target, type)
+
+        if (!isNumeric(type) && type.kind !== 'bigint') {
           this.error(`"${node.operator}" needs a number, not ${typeToString(type)}`, node.target)
         }
 
@@ -254,6 +251,20 @@ export abstract class StatementChecker extends AssignmentChecker {
           binding.type = type
 
           const value = values.length === names.length ? values[i] : undefined
+
+          if (
+            value &&
+            !node.pattern &&
+            type.kind === 'number' &&
+            (node.keyword === 'const' ||
+              (node.keyword === 'let' &&
+                type.integer &&
+                this.fn &&
+                !this.assigned.has(binding.name) &&
+                this.checkedTypes.stable(this.program, binding.name)))
+          ) {
+            this.checkedTypes.constant(binding, value)
+          }
 
           if (value && isNullable(type) && !isNullable(this.typeOfChecked(value))) {
             this.flow.set(placeOf(binding), nonNull(type))

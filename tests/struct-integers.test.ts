@@ -54,4 +54,48 @@ export func parse(text string) int32 {
     expect(output.parse('10')).toBe(10)
     expect(() => output.parse('2147483648')).toThrow('expected int32')
   })
+
+  it('infers int32 sums and checks each addition before storing or widening', async () => {
+    const compiled = compile(
+      `struct Reading {
+    sensor string
+    raw int32
+    calibrated int32 = 0
+
+    calibrate(offset int32) {
+        calibrated = raw + offset
+    }
+}
+export func read(raw int32, offset int32) int32 {
+    const reading = Reading{sensor: 'north', raw: raw}
+    reading.calibrate(offset)
+    return reading.calibrated
+}
+export func sum(a int32, b int32, c int32) number {
+    const partial = a + b
+    return partial + c
+}`,
+      { runtime: 'inline' },
+    )
+
+    expect(compiled.diagnostics).toEqual([])
+
+    const output = (await import(`data:text/javascript,${encodeURIComponent(compiled.code)}`)) as {
+      read: (raw: number, offset: number) => number
+      sum: (a: number, b: number, c: number) => number
+    }
+
+    expect(output.read(21, 2)).toBe(23)
+    expect(output.read(2147483646, 1)).toBe(2147483647)
+    expect(output.read(-2147483647, -1)).toBe(-2147483648)
+    expect(() => output.read(2147483647, 1)).toThrow(RangeError)
+    expect(() => output.sum(-2147483648, -1, 1)).toThrow(RangeError)
+    expect(() => output.sum(2147483646, 1, 1)).toThrow(RangeError)
+  })
+
+  it('keeps mixed additions wide', () => {
+    const result = compile('func add(a int32, b number) int32 { return a + b }')
+
+    expect(result.diagnostics[0]?.message).toContain('int32')
+  })
 })

@@ -1,6 +1,6 @@
 {
   "name": "rooklang",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A language with JavaScript semantics, Go-style syntax, goroutines on real threads and static types that compiles to readable JavaScript",
   "keywords": [
     "rooklang",
@@ -80,7 +80,9 @@
     "src/runtime/*.js",
     "src/runtime/development/*.js",
     "CHANGELOG.md",
-    "CHANGELOG.ru.md"
+    "CHANGELOG.ru.md",
+    "docs/concurrency-1.1.md",
+    "docs/concurrency-1.1.ru.md"
   ],
   "scripts": {
     "rook": "node src/cli.ts",

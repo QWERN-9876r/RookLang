@@ -29,7 +29,8 @@ export abstract class DeclarationChecker extends StoreChecker {
   protected checkStatementList(statements: readonly ast.Statement[], topLevel: boolean): void {
     const bodies = this.declareStatements(statements, topLevel)
 
-    for (const statement of statements) this.checkStatement(statement)
+    this.checkedTypes.branches.block(statements, (statement) => this.checkStatement(statement))
+    this.checkedTypes.statementList(statements)
     for (const checkBody of bodies) checkBody()
   }
 

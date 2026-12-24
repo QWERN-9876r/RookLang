@@ -193,7 +193,21 @@ class JsGenerator extends ServerComponentEmitter {
         return plan ? `${target}: ${snapshotTarget(target, plan, factory)}` : target
       })
 
-      this.lines.push('', `const $$goroutines = { ${names.join(', ')} };`, '$$serve($$goroutines);')
+      // Direct references keep the hot loop out of an argument-unpacking
+      // wrapper. Slot order is shared with the dispatchers in the main module.
+      const compute = Array.from(goroutines.kernels ?? [], ([name]) => this.name(name))
+      const portable = this.portableWorkers()
+      const serve = this.options.runtime === 'inline' && !portable ? '$$serveWorker' : '$$serve'
+      const handlers =
+        compute.length || portable
+          ? `, [${compute.join(', ')}]${portable ? ', ' + portable : ''}`
+          : ''
+
+      this.lines.push(
+        '',
+        `const $$goroutines = { ${names.join(', ')} };`,
+        `${serve}($$goroutines${handlers});`,
+      )
     }
 
     let imports = 0
@@ -211,8 +225,9 @@ class JsGenerator extends ServerComponentEmitter {
     }
 
     // What is the module's own: its `go`, and the CSS of its components for their shadow roots.
+    const hasGo = /(?<![.\w$])\$\$go(?![\w$])/.test(rest.join('\n'))
     const own = [
-      ...(/(?<![.\w$])\$\$go(?![\w$])/.test(rest.join('\n'))
+      ...(hasGo
         ? moduleGo(
             inWorker
               ? this.options.trace && !this.options.traceFile
@@ -224,18 +239,40 @@ class JsGenerator extends ServerComponentEmitter {
             Boolean(this.options.profileFile),
           )
         : []),
+      ...(hasGo && this.options.dispatch?.size && rest.some((line) => line.includes('$$go.wait('))
+        ? [
+            inWorker
+              ? '$$go.wait = (fn, args) => $$goHere($$goroutines, fn, args, undefined, undefined, undefined, true);'
+              : '$$go.wait = (name, args) => $$goWorker($$startWorker, name, args, undefined, undefined, true);',
+          ]
+        : []),
+      ...(hasGo && goroutines && 'workerUrl' in goroutines && goroutines.schedule
+        ? [goroutines.schedule]
+        : []),
+      ...(hasGo && goroutines && 'workerUrl' in goroutines
+        ? Array.from(
+            goroutines.kernels ?? [],
+            ([, { slot, arity, kind }]) =>
+              `$$go.c${slot} = $$computeWorker($$startWorker, ${slot}, ${arity}, "${kind}");`,
+          )
+        : []),
+      ...this.stagePlans.map(
+        (plan, i) => `$$go.s${i} = $$stageWorkers($$startWorker, $$go, ${plan});`,
+      ),
+      ...this.batchPlans.map(
+        (plan, i) => `$$go.b${i} = $$batchWorker($$startWorker, $$go, ${plan});`,
+      ),
       ...(inlineStyles ? ['const $$styles = [];'] : []),
     ]
     // The types that decode checks against, before the code that may decode at the top level.
     const types = this.decodeTypeLines()
     const mode = this.options.runtime ?? 'import'
+    const body = [...own, ...types, ...styles, ...rest].join('\n')
     const runtime = runtimeCode(
-      runtimeNames(
-        [...own, ...types, ...styles, ...rest].join('\n'),
-        Boolean(this.options.profileFile),
-      ),
+      runtimeNames(body, Boolean(this.options.profileFile)),
       mode,
       Boolean(this.options.profileFile),
+      inWorker ? body : undefined,
     )
 
     if (runtime.length === 0 && own.length === 0 && styles.length === 0 && !this.css) {

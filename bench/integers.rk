@@ -1,0 +1,103 @@
+// Fixed bounds make it possible to prove both the last increment and the running sum.
+export func sum32() int32 {
+  let total int32 = 0
+  for let i int32 = 0; i < 1000000; i++ {
+    total += i % 97
+  }
+  return total
+}
+
+export func sumSafe() int {
+  let total int = 0
+  for let i int = 1000000; i > 0; i-- {
+    total += i * 3 - 1
+  }
+  return total
+}
+
+export func polynomial() int32 {
+  let total int32 = 0
+  for let i int32 = 0; i < 1000000; i++ {
+    const t = i % 31
+    total += t * t - 5 * t + 3
+  }
+  return total
+}
+
+// Keep a dynamic guard on the argument but bound the rest of the arithmetic.
+export func remainder(seed int32) number {
+  let total = 0
+  for i in 0..1000000 {
+    const t = seed % 101
+    seed = 3 * t + 1
+    total += seed
+  }
+  return total
+}
+
+// A guard selects the unchecked loop only when every partial sum fits.
+export func dynamic(n int32) int32 {
+  let total int32 = 0
+  for let i int32 = 0; i < n; i++ {
+    total += i
+  }
+  return total
+}
+
+export func rangeCast() int32 {
+  let total int32 = 0
+  for i in 0..1000000 {
+    const value = i as int32
+    total += value % 97
+  }
+  return total
+}
+
+export func guarded(n number) int32 {
+  const limit = n as int32
+  if limit < 0 || limit > 65536 { return 0 }
+  let total int32 = 0
+  for let i int32 = 0; i < limit; i++ {
+    total += i
+  }
+  return total
+}
+
+export func descending(n int) int {
+  let total int = 0
+  for let i int = n; i > 0; i-- {
+    total += i
+  }
+  return total
+}
+
+export func dynamicRange(n number) int32 {
+  let total int32 = 0
+  for i in 0..n {
+    const value = i as int32
+    total += value % 97
+  }
+  return total
+}
+
+export func branched(n int32) int32 {
+  let total int32 = 0
+  for let i int32 = 0; i < n; i++ {
+    if i % 2 == 0 { total += i } else { total -= i }
+  }
+  return total
+}
+
+export func piecewise(seed int32) number {
+  let total = 0
+  for i in 0..1000000 {
+    const x = seed as int32
+    if x >= -1000 && x <= 1000 {
+      seed = x * 3 - 5
+    } else {
+      seed = x % 97
+    }
+    total += seed
+  }
+  return total
+}

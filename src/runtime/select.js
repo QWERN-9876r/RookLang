@@ -53,7 +53,10 @@ async function selectValues(cases, hasDefault, at, plan) {
       else remote[i * 2 + 1] = packet
     }
 
-    const result = await selectCases(remote, hasDefault, at, plan)
+    // A ready local case commits synchronously. Only a pending selection
+    // needs an internal await before the caller's own continuation.
+    const selected = selectCases(remote, hasDefault, at, plan)
+    const result = Array.isArray(selected) ? selected : await selected
     const i = result[0]
     const channel = plan === undefined ? cases[i]?.channel : cases[i * 2]
 
@@ -65,7 +68,7 @@ async function selectValues(cases, hasDefault, at, plan) {
   }
 }
 
-async function selectCases(cases, hasDefault, at, plan) {
+function selectCases(cases, hasDefault, at, plan) {
   if (at) {
     const trace = $$tracer()
 
@@ -110,7 +113,7 @@ async function selectCases(cases, hasDefault, at, plan) {
   if (owners.size === 1 && !owners.has(registry.key) && live.every(({ id }) => !$$isEmpty(id))) {
     const [owner] = owners
 
-    return $$ask(owner, {
+    return selectOnOwner(owner, {
       op: 'select',
       cases: all.map(({ id: channel, send, value }) => ({ channel, send, value })),
       hasDefault,
@@ -119,26 +122,52 @@ async function selectCases(cases, hasDefault, at, plan) {
 
   const order = live.map(({ i }) => i).sort(() => Math.random() - 0.5)
 
-  for (const i of order) {
+  const probe = (i) => {
     const { id, send, value, zero } = all[i]
     const owner = $$ownerOf(id)
     const place = at && {
       actor: $$tracer()?.actor(),
       line: at.cases[i] || at.line,
     }
-    const ready = $$isEmpty(id)
-      ? send
-        ? []
-        : [zero, false]
-      : owner === registry.key
-        ? $$try(id, send, value, place)
-        : await $$ask(owner, { op: 'try', channel: id, send, value })
 
-    if (ready) return [i, ...ready]
+    if ($$isEmpty(id)) return send ? [] : [zero, false]
+    if (owner === registry.key) return $$try(id, send, value, place)
+
+    return $$ask(owner, { op: 'try', channel: id, send, value })
   }
 
-  if (hasDefault) return [-1]
+  for (let n = 0; n < order.length; n++) {
+    const i = order[n]
+    const ready = probe(i)
 
+    if (!ready) continue
+    if (Array.isArray(ready)) return [i, ...ready]
+
+    return resume(n, ready)
+  }
+
+  return hasDefault ? [-1] : resume(order.length)
+
+  // After the first remote probe, keep the same draw and never retry a case.
+  async function resume(n, pending) {
+    for (; n < order.length; n++) {
+      const i = order[n]
+      const ready = pending && !Array.isArray(pending) ? await pending : pending
+
+      if (ready) return [i, ...ready]
+      if (n + 1 < order.length) pending = probe(order[n + 1])
+    }
+
+    return hasDefault ? [-1] : waitForCases(registry, live)
+  }
+}
+
+// Keep the existing promise boundary for selects delegated to another thread.
+async function selectOnOwner(owner, message) {
+  return $$ask(owner, message)
+}
+
+function waitForCases(registry, live) {
   return new Promise((resolve, reject) => {
     const sid = registry.asks++
     const channels = new Map()
@@ -170,13 +199,14 @@ function localPair(registry, cases, plan) {
 
   const first = Math.random() < 0.5 ? 0 : 1
 
-  for (const i of [first, 1 - first]) {
+  for (let n = 0; n < 2; n++) {
+    const i = first ^ n
     const item = plan === undefined ? cases[i] : null
     const send = item ? (item.send ?? 'value' in item) : plan[i] === 's'
     const value = item ? item.value : send ? cases[i * 2 + 1] : undefined
     const ready = $$try(item ? item.channel.$$chan : i === 0 ? left : right, send, value)
 
-    if (ready) return [i, ...ready]
+    if (ready) return send ? [i] : [i, ready[0], ready[1]]
   }
 
   return null
@@ -205,7 +235,7 @@ export function $$try(id, send, value, at) {
       })
     }
 
-    $$pump(id)
+    if (state.senders.length || state.receivers.length) $$pump(id)
 
     return [received, true]
   }
@@ -273,7 +303,7 @@ export function $$try(id, send, value, at) {
       })
     }
 
-    $$pump(id)
+    if (state.senders.length || state.receivers.length) $$pump(id)
 
     return []
   }

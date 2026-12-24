@@ -14,18 +14,17 @@ import { snapshotLayout, snapshotTarget } from './struct-snapshots.ts'
 import { isYieldCall } from '../analysis/iterators.ts'
 import { TYPED_ARRAYS, TYPED_ELEMENTS } from '../analysis/typed-arrays.ts'
 import { hasOptionalLink } from './analysis.ts'
-import { ExpressionEmitter } from './expressions.ts'
+import { OperatorEmitter } from './operators.ts'
 import { ARROW, BINARY, POSTFIX, PRIMARY } from './syntax.ts'
 import { channelNames, profileArgument, traceSite } from './trace.ts'
 
-// Calls, `new`, array literals and conversions. A `byte[]` is a Uint8Array: a literal where the
-// checker found one expected becomes `new Uint8Array([...])`, and the conversions of Go between
+// Calls, arrays and conversions. A byte[] literal becomes new Uint8Array([...]). Conversions between
 // text and its UTF-8 bytes use TextEncoder and TextDecoder, `byte[](s)` and `string(data)`. In an
 // iterator, a generator, `yield(v)` yields: its value is `true`, since a generator that the loop
 // over it leaves is closed at that `yield` and goes no further, so `false` is never seen. Making
 // channels, queues and topics is here too, with what a topic needs where it is received or closed.
 
-export abstract class CallEmitter extends ExpressionEmitter {
+export abstract class CallEmitter extends OperatorEmitter {
   private channelNames: Map<ast.ChanExpression, string> | null = null
 
   /** With the option `trace`, one more argument of a call of the runtime: the line of `node`. */
@@ -140,15 +139,16 @@ export abstract class CallEmitter extends ExpressionEmitter {
     const line = this.traced(node) + profile
     const plan = this.options.goroutineFacts?.snapshotCalls.get(node)
 
-    if (!plan) return `$$go(${fn}, ${values}${line})`
+    if (!plan) return `${this.options.dispatch?.get(node) ?? '$$go'}(${fn}, ${values}${line})`
 
     const name = (factory: string) => this.name(factory)
+    const gate = this.options.balance?.gates.get(this.options.goroutineTargets.get(node) ?? '')
     const parameters = plan.arguments.map((entry) => (entry ? snapshotLayout(entry, name) : 'null'))
     const result = plan.result
       ? `[${snapshotLayout(plan.result, name)}, ${name(plan.result.factory)}]`
       : 'null'
 
-    return `$$callStruct(${this.expression(target, ARROW)}, ${values}, ($$args) => $$go(${literal && this.inWorker ? snapshotTarget(fn, plan, name) : fn}, $$args${line}), [${parameters.join(', ')}], ${result}${profile})`
+    return `$$callStruct(${this.expression(target, ARROW)}, ${values}, ($$args) => $$go(${literal && this.inWorker ? snapshotTarget(fn, plan, name) : fn}, $$args${line}), [${parameters.join(', ')}], ${result}${gate ? `, ${JSON.stringify(gate)}` : profile})`
   }
 
   /** `yield v` for `yield(v)` in an iterator, `yield [k, v]` for `yield(k, v)`; else `null`. */

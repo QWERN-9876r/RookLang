@@ -27,6 +27,17 @@ export comp Structures() {
       the new field value because that element has been promoted to shared memory.
     </p>
     <Example name="structs-go-for" />
+    <p>
+      When both operands are <code>int32</code>, the sum keeps that type. The same holds for
+      <code>int</code>. Operations with in-range integer literals such as <code>raw + 1</code>,
+      compound updates such as <code>+=</code> and increments such as <code>++</code> check
+      the result. Overflow and fractional quotients raise <code>RangeError</code>.
+    </p>
+    <p>
+      To handle the error locally, write <code>calibrated, err = raw + offset</code>.
+      On success <code>err == null</code>. On failure the field keeps its old value and
+      <code>err instanceof RangeError</code> is <code>true</code>.
+    </p>
     <h2>Shared structures in channels</h2>
     <p>
       Pass a typed channel to a goroutine and send a structure through it. The receiver

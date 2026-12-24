@@ -6,6 +6,7 @@ import {
   $$connect,
   $$gone,
   $$incoming,
+  $$primitive,
   $$post,
   $$reclassed,
   $$registry,
@@ -87,7 +88,6 @@ export async function $$serve(functions) {
   registry.idle = (key) => key !== registry.main && registry.ports.get(key)?.unref?.()
   port.postMessage({ hello: registry.key })
 
-  const free = () => port.postMessage({ free: true, owns: registry.states.size > 0 })
   const receive = async (data) => {
     if ('rookInspectionSession' in data)
       return $$inspectionConfigure(
@@ -116,6 +116,18 @@ export async function $$serve(functions) {
 
     if ('port' in data) return $$connect(data.port, data.through, true)
     if ('gone' in data) return $$gone(data.gone)
+    if ('batch' in data) {
+      const results = data.batch.map(({ call, name, args }) => {
+        try {
+          return { returned: call, value: functions[name](...args) }
+        } catch (error) {
+          return { returned: call, error }
+        }
+      })
+
+      return port.postMessage({ results, owns: registry.states.size > 0 })
+    }
+
     actor = data.actor
     traceId = data.traceId
 
@@ -130,13 +142,13 @@ export async function $$serve(functions) {
 
     if (actor !== undefined) globalThis[traceKey] = diagnostic ? cliTrace : trace
 
-    setTimeout(free)
-    $$adopt(data.args)
+    if (!data.args.every($$primitive)) $$adopt(data.args)
     $$reclassed(data)
 
     const { main } = registry
 
     const execute = async () => {
+      let timer
       const actor = data.actor
       const started = $$profileNow(data.profile)
       let failed = false
@@ -151,7 +163,14 @@ export async function $$serve(functions) {
         worker: registry.key,
       })
       try {
-        const value = await $$withInspectActor(id, () => functions[data.name](...data.args))
+        const result = $$withInspectActor(id, () => functions[data.name](...data.args))
+
+        if (result !== null && (typeof result === 'object' || typeof result === 'function'))
+          timer = setTimeout(() =>
+            port.postMessage({ free: data.call, owns: registry.states.size > 0 }),
+          )
+
+        const value = await result
 
         if (actor !== undefined && !diagnostic) await waitForChildren()
         if (actor !== undefined) {
@@ -159,7 +178,10 @@ export async function $$serve(functions) {
           trace.emit({ kind: 'end', actor })
         }
 
-        $$post(main, { returned: data.call, value, owns: registry.states.size > 0 }, false)
+        const reply = { returned: data.call, value, owns: registry.states.size > 0 }
+
+        if ($$primitive(value)) port.postMessage(reply)
+        else $$post(main, reply, false)
       } catch (error) {
         failed = true
         if (actor !== undefined) trace.emit({ kind: 'end', actor })
@@ -169,6 +191,7 @@ export async function $$serve(functions) {
           $$post(main, { returned: data.call, error: new Error(String(error)), owns: true }, false)
         }
       } finally {
+        if (timer !== undefined) clearTimeout(timer)
         if (started !== undefined)
           $$profileSpan(data.profile, data.name, 'Worker', started, [
             ['Task', `${main}:${data.call}`],

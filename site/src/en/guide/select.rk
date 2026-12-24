@@ -14,6 +14,8 @@ export comp Select() {
       after <code>ms</code>, so it makes a timeout, and a case whose channel is
       {' '}<code>null</code> never goes on.
     </p>
+    <p>When a local operation is ready, <code>select</code> commits it immediately. Its case or an immediate <code>default</code> runs after one <code>await</code>.</p>
+    <p>Version 1.1.0 removes an extra microtask. The branch can run earlier relative to a nearby Promise callback than in 1.0.1. Await the callback's result explicitly if you depend on it.</p>
     <GoNote message="Rook keeps Go's `select` shape, but it runs inside an async function; channel operations in its cases are awaited by the compiler." />
     <Example name="select" />
     <p>
@@ -21,9 +23,7 @@ export comp Select() {
     </p>
     <p>
       <code>tick(ms)</code> gets the time every <code>ms</code> until
-      {' '}<code>close(ticks)</code>. <code>cancel(task)</code> stops a goroutine, given the
-      Promise of <code>go</code>: it stops at once, even in the middle of a loop, and
-      the Promise fails with "goroutine cancelled".
+      {' '}<code>close(ticks)</code>. <code>cancel(task)</code> rejects the Promise with "goroutine cancelled". Cancelling a top-level call can terminate its worker along with other waiting calls. A started nested goroutine may continue running.
     </p>
     <Example name="timers" />
   </>

@@ -45,7 +45,10 @@ export abstract class ControlFlowChecker extends StatementChecker {
     const whenFalse = this.narrow(node.condition, false)
 
     this.flow = withNarrowing(before, whenTrue)
-    this.checkBlock(node.consequent.body)
+
+    const branches = this.checkedTypes.branches
+
+    branches.within(node.condition, true, () => this.checkBlock(node.consequent.body))
 
     const afterThen = this.flow
 
@@ -53,13 +56,14 @@ export abstract class ControlFlowChecker extends StatementChecker {
 
     const { alternate } = node
 
-    if (alternate?.kind === 'IfStatement') this.checkIf(alternate)
-    else if (alternate) this.checkBlock(alternate.body)
+    branches.within(node.condition, false, () => {
+      if (alternate?.kind === 'IfStatement') this.checkIf(alternate)
+      else if (alternate) this.checkBlock(alternate.body)
+    })
 
     const afterElse = this.flow
 
-    // A branch that always leaves (return, throw, break, continue) does not reach the code after
-    // the `if`, so `if x == null { return }` narrows `x` for the rest of the block.
+    // A branch that always leaves cannot reach the following statement.
     const thenLeaves = leaves(node.consequent)
     const elseLeaves = alternate !== null && leaves(alternate)
 
@@ -77,6 +81,7 @@ export abstract class ControlFlowChecker extends StatementChecker {
       const entry = this.flow
 
       if (node.condition) this.checkCondition(node.condition)
+      this.checkedTypes.loop(node, (name) => this.lookupValue(name))
       this.flow = withNarrowing(entry, node.condition ? this.narrow(node.condition, true) : [])
       this.checkBlock(node.body.body)
       if (node.update) this.checkSimpleStatement(node.update)

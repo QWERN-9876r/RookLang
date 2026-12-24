@@ -1,3 +1,4 @@
+import { arithmeticExpression } from '../analysis/arithmetic.ts'
 import type * as ast from '../ast.ts'
 import { ParserBase } from './base.ts'
 import { cannotWait, isAssignmentOperator, describe, plural } from './syntax.ts'
@@ -23,7 +24,7 @@ export abstract class SimpleStatementParser extends ParserBase {
   }
 
   /** Statements allowed in `for` headers: declarations, assignments, `i++` and expressions. */
-  protected parseSimpleStatement(): ast.SimpleStatement {
+  protected parseSimpleStatement(header = false): ast.SimpleStatement {
     const start = this.peek().start
 
     // `delete` is a keyword only at the start of a statement, followed by what it removes.
@@ -58,7 +59,14 @@ export abstract class SimpleStatementParser extends ParserBase {
 
       const values = this.parseExpressionList()
 
-      this.checkArity(targets.length, values, start)
+      if (
+        header ||
+        targets.length !== 2 ||
+        values.length !== 1 ||
+        !arithmeticExpression(values[0]!)
+      ) {
+        this.checkArity(targets.length, values, start)
+      }
 
       return { kind: 'AssignmentStatement', operator, targets, values, ...this.span(start) }
     }

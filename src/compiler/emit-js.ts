@@ -1,3 +1,7 @@
+import { balancePlan } from './analysis/balance.ts'
+import { channelRings, type RingPlan } from './analysis/channel-rings.ts'
+import { forEachChild } from './ast/walk.ts'
+import { type ComputeEntry, workerPlan } from './analysis/worker-plan.ts'
 import type * as ast from './ast.ts'
 import type { CheckResult } from './checker/checker.ts'
 import { workerComments } from './codegen/comments.ts'
@@ -7,7 +11,7 @@ import type { ImportedDecorator } from './codegen/options.ts'
 import type { CompileResult, CoreCompileOptions } from './compile.ts'
 import { workerUrl } from './runtime-module.ts'
 import { flatBufferSchemas } from './declarations/flatbuffer-schema.ts'
-import { goroutineTargets, workerProgram } from './analysis/goroutines.ts'
+import { type Goroutine, goroutineTargets, workerProgram } from './analysis/goroutines.ts'
 import type { SourceComment } from './lexer/token.ts'
 import { reexportedNames } from './analysis/reexports.ts'
 import { withoutMarks } from './source-map.ts'
@@ -47,6 +51,10 @@ export function emitJs(
     profileFile: options.runtime === 'inline' ? undefined : options.profileFile,
     dataClasses: new Set([...dataClasses, ...snapshots.factories]),
     snapshots,
+    rings:
+      checked && !options.trace && !options.profileFile && targetsByNode.size
+        ? channelRings(program, targetsByNode)
+        : new WeakMap<ast.Node, RingPlan>(),
     goroutineTargets: targetsByNode,
     goroutineFacts: facts,
     server: options.markup === 'html',
@@ -54,11 +62,72 @@ export function emitJs(
     reexports: reexportedNames(program, options.importModule),
   }
   const sourceName = options.sourceName ?? 'main.rk'
+  const targets = [...new Set(targetsByNode.values())]
+  const workerAst =
+    targets.length > 0
+      ? workerProgram(program, targetsByNode, jsOptions.dataClasses, facts?.captures)
+      : undefined
+  const balance =
+    workerAst && checked && !options.trace && !options.profileFile
+      ? balancePlan(workerAst, targets, targetsByNode, checked.types)
+      : undefined
+  const kernels = new Map<string, ComputeEntry>()
+  const schedule = workerAst
+    ? workerPlan(
+        workerAst,
+        targets,
+        kernels,
+        (name) =>
+          !options.trace &&
+          !options.profileFile &&
+          !snapshots.targets.has(name) &&
+          !snapshots.loops.has(name),
+        balance,
+      )
+    : ''
+  const dispatch = new Map<Goroutine, string>()
+
+  for (const [node, name] of targetsByNode) {
+    const entry = kernels.get(name)
+
+    if (entry) dispatch.set(node, `$$go.c${entry.slot}`)
+  }
+
+  // Only a direct operand of await cannot escape to cancel(). A call
+  // passed to another function, even inside await, still needs a handle.
+  const localDispatch = new Map<Goroutine, string>()
+
+  if (workerAst && !options.trace && !options.profileFile) {
+    const visit = (node: ast.Node): void => {
+      if (
+        node.kind === 'UnaryExpression' &&
+        node.operator === 'await' &&
+        node.argument.kind === 'GoExpression'
+      ) {
+        const target = node.argument
+        const compute = dispatch.get(target)
+
+        if (!snapshots.targets.has(targetsByNode.get(target) ?? '')) {
+          dispatch.set(target, (compute ?? '$$go') + '.wait')
+          localDispatch.set(target, '$$go.wait')
+        }
+      }
+
+      forEachChild(node, visit)
+    }
+
+    visit(program)
+  }
+
   const generated = generateJs(
     program,
     {
       ...jsOptions,
+      balance,
+      dispatch,
       goroutines: {
+        schedule,
+        kernels,
         workerUrl: options.workerUrl ?? workerUrl('main.rk', rewriteImports),
         nodeLoader: options.nodeLoader,
       },
@@ -66,16 +135,18 @@ export function emitJs(
     comments,
   )
   const main = withoutMarks(generated, source, sourceName)
-  const targets = [...new Set(targetsByNode.values())]
-  const workerAst =
-    targets.length > 0
-      ? workerProgram(program, targetsByNode, jsOptions.dataClasses, facts?.captures)
-      : undefined
   const worker = workerAst
     ? withoutMarks(
         generateJs(
           workerAst,
-          { ...jsOptions, css: undefined, explain: undefined, goroutines: { targets } },
+          {
+            ...jsOptions,
+            balance,
+            dispatch: localDispatch,
+            css: undefined,
+            explain: undefined,
+            goroutines: { targets, kernels },
+          },
           workerComments(comments, program, workerAst, source),
           program.body[0]?.start ?? program.end,
         ),

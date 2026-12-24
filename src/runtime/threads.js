@@ -51,12 +51,20 @@ export function $$ownerOf(id) {
 // Sends a message to a thread. The channels in it are counted first, as the thread gets copies,
 // and the buffers of transfer() move there. A message waits for the port of a thread that has just
 // started.
-export function $$post(key, message, route = true) {
+export function $$post(key, message, route = true, localOwner = false) {
   const registry = $$registry()
 
   if (registry.gone.has(key)) return
 
   const { channels, moved, instances } = $$walk(message)
+
+  // Check all actual handles as a staged call may also carry a remote
+  // channel inside an object. The main thread already has a direct port.
+  if (
+    channels.size &&
+    (!localOwner || ![...channels].every((channel) => registry.states.has(channel.$$chan)))
+  )
+    registry.link?.(key, channels)
 
   for (const channel of channels) $$hold(channel.$$chan, 1)
   // The copies of the instances of data classes are listed in the copy, by reference.
@@ -86,6 +94,14 @@ export function $$post(key, message, route = true) {
   registry.waiting.get(next).push([message, moved])
 }
 
+// A direct port already identifies the sender. A forwarded channel must
+// still use the routing envelope until its owner is connected.
+export function $$directPort(key) {
+  const registry = $$registry()
+
+  if (!registry.gone.has(key) && !registry.routes.has(key)) return registry.ports.get(key)
+}
+
 // A request to a thread, answered by a message with its number.
 export function $$ask(key, message) {
   const registry = $$registry()
@@ -97,7 +113,15 @@ export function $$ask(key, message) {
     const ask = registry.asks++
 
     registry.requests.set(ask, { resolve, reject, key })
-    $$post(key, { ...message, ask })
+
+    const { op, channel, value, at } = message
+    const port =
+      !at && (op === 'receive' || (op === 'send' && $$primitive(value))) && $$directPort(key)
+
+    if (port) {
+      if (op === 'receive') port.postMessage({ op, channel, ask, scalar: message.scalar })
+      else port.postMessage({ op, channel, ask, value })
+    } else $$post(key, { ...message, ask })
   })
 }
 
@@ -124,6 +148,7 @@ export function $$stopped() {
 export function $$connect(key, port, listen) {
   const registry = $$registry()
 
+  registry.routes.delete(key)
   registry.ports.set(key, port)
   if (registry.pins.get(key) > 0) port.ref?.()
   if (listen) {
@@ -193,15 +218,32 @@ export function $$incoming(key, data) {
     return
   }
 
-  $$adopt(data)
-  $$reclassed(data)
+  // Plain channel traffic has neither transferred objects nor leases.
+  // A nested channel, a struct, an error or a select result still needs
+  // the complete adoption and reconstruction path.
+  const plain =
+    !data.at && (data.op === 'receive' || (data.op === 'send' && $$primitive(data.value)))
+  const reply =
+    'answer' in data &&
+    !('error' in data) &&
+    (data.value === undefined ||
+      (Array.isArray(data.value) &&
+        data.value.length === 2 &&
+        typeof data.value[1] === 'boolean' &&
+        $$primitive(data.value[0])))
+
+  if ((!plain && !reply) || data.$$instances) {
+    $$adopt(data)
+    $$reclassed(data)
+  }
+
   if ('answer' in data) {
     const request = registry.requests.get(data.answer)
 
     registry.requests.delete(data.answer)
     if (request) $$pin(request.key, -1)
     if ('error' in data) request?.reject(data.error)
-    else if (request) request.resolve(data.value)
+    else if (request) request.resolve('ok' in data ? [data.item, data.ok] : data.value)
     else for (const value of Array.isArray(data.value) ? data.value : []) $$dropChannelValue(value)
   } else if (data.op === 'channel-received') {
     $$forgetChannelDelivery(key, data.delivery)
@@ -246,6 +288,8 @@ export function $$adopt(value) {
 // A copy in this thread. One that `own` the runtime, such as the arguments of `go` that wait for
 // a worker, moves its buffers on.
 export function $$copy(value, own = false) {
+  if (Array.isArray(value) && value.every($$primitive)) return value.slice()
+
   const { channels, moved, instances } = $$walk(value)
 
   for (const channel of channels) $$hold(channel.$$chan, 1)
@@ -325,4 +369,11 @@ export function $$walk(
   for (const item of items) $$walk(item, own, found, seen)
 
   return found
+}
+
+// Functions and symbols must still go through structured clone and fail there.
+export function $$primitive(value) {
+  const type = typeof value
+
+  return value === null || (type !== 'object' && type !== 'function' && type !== 'symbol')
 }

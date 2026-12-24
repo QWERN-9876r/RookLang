@@ -280,6 +280,23 @@ list.items.push("y")
       ),
     )
   })
+
+  it('allows methods on objects in public store state', () => {
+    const { diagnostics } = compile(`class Resources {
+    gold = 0
+    public income(amount number) {
+        this.gold += amount
+    }
+}
+store GameStore() {
+    public state resources = new Resources()
+}
+const gameStore = GameStore()
+gameStore.resources.income(10)
+`)
+
+    expect(diagnostics).toEqual([])
+  })
 })
 
 describe('store highlighting', () => {

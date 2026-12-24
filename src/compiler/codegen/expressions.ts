@@ -1,15 +1,21 @@
+import { proven } from '../checker/integer-ranges.ts'
 import type * as ast from '../ast.ts'
-import { mutexAcquisition } from '../checker/mutex.ts'
 import { implicitReceivers } from '../analysis/implicit-receivers.ts'
 import { decoratedName } from '../analysis/decorators.ts'
 import { isIterator, usesThis } from '../analysis/iterators.ts'
 import { containsElement, startsWithObjectLiteral } from './analysis.ts'
 import { CommentEmitter } from './comment-emitter.ts'
 import { PREDECLARED } from './runtime.ts'
-import { ARROW, BINARY, CONDITIONAL, POSTFIX, PRIMARY, UNARY } from './syntax.ts'
+import { ARROW, CONDITIONAL, POSTFIX, PRIMARY } from './syntax.ts'
 
 /** Expressions, with the parentheses that JS operator precedence requires. */
 export abstract class ExpressionEmitter extends CommentEmitter {
+  protected loopChecks?: ReadonlySet<ast.Expression>
+
+  protected safeInteger(node: ast.Expression): boolean {
+    return !!this.loopChecks?.has(node) || proven(this.options.types, node)
+  }
+
   /** Parameters and body of a function; implemented by FunctionEmitter. */
   protected abstract func(params: ast.Parameter[], body: ast.BlockStatement): [string, string]
 
@@ -27,6 +33,7 @@ export abstract class ExpressionEmitter extends CommentEmitter {
     return receiver
   }
 
+  protected abstract operator(node: ast.BinaryExpression | ast.UnaryExpression): [string, number]
   protected abstract call(node: ast.CallExpression): string
   protected abstract traced(node: ast.Node): string
   protected abstract anonymousStruct(node: ast.StructExpression): string
@@ -152,6 +159,14 @@ export abstract class ExpressionEmitter extends CommentEmitter {
         const type = this.options.types?.get(node)
 
         if (type?.kind === 'number' && type.integer) {
+          if (this.safeInteger(node)) {
+            // Keep literal receivers legal in JS, e.g. (12 as int32).toString().
+            if (node.expression.kind === 'NumberLiteral')
+              return [`(${node.expression.raw})`, PRIMARY]
+
+            return this.expressionWithPrecedence(node.expression)
+          }
+
           return [
             `$$checkInteger(${this.expression(node.expression, ARROW)}, "${type.integer}")`,
             POSTFIX,
@@ -222,13 +237,8 @@ export abstract class ExpressionEmitter extends CommentEmitter {
         return this.tryValue(node)
 
       case 'UnaryExpression':
-        return [
-          this.unary(node),
-          node.operator === '++' || node.operator === '--' ? POSTFIX : UNARY,
-        ]
-
       case 'BinaryExpression':
-        return [this.binary(node), BINARY[node.operator]]
+        return this.operator(node)
 
       case 'ConditionalExpression': {
         const test = this.expression(node.test, CONDITIONAL + 1)
@@ -334,67 +344,5 @@ export abstract class ExpressionEmitter extends CommentEmitter {
 
       return `${async}(${params}) => ${text}`
     })
-  }
-
-  private unary(node: ast.UnaryExpression): string {
-    if (node.operator === '<-')
-      return `await ${this.receive(node.argument, this.commaOk.has(node))}`
-
-    const lock = node.operator === 'await' && mutexAcquisition(node.argument, this.options.types)
-    const argument = lock
-      ? `${this.memberObject(lock.object, (node) => this.expression(node, POSTFIX))}.${lock.property.name}Async()`
-      : this.expression(node.argument, UNARY)
-
-    if (node.operator === '++' || node.operator === '--') return `${argument}${node.operator}`
-    if (node.operator === 'await') {
-      if (this.options.trace) return `await $$traceAwait(${argument}${this.traced(node)})`
-      if (this.options.profileFile)
-        return `await $$inspectAwait(${argument}, '${lock ? 'mutex' : 'unknown await'}')`
-    }
-
-    if (node.operator === 'typeof' || node.operator === 'await') {
-      return `${node.operator} ${argument}`
-    }
-
-    // `- -x` must not turn into `--x`.
-    const space =
-      (node.operator === '-' || node.operator === '+') && argument.startsWith(node.operator)
-
-    return `${node.operator}${space ? ' ' : ''}${argument}`
-  }
-
-  private binary(node: ast.BinaryExpression): string {
-    const { operator } = node
-    const precedence = BINARY[operator]
-    const rightAssociative = operator === '**'
-    const nullishMix = (operand: ast.Expression) =>
-      operand.kind === 'BinaryExpression' &&
-      (operator === '??'
-        ? operand.operator === '||' || operand.operator === '&&'
-        : (operator === '||' || operator === '&&') && operand.operator === '??')
-
-    const left = this.expression(
-      node.left,
-      rightAssociative ? precedence + 1 : precedence,
-      (operator === '**' && node.left.kind === 'UnaryExpression') || nullishMix(node.left),
-    )
-    const shortCircuits = operator === '&&' || operator === '||' || operator === '??'
-    const right = this.withHoisting(this.hoist && !shortCircuits, () =>
-      this.expression(
-        node.right,
-        rightAssociative ? precedence : precedence + 1,
-        nullishMix(node.right),
-      ),
-    )
-
-    let jsOperator: string = operator
-
-    if (operator === '==' || operator === '!=') {
-      const withNull = node.left.kind === 'NullLiteral' || node.right.kind === 'NullLiteral'
-
-      if (!withNull) jsOperator = `${operator}=`
-    }
-
-    return `${left} ${jsOperator} ${right}`
   }
 }

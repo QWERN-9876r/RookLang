@@ -16,6 +16,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["$$goroutine0"]:{"ports":"none"},["$$goroutine1"]:{"ports":"relay"}};
 
 const pixels = new Uint8ClampedArray(1_000_000);
 for (let i = 0; i < pixels.length; i++) {
@@ -39,7 +40,7 @@ console.log('smooth:', await smooth([3, 6, 9, 12, 15]));
 
 // go for splits an array among the processors: each part runs as a
 // goroutine, and the loop waits for all of them
-import { $$serve, $$transfer } from "rooklang/runtime";
+import { $$serve, $$transferPart } from "rooklang/runtime";
 
 const contrast = 1.5;
 async function $$goroutine0(pixels, $$from) {
@@ -48,7 +49,7 @@ async function $$goroutine0(pixels, $$from) {
     const v = pixels[$$i];
     pixels[$$i] = (v - 128) * contrast + 128;
   }
-  return $$transfer(pixels);
+  return $$transferPart(pixels);
 }
 
 async function $$goroutine1(out, $$from, values) {

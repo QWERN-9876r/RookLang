@@ -1,3 +1,4 @@
+import { $$mutexOwner } from './mutex.js'
 import { $$flatReadRoot, $$flatRestore, $$withPackedStruct } from './flatbuffer-codec.js'
 import { $$anonymousCapture, $$originalAnonymous, $$saveAnonymous } from './anonymous-struct.js'
 import { $$bindChannelValues } from './channel-values.js'
@@ -75,7 +76,7 @@ function bindStructChannel(channel, [fields, make]) {
   )
 }
 
-export async function $$callStruct(fn, args, dispatch, parameters, result) {
+export async function $$callStruct(fn, args, dispatch, parameters, result, gate) {
   if (!$$hasSharedStructs()) return Promise.resolve().then(() => fn(...args))
 
   const pool = $$structPool()
@@ -91,6 +92,17 @@ export async function $$callStruct(fn, args, dispatch, parameters, result) {
 
       return handle
     })
+
+    if (Array.isArray(gate)) {
+      const [index, key, read] = gate
+
+      if (parameters[index] && args.every((arg, i) => i === index || typeof arg === 'number')) {
+        const pending = $$mutexOwner(args[index][key])?.$$admission(read)
+
+        if (pending) await pending
+      }
+    }
+
     const value = await dispatch([...shared, pool])
 
     return result ? $$attachValue(value, ...result) : value

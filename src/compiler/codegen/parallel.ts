@@ -4,7 +4,7 @@ import { goCaptures } from '../analysis/goroutines.ts'
 import { declaredIn } from '../analysis/names.ts'
 import { snapshotLayout } from './struct-snapshots.ts'
 import type { BindingKind } from './analysis.ts'
-import { RangeLoopEmitter } from './range-loops.ts'
+import { BalanceEmitter } from './balance.ts'
 import { ARROW } from './syntax.ts'
 import { profileArgument } from './trace.ts'
 
@@ -14,7 +14,7 @@ import { profileArgument } from './trace.ts'
 // element, and `items[i]` is `items[$$i]`, the index in the part. The part goes back if the body
 // writes into it; a typed array is moved back, not copied.
 
-export abstract class ParallelLoopEmitter extends RangeLoopEmitter {
+export abstract class ParallelLoopEmitter extends BalanceEmitter {
   protected override forInStatement(node: ast.ForInStatement): void {
     const loop = partOf(node)
 
@@ -41,7 +41,9 @@ export abstract class ParallelLoopEmitter extends RangeLoopEmitter {
     const line = this.traced(node)
     const profile = profileArgument(this.options, node.start)
     const locations = line + profile
-    const start = locations ? `(name, args) => $$go(name, args${locations})` : '$$go'
+    const start = locations
+      ? `(name, args) => $$go(name, args${locations})`
+      : (this.options.dispatch?.get(node) ?? '$$go')
     const plan = this.options.goroutineFacts?.snapshotLoops.get(node)
     let dispatch = start
 
@@ -103,6 +105,8 @@ export abstract class ParallelLoopEmitter extends RangeLoopEmitter {
     // The part of a typed array moves back; without types, $$transfer leaves an array as it is.
     const plain = this.options.types?.get(loop.iterable)?.kind === 'array'
 
-    this.line(plain ? `return ${array};` : `return $$transfer(${array});`)
+    const move = this.options.trace || this.options.profileFile ? '$$transfer' : '$$transferPart'
+
+    this.line(plain ? `return ${array};` : `return ${move}(${array});`)
   }
 }

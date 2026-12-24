@@ -1,3 +1,4 @@
+import { integerErrorLocal } from '../analysis/arithmetic.ts'
 import type * as ast from '../ast.ts'
 import { forEachChild } from '../ast/walk.ts'
 
@@ -22,6 +23,13 @@ export function declarationsOf(statements: readonly ast.Statement[]): [string, B
 
   for (const statement of statements) {
     switch (statement.kind) {
+      case 'AssignmentStatement': {
+        const local = integerErrorLocal(statement)
+
+        if (local) bindings.push([local, 'let'])
+        break
+      }
+
       case 'VariableDeclaration':
         for (const name of statement.names) bindings.push([name.name, statement.keyword])
         break

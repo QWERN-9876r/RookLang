@@ -15,6 +15,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["$$goroutine0"]:{"ports":"owners"}};
 
 function countPrimes(limit) {
   let count = 0;

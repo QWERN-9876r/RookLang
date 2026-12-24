@@ -22,6 +22,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["scan"]:{"ports":"relay"}};
 
 function BatchReport($$fields = {}) {
   const $$value = ({ __proto__: BatchReport.prototype, source: "", checked: 0, rejected: 0 });

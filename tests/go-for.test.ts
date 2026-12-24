@@ -192,7 +192,7 @@ describe('generated code', () => {
     }
     pixels[$$i] = v * k + i;
   }
-  return $$transfer(pixels);
+  return $$transferPart(pixels);
 }`)
   })
 
@@ -224,8 +224,8 @@ go for i, x in xs {
     xs[i] = x
 }`)
 
-    expect(code).toContain('$$go("$$goroutine0", [])')
-    expect(code).toContain('await $$goFor($$go, "$$goroutine1", xs);')
+    expect(code).toContain('$$go.c0.wait("$$goroutine0", [])')
+    expect(code).toContain('await $$goFor($$go.c1, "$$goroutine1", xs);')
     expect(worker).toContain(`    const x = xs[$$i];
     {
       const x = 2;
@@ -329,4 +329,18 @@ describe('the parts of go for', () => {
   it('makes no more parts than elements', async () => {
     expect(await parts(new Uint8Array(3))).toHaveLength(3)
   })
+})
+
+it('preserves index offsets across multiple pieces of a shared view', () => {
+  const { stdout, stderr } = run(`
+const all=make(int32[], 1031,shared)
+const a=all.subarray(5,1028)
+go for i,_ in a {a[i]=i+1}
+let wrong=0
+for i,x in a { if x!=i+1 {wrong++} }
+console.log(wrong,all[4],all[1028])
+`)
+
+  expect(stderr).toBe('')
+  expect(stdout).toBe('0 0 0\n')
 })

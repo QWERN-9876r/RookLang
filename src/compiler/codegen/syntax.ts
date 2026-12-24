@@ -79,3 +79,10 @@ export function upperFirst(name: string): string {
 export function lowerFirst(name: string): string {
   return name.charAt(0).toLowerCase() + name.slice(1)
 }
+
+// Loose comparison with null also matches undefined.
+export function binaryOperator({ operator, left, right }: ast.BinaryExpression): string {
+  if (operator !== '==' && operator !== '!=') return operator
+
+  return left.kind === 'NullLiteral' || right.kind === 'NullLiteral' ? operator : `${operator}=`
+}

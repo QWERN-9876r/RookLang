@@ -1,3 +1,4 @@
+import { integerErrorLocal, integerErrorLocals } from './arithmetic.ts'
 import type * as ast from '../ast.ts'
 import { forEachChild } from '../ast/walk.ts'
 
@@ -71,6 +72,13 @@ export function declaredNames(node: ast.Node): Set<string> {
   const names = new Set<string>()
   const visit = (node: ast.Node): void => {
     switch (node.kind) {
+      case 'AssignmentStatement': {
+        const local = integerErrorLocal(node)
+
+        if (local) names.add(local)
+        break
+      }
+
       case 'Parameter':
         names.add(node.name.name)
         break
@@ -121,6 +129,7 @@ export function freeNames(component: {
     if (node === null) return
     switch (node.kind) {
       case 'Identifier':
+        if (integerErrorLocals.has(node)) declared.add(node.name)
         used.add(node.name)
 
         return
@@ -221,6 +230,12 @@ export function freeNames(component: {
 export function declaredIn(statements: readonly ast.Statement[]): string[] {
   return statements.flatMap((statement) => {
     switch (statement.kind) {
+      case 'AssignmentStatement': {
+        const local = integerErrorLocal(statement)
+
+        return local ? [local] : []
+      }
+
       case 'VariableDeclaration':
         return statement.names.map((name) => name.name)
 

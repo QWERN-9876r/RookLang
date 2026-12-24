@@ -15,13 +15,15 @@ export comp Goroutines() {
     <p>
       <code>go f(x)</code> calls a function as a goroutine, in another thread, and gives a
       Promise of the result. Goroutines run at once on different processors: the threads are a
-      pool of workers, Web Workers in the browser and worker threads in Node, up to one per
-      processor. Ordinary arguments and results are copied. The compiler checks that the
+      pool of workers, Web Workers in the browser and worker threads in Node, normally one per
+      logical processor. Ordinary arguments and results are copied. The compiler checks that the
       code can run without the module's mutable bindings and passes supported shared values
       through the runtime.
     </p>
     <GoNote message="Ordinary arguments and results are copied. Named structures use shared memory in supported calls." />
     <Example name="goroutines" />
+    <p>To overlap computations, save several <code>go</code> results before awaiting them. The compiler can group launches in one plan. Arguments are evaluated in order and each call keeps its own Promise. Consecutive <code>await go</code> expressions still wait for one another.</p>
+    <p>The pool accounts for work after a wait. A nested goroutine usually stays on the same worker. Another worker can take an independent numeric calculation, including one after a mutex is released. Holding the same mutex throughout each calculation serializes them.</p>
     <p>
       The program counts primes below ten million twice, first on one thread and then in ten goroutines.
       Both runs print the same count and report their own elapsed time. See the

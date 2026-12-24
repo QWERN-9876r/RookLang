@@ -1,6 +1,10 @@
-# Rook 1.0 — released
+# Rook 1.1.0
 
 **English** · [Русский](roadmap.ru.md)
+
+[Goroutines, channels and select in 1.1.0](concurrency-1.1.md). How the pool distributes work after a wait, when channels use shared memory and how microtask ordering changed.
+
+## The road to 1.0
 
 Rook 1.0.0 is the first stable release. Its stable language and package APIs are defined by the
 [1.x compatibility contract](spec.md#compatibility-in-1x). This roadmap records the milestones

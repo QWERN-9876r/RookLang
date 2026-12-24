@@ -1,0 +1,346 @@
+func identity(n number) number { return n }
+func alternate(n number) number { return n + 1 }
+
+func work(n number) number {
+  let result = 0
+  for i in 0..n { result += i % 17 }
+  return result
+}
+
+async func delayed(n number) number {
+  <-after(2)
+  return n
+}
+
+async func children(n number) number {
+  let total = 0
+  for i in 0..n { total += await(go identity(i)) }
+  return total
+}
+
+func readPayload(data float64[]) number {
+  return data[0] + data[data.length - 1]
+}
+
+async func produce(out chan chan number, n number) {
+  const pipe = chan<number>(8)
+  out <-pipe
+  for i in 0..n { pipe <-i }
+  close(pipe)
+}
+
+async func consume(pipe chan number) number {
+  let total = 0
+  for value in pipe { total += value }
+  return total
+}
+
+export async func pipeline(n number) number {
+  const out = chan<chan number>(1)
+  const producer = go produce(out, n)
+  const pipe = <-out
+  close(out)
+  if pipe == null { return -1 }
+  const total = await(go consume(pipe))
+  await producer
+  return total
+}
+
+export async func nested(n number) number { return await(go children(n)) }
+
+export async func sequential(n number) number {
+  let total = 0
+  for i in 0..n { total += await(go identity(i)) }
+  return total
+}
+
+export async func burst(kind string, n number) number {
+  const tasks Promise<number>[] = []
+  const payload = make(float64[], 16384)
+  payload[0] = 3
+  for i in 0..n {
+    switch kind {
+    case 'mixed':
+      if i % 2 == 0 { tasks.push(go identity(i)) } else { tasks.push(go alternate(i)) }
+    case 'parallel':
+      tasks.push(go work(100000))
+    case 'uneven':
+      tasks.push(go work(i % 8 == 0 ? 500000 : 1000))
+    case 'async':
+      tasks.push(go delayed(i))
+    case 'payload':
+      tasks.push(go readPayload(payload))
+    default:
+      tasks.push(go identity(i))
+    }
+  }
+  let sum = 0
+  for task in tasks { sum += await task }
+  return sum
+}
+
+func add(x, y number) number { return x + y }
+
+export async func grouped(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n {
+    const a = go identity(i)
+    const b = go alternate(i)
+    const c = go add(i, 2)
+    const d = go identity(i + 3)
+    tasks.push(a, b, c, d)
+  }
+  let sum = 0
+  for task in tasks { sum += await task }
+  return sum
+}
+
+export func detached(n number) {
+  for i in 0..n {
+    go add(i, 1)
+    go add(i, 2)
+    const a = i * 2
+    go identity(a)
+    go alternate(a)
+  }
+}
+
+export func ranged(n number) {
+  for i in 0..n { go identity(i) }
+}
+
+async func sendNumbers(pipe chan number, n number) {
+  for i in 0..n { pipe <-i }
+  close(pipe)
+}
+
+export async func mainChannel(n number) number {
+  const pipe = chan<number>(1)
+  const producer = go sendNumbers(pipe, n)
+  const consumer = go consume(pipe)
+  await producer
+  return await consumer
+}
+
+export async func sequentialPair(n number) number {
+  let total = 0
+  for i in 0..n { total += await(go add(i, 1)) }
+  return total
+}
+
+export async func bufferedChannel(n number) number {
+  const pipe = chan<number>(64)
+  const producer = go sendNumbers(pipe, n)
+  const consumer = go consume(pipe)
+  await producer
+  return await consumer
+}
+
+async func sendFlags(pipe chan bool, n number) {
+  for i in 0..n { pipe <-(i % 2 == 0) }
+  close(pipe)
+}
+
+async func countFlags(pipe chan bool) number {
+  let total = 0
+  for value in pipe { if value { total += 1 } }
+  return total
+}
+
+export async func flagChannel(n number) number {
+  const pipe = chan<bool>(7)
+  const consumer = go countFlags(pipe)
+  const producer = go sendFlags(pipe, n)
+  await producer
+  return await consumer
+}
+
+export async func singleLong(n number) number {
+  const pipe = chan<number>(1)
+  const consumer = go consume(pipe)
+  const producer = go sendNumbers(pipe, n)
+  await producer
+  return await consumer
+}
+
+export async func singleFlags(n number) number {
+  const pipe = chan<bool>(1)
+  const consumer = go countFlags(pipe)
+  const producer = go sendFlags(pipe, n)
+  await producer
+  return await consumer
+}
+
+export async func doubleChannel(n number) number {
+  const pipe = chan<number>(2)
+  const producer = go sendNumbers(pipe, n)
+  const consumer = go consume(pipe)
+  await producer
+  return await consumer
+}
+
+export async func wideChannel(n number) number {
+  const pipe = chan<number>(257)
+  const consumer = go consume(pipe)
+  const producer = go sendNumbers(pipe, n)
+  await producer
+  return await consumer
+}
+
+async func nestedJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go work(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func nestedCPU(n number) number { return await(go nestedJobs(n)) }
+
+async func resumeJob(n number) number {
+  <-after(1)
+  return work(n)
+}
+
+async func joinedJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go resumeJob(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func resumedCPU(n number) number { return await(go joinedJobs(n)) }
+
+func tiled(n number) number {
+  let total = 0
+  for i in 0..n {
+    for j in 0..16 { total += (i * 16 + j) % 17 }
+  }
+  return total
+}
+
+func scratch(n number) number {
+  const cells number[] = [0, 0, 0, 0]
+  let total = 0
+  for i in 0..n {
+    cells[i % 4] += i % 17
+    total += cells[i % 4]
+  }
+  return total
+}
+
+async func stages(n number) number {
+  <-after(1)
+  const width = n + 1
+  <-after(1)
+  const count = width - 1
+  let total = 0
+  for i in 0..count { total += i % 17 }
+  return total * 2 + width
+}
+async func tiledJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go tiled(125000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func loopsCPU(n number) number { return await(go tiledJobs(n)) }
+
+async func scratchJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go scratch(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func arrayCPU(n number) number { return await(go scratchJobs(n)) }
+
+async func stagesJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go stages(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func stagesCPU(n number) number { return await(go stagesJobs(n)) }
+
+func branches(n number) number {
+  let total = 0
+  for i in 0..n {
+    if i % 3 == 0 { total += i % 17 } else if i % 5 == 0 { total -= i % 13 } else { total += 1 }
+  }
+  return total
+}
+
+async func branchesJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go branches(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func branchesCPU(n number) number { return await(go branchesJobs(n)) }
+
+func dynamic(n number, width number) number {
+  const bins = make(float64[], width)
+  let total = 0
+  for i in 0..n {
+    bins[i % width] += i % 17
+    total += bins[i % width]
+  }
+  return total
+}
+
+async func dynamicJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go dynamic(2000000, 257)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func dynamicCPU(n number) number { return await(go dynamicJobs(n)) }
+
+func sums(n number) number {
+  let a = 0
+  let b = 0
+  let c = 0
+  for i in 0..n {
+    a += i % 17
+    b += (i % 17) * 2
+    c += 1
+  }
+  return a + b + c
+}
+
+async func sumsJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go sums(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func sumsCPU(n number) number { return await(go sumsJobs(n)) }
+
+func dependent(n number) number {
+  let total = 1
+  for i in 0..n { total = (total * 3 + i) % 65536 }
+  return total
+}
+
+async func dependentJobs(n number) number {
+  const tasks Promise<number>[] = []
+  for i in 0..n { tasks.push(go dependent(2000000)) }
+  let total = 0
+  for task in tasks { total += await task }
+  return total
+}
+
+export async func dependentCPU(n number) number { return await(go dependentJobs(n)) }

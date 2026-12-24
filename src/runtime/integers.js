@@ -13,3 +13,16 @@ export function $$checkInteger(value, type) {
 
   return value
 }
+
+// JS evaluates the receiver and key once, reads before the RHS (which may await),
+// and returns the old value for postfix updates. Validate before invoking a setter.
+export function $$integerTarget(object, key, type) {
+  return {
+    get value() {
+      return object[key]
+    },
+    set value(next) {
+      object[key] = $$checkInteger(next, type)
+    },
+  }
+}

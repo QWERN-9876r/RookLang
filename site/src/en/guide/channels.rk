@@ -34,6 +34,7 @@ export comp Channels() {
       See the <a href="../../reference/language/concurrency/#channels">channel specification</a>
       for the buffer, waiting and closing rules.
     </p>
+    <p>A private one-slot channel can become a local variable when the compiler proves the send and receive ready. A pair of goroutines exchanging numbers or booleans can use a shared ring buffer. Browsers require cross-origin isolation for this path. The ordinary queue follows the same waiting and closing rules.</p>
   </>
 }
 

@@ -16,6 +16,7 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$startWorker.schedule = {["$$goroutine0"]:{"ports":"relay"},["average"]:{"ports":"relay"}};
 
 async function sumInParts(numbers, parts) {
   const size = Math.ceil(numbers.length / parts);

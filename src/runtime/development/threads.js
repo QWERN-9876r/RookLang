@@ -60,6 +60,8 @@ export function $$post(key, message, route = true) {
 
   const { channels, moved, instances, arrays } = $$walk(message)
 
+  if (channels.size) registry.link?.(key, channels)
+
   for (const channel of channels) $$hold(channel.$$chan, 1)
   // The copies of the instances of data classes are listed in the copy, by reference.
   if (instances.length > 0) message = { ...message, $$instances: instances }
@@ -127,6 +129,7 @@ export function $$stopped() {
 export function $$connect(key, port, listen) {
   const registry = $$registry()
 
+  registry.routes.delete(key)
   registry.ports.set(key, port)
   if (registry.pins.get(key) > 0) port.ref?.()
   if (listen) {
@@ -252,6 +255,8 @@ export function $$adopt(value) {
 // A copy in this thread. One that `own` the runtime, such as the arguments of `go` that wait for
 // a worker, moves its buffers on.
 export function $$copy(value, own = false) {
+  if (Array.isArray(value) && value.every($$primitive)) return value.slice()
+
   const { channels, moved, instances, arrays } = $$walk(value)
 
   for (const channel of channels) $$hold(channel.$$chan, 1)
@@ -343,4 +348,11 @@ export function $$walk(
   for (const item of items) $$walk(item, own, found, seen)
 
   return found
+}
+
+// Functions and symbols must still go through structured clone and fail there.
+export function $$primitive(value) {
+  const type = typeof value
+
+  return value === null || (type !== 'object' && type !== 'function' && type !== 'symbol')
 }

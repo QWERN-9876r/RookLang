@@ -3,9 +3,9 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { runtimeFiles } from '../scripts/runtime-sources.ts'
+import { runtimeFiles, workerSpans } from '../scripts/runtime-sources.ts'
 import { compile as compileInBrowser } from '../src/browser.ts'
-import { RUNTIME_FILES } from '../src/runtime/sources.ts'
+import { RUNTIME_FILES, WORKER_SPANS } from '../src/runtime/sources.ts'
 import { compile } from '../src/index.ts'
 import { moduleProject } from './project.ts'
 
@@ -29,6 +29,10 @@ describe('the runtime', () => {
     )
   })
 
+  it('indexes the current runtime statements', () => {
+    expect(WORKER_SPANS).toEqual(workerSpans(RUNTIME_FILES))
+  })
+
   it.each(['rooklang/runtime', 'rooklang/runtime/flatbuffers'])(
     'exports the names for %s',
     async (specifier) => {
@@ -36,6 +40,7 @@ describe('the runtime', () => {
       const snapshots = specifier.endsWith('/flatbuffers')
       const declared = Object.entries(RUNTIME_FILES).flatMap(([file, code]) =>
         ![
+          'channel-local.js',
           'channel-values.js',
           'flatbuffer-codec.js',
           'flatbuffer-access.js',
@@ -105,6 +110,7 @@ cancel(go func() {}())`)
     expect(code).toContain(`import {
   $$cancel,
   $$channels,
+  $$computeWorker,
   $$deque,
   $$goWorker,
   $$shared,
@@ -123,7 +129,7 @@ cancel(go func() {}())`)
     const { code, worker } = compile('func f() number {\n    return 1\n}\nconst n = await go f()')
 
     expect(code).toContain('async function $$startWorker(name) {')
-    expect(code).toContain('import { $$goWorker } from "rooklang/runtime";')
+    expect(code).toContain('import { $$computeWorker, $$goWorker } from "rooklang/runtime";')
     expect(worker).toContain('import { $$serve } from "rooklang/runtime";')
   })
 })

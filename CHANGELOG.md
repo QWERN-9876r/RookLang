@@ -9,6 +9,19 @@ that led to it.
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
 
+## 1.1.0
+
+- Arithmetic on `int` and `int32` keeps integer types, including compatible literals, compound assignments, `++` and `--`. Overflow and fractional quotients now raise `RangeError`. Widen an operand to `number` first for fractional results.
+- In `calibrated, err = raw + offset`, a range error goes to `err` and leaves the field unchanged.
+- The compiler groups independent launches and reduces dispatch overhead for sequential `await go` and parts of a `go for`.
+- The pool accounts for computation after a wait. Workers can take independent nested jobs and continuations.
+- A private one-slot channel can become a variable. Verified producer and consumer pairs use a shared ring buffer where available.
+- Inline worker modules include less runtime code and defer part of their initialization.
+
+**When upgrading**, rebuild the application and workers together. A ready local `select` or immediate `default` now takes one await. Its branch can run earlier relative to a JavaScript microtask.
+
+[rooklang 1.1.0 — goroutines, channels, select and measurements](docs/concurrency-1.1.md)
+
 ## 1.0.1
 
 - Browser markup reflects a boolean `disabled` on `<fieldset>`. A bound `<select>` applies its

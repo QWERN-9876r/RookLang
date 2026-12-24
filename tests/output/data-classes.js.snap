@@ -16,6 +16,8 @@ async function $$startWorker(name) {
 }
 
 const $$go = (name, args) => $$goWorker($$startWorker, name, args);
+$$go.wait = (name, args) => $$goWorker($$startWorker, name, args, undefined, undefined, true);
+$$startWorker.schedule = {["biggest"]:{"ports":"relay"}};
 
 class Order {
   items = [];
@@ -41,7 +43,7 @@ function biggest(orders) {
 }
 
 const orders = [new Order([3, 4]), new Order([10, 2, 1]), new Order([7])];
-const best = await $$go("biggest", [orders]);
+const best = await $$go.wait("biggest", [orders]);
 console.log(best instanceof Order, best.total());
 
 // data-classes.worker.js

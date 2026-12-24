@@ -1,3 +1,4 @@
+import { workerRuntime } from './worker-runtime.ts'
 import {
   DEVELOPMENT_RUNTIME,
   FLATBUFFERS_RUNTIME_MODULE,
@@ -80,6 +81,7 @@ export function runtimeCode(
   names: readonly string[],
   mode: RuntimeMode,
   development = false,
+  worker?: string,
 ): string[] {
   if (development && mode === 'import') {
     return [
@@ -118,9 +120,12 @@ export function runtimeCode(
 
   // The files only declare, but for a few that register what a thread shares, so their order does
   // not matter: the one of RUNTIME_FILES.
-  const code = [...files]
-    .filter(([file]) => needed.has(file))
-    .flatMap(([, { code }], i) => [...(i > 0 ? [''] : []), ...code.split('\n')])
+  const code =
+    worker !== undefined
+      ? workerRuntime(needed, names, worker)
+      : [...files]
+          .filter(([file]) => needed.has(file))
+          .flatMap(([, { code }], i) => [...(i > 0 ? [''] : []), ...code.split('\n')])
   const list = names.join(', ')
 
   // A function of its own keeps the names of the runtime that are not `$$`, such as check() of

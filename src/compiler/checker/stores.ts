@@ -29,6 +29,17 @@ export abstract class StoreChecker extends SharedStateChecker {
       callee.kind === 'MemberExpression' &&
       mayChange(this.typeOfChecked(callee.object), callee.property.name)
     ) {
+      const receiver = nonNull(this.typeOfChecked(callee.object))
+      const member = this.findMember(receiver, callee.property.name, callee.property)
+
+      if (
+        (receiver.kind === 'object' || receiver.kind === 'class') &&
+        member !== undefined &&
+        member !== 'any' &&
+        member.method
+      )
+        return
+
       this.checkStoreMemberWrite(callee.object, node)
     }
   }
