@@ -4,7 +4,7 @@ import styles from './shared-benchmark.module.css'
 
 // Reference measurements supplied by the maintainer, not a benchmark run on page load.
 const RESULTS = [144.39, 4.44, 8.47]
-const MULTIPLIER = (RESULTS[0] / RESULTS[2]).toFixed(1)
+const MULTIPLIER = (RESULTS[0] / RESULTS[1]).toFixed(1)
 
 export comp SharedBenchmark() {
   const h = text().home

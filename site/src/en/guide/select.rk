@@ -12,7 +12,8 @@ export comp Select() {
       the case, <code>{'case out <- v:'}</code> sends, and <code>default</code> runs when
       nothing is ready at once. <code>after(ms)</code> is a channel that gets the time once,
       after <code>ms</code>, so it makes a timeout, and a case whose channel is
-      {' '}<code>null</code> never goes on.
+      {' '}<code>null</code> never goes on. When several cases are ready, one is chosen at
+      random: the order in the source gives no priority.
     </p>
     <p>When a local operation is ready, <code>select</code> commits it immediately. Its case or an immediate <code>default</code> runs after one <code>await</code>.</p>
     <p>Version 1.1.0 removes an extra microtask. The branch can run earlier relative to a nearby Promise callback than in 1.0.1. Await the callback's result explicitly if you depend on it.</p>

@@ -31,5 +31,34 @@ export comp Numbers() {
       копий.
     </p>
     <Example name="typed-arrays" />
+    <h2>Проверяемая целочисленная арифметика</h2>
+    <p>
+      <code>int</code> хранит безопасные целые числа JavaScript, а <code>int32</code> — целые
+      от −2³¹ до 2³¹−1; в JavaScript оба представлены <code>number</code>. Операторы
+      {' '}<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code> и
+      {' '}<code>**</code> сохраняют целочисленный тип, когда оба операнда <code>int</code> или оба
+      {' '}<code>int32</code>; пара <code>int32</code> и <code>int</code> даёт <code>int</code>.
+      Целый литерал в диапазоне второго операнда принимает его тип с любой стороны:
+      {' '}<code>x - 1</code>, <code>2 * x</code>, <code>x + -3</code>. Смешивание с
+      {' '}<code>number</code>, дробный литерал или литерал вне диапазона дают <code>number</code>.
+    </p>
+    <p>
+      Каждый промежуточный результат проверяется до записи: переполнение, дробное частное,
+      деление или остаток от деления на ноль, бесконечность и <code>NaN</code> вызывают
+      {' '}<code>RookRangeError</code> — подкласс <code>RangeError</code>. Округления и переноса
+      через границу диапазона нет. Составные присваивания (<code>+=</code>, <code>*=</code>,
+      {' '}<code>/=</code> и другие), <code>++</code> и <code>--</code> тоже проверяют новый
+      результат. Для дробного деления сначала расширьте операнд до <code>number</code>:
+      {' '}<code>{'const n number = x'}</code>, затем <code>n / 2</code>.
+    </p>
+    <p>
+      Преобразование вычисленного <code>number</code> в целый тип проверяется на диапазон:
+      {' '}<code>value as int</code> и <code>value as int32</code>. В отдельном присваивании
+      ошибку диапазона можно получить второй целью — <code>limit, err = limit + 1</code>.
+      При успехе <code>err</code> равен <code>null</code>, при ошибке первая цель сохраняет
+      прежнее значение. Подробнее о проверках — в разделе
+      {' '}<a href="../errors/">«Ошибки и defer»</a>.
+    </p>
+    <Example name="integers" />
   </>
 }

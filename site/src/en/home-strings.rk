@@ -4,13 +4,13 @@ import { HomeStrings } from '../i18n.rk'
 
 export const HOME HomeStrings = {
   benchmarkContext: 'Catalog relay · reference run',
-  benchmarkClaim: 'faster than copying complete objects',
+  benchmarkClaim: 'Delta messages: faster than copying complete objects',
   benchmarkConditions: '4 goroutines · 1 MiB per worker · 256 steps. Median of 5 warmed-up runs.',
   benchmarkLink: 'Run it on your device',
   benchmarkCopies: 'Copied objects',
   benchmarkDeltas: 'Delta messages',
   benchmarkShared: 'Shared struct',
-  benchmarkNote: 'A run supplied by the maintainer. Delta messages send only the numeric shard. Results depend on the device and workload.',
+  benchmarkNote: 'A run supplied by the maintainer. Delta messages send only the numeric shard and are about 1.9× faster than the shared struct. Results depend on the device and workload.',
 
   releaseVersion: 'Rook 1.1.0',
   releaseStatus: 'Concurrency',
@@ -38,7 +38,7 @@ export const HOME HomeStrings = {
   ratio: ratio => `${ratio.toFixed(1)}×`,
   featuresTitle: 'Inside Rook',
   goroutinesTitle: 'Goroutines on real threads',
-  goroutinesText: 'go f(x) runs a function in a pool of Web Workers or worker threads, one per processor, and gives a Promise of its result. No worker files, no messages written by hand.',
+  goroutinesText: 'go f(x) runs a function in a pool of Web Workers or worker threads, normally one per logical processor, and gives a Promise of its result. No worker files, no messages written by hand.',
   channelsTitle: 'Channels and select',
   channelsText: 'Goroutines in any thread pass values through channels, wait on several at once and stop waiting with after(ms), as in Go.',
   channelsMore: 'Watch it move by move',

@@ -198,9 +198,8 @@ export async func createEngine(size number, population number, mode number, para
 
         for lane in REGIONS {
             const message = packets[lane]
-            const published = acknowledgements[lane].message
             view.publish(world, lane, message, mode != CHANGES, mode != SHARED || world.areas[lane] != message.version)
-            bytes += 8 * ((published.denseCells?.length ?? published.cells.length) + published.homes.length + published.units.length + 3)
+            bytes += 8 * ((message.denseCells?.length ?? message.cells.length) + message.homes.length + message.units.length + 3)
         }
 
         view.complete(world, patch, tick, sequence)

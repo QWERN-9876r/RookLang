@@ -30,5 +30,34 @@ export comp Numbers() {
       which the goroutines of <code>go for</code> write into without copies.
     </p>
     <Example name="typed-arrays" />
+    <h2>Checked integer arithmetic</h2>
+    <p>
+      <code>int</code> holds JavaScript safe integers, and <code>int32</code> holds integers
+      from −2³¹ to 2³¹−1; in JavaScript both are <code>number</code>. The operators
+      {' '}<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code> and
+      {' '}<code>**</code> keep an integer type when both operands are <code>int</code> or both
+      are <code>int32</code>; a pair of <code>int32</code> and <code>int</code> gives
+      <code>int</code>. An integer literal in range takes the type of the other operand on either
+      side: <code>x - 1</code>, <code>2 * x</code>, <code>x + -3</code>. Mixing with
+      <code>number</code>, a fractional literal or an out-of-range literal gives
+      <code>number</code>.
+    </p>
+    <p>
+      Every intermediate result is checked before it is written: overflow, a fractional quotient,
+      division or remainder by zero, infinity and <code>NaN</code> raise
+      {' '}<code>RookRangeError</code>, a subclass of <code>RangeError</code>. There is no
+      rounding or wraparound at a range boundary. Compound assignments (<code>+=</code>,
+      {' '}<code>*=</code>, <code>/=</code> and others), <code>++</code> and <code>--</code>
+      check the new value too. For a fractional result, widen an operand to <code>number</code>
+      first: <code>{'const n number = x'}</code>, then <code>n / 2</code>.
+    </p>
+    <p>
+      A cast from a computed <code>number</code> to an integer type is range checked:
+      {' '}<code>value as int</code> and <code>value as int32</code>. In a standalone assignment,
+      a range error can be received as a second target — <code>limit, err = limit + 1</code>.
+      On success <code>err</code> is <code>null</code>; on failure the first target keeps its old
+      value. See <a href="../errors/">Errors and defer</a> for the error checks.
+    </p>
+    <Example name="integers" />
   </>
 }

@@ -1,0 +1,19 @@
+// Целочисленная арифметика int32 и int сохраняет тип
+let limit int32 = 2_147_483_647
+
+// При переполнении err получает RookRangeError, а limit сохраняет прежнее значение
+limit, err = limit + 1
+if err != null {
+  console.log(err instanceof RangeError, limit)
+}
+
+// У 7 / 2 дробный результат: та же проверка не пропускает его
+let count int32 = 7
+count, err = count / 2
+if err != null {
+  console.log(count)
+}
+
+// Для дробного результата расширьте значение до number
+const ratio number = count
+console.log(ratio / 2)

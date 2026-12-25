@@ -1,0 +1,19 @@
+// Checked integer arithmetic: int32 and int keep their type
+let limit int32 = 2_147_483_647
+
+// On overflow, err receives RookRangeError and limit keeps its old value
+limit, err = limit + 1
+if err != null {
+  console.log(err instanceof RangeError, limit)
+}
+
+// 7 / 2 has a fractional result: the same checked arithmetic rejects it
+let count int32 = 7
+count, err = count / 2
+if err != null {
+  console.log(count)
+}
+
+// Widen to number for a fractional result
+const ratio number = count
+console.log(ratio / 2)

@@ -47,7 +47,7 @@ import { Adoption } from './guide/adoption.rk'
 export const SECTIONS Section[] = [
   { id: 'intro', title: 'Что такое Rook', group: 'Язык', content: Intro },
   { id: 'variables', title: 'Переменные и типы', group: 'Язык', content: Variables },
-  { id: 'bigint', title: 'bigint и типизированные массивы', group: 'Язык', content: Numbers },
+  { id: 'bigint', title: 'Целые, bigint и типизированные массивы', group: 'Язык', content: Numbers },
   { id: 'queues', title: 'Очереди', group: 'Язык', content: Queues },
   { id: 'null', title: 'null, union и сужение', group: 'Язык', content: NullSafety },
   { id: 'functions', title: 'Функции', group: 'Язык', content: Functions },

@@ -10,7 +10,7 @@ export comp Brand() {
     <img class={styles.logo} src={logo} alt="" width={24} height={24} />
     <span class={styles.name}>
       Rook
-      <span class={styles.version}>v1.0</span>
+      <span class={styles.version}>v1.1</span>
     </span>
   </a>
 }

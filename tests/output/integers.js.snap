@@ -1,0 +1,40 @@
+// integers.js
+
+// Checked integer arithmetic: int32 and int keep their type
+import { $$checkInteger, $$rookRangeError } from "rooklang/runtime";
+
+let limit = 2_147_483_647;
+
+// On overflow, err receives RookRangeError and limit keeps its old value
+let err;
+let $$0, $$1 = null;
+try { $$0 = $$checkInteger(limit + 1, "int32"); } catch ($$caught) {
+  if (!($$caught instanceof $$rookRangeError)) throw $$caught;
+  $$1 = $$caught;
+}
+if ($$1 === null) limit = $$0;
+err = $$1;
+if (err != null) {
+  console.log(err instanceof RangeError, limit);
+}
+
+// 7 / 2 has a fractional result: the same checked arithmetic rejects it
+let count = 7;
+let $$2, $$3 = null;
+try { $$2 = $$checkInteger(count / 2, "int32"); } catch ($$caught) {
+  if (!($$caught instanceof $$rookRangeError)) throw $$caught;
+  $$3 = $$caught;
+}
+if ($$3 === null) count = $$2;
+err = $$3;
+if (err != null) {
+  console.log(count);
+}
+
+// Widen to number for a fractional result
+const ratio = count;
+console.log(ratio / 2);
+
+// integers.d.ts
+
+export {};

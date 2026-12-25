@@ -2,35 +2,47 @@
 
 **English** · [Русский](roadmap.ru.md)
 
-[Goroutines, channels and select in 1.1.0](concurrency-1.1.md). How the pool distributes work after a wait, when channels use shared memory and how microtask ordering changed.
+Rook 1.1.0 is a minor release under the 1.x compatibility contract. It needs no new syntax or flags,
+but changes checked integer arithmetic, how the pool schedules goroutines and when a ready `select`
+runs its branch.
 
-## The road to 1.0
+## What shipped in Rook 1.1.0
 
-Rook 1.0.0 is the first stable release. Its stable language and package APIs are defined by the
-[1.x compatibility contract](spec.md#compatibility-in-1x). This roadmap records the milestones
-that led to the release; it is not a list of requirements still waiting for 1.0. The same roadmap
-is [on the site](https://rooklang.tech/roadmap/).
+- Checked arithmetic on `int` and `int32` keeps the integer type. Overflow and a fractional quotient
+  raise `RookRangeError`; widen an operand to `number` for a fractional result. In
+  `calibrated, err = raw + offset` a range error goes to `err` and the field keeps its old value.
+- The compiler groups independent `go` launches in one plan and can send several calls in one
+  message. The pool accounts for work after `await` and can give an independent numeric calculation,
+  including one after a mutex is released, to a free worker. Workers can also share nested work and
+  continuations.
+- A private one-slot channel can become a variable, and a recognized producer and consumer pair can
+  use a shared ring buffer when the platform supports it. Browsers need cross-origin isolation;
+  otherwise the ordinary queue works the same way.
+- An inline worker module is smaller, and part of its initialization is deferred until first use.
+  See the [1.1.0 concurrency notes](concurrency-1.1.md) for measurements.
+- A ready local `select` or immediate `default` runs its branch after one `await`, without the extra
+  microtask of 1.0.1. Rebuild the application and its workers together when upgrading.
 
-## Rook's direction
-
-Rook does not try to be a wider TypeScript. Its place is **real threads in the browser and in Node,
-checked by the compiler, and UI without a framework, in a language that compiles to readable
-JavaScript you can keep.** Each phase below makes that place stronger.
+The full list and upgrade notes are in the [changelog](../CHANGELOG.md).
 
 ## Rook today
 
+Rook does not try to be a wider TypeScript. Its place is **real threads in the browser and in Node,
+checked by the compiler, and UI without a framework, in a language that compiles to readable
+JavaScript you can keep.**
+
 ### What is already there
 
-| Concern                                            | How it is                                                                                                                                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Goroutines are an emulation on the event loop      | `go f(x)` runs `f` on another thread, a Web Worker or a Node worker thread. Inside a thread, channels and `select` work on its event loop, as `async` code does.                                        |
-| Data races, as in Go                               | What goes to another thread is copied (`structuredClone`) or moved with `transfer(x)`, and the compiler checks that it can be. Memory is shared only through a `SharedArrayBuffer` made for it.         |
-| The runtime makes the bundle bigger                | A module imports only the functions of `rooklang/runtime` its code uses; a program without channels, goroutines or markup imports none. All of the runtime is about 19 KB gzipped, before minification. |
-| There are no libraries                             | Rook imports any JS module and takes the types from TypeScript declarations (`.d.ts`, `@types/*`): the libraries of Rook are those of npm.                                                              |
-| A Rook component cannot go into a React or Vue app | `@html-tag` makes a component a web component, a custom element that React, Vue, Svelte and plain HTML use as any other.                                                                                |
-| TypeScript code cannot use Rook modules            | `rook build` writes a `.d.ts` next to each `.js`.                                                                                                                                                       |
-| Debugging is blind                                 | Source maps: stack traces, in goroutines too, and debuggers show the lines of the `.rk` file.                                                                                                           |
-| Builds and tests                                   | The Vite plugin `rooklang/vite`; Vitest runs Rook code, goroutines included.                                                                                                                            |
+| Concern                                            | How it is                                                                                                                                                                                          |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Goroutines are an emulation on the event loop      | `go f(x)` runs `f` on another thread, a Web Worker or a Node worker thread. Inside a thread, channels and `select` work on its event loop, as `async` code does.                                   |
+| Data races, as in Go                               | What goes to another thread is copied (`structuredClone`) or moved with `transfer(x)`, and the compiler checks that it can be. Memory is shared only through a `SharedArrayBuffer` made for it.    |
+| The runtime makes the bundle bigger                | A module imports only the functions of `rooklang/runtime` its code uses; a program without channels, goroutines or markup imports none, and the runtime is included only where a feature needs it. |
+| There are no libraries                             | Rook imports any JS module and takes the types from TypeScript declarations (`.d.ts`, `@types/*`): the libraries of Rook are those of npm.                                                         |
+| A Rook component cannot go into a React or Vue app | `@html-tag` makes a component a web component, a custom element that React, Vue, Svelte and plain HTML use as any other.                                                                           |
+| TypeScript code cannot use Rook modules            | `rook build` writes a `.d.ts` next to each `.js`.                                                                                                                                                  |
+| Debugging is blind                                 | Source maps: stack traces, in goroutines too, and debuggers show the lines of the `.rk` file.                                                                                                      |
+| Builds and tests                                   | The Vite plugin `rooklang/vite`; Vitest runs Rook code, goroutines included.                                                                                                                       |
 
 ### Not locked in
 
@@ -40,7 +52,7 @@ the code that uses channels, goroutines or markup: plain JS under the MIT licens
 as a dependency or copied into the project. This is a promise of the language, and the guide shows
 how (the section "Rook in an existing project").
 
-## Milestones shipped in 1.0
+## History: Rook 1.0 milestones
 
 ### Phase 0 — say what is there _(done)_
 
@@ -113,9 +125,9 @@ the [language specification](spec.md).
 - Measurements led to fast paths for ready local operations on buffered channels and for
   a local two-case `select`.
 
-## Rook 1.0.0 — released
+## Rook 1.0.0 — released 2026-12-03
 
-Rook 1.0.0 is released. Every release gate below has been met:
+Rook 1.0.0 was released on 3 December 2026. Every release gate below was met:
 
 - the [compatibility contract](spec.md#compatibility-in-1x) defines the stable core and public tools,
   and the compiler accepts the 1.0 syntax;

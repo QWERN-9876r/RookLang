@@ -11,21 +11,53 @@ func guide(id string) string {
 export comp RoadmapText() {
   return <>
     <h1>Rook 1.1.0</h1>
-    <p><a href={`${REPOSITORY}/blob/main/docs/concurrency-1.1.md`}>Goroutines, channels and select in 1.1.0</a>. How the pool distributes work after a wait, when channels use shared memory and how microtask ordering changed.</p>
-    <h2>The road to 1.0</h2>
     <p>
-      Rook 1.0.0 is the first stable release. The
-      {' '}<a href="../reference/language/compatibility/">1.x compatibility contract</a>
-      {' '}defines the stable language and package APIs. See the
-      {' '}<a href={`${REPOSITORY}/blob/main/CHANGELOG.md`}>release notes and upgrade guide</a>.
+      Rook 1.1.0 is a minor release under the 1.x compatibility contract. It needs no new
+      syntax or flags, but changes checked integer arithmetic, how the pool schedules
+      goroutines and when a ready <code>select</code> runs its branch.
     </p>
+    <h2>What shipped in Rook 1.1.0</h2>
+    <ul>
+      <li>
+        Checked arithmetic on <code>int</code> and <code>int32</code> keeps the integer type.
+        Overflow and a fractional quotient raise <code>RookRangeError</code>; widen an operand
+        to <code>number</code> for a fractional result. In
+        {' '}<code>calibrated, err = raw + offset</code> a range error goes to <code>err</code>
+        and the field keeps its old value.
+      </li>
+      <li>
+        The compiler groups independent <code>go</code> launches in one plan and can send
+        several calls in one message. The pool accounts for work after <code>await</code> and
+        can give an independent numeric calculation, including one after a mutex is released,
+        to a free worker. Workers can also share nested work and continuations.
+      </li>
+      <li>
+        A private one-slot channel can become a variable, and a recognized producer and consumer
+        pair can use a shared ring buffer when the platform supports it. Browsers need
+        cross-origin isolation; otherwise the ordinary queue works the same way.
+      </li>
+      <li>
+        An inline worker module is smaller, and part of its initialization is deferred until
+        first use. See the
+        {' '}<a href={`${REPOSITORY}/blob/main/docs/concurrency-1.1.md`}>1.1.0 concurrency notes</a>
+        {' '}for measurements.
+      </li>
+      <li>
+        A ready local <code>select</code> or immediate <code>default</code> runs its branch
+        after one <code>await</code>, without the extra microtask of 1.0.1. Rebuild the
+        application and its workers together when upgrading.
+      </li>
+    </ul>
+    <p>
+      The full list and upgrade notes are in the
+      {' '}<a href={`${REPOSITORY}/blob/main/CHANGELOG.md`}>changelog</a>.
+    </p>
+    <h2>Rook today</h2>
     <p>
       Rook does not try to be a wider TypeScript. Its place is real threads in the browser and
       in Node, checked by the compiler, and UI without a framework, in a language that
-      compiles to readable JavaScript you can keep. Each phase below makes that place
-      stronger; the milestones below show how Rook reached this release.
+      compiles to readable JavaScript you can keep.
     </p>
-    <h2>Rook today</h2>
     <h3>What is already there</h3>
     <table>
       <thead>
@@ -53,8 +85,8 @@ export comp RoadmapText() {
           <td>The runtime makes the bundle bigger</td>
           <td>
             A module imports only the functions of <code>rooklang/runtime</code> its code
-            uses; a program without channels, goroutines or markup imports none. All of
-            the runtime is about 19 KB gzipped, before minification.
+            uses; a program without channels, goroutines or markup imports none, and the
+            runtime is included only where a feature needs it.
           </td>
         </tr>
         <tr>
@@ -104,7 +136,7 @@ export comp RoadmapText() {
       {' '}<a href={guide('adoption')}>Rook in an existing project</a>.
     </p>
 
-    <h2>What shipped in Rook 1.0</h2>
+    <h2>History: what shipped in Rook 1.0</h2>
     <h3>Phase 0: say what is there (done)</h3>
     <ul>
       <li>This roadmap, on the site and in the repository.</li>
@@ -219,10 +251,11 @@ export comp RoadmapText() {
 
     <Benchmarks />
 
-    <h2>Rook 1.0.0 is released</h2>
+    <h2>Rook 1.0.0 — released 2026-12-03</h2>
     <p>
-      The release gates are complete. The milestones above describe the work that led to 1.0,
-      not requirements still waiting for the release.
+      Rook 1.0.0 was released on 3 December 2026. Its release gates were met; the
+      milestones above describe the work that led to 1.0, not requirements still waiting
+      for a release.
     </p>
     <p>
       The same roadmap is in the repository:

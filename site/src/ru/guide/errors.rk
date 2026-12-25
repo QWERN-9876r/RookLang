@@ -17,6 +17,19 @@ export comp Errors() {
     </p>
     <Example name="errors" />
     <p>
+      Ошибки рантайма Rook помечаются как <code>RookError</code>, <code>RookTypeError</code> и
+      {' '}<code>RookRangeError</code>; последняя — подкласс <code>RangeError</code>. Её бросает
+      проверяемая арифметика <code>int</code> и <code>int32</code> при переполнении или дробном
+      результате. В отдельном присваивании ошибку диапазона можно получить второй целью:
+      {' '}<code>calibrated, err = raw + offset</code>. При успехе <code>err</code> равен
+      {' '}<code>null</code>, при ошибке первая цель сохраняет прежнее значение, а <code>err</code>
+      получает <code>RookRangeError</code>; проверка <code>err instanceof RangeError</code> даст
+      {' '}<code>true</code>. Другие исключения распространяются как обычно, а для любого выражения
+      ошибку ловит <code>try</code>. Подробнее — в разделах
+      {' '}<a href="../bigint/">«Целые, bigint и типизированные массивы»</a> и
+      {' '}<a href="../try/">«try»</a>.
+    </p>
+    <p>
       Исключения из JS-кода ловят через <code>try</code> / <code>catch</code>.
       {' '}<code>defer</code> откладывает вызов до выхода из функции — удобно для очистки
       ресурсов: вызов выполнится и после <code>return</code>, и после исключения.

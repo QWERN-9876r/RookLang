@@ -72,7 +72,7 @@ export interface Strings {
   examplesLead string
   exampleRookSource string
   exampleJavaScriptSource string
-  /** The current state of Rook and the work included in its 1.0 release. */
+  /** The current state of Rook and the work included in its 1.1 release. */
   roadmap string
   playground string
   getStarted string

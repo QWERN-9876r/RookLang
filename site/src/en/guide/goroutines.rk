@@ -16,14 +16,27 @@ export comp Goroutines() {
       <code>go f(x)</code> calls a function as a goroutine, in another thread, and gives a
       Promise of the result. Goroutines run at once on different processors: the threads are a
       pool of workers, Web Workers in the browser and worker threads in Node, normally one per
-      logical processor. Ordinary arguments and results are copied. The compiler checks that the
+      logical processor. The pool can exceed the one-per-processor guideline to keep channel
+      owners and keep tasks moving. Ordinary arguments and results are copied. The compiler checks that the
       code can run without the module's mutable bindings and passes supported shared values
       through the runtime.
     </p>
     <GoNote message="Ordinary arguments and results are copied. Named structures use shared memory in supported calls." />
     <Example name="goroutines" />
-    <p>To overlap computations, save several <code>go</code> results before awaiting them. The compiler can group launches in one plan. Arguments are evaluated in order and each call keeps its own Promise. Consecutive <code>await go</code> expressions still wait for one another.</p>
-    <p>The pool accounts for work after a wait. A nested goroutine usually stays on the same worker. Another worker can take an independent numeric calculation, including one after a mutex is released. Holding the same mutex throughout each calculation serializes them.</p>
+    <p>
+      To overlap computations, save several <code>go</code> results before awaiting them. The
+      compiler can group independent launches in one plan and send several calls in one message.
+      Arguments are evaluated in order and each call keeps its own Promise, result and error;
+      consecutive <code>await go</code> expressions still wait for one another. If evaluating an
+      argument can have side effects, launches stay at their original points.
+    </p>
+    <p>
+      The pool accounts for work after a wait: a single numeric calculation can be queued while
+      the first worker loads. A nested goroutine usually stays on the same worker, while another
+      worker can take an independent numeric calculation, including one after a mutex is
+      released. Holding a mutex throughout each calculation serializes the critical sections at
+      any pool size.
+    </p>
     <p>
       The program counts primes below ten million twice, first on one thread and then in ten goroutines.
       Both runs print the same count and report their own elapsed time. See the
@@ -50,10 +63,14 @@ export comp Goroutines() {
     <Example name="go-func" />
     <p>
       <code>{'go for i, v in items { ... }'}</code> is a parallel loop: the array is split into
-      parts, several per processor, each part runs as a goroutine in the first worker that is
-      free, and the loop waits for all of them. A worker gets only its part, so the body writes only its own element,
-      {' '}<code>items[i]</code>, and reads other elements from another array; the other names
-      it uses are copied to it, as to a function literal.
+      parts, up to four per processor or one per processor for object or array captures. Each
+      part runs as a goroutine in the first free worker, and the loop waits for all of them. A
+      worker gets only its part, so the body uses the array only as {' '}<code>items[i]</code>,
+      with the index of the loop, to read or write that element; neighbours come from another
+      array. The other names it uses are copied to it, as to a function literal.
+      Private typed arrays are transferred with their buffer and only the changed ranges come
+      back; workers write directly into an explicitly shared <code>make(float64[], n, shared)</code>.
+      An error in one part can end the loop while others are still running; there is no rollback.
     </p>
     <Example name="go-for" />
     <p>

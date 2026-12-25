@@ -125,8 +125,7 @@ export async function createEngine(size, population, mode, parallel) {
           mode === SHARED && !changed ? { ...message, cells: [] } : message,
           mode === FULL || (mode === SHARED && changed),
         )
-        bytes +=
-          8 * (ack.message.cells.length + ack.message.homes.length + ack.message.units.length + 3)
+        bytes += 8 * (message.cells.length + message.homes.length + message.units.length + 3)
       }
 
       complete(world, view, patch, tick, sequence)

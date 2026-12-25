@@ -47,7 +47,7 @@ import { Adoption } from './guide/adoption.rk'
 export const SECTIONS Section[] = [
   { id: 'intro', title: 'What is Rook', group: 'Language', content: Intro },
   { id: 'variables', title: 'Variables and types', group: 'Language', content: Variables },
-  { id: 'bigint', title: 'bigint and typed arrays', group: 'Language', content: Numbers },
+  { id: 'bigint', title: 'Integers, bigint and typed arrays', group: 'Language', content: Numbers },
   { id: 'queues', title: 'Queues', group: 'Language', content: Queues },
   { id: 'null', title: 'null, unions and narrowing', group: 'Language', content: NullSafety },
   { id: 'functions', title: 'Functions', group: 'Language', content: Functions },

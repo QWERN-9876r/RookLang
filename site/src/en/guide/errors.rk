@@ -16,6 +16,19 @@ export comp Errors() {
     </p>
     <Example name="errors" />
     <p>
+      Runtime errors from Rook are marked <code>RookError</code>, <code>RookTypeError</code> and
+      {' '}<code>RookRangeError</code>; the last is a subclass of <code>RangeError</code>. Checked
+      arithmetic on <code>int</code> and <code>int32</code> throws it on overflow or a fractional
+      result. In a standalone assignment, a range error can be received as a second target:
+      {' '}<code>calibrated, err = raw + offset</code>. On success <code>err</code> is
+      {' '}<code>null</code>; on failure the first target keeps its old value and <code>err</code>
+      receives <code>RookRangeError</code>, so <code>err instanceof RangeError</code> is
+      {' '}<code>true</code>. Other exceptions propagate as usual, and <code>try</code> captures
+      the error of any expression. See
+      {' '}<a href="../bigint/">Integers, bigint and typed arrays</a> and
+      {' '}<a href="../try/">try</a>.
+    </p>
+    <p>
       Exceptions from JS code are caught with <code>try</code> / <code>catch</code>.
       {' '}<code>defer</code> postpones a call until the function exits, which is handy for
       cleaning up: the call runs after a <code>return</code> and after an exception alike.
