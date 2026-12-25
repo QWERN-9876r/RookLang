@@ -24,12 +24,13 @@ export function $$stealing(workers, size, add, unref) {
       let starting = 0
 
       for (const peer of workers) {
+        if (same(owner, peer) && !peer.key) starting++
+      }
+
+      for (const peer of workers) {
         if (!queue.length || !slots) break
         if (peer.traced || !same(owner, peer)) continue
-        if (!peer.key) {
-          starting++
-          continue
-        }
+        if (!peer.key || queue.length <= starting) continue
 
         if (peer.busy || ((peer.calls || peer.loans) && peer !== owner)) continue
 
