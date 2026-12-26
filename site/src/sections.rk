@@ -3,7 +3,7 @@
 // the sections, which change the address without loading the page again.
 
 import { otherLanguageHref } from './i18n.rk'
-import { syncSectionSearchHead } from './search/section-head.ts'
+import { rememberIndexHead, syncSectionSearchHead } from './search/section-head.ts'
 
 /** The index of the section that the last folder of `path` names, or -1. */
 export func sectionIn(ids string[], path string) number {
@@ -67,11 +67,18 @@ func withViewTransition(update func()) {
 export func sectionLinks(ids string[], update func()) func() {
   // The address that is drawn now: a click on the same section needs no transition.
   let shown = location.pathname
+  const index = sectionIn(ids, shown) < 0
+  const folder = index ? shown.replace(/index\.html$/, '') : folderOf(shown)
+  const restore = index ? rememberIndexHead() : null
 
   // The links to the other language lead to the section shown.
   func paint() {
     update()
-    queueMicrotask(syncSectionSearchHead)
+    if restore != null && sectionIn(ids, location.pathname) < 0 {
+      restore()
+    } else {
+      queueMicrotask(syncSectionSearchHead)
+    }
     for link in document.querySelectorAll('a[hreflang]') {
       link.setAttribute('href', otherLanguageHref())
     }
@@ -98,7 +105,7 @@ export func sectionLinks(ids string[], update func()) func() {
       return
     }
     const url = new URL(link.href)
-    const other = url.origin != location.origin || folderOf(url.pathname) != folderOf(location.pathname)
+    const other = url.origin != location.origin || folderOf(url.pathname) != folder
     if other || sectionIn(ids, url.pathname) < 0 {
       return
     }

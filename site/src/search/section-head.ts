@@ -1,5 +1,27 @@
 import { sectionDescription, sectionSearchData } from '../../section-search-data.ts'
 
+/** The index has its own title and search tags. Restore them when Back returns to the map. */
+export function rememberIndexHead(): () => void {
+  const title = document.title
+  const tags = document.head.querySelectorAll(
+    'link[rel="canonical"], link[hreflang], meta[name="description"], meta[property^="og:"]',
+  )
+  const values = Array.from(tags, (tag) => {
+    const name = tag.localName === 'link' ? 'href' : 'content'
+
+    return { tag, name, value: tag.getAttribute(name) }
+  })
+
+  return () => {
+    document.title = title
+    for (const { tag, name, value } of values) {
+      if (value !== null) tag.setAttribute(name, value)
+    }
+
+    document.head.querySelector('script[type="application/ld+json"]')?.remove()
+  }
+}
+
 /** Keeps the head of the interactive guide in sync when a link changes the current section. */
 export function syncSectionSearchHead(): void {
   const article = document.querySelector<HTMLElement>('article[data-section]:not([hidden])')

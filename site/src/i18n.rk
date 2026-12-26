@@ -311,7 +311,9 @@ func root(page Page) string {
 
 /** A link to a page of this language, relative to the current page. */
 export func pageHrefFrom(page Page, target Page) string {
-  return root(page) + PATHS[target]
+  const href = root(page) + PATHS[target]
+  // The guide keeps its header when the address moves one level deeper from the index.
+  return page == 'docs' ? new URL(href, location.href).href : href
 }
 
 export func siteRoot() string {

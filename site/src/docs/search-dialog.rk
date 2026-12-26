@@ -4,7 +4,7 @@
 // address, docs/goroutines/, without loading the page again.
 
 import { Icon } from '#rook-ui/icon.rk'
-import { Section, text } from '../i18n.rk'
+import { Section, sectionHref, text } from '../i18n.rk'
 import styles from './search-dialog.module.css'
 import { Key } from './key.rk'
 
@@ -87,7 +87,7 @@ export comp SearchDialog(bind open bool, sections Section[]) {
 
   func choose(found Found) {
     // The page shows the section of the new address when it hears popstate (sections.rk).
-    history.pushState(null, '', `../${found.entry.id}/`)
+    history.pushState(null, '', sectionHref('docs', found.entry.id))
     window.dispatchEvent(new PopStateEvent('popstate'))
     open = false
   }
@@ -127,7 +127,7 @@ export comp SearchDialog(bind open bool, sections Section[]) {
         {for i, found in results {
             <a
               class={[styles.result, i == selected ? styles.selected : null]}
-              href={`../${found.entry.id}/`}
+              href={sectionHref('docs', found.entry.id)}
               role="option"
               aria-selected={i == selected}
               onMouseMove={selected = i}
