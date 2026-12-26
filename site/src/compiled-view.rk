@@ -12,12 +12,18 @@ export comp CompiledView(source string) {
   state compiled ?Compiled = null
 
   effect {
+    let active = true
     const stop = whenActive(() => {
         compileRook(source, result => {
-            compiled = result
+            if active {
+              compiled = result
+            }
           })
       })
-    defer stop()
+    defer {
+      active = false
+      stop()
+    }
   }
 
   return <div>

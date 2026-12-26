@@ -39,6 +39,10 @@
   gap: 10px;
 }
 
+.column a:lang(ru) {
+  font-family: system-ui, sans-serif;
+}
+
 .column a {
   width: fit-content;
   color: var(--rui-muted);

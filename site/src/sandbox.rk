@@ -2,13 +2,14 @@
 // builds it for the browser from src/browser.ts. It does not check imports: there are no modules
 // on disk here.
 
+import { workerModule } from './sandbox-worker.ts'
 import { RookError } from 'rooklang/runtime'
 import loadingDots from '../../packages/rook-ui/loading-dots.rk?raw'
 import { canRunExample, inlineExampleUi } from './example-ui.ts'
 import { loadCompiler } from './compiler.ts'
 import { markupOf } from './server-programs.ts'
 import { liveStalemate } from './stage/live-trace.rk'
-import { text } from './i18n.rk'
+import { programLoader, text } from './i18n.rk'
 import styles from './sandbox.module.css'
 import './benchmark.css'
 
@@ -33,6 +34,11 @@ let waiting(func(?Compile))[] = []
 
 /** Compiles `source` once the compiler is loaded: right away if it already is. */
 export func compileRook(source string, done func(Compiled)) {
+  const load = programLoader(source)
+  if load != null {
+    load().then(module => done(module.program),() => done({ code: '', errors:[text().compilerFailed], worker: '' }))
+    return
+  }
   withCompiler(compile => {
       if compile == null {
         done({ code: '', errors:[text().compilerFailed], worker: '' })
@@ -130,10 +136,36 @@ let traceIds = 0
  * Runs a program: document.body is `preview`, and the lines of console.log go to `output` right
  * after the run and then with every new line. Compile errors and exceptions are lines too.
  */
-export func runProgram(source string, preview HTMLElement, output func(string[]), onTrace ?func(any) = null) {
+export func runProgram(source string, preview HTMLElement, output func(string[]), onTrace ?func(any) = null, traced any = null) {
   const run = (runs.get(preview) ?? 0) + 1
   runs.set(preview, run)
   stopProgram(preview)
+  if traced != null {
+    runCompiled(traced.executable, null, preview, output, onTrace, run, traced.runtime)
+    return
+  }
+  const load = programLoader(source)
+  if load != null && canRunExample(source) {
+    load().then(module => onTrace == null ? module : module.loadTrace()).then(module => {
+        if runs.get(preview) != run {
+          return
+        }
+        const ready = module.program
+        let code = ready.executable
+        let channel ?string = null
+        if ready.worker != '' {
+          const worker = workerModule(ready.worker)
+          channel = worker.channel
+          code = code.replaceAll('"./main.rk?goroutines", import.meta.url', JSON.stringify(worker.url))
+        }
+        runCompiled(code, channel, preview, output, onTrace, run, ready.runtime)
+      },() => {
+        if runs.get(preview) == run {
+          output([text().compilerFailed])
+        }
+      })
+    return
+  }
   withCompiler(compile => {
       if runs.get(preview) != run {
         return
@@ -153,16 +185,11 @@ export func runProgram(source string, preview HTMLElement, output func(string[])
       } else {
         // `go` runs functions in workers whose module is a Blob: the program is compiled again
         // with its URL. What the workers print comes back through a channel of the run.
-        channels++
-        const channel = `rooklang-sandbox-${channels}`
-            const worker = workerConsole(channel) + compiled.worker
-        const url = URL.createObjectURL(new Blob([worker], { type: 'text/javascript' }))
-        runCompiled(compile(source, url, true, tracing).code, channel, preview, output, onTrace, run)
+        const worker = workerModule(compiled.worker)
+        runCompiled(compile(source, worker.url, true, tracing).code, worker.channel, preview, output, onTrace, run)
       }
     })
 }
-
-let channels = 0
 
 // What the previous run of each result area left: the channel of its workers.
 let workerChannels Map<HTMLElement, BroadcastChannel> = new Map()
@@ -185,22 +212,6 @@ export func clearProgram(preview HTMLElement) {
   stopProgram(preview)
 }
 
-/** The `console` of the worker module: its lines go to the channel, formatted as by show(). */
-func workerConsole(channel string) string {
-  return `const console = (() => {
-    const output = new BroadcastChannel(${JSON.stringify(channel)});
-    const bigints = (key, value) => (typeof value === "bigint" ? \`\${value}n\` : value);
-    const show = (value) =>
-        typeof value === "string"
-            ? value
-            : value instanceof Error ? String(value)
-            : typeof value === "bigint" ? \`\${value}n\` : JSON.stringify(value, bigints);
-    const log = (...values) => output.postMessage(values.map(show).join(" "));
-    return { log, info: log, warn: log, error: log };
-})();
-`
-}
-
 func runCompiled(
   code string,
   channel ?string,
@@ -208,6 +219,7 @@ func runCompiled(
   output func(string[]),
   onTrace ?func(any),
   run number,
+  runtime any = null,
 ) {
   const lines string[] = []
   // Output after the run, from mount and timers, is shown right away, line by line.
@@ -266,7 +278,7 @@ func runCompiled(
   try {
     // An async function, so that the program may await at the top level, as a module can.
     const AsyncFunction = globalThis.Object.getPrototypeOf(async func() {}).constructor
-    const program = new AsyncFunction('console', 'document', 'customElements', code)
+    const program = new AsyncFunction('console', 'document', 'customElements', '$$runtime', code)
     const traceKey = Symbol.for ('rook.trace')
     const global any = globalThis
     let parent any = null
@@ -335,7 +347,7 @@ func runCompiled(
             })
           global[traceKey] = trace
         }
-        program(sandboxConsole, sandboxDocument, sandboxElements).then(
+        program(sandboxConsole, sandboxDocument, sandboxElements, runtime).then(
           () => trace.emit({ kind: 'end', actor: 'main' }),
           error => {
             fail(error)

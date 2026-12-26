@@ -33,8 +33,11 @@
     "bench",
     "editors/vscode/src",
     "site/src/*.ts",
+    "site/src/*.d.ts",
+    "site/src/example-data.d.ts",
     "site/seo.ts",
     "vite.config.ts",
     "vitest.config.ts"
-  ]
+  ],
+  "files": ["site/src/example-data.d.ts"]
 }

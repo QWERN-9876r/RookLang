@@ -3,13 +3,14 @@ import { join, posix } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import { reference } from './site/reference/assets.ts'
 import { REFERENCE_PAGES } from './site/reference/catalog.ts'
+import { livePrograms } from './site/live-programs.ts'
 import { scenes } from './site/scenes.ts'
 import { languageChunks } from './site/language-chunks.ts'
 import { sections } from './site/sections.ts'
 import { seo } from './site/seo.ts'
 import { inlineExampleUi } from './site/src/example-ui.ts'
 import { markupOf } from './site/src/server-programs.ts'
-import { compile } from './src/browser.ts'
+import { buildProgram } from './site/programs.ts'
 import { rook } from './src/vite.ts'
 
 // The documentation site (site/): its pages are Rook modules compiled by the plugin from
@@ -38,52 +39,85 @@ const EXAMPLES: Record<string, string> = {
  * first drawn. Loaded later, they would grow after the browser had scrolled to a link like
  * `#state`, and the text would jump.
  *
- * `COMPILED` contains the output of the browser compiler for the read-only JavaScript tab.
+ * Each program has its own lazy module for the JavaScript tab and the sandbox.
  * `HANDWRITTEN` has the same programs written in JavaScript by hand, for the examples that compare
  * the two: the files of js/<name>/, `<name>.js` first.
  */
 function examples(): Plugin {
   const prefix = 'virtual:examples/'
+  const programPrefix = 'virtual:program/'
+  const tracePrefix = 'virtual:trace/'
+  const handwrittenPrefix = 'virtual:examples-handwritten/'
 
   return {
     name: 'rooklang-examples',
-    resolveId: (source) =>
-      source.startsWith(prefix) && source.slice(prefix.length) in EXAMPLES ? `\0${source}` : null,
-    load(id) {
-      if (!id.startsWith(`\0${prefix}`)) return null
+    resolveId: (source) => {
+      if (source.startsWith(prefix) && source.slice(prefix.length) in EXAMPLES) return `\0${source}`
+      if (source.startsWith(programPrefix) || source.startsWith(tracePrefix)) return `\0${source}`
+      if (
+        source.startsWith(handwrittenPrefix) &&
+        source.slice(handwrittenPrefix.length) in EXAMPLES
+      )
+        return `\0${source}`
 
-      const dir = EXAMPLES[id.slice(prefix.length + 1)]!
+      return null
+    },
+    load(id) {
+      const prefixMatch = [prefix, programPrefix, tracePrefix, handwrittenPrefix].find((item) =>
+        id.startsWith(`\0${item}`),
+      )
+
+      if (!prefixMatch) return null
+
+      const [language, program] = id.slice(prefixMatch.length + 1).split('/')
+      const dir = EXAMPLES[language!]!
       const read = (path: string) => {
         this.addWatchFile(path)
 
         return readFileSync(path, 'utf8').trimEnd()
       }
-      const loadingDots = read(join(site, '../packages/rook-ui/loading-dots.rk'))
+
+      if (program) {
+        const source =
+          program === 'playground-start'
+            ? read(join(site, 'src', language!, 'strings.rk')).match(
+                /playgroundStart: `([^`]*)`/,
+              )![1]!
+            : read(join(dir, program + '.rk'))
+        const loadingDots = read(join(site, '../packages/rook-ui/loading-dots.rk'))
+        const input = inlineExampleUi(source, loadingDots)
+        const trace = prefixMatch === tracePrefix
+        const built = buildProgram(input, { markup: markupOf(source), trace })
+        const loader = trace
+          ? ''
+          : `export const loadTrace = () => import('${tracePrefix}${language}/${program}');`
+
+        return `${built.imports}
+export const program = ${built.value};
+${loader}`
+      }
+
       const code: Record<string, string> = {}
-      const compiled: Record<string, string> = {}
+      const programs: string[] = []
       const handwritten: Record<string, { name: string; code: string }[]> = {}
+      const handwrittenNames: string[] = []
 
       for (const file of readdirSync(dir).sort()) {
         if (!file.endsWith('.rk') || file === 'map-editor.rk') continue
 
-        const path = join(dir, file)
         const name = file.slice(0, -'.rk'.length)
-        const source = read(path)
-        const result = compile(inlineExampleUi(source, loadingDots), null, {
-          markup: markupOf(source),
-        })
 
-        if (result.diagnostics.length > 0) {
-          this.error(
-            result.diagnostics
-              .map(({ line, column, message }) => `${path}:${line}:${column}: ${message}`)
-              .join('\n'),
+        if (prefixMatch === prefix) {
+          code[name] = read(join(dir, file))
+          programs.push(
+            `${JSON.stringify(name)}: () => import('${programPrefix}${language}/${name}')`,
           )
         }
-
-        code[name] = source
-        compiled[name] = result.code
       }
+
+      programs.push(
+        `'playground-start': () => import('${programPrefix}${language}/playground-start')`,
+      )
 
       for (const example of readdirSync(join(dir, 'js'))) {
         // The island's source files are loaded on demand by its own tabs.
@@ -93,18 +127,24 @@ function examples(): Plugin {
           a === `${example}.js` ? -1 : b === `${example}.js` ? 1 : a.localeCompare(b),
         )
 
-        handwritten[example] = files.map((name) => ({
-          name,
-          code: read(join(dir, 'js', example, name)),
-        }))
+        if (prefixMatch === handwrittenPrefix)
+          handwritten[example] = files.map((name) => ({
+            name,
+            code: read(join(dir, 'js', example, name)),
+          }))
+        handwrittenNames.push(example)
       }
 
-      return [
-        `export const EXAMPLES = ${JSON.stringify(code)};`,
-        `export const COMPILED = ${JSON.stringify(compiled)};`,
-        `export const HANDWRITTEN = ${JSON.stringify(handwritten)};`,
-        '',
-      ].join('\n')
+      if (prefixMatch === prefix) {
+        return [
+          `export const PROGRAMS = { ${programs.join(', ')} };`,
+          `export const EXAMPLES = ${JSON.stringify(code)};`,
+          `export const HANDWRITTEN_NAMES = ${JSON.stringify(handwrittenNames)};`,
+          '',
+        ].join('\n')
+      }
+
+      return `export const HANDWRITTEN = ${JSON.stringify(handwritten)};`
     },
   }
 }
@@ -209,21 +249,6 @@ function renderBlockingEntry(): Plugin {
   }
 }
 
-function crossOriginIsolation(): Plugin {
-  return {
-    name: 'rook-cross-origin-isolation',
-    transformIndexHtml: {
-      order: 'pre',
-      handler(html) {
-        return html.replace(
-          '</head>',
-          '    <script id="rook-coi-serviceworker" src="/coi-serviceworker.js"></script>\n  </head>',
-        )
-      },
-    },
-  }
-}
-
 export default defineConfig({
   root: site,
   // Relative paths to the assets: GitHub Pages serves the site from /<repository>/, and
@@ -236,6 +261,8 @@ export default defineConfig({
     // playground comes into view.
     chunkSizeWarningLimit: 4000,
     rolldownOptions: {
+      // Merging the shared interop runtime into Monaco makes the map editor download Monaco.
+      experimental: { chunkOptimization: false },
       input: ['', 'ru'].flatMap((language) =>
         PAGES.map((page) => join(site, language, page, 'index.html')),
       ),
@@ -253,11 +280,11 @@ export default defineConfig({
     examples(),
     languageChunks(site),
     scenes(site),
+    livePrograms(),
     seo(site, [...PAGES, ...REFERENCE_PAGES]),
     reference(),
     sections(),
     inlineFontStyles(),
-    crossOriginIsolation(),
     renderBlockingEntry(),
   ],
 })

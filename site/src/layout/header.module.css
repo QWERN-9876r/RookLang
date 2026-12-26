@@ -91,6 +91,10 @@
   transition: color 0.15s;
 }
 
+.languageName:lang(ru) {
+  font-family: system-ui, sans-serif;
+}
+
 .language:hover {
   color: var(--rui-text);
 }

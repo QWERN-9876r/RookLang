@@ -3,7 +3,8 @@
 // `examples/search/`, and the links of the list change it without loading the page again.
 
 import '#rook-ui/theme.rk'
-import { REPOSITORY, SitePageData, sitePage } from '../i18n.rk'
+import { REPOSITORY, SitePageData, sitePage, siteRoot } from '../i18n.rk'
+import { enableIsolation } from '../layout/isolation.ts'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { SiteHeader } from '../layout/header.rk'
 import { whenActive } from '../layout/activation.ts'
@@ -27,6 +28,7 @@ comp MapEditorCase(preview HTMLElement, russian bool) {
     clearProgram(preview)
     let detach = func() {}
     const stop = whenActive(() => {
+        enableIsolation(siteRoot())
         detach = attachMapEditor(host, russian)
       })
     defer {

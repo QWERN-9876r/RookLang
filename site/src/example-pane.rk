@@ -5,20 +5,40 @@ import { changeCodeTab } from './code-morph.rk'
 import { CodeView } from './code-view.rk'
 import { canRunExample } from './example-ui.ts'
 import { HandwrittenView } from './handwritten-view.rk'
-import { HandwrittenFile, pageHrefFrom, sitePage } from './i18n.rk'
+import { HandwrittenFile, pageHrefFrom, sitePage, siteRoot } from './i18n.rk'
+import { enableIsolation, needsIsolation } from './layout/isolation.ts'
 import { ResultView } from './result-view.rk'
 import { runProgram } from './sandbox.rk'
+import { loadHandwrittenExamples } from './example-data.ts'
 
 // Large files would create a separate animated snapshot for each highlighted token.
 const MORPH_LIMIT = 4000
 
-hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool) {
+hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool, name string, language string, load any) {
   state tab = 'code'
   state morph = false
   state lines string[] = []
+  state compiled string = ''
+  state handwritten HandwrittenFile[] = []
 
-  func select(id string) {
+  let selection = 0
+
+  async func select(id string) {
+    selection++
+    const request = selection
+    if id == 'js' && compiled == '' {
+      compiled = (await load()).program.code
+    }
+    if id == 'hand' && handwritten.length == 0 {
+      handwritten = (await loadHandwrittenExamples(language))[name] ?? []
+    }
+    if request != selection {
+      return
+    }
     if id == 'result' && preview != null {
+      if needsIsolation(code) && enableIsolation(siteRoot()) {
+        return
+      }
       runProgram(code, preview, output => {
           lines = output
         })
@@ -32,22 +52,22 @@ hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool) {
     changeCodeTab(tab, id,() => { morph = true },() => { tab = id })
   }
 
-  return { tab, morph, lines, select }
+  return { tab, morph, lines, compiled, handwritten, select }
 }
 
 // The guide runs the preview in a tab; the catalog shows its own preview beside this pane.
-export comp ExamplePane(name string, code string, byHand HandwrittenFile[], scrollClass string = '', preview ?HTMLElement = null) {
+export comp ExamplePane(name string, code string, scrollClass string = '', preview ?HTMLElement = null) {
   const page = @sitePage.data
   const t = page.strings
   const canRun = canRunExample(code)
+  const language = t.otherLanguageCode == 'en' ? 'ru' : 'en'
   const tabs TabItem[] = [
     { id: 'code', label: 'Rook' },
     { id: 'js', label: t.jsOutput },
-    ...(byHand.length > 0 ? [{ id: 'hand', label: t.withoutRook }] : []),
+    ...(page.handwrittenNames.includes(name) ? [{ id: 'hand', label: t.withoutRook }] : []),
     ...(canRun && preview != null ? [{ id: 'result', label: t.run }] : []),
   ]
-  const compiled = page.compiled[name]
-  const viewer = useExampleTabs(code, preview, code.length + compiled.length <= MORPH_LIMIT)
+  const viewer = useExampleTabs(code, preview, code.length <= MORPH_LIMIT, name, language, page.programs[name])
 
   return <>
     <Tabs items={tabs} active={viewer.tab} onSelect={viewer.select(event)}>
@@ -76,9 +96,9 @@ export comp ExamplePane(name string, code string, byHand HandwrittenFile[], scro
         case 'code':
           <CodeView code={code} morph={viewer.morph} morphScope={name} />
         case 'js':
-          <CodeView code={compiled} language="js" morph={viewer.morph} morphScope={name} />
+          <CodeView code={viewer.compiled} language="js" morph={viewer.morph} morphScope={name} />
         case 'hand':
-          <HandwrittenView files={byHand} />
+          <HandwrittenView files={viewer.handwritten} />
         default:
           if preview != null {
             <ResultView preview={preview} lines={viewer.lines} />

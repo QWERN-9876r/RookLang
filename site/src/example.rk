@@ -6,7 +6,7 @@
 
 import { ExamplePane } from './example-pane.rk'
 import styles from './example.module.css'
-import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from './i18n.rk'
+import { exampleCodeFrom, sitePage } from './i18n.rk'
 import { previewArea } from './sandbox.rk'
 
 export comp Example(name string) {
@@ -14,6 +14,6 @@ export comp Example(name string) {
   const preview = previewArea()
 
   return <figure class={styles.example}>
-    <ExamplePane name={name} code={exampleCodeFrom(data, name)} byHand={handwrittenFilesFrom(data, name)} preview={preview} />
+    <ExamplePane name={name} code={exampleCodeFrom(data, name)} preview={preview} />
   </figure>
 }

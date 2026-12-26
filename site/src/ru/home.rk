@@ -1,9 +1,10 @@
 // The entry module of the Russian home page.
 
+import { loadProgress } from '../example-data.ts'
 import progress from '../../examples/ru/shared-progress.rk?raw'
 import { renderHome } from '../home/page.rk'
 import { setLanguage } from '../i18n.rk'
 import { STRINGS } from './strings.rk'
 
-const page = setLanguage(STRINGS, { 'shared-progress': progress }, {}, 'home')
+const page = setLanguage(STRINGS, { 'shared-progress': progress }, { 'shared-progress':() => loadProgress('ru') }, 'home')
 renderHome(page)

@@ -9,7 +9,8 @@ import { Button } from '#rook-ui/button.rk'
 import { TabItem, Tabs } from '#rook-ui/tabs.rk'
 import { loadEditor } from '../editor/load.ts'
 import { highlight } from '../highlight.rk'
-import { exampleCode, exampleNames, text, SitePageData, sitePage } from '../i18n.rk'
+import { exampleCode, exampleNames, text, SitePageData, sitePage, siteRoot } from '../i18n.rk'
+import { enableIsolation, needsIsolation } from '../layout/isolation.ts'
 import { SiteHeader } from '../layout/header.rk'
 import { whenActive } from '../layout/activation.ts'
 import { encode } from '../code-link.rk'
@@ -85,6 +86,9 @@ comp Playground() {
   state vscode = false
   let editor ?CodeEditor = null
   ref host
+  ref fallback
+  let loading = false
+  let disposed = false
 
   func collectTrace(event any) {
     if tab == 'board' {
@@ -93,6 +97,12 @@ comp Playground() {
   }
 
   func run(watch bool = false) {
+    if needsIsolation(source) && enableIsolation(siteRoot()) {
+      history.replaceState(null, '', `#code=${encode(source)}`)
+      sessionStorage.setItem('rook.playground.run', location.href)
+      sessionStorage.setItem('rook.playground.watch', String(watch))
+      return
+    }
     traceEvents = []
     tab = watch ? 'board' : 'result'
     runProgram(source, preview, output => {
@@ -151,10 +161,19 @@ comp Playground() {
   }
 
   func start() {
-    if tab == 'board' {
+    if sessionStorage.getItem('rook.playground.run') == location.href {
+      sessionStorage.removeItem('rook.playground.run')
+      const watchAfterReload = sessionStorage.getItem('rook.playground.watch') == 'true'
+      sessionStorage.removeItem('rook.playground.watch')
+      run(watchAfterReload)
+    } else if tab == 'board' {
       run(true)
     }
-    if !matchMedia('(pointer: coarse)').matches {
+  }
+
+  func openEditor() {
+    if !loading && !matchMedia('(pointer: coarse)').matches {
+      loading = true
       loadEditor()
       .then(module => module.createEditor(host, {
             value: source,
@@ -167,9 +186,17 @@ comp Playground() {
       .then(
         created => {
           // What was typed while it loaded.
+          if disposed {
+            created.dispose()
+            return
+          }
           created.setValue(source)
           editor = created
+          const focused = document.activeElement == fallback
           vscode = true
+          if focused {
+            created.focus(fallback.selectionStart, fallback.selectionEnd)
+          }
         },
         // The text area stays.
         error => console.warn('the editor of VS Code did not load:', error),
@@ -181,6 +208,7 @@ comp Playground() {
     const stop = whenActive(start)
     defer {
       stop()
+      disposed = true
       editor?.dispose()
     }
   }
@@ -225,6 +253,8 @@ comp Playground() {
         <div class={vscode ? styles.hidden : styles.editor}>
           <pre class={styles.code} aria-hidden="true">{highlight(source, 'rook')} </pre>
           <textarea
+            ref={fallback}
+            onFocus={openEditor()}
             class={styles.input}
             aria-label={t.editor}
             bind:value={source}

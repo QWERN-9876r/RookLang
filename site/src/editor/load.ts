@@ -1,4 +1,3 @@
-// The editor of VS Code is larger than the rest of the page, so the playground loads it when it is
-// about to be seen, and Vite puts it into chunks of its own. The loading is here because
+// The editor of VS Code is larger than the rest of the page, so the playground loads it on focus, and Vite puts it into chunks of its own. The loading is here because
 // Rook has no import() yet.
 export const loadEditor = () => import('./editor.ts')

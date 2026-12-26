@@ -40,6 +40,29 @@ export function languageChunks(site: string): Plugin {
       }
     },
     generateBundle(_options, bundle) {
+      // A shared helper must never make an ordinary entry or the map load Monaco.
+      for (const entry of Object.values(bundle)) {
+        if (entry.type !== 'chunk' || !entry.moduleIds.includes(root + '/src/map-editor/app.js'))
+          continue
+
+        const seen = new Set<string>()
+        const visit = (name: string) => {
+          const chunk = bundle[name]
+
+          if (seen.has(name) || chunk?.type !== 'chunk') return
+          seen.add(name)
+          if (
+            chunk.moduleIds.some(
+              (id) => id.includes('/monaco-editor/') || id.endsWith('/src/browser.ts'),
+            )
+          )
+            this.error(`${entry.fileName} imports the editor or compiler through ${name}`)
+          for (const dependency of chunk.imports) visit(dependency)
+        }
+
+        visit(entry.fileName)
+      }
+
       for (const entry of Object.values(bundle)) {
         if (entry.type !== 'chunk' || !entry.isEntry) continue
 

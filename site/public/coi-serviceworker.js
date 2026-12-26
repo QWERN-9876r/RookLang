@@ -5,6 +5,7 @@ if (typeof window === 'undefined') {
   self.addEventListener('fetch', (event) => {
     const request = event.request
 
+    if (!['document', 'worker', 'sharedworker'].includes(request.destination)) return
     if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return
 
     event.respondWith(
@@ -25,10 +26,10 @@ if (typeof window === 'undefined') {
     )
   })
 } else if (window.crossOriginIsolated) {
-  window.sessionStorage.removeItem('rook.coop.reload')
+  window.sessionStorage.removeItem('rook.coop.reload:' + window.location.pathname)
 } else if (window.isSecureContext && 'serviceWorker' in navigator) {
   const script = document.currentScript
-  const reloadKey = 'rook.coop.reload'
+  const reloadKey = 'rook.coop.reload:' + window.location.pathname
 
   if (script instanceof HTMLScriptElement && !window.sessionStorage.getItem(reloadKey)) {
     const scriptUrl = script.src

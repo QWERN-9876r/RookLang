@@ -5,6 +5,7 @@
 // chunks are prefetched at low priority, and the page itself does not run. Links handled in the
 // page by sections.rk are skipped by prefetchTarget().
 
+import { whenActive } from './activation.ts'
 import { prefetchTarget, prerenderTarget } from './prefetch-target.ts'
 
 /** How long the pointer rests on a link before its page is worth fetching. */
@@ -142,8 +143,8 @@ function prefetchAsset(element: Element, page: URL) {
   document.head.append(link)
 }
 
-async function warmLanding(url: string) {
-  const response = await fetch(url, { credentials: 'same-origin', priority: 'low' })
+async function warmLanding(url: string, signal?: AbortSignal) {
+  const response = await fetch(url, { credentials: 'same-origin', priority: 'low', signal })
 
   if (!response.ok || !/text\/html/i.test(response.headers.get('content-type') ?? '')) {
     throw new Error('not an HTML page')
@@ -157,13 +158,13 @@ async function warmLanding(url: string) {
   }
 }
 
-async function warmPage(url: string) {
+async function warmPage(url: string, signal?: AbortSignal) {
   if (warmed.has(url)) return
 
   warmed.add(url)
 
   try {
-    await warmLanding(url)
+    await warmLanding(url, signal)
   } catch {
     // The next hover can try again, and the browser will load the page on click as usual.
     warmed.delete(url)
@@ -178,10 +179,88 @@ function startWarm(url: string) {
   }
 }
 
-/** Prefetches internal page links on hover and focus. Returns the function that stops listening. */
-export function prefetchOnHover(): () => void {
+/** Warm the main pages first, then the sections linked from the current document. */
+function backgroundTargets(pages: string[]): string[] {
+  const current = location.href.replace(/\/index\.html(?=[?#]|$)/, '/')
+  const targets = new Set<string>()
+
+  for (const href of pages) {
+    const url = prefetchTarget(href, current)
+
+    if (url !== null) targets.add(url)
+  }
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href]:not([hreflang])')) {
+    if (link.target || link.hasAttribute('download') || link.closest('[hidden]')) continue
+
+    const url = prefetchTarget(link.href, current)
+
+    if (url !== null) targets.add(url)
+  }
+
+  return [...targets]
+}
+
+/** Run one low-priority fetch per idle turn, after load and activation. */
+function prefetchAfterLoad(pages: string[]): () => void {
+  if (Reflect.get(globalThis, Symbol.for('rook.site.prerender'))) return () => {}
+
+  const controller = new AbortController()
+  const { signal } = controller
+  let pending: string[] = []
+  let busy = false
+
+  function next() {
+    if (signal.aborted || document.hidden || !mayPrefetch()) {
+      busy = false
+
+      return
+    }
+
+    const url = pending.shift()!
+
+    void warmPage(url, signal).then(() => {
+      busy = false
+      schedule()
+    })
+  }
+
+  function schedule() {
+    if (busy || signal.aborted || document.hidden || !mayPrefetch() || !pending.length) return
+
+    busy = true
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(next)
+    else window.setTimeout(next, DELAY)
+  }
+
+  function loaded() {
+    for (const element of document.querySelectorAll(REFERENCES)) {
+      const href = element.getAttribute('href') ?? element.getAttribute('src')
+
+      if (href) assets.add(new URL(href, document.baseURI).href)
+    }
+
+    pending = backgroundTargets(pages)
+    document.addEventListener('visibilitychange', schedule, { signal })
+    schedule()
+  }
+
+  const stop = whenActive(() => {
+    if (document.readyState === 'complete') loaded()
+    else window.addEventListener('load', loaded, { once: true, signal })
+  })
+
+  return () => {
+    stop()
+    controller.abort()
+  }
+}
+
+/** Prefetch after load and keep the more immediate hover and focus behaviour. */
+export function prefetchPages(pages: string[]): () => void {
   if (!mayPrefetch()) return () => {}
 
+  const stopBackground = prefetchAfterLoad(pages)
   let timer = 0
   let waiting: HTMLAnchorElement | null = null
 
@@ -250,6 +329,7 @@ export function prefetchOnHover(): () => void {
   document.addEventListener('focusout', blur)
 
   return () => {
+    stopBackground()
     cancel()
     document.removeEventListener('pointerover', over)
     document.removeEventListener('pointerout', out)

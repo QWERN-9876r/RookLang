@@ -4,21 +4,11 @@ import { text } from '../i18n.rk'
 import { whenActive } from '../layout/activation.ts'
 import { clearProgram, previewArea, runProgram } from '../sandbox.rk'
 import styles from './pulse.module.css'
-
-const PROGRAM = `comp Counter() {
-    state count = 0
-    return <main>
-        <button onClick={count++}>{count}</button>
-        <p>{count * 2}</p>
-        <small>{§}</small>
-    </main>
-}
-document.body.append(<Counter />)
-`
+import { PULSE, SOURCE } from 'virtual:live-programs'
 
 export comp PulseStage() {
   const labels = text().stage.pulse
-  const program = PROGRAM.replace('§', JSON.stringify(labels.independent))
+  const program = SOURCE.replace('§', JSON.stringify(labels.independent))
   const preview = previewArea()
   state value = 0
   state status = labels.ready(0)
@@ -59,7 +49,7 @@ export comp PulseStage() {
         if lines.length > 0 {
           status = lines.join('\n')
         }
-      }, trace)
+      }, trace, { ...PULSE, executable: PULSE.executable.replace('"§"', JSON.stringify(labels.independent)) })
   }
 
   func change() {

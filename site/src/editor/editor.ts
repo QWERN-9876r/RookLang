@@ -8,7 +8,7 @@ import { applyPageTheme } from './theme.ts'
 
 // The editor of the playground: the one of VS Code (Monaco), with the grammar of the VS Code
 // extension, the errors of the compiler under the code and the completion of the language server.
-// It is loaded with load.ts when the playground comes into view; until then, and on touch screens,
+// It is loaded with load.ts when the text area gets focus; until then, and on touch screens,
 // playground.rk shows its own text area.
 
 const LANGUAGE = 'rook'
@@ -27,6 +27,7 @@ export interface EditorOptions {
 export interface Editor {
   /** Replaces the code, e.g. with an example opened in the playground. */
   setValue: (value: string) => void
+  focus: (start: number, end: number) => void
   dispose: () => void
 }
 
@@ -172,6 +173,14 @@ export async function createEditor(host: HTMLElement, options: EditorOptions): P
   return {
     setValue(value) {
       if (value !== editor.getValue()) editor.setValue(value)
+    },
+    focus(start, end) {
+      const from = model.getPositionAt(start)
+      const to = model.getPositionAt(end)
+
+      editor.setSelection(new monaco.Range(from.lineNumber, from.column, to.lineNumber, to.column))
+      editor.revealPosition(to)
+      editor.focus()
     },
     dispose() {
       clearTimeout(timer)

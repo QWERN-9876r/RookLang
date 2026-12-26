@@ -226,8 +226,8 @@ export interface SitePageData {
   strings Strings
   current Page
   examples any
-  handwritten any
-  compiled {[string]: string }
+  programs any
+  handwrittenNames string[]
 }
 
 export dec sitePage(public data SitePageData) {}
@@ -243,8 +243,8 @@ const PATHS { home string; docs string; examples string; playground string; road
   roadmap: 'roadmap/',
 }
 
-export func setLanguage(text Strings, code any, byHand any, current Page, compiled {[string]: string } = {}) SitePageData {
-  const data SitePageData = { strings: text, current: current, examples: code, handwritten: byHand, compiled: compiled }
+export func setLanguage(text Strings, code any, programs any, current Page, handwrittenNames string[] = []) SitePageData {
+  const data SitePageData = { strings: text, current: current, examples: code, programs: programs, handwrittenNames: handwrittenNames }
   activePage = data
   return data
 }
@@ -276,9 +276,17 @@ export interface HandwrittenFile {
   code string
 }
 
-/** The files of the example written in JS by hand, in site/examples/js/<name>; none for most. */
-export func handwrittenFilesFrom(data SitePageData, name string) HandwrittenFile[] {
-  return data.handwritten[name] ?? []
+export func programLoader(source string) any {
+  const data = pageData()
+  if source == data.strings.playgroundStart {
+    return data.programs['playground-start']
+  }
+  for name in Object.keys(data.examples) {
+    if data.examples[name] == source {
+      return data.programs[name]
+    }
+  }
+  return null
 }
 
 /** The names of the examples, as files in site/examples. */
@@ -304,6 +312,11 @@ func root(page Page) string {
 /** A link to a page of this language, relative to the current page. */
 export func pageHrefFrom(page Page, target Page) string {
   return root(page) + PATHS[target]
+}
+
+export func siteRoot() string {
+  const page = pageData()
+  return root(page.current) + (page.strings.otherLanguageCode == 'en' ? '../' : '')
 }
 
 export func pageHref(target Page) string {

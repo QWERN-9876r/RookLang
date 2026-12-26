@@ -11,7 +11,7 @@ import { sourcePreferences } from '../source-language.rk'
 import styles from './header.module.css'
 import { Brand } from './brand.rk'
 import { PageLink } from './page-link.rk'
-import { prefetchOnHover } from './prefetch.ts'
+import { prefetchPages } from './prefetch.ts'
 
 /**
  * The bar. `wide` lets it span the screen, as the playground does; `tools` go after
@@ -23,7 +23,13 @@ export comp SiteHeader(wide bool = false, tools ?Content = null, menu ?Content =
   state open = false
 
   mount {
-    const stopPrefetch = prefetchOnHover()
+    const stopPrefetch = prefetchPages([
+        pageHrefFrom(page.current, 'docs'),
+        pageHrefFrom(page.current, 'examples'),
+        pageHrefFrom(page.current, 'playground'),
+        pageHrefFrom(page.current, 'roadmap'),
+        pageHrefFrom(page.current, 'home'),
+      ])
     defer stopPrefetch()
   }
 

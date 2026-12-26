@@ -1,6 +1,7 @@
 // The language map, its saved reading progress, and a small puzzle checked by the live runtime.
 
 import { DocsMapStrings, Section, sitePage } from '../i18n.rk'
+import { TASKS } from 'virtual:live-programs'
 import { clearProgram, previewArea, runProgram } from '../sandbox.rk'
 import styles from './map.module.css'
 import { ReadingProgress } from './progress.rk'
@@ -89,11 +90,7 @@ export comp LanguageMap(sections Section[], current string, progress ReadingProg
     traceKinds = []
     status = labels.taskRunning
     output = ''
-    const source = `const jobs = chan<number>(${capacity})
-jobs <- 7
-console.log(<-jobs)
-`
-        runProgram(source, preview, lines => {
+    runProgram('', preview, lines => {
         if lines.length == 0 {
           return
         }
@@ -101,7 +98,7 @@ console.log(<-jobs)
         if !received {
           status = labels.taskError(output)
         }
-      }, trace)
+      }, trace, TASKS[capacity])
   }
 
   mount {
