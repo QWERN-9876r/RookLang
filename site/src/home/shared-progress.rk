@@ -1,5 +1,6 @@
 import { highlight } from '../highlight.rk'
 import { exampleCode, text } from '../i18n.rk'
+import { isPrerendering, whenActive } from '../layout/activation.ts'
 import { clearProgram, runProgram } from '../sandbox.rk'
 import { BatchTransfer, REPORT_TRAVEL, progressScene } from '../stage/small-progress.rk'
 import { Feature } from './feature.rk'
@@ -91,6 +92,10 @@ export comp SharedProgress() {
   }
 
   func syncPlayback() {
+    // During activation visibilitychange comes before prerenderingchange; the work still waits.
+    if isPrerendering() {
+      return
+    }
     if !onScreen || document.hidden {
       stopPlayback()
     } else if !started {
@@ -105,6 +110,7 @@ export comp SharedProgress() {
   }
 
   mount {
+    const stop = whenActive(syncPlayback)
     const observer = new IntersectionObserver(entries => {
         onScreen = entries[0].isIntersecting
         syncPlayback()
@@ -112,6 +118,7 @@ export comp SharedProgress() {
     observer.observe(board)
     document.addEventListener('visibilitychange', syncPlayback)
     defer {
+      stop()
       observer.disconnect()
       document.removeEventListener('visibilitychange', syncPlayback)
       stopPlayback()

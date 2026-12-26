@@ -8,5 +8,5 @@
     // The editor imports the compiler from ../src.
     "rootDir": ".."
   },
-  "include": ["src/editor", "src/search", "src/map-editor/*.d.ts"]
+  "include": ["src/editor", "src/layout", "src/search", "src/map-editor/*.d.ts"]
 }

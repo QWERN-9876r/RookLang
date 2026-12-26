@@ -1,0 +1,54 @@
+/* Transitions between pages, and between the sections of the guide and the examples: the browser
+   keeps the header and the sidebars in place and fades the content in with a short rise, while the
+   line under the current page travels between the links of the header. Same-document navigation
+   starts the transition from sections.rk. The transition is off entirely when the reader asked the
+   system for less motion. */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  /* The page under the moving snapshots, so that their short rise leaves no light strip. */
+  ::view-transition {
+    background: var(--rui-bg);
+  }
+
+  ::view-transition-old(root) {
+    animation: page-out 0.18s ease-out both;
+  }
+
+  ::view-transition-new(root) {
+    animation: page-in 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* The parts that every page shares — the header, the footer and the sidebars — keep the
+     browser's crossfade with plus-lighter blending: their identical pixels stay solid in place,
+     while what differs (the current link, the search, the chosen section) changes across. */
+
+  /* The current-page line slides and stretches to the next link as one solid bar. */
+  ::view-transition-group(active-nav) {
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* The board of the Channels scene travels between the home page and the guide. */
+  ::view-transition-group(channels-scene) {
+    animation-duration: 0.34s;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  @keyframes page-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}

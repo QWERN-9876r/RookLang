@@ -31,6 +31,12 @@
   );
 }
 
+/* The board and its glow travel from the first screen of the home page to the Channels section of
+   the guide; the shell and the rest of each page fade around them. */
+.morph {
+  view-transition-name: channels-scene;
+}
+
 .canvas {
   display: block;
   width: 100%;

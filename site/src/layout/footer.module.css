@@ -3,6 +3,7 @@
 .footer {
   border-top: 1px solid var(--rui-line);
   background: var(--rui-bg);
+  view-transition-name: site-footer;
 }
 
 .inner {

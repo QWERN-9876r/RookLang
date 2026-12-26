@@ -6,6 +6,7 @@ import '#rook-ui/theme.rk'
 import { REPOSITORY, SitePageData, sitePage } from '../i18n.rk'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { SiteHeader } from '../layout/header.rk'
+import { whenActive } from '../layout/activation.ts'
 import { clearProgram, previewArea } from '../sandbox.rk'
 import { CaseView } from './case-view.rk'
 import { attachMapEditor } from '../map-editor/lazy.js'
@@ -24,8 +25,14 @@ comp MapEditorCase(preview HTMLElement, russian bool) {
 
   mount {
     clearProgram(preview)
-    const detach = attachMapEditor(host, russian)
-    defer detach()
+    let detach = func() {}
+    const stop = whenActive(() => {
+        detach = attachMapEditor(host, russian)
+      })
+    defer {
+      stop()
+      detach()
+    }
   }
 
   return <div ref={host} class="island-editor" aria-busy="true">

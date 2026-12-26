@@ -11,6 +11,7 @@ import { loadEditor } from '../editor/load.ts'
 import { highlight } from '../highlight.rk'
 import { exampleCode, exampleNames, text, SitePageData, sitePage } from '../i18n.rk'
 import { SiteHeader } from '../layout/header.rk'
+import { whenActive } from '../layout/activation.ts'
 import { encode } from '../code-link.rk'
 import { CompiledView } from '../compiled-view.rk'
 import { ResultView } from '../result-view.rk'
@@ -149,7 +150,7 @@ comp Playground() {
     source = input.value
   }
 
-  mount {
+  func start() {
     if tab == 'board' {
       run(true)
     }
@@ -174,7 +175,12 @@ comp Playground() {
         error => console.warn('the editor of VS Code did not load:', error),
       )
     }
+  }
+
+  mount {
+    const stop = whenActive(start)
     defer {
+      stop()
       editor?.dispose()
     }
   }

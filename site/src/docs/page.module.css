@@ -28,6 +28,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--rui-line-strong) transparent;
+  view-transition-name: doc-sidebar;
 }
 
 .main {

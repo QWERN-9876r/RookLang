@@ -1,16 +1,21 @@
-// A link to a page of the site in the header, marked when it is the current one.
+// A link to a page of the site in the header, marked when it is the current one. `mark` adds the
+// accent line that moves between the links of the wide bar with a view transition.
 
 import { Page, pageHrefFrom, sitePage } from '../i18n.rk'
 import styles from './page-link.module.css'
 
-export comp PageLink(target Page, label string) {
+export comp PageLink(target Page, label string, mark bool = false) {
   const page = @sitePage.data.current
+  const current = page == target
 
   return <a
     class={styles.link}
     href={pageHrefFrom(page, target)}
-    aria-current={page == target ? 'page' : null}
+    aria-current={current ? 'page' : null}
   >
     {label}
+    {if current && mark {
+        <span class={styles.indicator} aria-hidden="true" />
+      }}
   </a>
 }

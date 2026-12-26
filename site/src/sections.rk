@@ -35,18 +35,56 @@ func folderOf(path string) string {
   return path.slice(0, path.lastIndexOf('/', path.length - 2) + 1)
 }
 
+/** Changes the page with a view transition where the browser has one and motion is allowed. */
+func withViewTransition(update func()) {
+  if typeof document.startViewTransition != 'function' ||
+  matchMedia('(prefers-reduced-motion: reduce)').matches {
+    update()
+    return
+  }
+
+  try {
+    const transition = document.startViewTransition(() => { update() })
+    transition.ready.catch(error => {
+        console.warn('the page transition could not start:', error)
+      })
+    transition.updateCallbackDone.catch(error => {
+        console.warn('the page transition failed:', error)
+      })
+    transition.finished.catch(error => {
+        console.warn('the page transition was interrupted:', error)
+      })
+  } catch {
+    update()
+  }
+}
+
 /**
  * Follows the links to the other sections of the page, as `../channels/`, without loading it
  * again, and the buttons back and forward; `update` shows the section of the new address. Returns
  * the function that stops it.
  */
 export func sectionLinks(ids string[], update func()) func() {
+  // The address that is drawn now: a click on the same section needs no transition.
+  let shown = location.pathname
+
   // The links to the other language lead to the section shown.
-  func show() {
+  func paint() {
     update()
     queueMicrotask(syncSectionSearchHead)
     for link in document.querySelectorAll('a[hreflang]') {
       link.setAttribute('href', otherLanguageHref())
+    }
+  }
+
+  func show(animate bool) {
+    const next = location.pathname
+    const changed = next != shown
+    shown = next
+    if animate && changed {
+      withViewTransition(() => { paint() })
+    } else {
+      paint()
     }
   }
 
@@ -67,14 +105,20 @@ export func sectionLinks(ids string[], update func()) func() {
     event.preventDefault()
     if url.pathname != location.pathname {
       history.pushState(null, '', url.href)
+      show(true)
+    } else {
+      show(false)
     }
-    show()
+  }
+
+  func back() {
+    show(true)
   }
 
   document.addEventListener('click', follow)
-  window.addEventListener('popstate', show)
+  window.addEventListener('popstate', back)
   return () => {
     document.removeEventListener('click', follow)
-    window.removeEventListener('popstate', show)
+    window.removeEventListener('popstate', back)
   }
 }

@@ -1,6 +1,7 @@
 /* A link to a page of the site in the bar; the current page is brighter. */
 
 .link {
+  position: relative;
   padding: 6px 10px;
   border-radius: var(--rui-radius-sm);
   color: var(--rui-muted);
@@ -12,4 +13,16 @@
 .link:hover,
 .link[aria-current='page'] {
   color: var(--rui-text);
+}
+
+/* The line under the current page; its name lets it travel between the links of the bar. */
+.indicator {
+  position: absolute;
+  right: 10px;
+  bottom: 1px;
+  left: 10px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--rui-accent);
+  view-transition-name: active-nav;
 }

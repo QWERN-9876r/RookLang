@@ -1,6 +1,7 @@
 // The live reactivity scene: the compiler reports the state and the exact DOM updates it runs.
 
 import { text } from '../i18n.rk'
+import { whenActive } from '../layout/activation.ts'
 import { clearProgram, previewArea, runProgram } from '../sandbox.rk'
 import styles from './pulse.module.css'
 
@@ -66,8 +67,9 @@ export comp PulseStage() {
   }
 
   mount {
-    launch()
+    const stop = whenActive(launch)
     defer {
+      stop()
       clearProgram(preview)
     }
   }

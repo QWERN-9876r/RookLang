@@ -17,6 +17,7 @@ export comp Hero() {
   return <Stage
     title={t.tagline}
     program={CHANNELS}
+    morph={true}
     hero={<div class={styles.content}>
       <a class={styles.release} href={pageHref('roadmap')}>
         <span class={styles.releaseVersion}>{h.releaseVersion}</span>

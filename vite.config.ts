@@ -191,6 +191,24 @@ function inlineFontStyles(): Plugin {
   }
 }
 
+/** Lets the page wait for its entry module before the first frame. The page is drawn again by the
+ * module, and replacing named parts of it during a view transition would skip the transition,
+ * while a stage canvas would be captured before it is drawn. The dev client must not wait for it. */
+function renderBlockingEntry(): Plugin {
+  return {
+    name: 'rooklang-render-blocking-entry',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return html.replace(
+          /<script\b(?=[^>]*\btype="module")(?=[^>]*\bsrc="(?!\/@))(?![^>]*\bblocking=)([^>]*)>/g,
+          '<script$1 blocking="render">',
+        )
+      },
+    },
+  }
+}
+
 function crossOriginIsolation(): Plugin {
   return {
     name: 'rook-cross-origin-isolation',
@@ -240,5 +258,6 @@ export default defineConfig({
     sections(),
     inlineFontStyles(),
     crossOriginIsolation(),
+    renderBlockingEntry(),
   ],
 })

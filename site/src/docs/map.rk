@@ -4,6 +4,7 @@ import { DocsMapStrings, Section, sitePage } from '../i18n.rk'
 import { clearProgram, previewArea, runProgram } from '../sandbox.rk'
 import styles from './map.module.css'
 import { ReadingProgress } from './progress.rk'
+import { whenActive } from '../layout/activation.ts'
 
 func traceMessage(event any, labels DocsMapStrings) ?string {
   switch event.kind {
@@ -104,8 +105,9 @@ console.log(<-jobs)
   }
 
   mount {
-    runTask()
+    const stop = whenActive(runTask)
     defer {
+      stop()
       clearProgram(preview)
     }
   }

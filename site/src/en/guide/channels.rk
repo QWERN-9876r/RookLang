@@ -52,5 +52,5 @@ export comp Channels() {
 
 /** The scene above the section: its program played on the board, move by move. */
 export comp ChannelsStage() {
-  return <Stage title="Channels" program={CHANNELS} />
+  return <Stage title="Channels" program={CHANNELS} morph={true} />
 }

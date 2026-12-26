@@ -10,6 +10,7 @@ import { Prose } from '#rook-ui/prose.rk'
 import { REPOSITORY, Section, SectionStage, SitePageData, sitePage } from '../i18n.rk'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { SiteHeader } from '../layout/header.rk'
+import { isPrerendering, whenActive } from '../layout/activation.ts'
 import styles from './page.module.css'
 import { LanguageMap } from './map.rk'
 import { ReadingProgress } from './progress.rk'
@@ -41,6 +42,13 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
   derived mapPosition = current >= 0 ? sections[current].id : progress.visited.at(-1) ?? sections[0].id
   state searching = false
 
+  func visitCurrent() {
+    const next = sectionIn(ids, location.pathname)
+    if next >= 0 {
+      progress.visit(sections[next].id)
+    }
+  }
+
   // A new section starts at the top of the page, with its name in the title of the tab.
   func update() {
     const next = sectionIn(ids, location.pathname)
@@ -50,7 +58,10 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
     }
     if next >= 0 {
       document.title = `${sections[next].title} — ${t.docsTitle}`
-            progress.visit(sections[next].id)
+      // A hidden prerender records the visit when it is opened, not while the link is merely hovered.
+      if !isPrerendering() {
+        progress.visit(sections[next].id)
+      }
     } else {
       document.title = t.docsTitle
     }
@@ -71,10 +82,12 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
 
   mount {
     update()
+    const stopVisit = whenActive(visitCurrent)
     const stop = sectionLinks(ids, update)
     window.addEventListener('keydown', onKey)
 
     defer {
+      stopVisit()
       stop()
       window.removeEventListener('keydown', onKey)
     }

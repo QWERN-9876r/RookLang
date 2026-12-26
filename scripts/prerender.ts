@@ -125,9 +125,12 @@ const ONE_SECTION = `(() => {
 async function save(tab: Tab, page: Page): Promise<void> {
   const drawn = await tab.evaluate<string>('document.documentElement.outerHTML')
   // The scripts gave some elements absolute addresses on this server, as an image from new URL().
+  // Vite's dynamic import helper adds a modulepreload link for the compiler while the page draws;
+  // it is not part of the build and would make every visit preload the compiler before it is used.
   const up = '../'.repeat(pagePath(page).split('/').length - 1) || './'
   const saved = drawn
     .replaceAll(origin, up)
+    .replace(/<link\b(?=[^>]*\brel="modulepreload")(?=[^>]*\bas="script")[^>]*>\s*/g, '')
     .replace(
       /<script\b(?=[^>]*\bid="rook-coi-serviceworker")[^>]*><\/script>/,
       `<script id="rook-coi-serviceworker" src="${up}coi-serviceworker.js"></script>`,

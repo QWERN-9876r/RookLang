@@ -6,6 +6,7 @@ import { Button } from '#rook-ui/button.rk'
 import { ExamplePane } from '../example-pane.rk'
 import { exampleCodeFrom, handwrittenFilesFrom, sitePage } from '../i18n.rk'
 import { ResultView } from '../result-view.rk'
+import { whenActive } from '../layout/activation.ts'
 import { runProgram } from '../sandbox.rk'
 import styles from './case-view.module.css'
 
@@ -35,7 +36,8 @@ export comp CaseView(name string, preview HTMLElement) {
   }
 
   mount {
-    run()
+    const stop = whenActive(run)
+    defer stop()
   }
 
   return <div class={styles.view} data-panes={panes}>

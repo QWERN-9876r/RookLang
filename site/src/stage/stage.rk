@@ -44,7 +44,7 @@ export interface Program {
  * `hero` turns the scene into the first screen of the home page: what is given stands in the place
  * of the card with the code, and the game plays by itself, without its title and its line of moves.
  */
-export comp Stage(title string, program Program, hero ?Content = null, liveTrace ?Trace = null) {
+export comp Stage(title string, program Program, hero ?Content = null, liveTrace ?Trace = null, morph bool = false) {
   const strings = text().stage
   // The reader asked the system for less motion: a still frame, moved only by the line of moves.
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -195,6 +195,8 @@ export comp Stage(title string, program Program, hero ?Content = null, liveTrace
     // The home page plays from the beginning. Guide scenes open with some history on the board.
     time = Math.min(still ? 14 : hero != null ? 0 : 11, trace.events.length)
     layout()
+    // Draw at once: a page transition captures the canvas before the first frame of the loop.
+    paint(performance.now())
     const redraw = () => {
       layout()
       paint(performance.now())
@@ -243,7 +245,7 @@ export comp Stage(title string, program Program, hero ?Content = null, liveTrace
 
   return <section class={[styles.stage, hero != null ? styles.home : null]} aria-label={title}>
     <div class={styles.frame} ref={inner}>
-      <div class={styles.scene} ref={scene}>
+      <div class={[styles.scene, morph ? styles.morph : null]} ref={scene}>
         <canvas class={styles.canvas} ref={canvas} aria-hidden="true" />
         <div class={styles.headline} aria-hidden="true">
           <div class={styles.title}>{title}</div>
