@@ -47,4 +47,16 @@ describe('page prefetch targets', () => {
       'https://rooklang.tech/ru/docs/channels/',
     )
   })
+
+  it('skips links from an index to its own sections, including under a deployment prefix', () => {
+    const docs = 'https://example.org/RookLang/ru/docs/index.html'
+    const examples = 'https://example.org/RookLang/examples/'
+
+    expect(prefetchTarget('./intro/', docs)).toBeNull()
+    expect(prefetchTarget('./map-editor/', examples)).toBeNull()
+    expect(prefetchTarget('../examples/search/', docs)).toBe(
+      'https://example.org/RookLang/ru/examples/search/',
+    )
+    expect(prefetchTarget('../docs/', examples)).toBe('https://example.org/RookLang/docs/')
+  })
 })

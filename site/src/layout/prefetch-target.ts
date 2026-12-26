@@ -29,7 +29,8 @@ function targetOf(href: string, current: string, keepHash: boolean): string | nu
   if (name !== '' && name.includes('.') && !name.endsWith('.html')) return null
 
   // The links between sections of the same guide or example stay in the page (sections.rk).
-  const folder = folderOf(here.pathname)
+  const path = here.pathname.replace(/\/index\.html$/, '/')
+  const folder = /\/(?:docs|examples)\/$/.test(path) ? path : folderOf(path)
 
   if (/\/(?:docs|examples)\/$/.test(folder) && folderOf(url.pathname) === folder) return null
 

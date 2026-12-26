@@ -1,9 +1,7 @@
 import './features.ts'
 import * as monaco from 'monaco-editor/editor/editor.api'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
-import { complete, compile, type Completion } from '../../../src/browser.ts'
-import { markupOf } from '../server-programs.ts'
-import { registerHighlighting } from './textmate.ts'
+import type * as LanguageService from './language-service.ts'
 import { applyPageTheme } from './theme.ts'
 
 // The editor of the playground: the one of VS Code (Monaco), with the grammar of the VS Code
@@ -31,109 +29,57 @@ export interface Editor {
   dispose: () => void
 }
 
-const KINDS: Record<Completion['kind'], monaco.languages.CompletionItemKind> = {
-  variable: monaco.languages.CompletionItemKind.Variable,
-  constant: monaco.languages.CompletionItemKind.Constant,
-  function: monaco.languages.CompletionItemKind.Function,
-  class: monaco.languages.CompletionItemKind.Class,
-  component: monaco.languages.CompletionItemKind.Class,
-  type: monaco.languages.CompletionItemKind.Interface,
-  property: monaco.languages.CompletionItemKind.Property,
-  method: monaco.languages.CompletionItemKind.Method,
-  keyword: monaco.languages.CompletionItemKind.Keyword,
-  tag: monaco.languages.CompletionItemKind.Property,
-  attribute: monaco.languages.CompletionItemKind.Value,
-  literal: monaco.languages.CompletionItemKind.Value,
+let registered = false
+let services: Promise<typeof LanguageService> | undefined
+let highlighting: Promise<void> | undefined
+
+/** Register the language before creating the model so typing and indentation work immediately. */
+function setUp(): void {
+  if (registered) return
+
+  registered = true
+  self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
+  monaco.languages.register({ id: LANGUAGE, extensions: ['.rk'] })
+  // What editors/vscode/language-configuration.json gives VS Code, but for its regular
+  // expressions.
+  monaco.languages.setLanguageConfiguration(LANGUAGE, {
+    comments: { lineComment: '//', blockComment: ['/*', '*/'] },
+    brackets: [
+      ['{', '}'],
+      ['[', ']'],
+      ['(', ')'],
+    ],
+    autoClosingPairs: [
+      { open: '{', close: '}' },
+      { open: '[', close: ']' },
+      { open: '(', close: ')' },
+      { open: '"', close: '"', notIn: ['string', 'comment'] },
+      { open: "'", close: "'", notIn: ['string', 'comment'] },
+      { open: '`', close: '`', notIn: ['string', 'comment'] },
+    ],
+    surroundingPairs: ['{}', '[]', '()', '""', "''", '``', '<>'].map(([open, close]) => ({
+      open: open!,
+      close: close!,
+    })),
+  })
+  applyPageTheme()
 }
 
-let ready: Promise<void> | null = null
+async function check(model: monaco.editor.ITextModel) {
+  services ??= import('./language-service.ts').then((module) => {
+    module.registerCompletion(LANGUAGE)
 
-/** Registers the language once, for every editor of the page. */
-function setUp(): Promise<void> {
-  ready ??= (async () => {
-    self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
-    monaco.languages.register({ id: LANGUAGE, extensions: ['.rk'] })
-    // What editors/vscode/language-configuration.json gives VS Code, but for its regular
-    // expressions.
-    monaco.languages.setLanguageConfiguration(LANGUAGE, {
-      comments: { lineComment: '//', blockComment: ['/*', '*/'] },
-      brackets: [
-        ['{', '}'],
-        ['[', ']'],
-        ['(', ')'],
-      ],
-      autoClosingPairs: [
-        { open: '{', close: '}' },
-        { open: '[', close: ']' },
-        { open: '(', close: ')' },
-        { open: '"', close: '"', notIn: ['string', 'comment'] },
-        { open: "'", close: "'", notIn: ['string', 'comment'] },
-        { open: '`', close: '`', notIn: ['string', 'comment'] },
-      ],
-      surroundingPairs: ['{}', '[]', '()', '""', "''", '``', '<>'].map(([open, close]) => ({
-        open: open!,
-        close: close!,
-      })),
-    })
-    monaco.languages.registerCompletionItemProvider(LANGUAGE, {
-      triggerCharacters: ['.', '<'],
-      provideCompletionItems(model, position) {
-        const source = model.getValue()
-        const list = complete(source, model.getOffsetAt(position), {
-          markup: markupOf(source),
-        })
-        const start = model.getPositionAt(list.start)
-        const end = model.getPositionAt(list.replaceEnd ?? list.end)
-        const range = new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column)
+    return module
+  })
 
-        // The compiler lists the nearest names first; the order stays among equal matches.
-        return {
-          suggestions: list.items.map((item, index) => ({
-            label: item.name,
-            kind: KINDS[item.kind],
-            ...(item.detail === undefined ? {} : { detail: item.detail }),
-            sortText: String(index).padStart(5, '0'),
-            insertText: item.insertText ?? item.name,
-            range,
-          })),
-        }
-      },
-    })
-    applyPageTheme()
-    await registerHighlighting(LANGUAGE)
-  })()
+  const module = await services
 
-  return ready
-}
-
-/** The errors and warnings of the compiler, under the code they are about. */
-function check(model: monaco.editor.ITextModel): void {
-  const source = model.getValue()
-  const result = compile(source, null, { markup: markupOf(source) })
-  const marker =
-    (severity: monaco.MarkerSeverity) =>
-    (diagnostic: (typeof result.diagnostics)[number]): monaco.editor.IMarkerData => ({
-      message: diagnostic.message,
-      severity,
-      startLineNumber: diagnostic.line,
-      startColumn: diagnostic.column,
-      endLineNumber: diagnostic.endLine,
-      // An empty range would show nothing.
-      endColumn:
-        diagnostic.endLine === diagnostic.line && diagnostic.endColumn <= diagnostic.column
-          ? diagnostic.column + 1
-          : diagnostic.endColumn,
-    })
-
-  monaco.editor.setModelMarkers(model, LANGUAGE, [
-    ...result.diagnostics.map(marker(monaco.MarkerSeverity.Error)),
-    ...result.warnings.map(marker(monaco.MarkerSeverity.Warning)),
-  ])
+  if (!model.isDisposed()) module.check(model)
 }
 
 /** Creates the editor in `host`, which it fills; the page gives the host its size. */
-export async function createEditor(host: HTMLElement, options: EditorOptions): Promise<Editor> {
-  await setUp()
+export function createEditor(host: HTMLElement, options: EditorOptions): Editor {
+  setUp()
 
   const style = getComputedStyle(host)
   const editor = monaco.editor.create(host, {
@@ -159,15 +105,31 @@ export async function createEditor(host: HTMLElement, options: EditorOptions): P
   })
   const model = editor.getModel()!
   let timer: ReturnType<typeof setTimeout> | undefined
+  let startup: ReturnType<typeof setTimeout> | undefined
 
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, options.onRun)
+  // Monaco passes a service accessor, which the playground would interpret as a trace request.
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => options.onRun())
   // The editor measures its font, which may still be loading.
   void document.fonts.ready.then(() => monaco.editor.remeasureFonts())
-  check(model)
+  function diagnose() {
+    void check(model).catch((error) => console.warn('could not load Rook diagnostics:', error))
+  }
+
+  // Give Monaco a frame to paint and receive focus before loading the grammar and compiler.
+  const frame = requestAnimationFrame(() => {
+    startup = setTimeout(() => {
+      highlighting ??= import('./textmate.ts').then((module) =>
+        module.registerHighlighting(LANGUAGE),
+      )
+      void highlighting.catch((error) => console.warn('could not load Rook highlighting:', error))
+      if (timer === undefined) diagnose()
+    }, 0)
+  })
+
   editor.onDidChangeModelContent(() => {
     options.onChange(editor.getValue())
     clearTimeout(timer)
-    timer = setTimeout(() => check(model), DELAY)
+    timer = setTimeout(diagnose, DELAY)
   })
 
   return {
@@ -183,6 +145,8 @@ export async function createEditor(host: HTMLElement, options: EditorOptions): P
       editor.focus()
     },
     dispose() {
+      cancelAnimationFrame(frame)
+      clearTimeout(startup)
       clearTimeout(timer)
       editor.dispose()
     },
