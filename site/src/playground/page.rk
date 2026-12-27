@@ -11,7 +11,7 @@ import { loadEditor } from '../editor/load.ts'
 import { highlight } from '../highlight.rk'
 import { exampleCode, exampleNames, text, SitePageData, sitePage, siteRoot } from '../i18n.rk'
 import { enableIsolation, needsIsolation } from '../layout/isolation.ts'
-import { SiteHeader } from '../layout/header.rk'
+import { renderPage } from '../layout/header.rk'
 import { whenActive } from '../layout/activation.ts'
 import { encode } from '../code-link.rk'
 import { CompiledView } from '../compiled-view.rk'
@@ -285,7 +285,6 @@ comp Playground() {
 @sitePage(page)
 comp PlaygroundPage(page SitePageData, intro ?Element) {
   return <>
-    <SiteHeader wide={true} />
     <main class={styles.page}>
       {intro}
       <Playground />
@@ -295,5 +294,5 @@ comp PlaygroundPage(page SitePageData, intro ?Element) {
 
 export func renderPlayground(page SitePageData) {
   const intro = document.getElementById('playground-intro')
-  document.body.replaceChildren(<PlaygroundPage page={page} intro={intro} />)
+  renderPage(page, <PlaygroundPage page={page} intro={intro} />, true)
 }

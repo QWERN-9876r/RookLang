@@ -5,5 +5,5 @@ declare module 'virtual:page-heads' {
 }
 
 declare module 'rooklang/runtime' {
-  export function $$owned(create: () => void): [void, () => void]
+  export function $$owned<T>(create: () => T): [T, () => void]
 }

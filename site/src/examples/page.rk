@@ -8,7 +8,7 @@ import { exampleCodeFrom, REPOSITORY, SitePageData, sitePage, siteRoot } from '.
 import { canEnableIsolation, enableIsolation, needsIsolation } from '../layout/isolation.ts'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { isInitialPage } from '../layout/router.ts'
-import { SiteHeader } from '../layout/header.rk'
+import { renderPage, setHeaderWide } from '../layout/header.rk'
 import { whenActive } from '../layout/activation.ts'
 import { previewArea } from '../sandbox.rk'
 import { CaseView } from './case-view.rk'
@@ -82,6 +82,7 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
         window.scrollTo(0, 0)
       }
     }
+    setHeaderWide(current >= 0)
     if current >= 0 {
       document.title = `${cases[current].title} — ${t.examplesTitle}`
     }
@@ -103,7 +104,6 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
   }
 
   return <>
-    <SiteHeader wide={current >= 0} />
     {if current < 0 {
         <ExamplesIndex page={page} cases={cases} />
       } else {
@@ -156,5 +156,5 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
 export func renderExamples(page SitePageData, cases Case[]) {
   const ids = cases.map(each => each.id)
   withSections(ids)
-  document.body.replaceChildren(<ExamplesPage page={page} cases={cases} />)
+  renderPage(page, <ExamplesPage page={page} cases={cases} />)
 }

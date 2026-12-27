@@ -5,8 +5,8 @@ import logo from '../rook.webp'
 import styles from './brand.module.css'
 
 /** The rook and the name, a link to the home page. */
-export comp Brand() {
-  return <a class={styles.brand} href={pageHrefFrom(@sitePage.data.current, 'home')}>
+export comp Brand(href string = '') {
+  return <a class={styles.brand} href={href == '' ? pageHrefFrom(@sitePage.data.current, 'home') : href}>
     <img class={styles.logo} src={logo} alt="" width={24} height={24} />
     <span class={styles.name}>
       Rook

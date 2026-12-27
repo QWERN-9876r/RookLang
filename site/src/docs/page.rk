@@ -1,15 +1,14 @@
 // The guide: /docs/ is the language map; each section address, `docs/goroutines/`, opens one
 // section at a time. The links between sections change the address without loading the page again.
-// All sections stay in the page, the others hidden, so that the search finds their text. A section
-// may open with a scene (stage/), which is as wide as the page and stands above the text.
+// Only the selected section is drawn. Its scene (stage/), if any, stands above the text.
 
 import '#rook-ui/theme.rk'
 import { Icon } from '#rook-ui/icon.rk'
 import { NavGroup, NavList } from '#rook-ui/nav-list.rk'
 import { Prose } from '#rook-ui/prose.rk'
-import { REPOSITORY, Section, SectionStage, SitePageData, sitePage } from '../i18n.rk'
+import { REPOSITORY, Section, SectionStage, SitePageData, sectionHref, sitePage } from '../i18n.rk'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
-import { SiteHeader } from '../layout/header.rk'
+import { renderPage, setGuideMenu, setGuideTools } from '../layout/header.rk'
 import { isPrerendering, whenActive } from '../layout/activation.ts'
 import styles from './page.module.css'
 import { LanguageMap } from './map.rk'
@@ -56,6 +55,12 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
       current = next
       window.scrollTo(0, 0)
     }
+    setGuideMenu(<NavList
+        groups={groups}
+        active={currentId()}
+        label={t.sections}
+        hrefOf={id => sectionHref('docs', id)}
+      />)
     if next >= 0 {
       document.title = `${sections[next].title} — ${t.docsTitle}`
       // A hidden prerender records the visit when it is opened, not while the link is merely hovered.
@@ -82,6 +87,7 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
 
   mount {
     update()
+    setGuideTools(<SearchButton onOpen={searching = true} />)
     const stopVisit = whenActive(visitCurrent)
     const stop = sectionLinks(ids, update)
     window.addEventListener('keydown', onKey)
@@ -94,16 +100,7 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
   }
 
   return <>
-    <SiteHeader
-      tools={<SearchButton onOpen={searching = true} />}
-      menu={<NavList
-        groups={groups}
-        active={currentId()}
-        label={t.sections}
-        hrefOf={id => current < 0 ? `./${id}/` : `../${id}/`}
-      />}
-    />
-    <SearchDialog bind:open={searching} sections={sections} />
+    <SearchDialog page={page} bind:open={searching} sections={sections} />
     <div class={current < 0 ? styles.mapLayout : styles.layout}>
       {if current >= 0 {
           <aside class={styles.sidebar}>
@@ -137,23 +134,23 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
                   }
                 }}
               <div class={styles.content}>
-                {for each in sections {
-                    <article
-                      class={styles.article}
-                      data-section={each.id}
-                      data-description={each.description}
-                      hidden={each.id != currentId()}
-                    >
-                      <div class={styles.breadcrumb}>
-                        {each.group}
-                        <Icon name="chevron-right" size={14} />
-                        <span>{each.title}</span>
-                      </div>
-                      <Prose>
-                        <h1>{each.title}</h1>
-                        <each.content />
-                      </Prose>
-                    </article>
+                {for i, each in sections {
+                    if i == current {
+                      <article
+                        data-section={each.id}
+                        data-description={each.description}
+                      >
+                        <div class={styles.breadcrumb}>
+                          {each.group}
+                          <Icon name="chevron-right" size={14} />
+                          <span>{each.title}</span>
+                        </div>
+                        <Prose>
+                          <h1>{each.title}</h1>
+                          <each.content />
+                        </Prose>
+                      </article>
+                    }
                   }}
                 <nav class={styles.pager} aria-label={t.sections}>
                   {if current > 0 {
@@ -192,5 +189,5 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
  */
 export func renderDocs(page SitePageData, sections Section[], stages SectionStage[]) {
   withSections(sections.map(each => each.id))
-  document.body.replaceChildren(<DocsPage page={page} sections={sections} stages={stages} />)
+  renderPage(page, <DocsPage page={page} sections={sections} stages={stages} />)
 }

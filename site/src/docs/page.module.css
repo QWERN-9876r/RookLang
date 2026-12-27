@@ -40,10 +40,6 @@
   padding: 48px 40px 64px 64px;
 }
 
-.article[hidden] {
-  display: none;
-}
-
 .breadcrumb {
   display: flex;
   align-items: center;

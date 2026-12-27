@@ -8,6 +8,7 @@ interface PageModule {
 }
 
 const pages = import.meta.glob<PageModule>('../{en,ru}/{home,docs,examples,roadmap,playground}.rk')
+const modules = new Map<string, Promise<PageModule>>()
 const tags = [
   'title',
   'meta[name=description]',
@@ -54,7 +55,28 @@ function route(url: URL) {
   )
     return null
 
-  return { key, language, load, section }
+  return { key, language, load: () => loadPage(key, load), section }
+}
+
+// A click can arrive while an idle import is still in flight. Both use the same promise.
+function loadPage(key: string, load: () => Promise<PageModule>): Promise<PageModule> {
+  const pending = modules.get(key)
+
+  if (pending) return pending
+
+  const module = load().catch((error) => {
+    modules.delete(key)
+    throw error
+  })
+
+  modules.set(key, module)
+
+  return module
+}
+
+/** Import the entry without rendering it. All sections of a page share one entry. */
+export function prefetchModule(href: string): Promise<PageModule> | undefined {
+  return route(new URL(href))?.load?.()
 }
 
 function setHead(head: HTMLElement, url: URL) {
@@ -96,6 +118,23 @@ async function loadReference(url: URL, signal: AbortSignal) {
   return page
 }
 
+let headerEnd: Text | undefined
+let disposeHeader: (() => void) | undefined
+
+// The header and its drawer have a lifetime independent of the page below them.
+export function showPage(create: () => Node, content: Node) {
+  if (!headerEnd) {
+    const [header, stop] = $$owned(create)
+
+    disposeHeader = stop
+    headerEnd = document.createTextNode('')
+    document.body.replaceChildren(header, headerEnd)
+  }
+
+  while (headerEnd.nextSibling) headerEnd.nextSibling.remove()
+  document.body.append(content)
+}
+
 async function navigate(url: URL, push: boolean) {
   const target = route(url)
 
@@ -123,6 +162,9 @@ async function navigate(url: URL, push: boolean) {
       document.documentElement.lang = target.language
       setStyles(!target.load)
       if (page instanceof Document) {
+        disposeHeader?.()
+        disposeHeader = undefined
+        headerEnd = undefined
         setHead(page.head, url)
         document.body.replaceChildren(...page.body.childNodes)
       } else {
@@ -133,7 +175,11 @@ async function navigate(url: URL, push: boolean) {
         )
 
         setHead(template.head, new URL(target.key, base))
-        if (data.intro) document.body.replaceChildren(...template.body.childNodes)
+        if (data.intro) {
+          document.getElementById('playground-intro')?.remove()
+          document.body.append(...template.body.childNodes)
+        }
+
         dispose = $$owned(page.render)[1]
         if (target.section) queueMicrotask(syncSectionSearchHead)
       }

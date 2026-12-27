@@ -24,7 +24,7 @@ export function rememberIndexHead(): () => void {
 
 /** Keeps the head of the interactive guide in sync when a link changes the current section. */
 export function syncSectionSearchHead(): void {
-  const article = document.querySelector<HTMLElement>('article[data-section]:not([hidden])')
+  const article = document.querySelector<HTMLElement>('article[data-section]')
   const summary = article?.querySelector('p') ?? document.querySelector('[data-example-summary]')
   const description = sectionDescription(article?.dataset.description || summary?.textContent || '')
   const [, parent, id] = /\/(docs|examples)\/([^/]+)\/$/.exec(location.pathname) ?? []

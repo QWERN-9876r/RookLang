@@ -3,6 +3,15 @@ const PAGE_NAMES: Record<string, Record<string, string>> = {
   ru: { docs: 'Документация', examples: 'Примеры', reference: 'Справочник' },
 }
 
+/** Search the same prose in prerendered chapters and in the development server. */
+export function guideText(root: {
+  querySelectorAll(selector: string): ArrayLike<{ textContent: string | null }>
+}) {
+  return Array.from(root.querySelectorAll('p, li, td, h2, h3'), (el) => el.textContent ?? '')
+    .join(' ')
+    .replaceAll('\n', ' ')
+}
+
 export function sectionDescription(value: string): string {
   const text = value.replace(/\s+/g, ' ').trim()
 

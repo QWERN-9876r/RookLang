@@ -12,7 +12,7 @@ import {
   type Page,
 } from '../site/seo.ts'
 import { REFERENCE_PAGES } from '../site/reference/catalog.ts'
-import { sectionDescription } from '../site/section-search-data.ts'
+import { guideText, sectionDescription } from '../site/section-search-data.ts'
 import { deeper, SECTIONED, sectionPage } from '../site/sections.ts'
 import { openTab, type Tab } from './chrome.ts'
 import { writeIndexNowKey } from './indexnow.ts'
@@ -109,11 +109,9 @@ const SECTION_IDS = `(() => {
 })()`
 
 /**
- * Leaves only the section shown, so that each page has its own text, and describes it: by the
- * section description or its first paragraph, or the description of the selected example.
+ * Use the section description, its first paragraph or the summary of the selected example.
  */
-const ONE_SECTION = `(() => {
-  for (const hidden of document.querySelectorAll('article[hidden], [data-stage][hidden]')) hidden.remove();
+const SECTION_DESCRIPTION = `(() => {
   const section = document.querySelector('article[data-section]');
   const fallback = section?.querySelector('p') ?? document.querySelector('[data-example-summary]');
   const text = (${sectionDescription.toString()})(section?.dataset.description || fallback?.textContent || '');
@@ -188,16 +186,28 @@ try {
       await save(tab, page)
       written++
 
+      const guide: Record<string, string> = {}
+
       for (const [index, id] of ids.entries()) {
         const section = { language, page: `${folder}/${id}` }
 
         await draw(tab, origin + pagePath(section))
-        await tab.evaluate(ONE_SECTION)
+        await tab.evaluate(SECTION_DESCRIPTION)
+        if (folder === 'docs') {
+          guide[id] = await tab.evaluate<string>(
+            `(${guideText.toString()})(document.querySelector('article[data-section]'))`,
+          )
+        }
+
         await save(tab, section)
         written++
         if ((index + 1) % 10 === 0 && index + 1 < ids.length) {
           console.log(`[prerender] ${pagePath(page)}: ${index + 1}/${ids.length} sections rendered`)
         }
+      }
+
+      if (folder === 'docs') {
+        writeFileSync(join(dist, pagePath(page), 'search.json'), JSON.stringify(guide))
       }
     }
   }

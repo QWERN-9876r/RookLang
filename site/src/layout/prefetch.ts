@@ -1,6 +1,7 @@
-// Warm the HTML and static assets without running a second copy of the app.
+// Prepare SPA entries without rendering them. The static reference still uses HTML and CSS.
 import { whenActive } from './activation.ts'
 import { prefetchTarget } from './prefetch-target.ts'
+import { prefetchModule } from './router.ts'
 
 /** How long the pointer rests on a link before its page is worth fetching. */
 const DELAY = 120
@@ -124,7 +125,7 @@ async function warmPage(url: string, signal?: AbortSignal) {
   warmed.add(url)
 
   try {
-    await warmLanding(url, signal)
+    await (prefetchModule(url) ?? warmLanding(url, signal))
   } catch {
     // The next hover can try again, and the browser will load the page on click as usual.
     warmed.delete(url)
@@ -241,7 +242,7 @@ export function prefetchPages(pages: string[]): () => void {
     timer = window.setTimeout(() => {
       timer = 0
       waiting = null
-      void warmPage(url)
+      if (!document.hidden && mayPrefetch()) void warmPage(url)
     }, delay)
   }
 
