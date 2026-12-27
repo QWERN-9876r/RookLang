@@ -78,8 +78,20 @@ export function referenceAssets(): Map<string, string> {
 
 /** The same assets work with the development server, Vite preview and a static host. */
 export function reference(): Plugin {
+  let entry: string
+  const addRouter = (html: string, src: string) =>
+    html.replace('</body>', `  <script type="module" src="${src}"></script>\n</body>`)
+
   return {
     name: 'rooklang-reference',
+    buildStart() {
+      if (this.meta.watchMode) return
+
+      entry = this.emitFile({
+        type: 'chunk',
+        id: new URL('../src/layout/reference.ts', import.meta.url).pathname,
+      })
+    },
     configureServer(server) {
       let assets: Map<string, string> | undefined
 
@@ -119,12 +131,20 @@ export function reference(): Plugin {
           'Content-Type': `${type}; charset=utf-8`,
           'Cache-Control': 'no-cache',
         })
-        response.end(request.method === 'HEAD' ? undefined : body)
+
+        const page = type === 'text/html' ? addRouter(body, '/src/layout/reference.ts') : body
+
+        response.end(request.method === 'HEAD' ? undefined : page)
       })
     },
     generateBundle() {
       for (const [fileName, source] of referenceAssets()) {
-        this.emitFile({ type: 'asset', fileName, source })
+        const root = '../'.repeat(fileName.split('/').length - 1)
+        const body = fileName.endsWith('.html')
+          ? addRouter(source, root + this.getFileName(entry))
+          : source
+
+        this.emitFile({ type: 'asset', fileName, source: body })
       }
     },
   }

@@ -16,6 +16,7 @@ export const STRINGS Strings = {
   examplesLead: 'Запускайте готовые программы на Rook и сравнивайте их с реализациями на JavaScript.',
   exampleRookSource: 'Код на Rook',
   exampleJavaScriptSource: 'Код на JavaScript',
+  enableSharedMemory: 'Включить общую память (перезагрузить страницу)',
   roadmap: 'Дорожная карта',
   playground: 'Песочница',
   getStarted: 'Начать',

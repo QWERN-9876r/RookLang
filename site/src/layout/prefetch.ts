@@ -1,12 +1,6 @@
-// Warms the page behind an internal link when the reader points at it. Where the browser has
-// Speculation Rules, the page is prerendered hidden and becomes active on the click; the effects
-// that must wait for the reader are deferred with whenActive() (activation.ts). Otherwise the
-// HTML goes into the HTTP cache, then its entry module, stylesheets and static modulepreload
-// chunks are prefetched at low priority, and the page itself does not run. Links handled in the
-// page by sections.rk are skipped by prefetchTarget().
-
+// Warm the HTML and static assets without running a second copy of the app.
 import { whenActive } from './activation.ts'
-import { prefetchTarget, prerenderTarget } from './prefetch-target.ts'
+import { prefetchTarget } from './prefetch-target.ts'
 
 /** How long the pointer rests on a link before its page is worth fetching. */
 const DELAY = 120
@@ -26,15 +20,6 @@ interface NetworkInformation {
 
 const warmed = new Set<string>()
 const assets = new Set<string>()
-
-/** Whether the browser can prerender from a speculation rule and reports document.prerendering. */
-const canPrerender =
-  typeof HTMLScriptElement.supports === 'function' &&
-  HTMLScriptElement.supports('speculationrules') &&
-  typeof (document as Document & { prerendering?: boolean }).prerendering === 'boolean'
-
-let activeRule: HTMLScriptElement | null = null
-let activeUrl: string | null = null
 
 /** Whether the reader has not asked to save data and is not on a very slow connection. */
 function mayPrefetch(): boolean {
@@ -56,32 +41,7 @@ function linkFrom(target: EventTarget | null): HTMLAnchorElement | null {
 function targetOf(link: HTMLAnchorElement): string | null {
   if (link.hasAttribute('download') || link.target !== '') return null
 
-  return canPrerender
-    ? prerenderTarget(link.href, location.href)
-    : prefetchTarget(link.href, location.href)
-}
-
-function isWarm(url: string): boolean {
-  if (canPrerender) return activeUrl === url && activeRule?.isConnected === true
-
-  return warmed.has(url)
-}
-
-/** Replaces the previous speculation rule so that one hidden page is kept warm at a time. */
-function prerenderPage(url: string) {
-  const script = document.createElement('script')
-
-  script.type = 'speculationrules'
-  script.textContent = JSON.stringify({
-    prerender: [{ source: 'list', urls: [url], eagerness: 'immediate' }],
-  })
-
-  const previous = activeRule
-
-  activeRule = script
-  activeUrl = url
-  document.head.append(script)
-  previous?.remove()
+  return prefetchTarget(link.href, location.href)
 }
 
 function crossOriginOf(element: Element): string | null {
@@ -168,14 +128,6 @@ async function warmPage(url: string, signal?: AbortSignal) {
   } catch {
     // The next hover can try again, and the browser will load the page on click as usual.
     warmed.delete(url)
-  }
-}
-
-function startWarm(url: string) {
-  if (canPrerender) {
-    prerenderPage(url)
-  } else {
-    void warmPage(url)
   }
 }
 
@@ -280,7 +232,7 @@ export function prefetchPages(pages: string[]): () => void {
       return
     }
 
-    if (isWarm(url)) return
+    if (warmed.has(url)) return
 
     if (waiting === link && timer !== 0) return
 
@@ -289,7 +241,7 @@ export function prefetchPages(pages: string[]): () => void {
     timer = window.setTimeout(() => {
       timer = 0
       waiting = null
-      startWarm(url)
+      void warmPage(url)
     }, delay)
   }
 
@@ -335,8 +287,5 @@ export function prefetchPages(pages: string[]): () => void {
     document.removeEventListener('pointerout', out)
     document.removeEventListener('focusin', focus)
     document.removeEventListener('focusout', blur)
-    activeRule?.remove()
-    activeRule = null
-    activeUrl = null
   }
 }

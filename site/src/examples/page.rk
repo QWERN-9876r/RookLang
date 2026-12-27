@@ -3,12 +3,14 @@
 // `examples/search/`, and the links of the list change it without loading the page again.
 
 import '#rook-ui/theme.rk'
-import { REPOSITORY, SitePageData, sitePage, siteRoot } from '../i18n.rk'
-import { enableIsolation } from '../layout/isolation.ts'
+import { Button } from '#rook-ui/button.rk'
+import { exampleCodeFrom, REPOSITORY, SitePageData, sitePage, siteRoot } from '../i18n.rk'
+import { canEnableIsolation, enableIsolation, needsIsolation } from '../layout/isolation.ts'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
+import { isInitialPage } from '../layout/router.ts'
 import { SiteHeader } from '../layout/header.rk'
 import { whenActive } from '../layout/activation.ts'
-import { clearProgram, previewArea } from '../sandbox.rk'
+import { previewArea } from '../sandbox.rk'
 import { CaseView } from './case-view.rk'
 import { attachMapEditor } from '../map-editor/lazy.js'
 import styles from './page.module.css'
@@ -21,14 +23,12 @@ export interface Case {
   example string
 }
 
-comp MapEditorCase(preview HTMLElement, russian bool) {
+comp MapEditorCase(russian bool) {
   ref host
 
   mount {
-    clearProgram(preview)
     let detach = func() {}
     const stop = whenActive(() => {
-        enableIsolation(siteRoot())
         detach = attachMapEditor(host, russian)
       })
     defer {
@@ -45,24 +45,20 @@ comp MapEditorCase(preview HTMLElement, russian bool) {
   </div>
 }
 
-@sitePage(page)
 comp ExamplesIndex(page SitePageData, cases Case[]) {
   const t = page.strings
-  return <>
-    <SiteHeader />
-    <main class={styles.catalog}>
-      <h1 class={styles.title}>{t.examplesTitle}</h1>
-      <p class={styles.summary}>{t.examplesLead}</p>
-      <ul class={styles.cards}>
-        {for each in cases {
-            <li><a class={styles.item} href={`./${each.id}/`}>
-                <strong>{each.title}</strong>
-                <span>{each.description}</span>
-              </a></li>
-          }}
-      </ul>
-    </main>
-  </>
+  return <main class={styles.catalog}>
+    <h1 class={styles.title}>{t.examplesTitle}</h1>
+    <p class={styles.summary}>{t.examplesLead}</p>
+    <ul class={styles.cards}>
+      {for each in cases {
+          <li><a class={styles.item} href={`./${each.id}/`}>
+              <strong>{each.title}</strong>
+              <span>{each.description}</span>
+            </a></li>
+        }}
+    </ul>
+  </main>
 }
 
 @sitePage(page)
@@ -70,61 +66,89 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
   const t = page.strings
   const ids = cases.map(each => each.id)
   const source = t.otherLanguageCode == 'en' ? 'site/examples/ru' : 'site/examples'
-  state current = Math.max(0, sectionIn(ids, location.pathname))
+  state current = sectionIn(ids, location.pathname)
   // One area for all the examples: running one stops the one shown before.
   const preview = previewArea()
 
+  func usesSharedMemory(item Case) bool {
+    return item.id == 'map-editor' || needsIsolation(exampleCodeFrom(page, item.example))
+  }
+
   func update() {
-    current = Math.max(0, sectionIn(ids, location.pathname))
-    document.title = `${cases[current].title} — ${t.examplesTitle}`
+    const next = sectionIn(ids, location.pathname)
+    if next != current {
+      current = next
+      if next >= 0 {
+        window.scrollTo(0, 0)
+      }
     }
+    if current >= 0 {
+      document.title = `${cases[current].title} — ${t.examplesTitle}`
+    }
+  }
 
   mount {
     update()
     const stop = sectionLinks(ids, update)
-    defer stop()
+    // A direct visit can prepare shared memory. A catalog click keeps the current document.
+    const activate = whenActive(() => {
+        if isInitialPage() && current >= 0 && usesSharedMemory(cases[current]) {
+          enableIsolation(siteRoot())
+        }
+      })
+    defer {
+      stop()
+      activate()
+    }
   }
 
   return <>
-    <SiteHeader wide={true} />
-    <main class={styles.layout}>
-      <nav class={styles.sidebar} aria-label={t.examplesPage}>
-        <p class={styles.heading}>{t.examplesPage}</p>
-        <ul class={styles.list}>
-          {for i, each in cases {
-              <li>
-                <a
-                  class={styles.item}
-                  href={`../${each.id}/`}
-                  aria-current={i == current ? 'page' : null}
-                >
-                  <strong>{each.title}</strong>
-                  <span>{each.description}</span>
-                </a>
-              </li>
-            }}
-        </ul>
-      </nav>
-      <div class={styles.frame}>
-        <header>
-          <h1 class={styles.title}>{cases[current].title}</h1>
-          <p class={styles.summary} data-example-summary="">{cases[current].description}</p>
-          <p class={styles.sources}>
-            <a href={`${REPOSITORY}/blob/HEAD/${source}/${cases[current].example}.rk`}>{t.exampleRookSource}</a>
-            <a href={`${REPOSITORY}/tree/HEAD/${source}/js/${cases[current].example}`}>{t.exampleJavaScriptSource}</a>
-          </p>
-        </header>
-        {for i, each in cases {
-            if i == current {
-              if each.id == 'map-editor' {
-                <MapEditorCase preview={preview} russian={t.otherLanguageCode == 'en'} />
-              } else {
-                <CaseView name={each.example} preview={preview} />
-              }
-            }
-          }}
-      </div>
-    </main>
+    <SiteHeader wide={current >= 0} />
+    {if current < 0 {
+        <ExamplesIndex page={page} cases={cases} />
+      } else {
+        <main class={styles.layout}>
+          <nav class={styles.sidebar} aria-label={t.examplesPage}>
+            <p class={styles.heading}>{t.examplesPage}</p>
+            <ul class={styles.list}>
+              {for i, each in cases {
+                  <li>
+                    <a
+                      class={styles.item}
+                      href={`../${each.id}/`}
+                      aria-current={i == current ? 'page' : null}
+                    >
+                      <strong>{each.title}</strong>
+                      <span>{each.description}</span>
+                    </a>
+                  </li>
+                }}
+            </ul>
+          </nav>
+          <div class={styles.frame}>
+            <header>
+              <h1 class={styles.title}>{cases[current].title}</h1>
+              <p class={styles.summary} data-example-summary="">{cases[current].description}</p>
+              <p class={styles.sources}>
+                <a href={`${REPOSITORY}/blob/HEAD/${source}/${cases[current].example}.rk`}>{t.exampleRookSource}</a>
+                <a href={`${REPOSITORY}/tree/HEAD/${source}/js/${cases[current].example}`}>{t.exampleJavaScriptSource}</a>
+              </p>
+              {if usesSharedMemory(cases[current]) && canEnableIsolation() {
+                  <Button size="sm" onClick={enableIsolation(siteRoot())}>{t.enableSharedMemory}</Button>
+                }}
+            </header>
+            {for i, each in cases {
+                if i == current {
+                  if each.id == 'map-editor' {
+                    <MapEditorCase russian={t.otherLanguageCode == 'en'} />
+                  } else {
+                    <CaseView name={each.example} preview={preview} />
+                  }
+                }
+              }}
+          </div>
+        </main>
+      }}
   </>
 }
 
@@ -132,9 +156,5 @@ comp ExamplesPage(page SitePageData, cases Case[]) {
 export func renderExamples(page SitePageData, cases Case[]) {
   const ids = cases.map(each => each.id)
   withSections(ids)
-  if sectionIn(ids, location.pathname) < 0 {
-    document.body.replaceChildren(<ExamplesIndex page={page} cases={cases} />)
-    return
-  }
   document.body.replaceChildren(<ExamplesPage page={page} cases={cases} />)
 }

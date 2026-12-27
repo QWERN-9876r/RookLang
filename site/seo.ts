@@ -265,8 +265,38 @@ function verificationTags(page: Page): HtmlTagDescriptor[] {
 
 /** The plugin; `root` is the folder of the site, `pages` the folders of the pages of a language. */
 export function seo(root: string, pages: string[]): Plugin {
+  const heads = 'virtual:page-heads'
+
   return {
     name: 'rooklang-seo',
+    resolveId: (id) => (id === heads ? '\0' + heads : null),
+    load(id) {
+      if (id !== '\0' + heads) return null
+
+      const result: Record<string, { head: string; intro?: string }> = {}
+
+      for (const language of LANGUAGES) {
+        for (const page of pages) {
+          if (page.startsWith('reference')) continue
+
+          const path = pagePath({ language, page })
+          const file = root + path + 'index.html'
+
+          this.addWatchFile(file)
+
+          const html = readFileSync(file, 'utf8')
+          const head = html.match(/<title>.*?<\/title>/s)![0]
+          const description = html.match(/<meta\s+name="description"[^>]*>/)![0]
+
+          result[path] = {
+            head: head + description + tagsHtml(headTags(html, { language, page })),
+            intro: html.match(/<header id="playground-intro">.*?<\/header>/s)?.[0],
+          }
+        }
+      }
+
+      return `export default ${JSON.stringify(result)}`
+    },
     transformIndexHtml(html, context) {
       const path = context.filename.startsWith(root)
         ? context.filename.slice(root.length).replace(/^\//, '')

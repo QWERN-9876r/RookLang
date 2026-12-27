@@ -16,7 +16,7 @@ import { whenActive } from '../layout/activation.ts'
 import { encode } from '../code-link.rk'
 import { CompiledView } from '../compiled-view.rk'
 import { ResultView } from '../result-view.rk'
-import { previewArea, runProgram } from '../sandbox.rk'
+import { clearProgram, previewArea, runProgram } from '../sandbox.rk'
 import { liveTrace } from '../stage/live-trace.rk'
 import { Program, Stage } from '../stage/stage.rk'
 import styles from './page.module.css'
@@ -96,8 +96,8 @@ comp Playground() {
     }
   }
 
-  func run(watch bool = false) {
-    if needsIsolation(source) && enableIsolation(siteRoot()) {
+  func run(watch bool = false, prepare bool = true) {
+    if prepare && needsIsolation(source) && enableIsolation(siteRoot()) {
       history.replaceState(null, '', `#code=${encode(source)}`)
       sessionStorage.setItem('rook.playground.run', location.href)
       sessionStorage.setItem('rook.playground.watch', String(watch))
@@ -167,7 +167,7 @@ comp Playground() {
       sessionStorage.removeItem('rook.playground.watch')
       run(watchAfterReload)
     } else if tab == 'board' {
-      run(true)
+      run(true, false)
     }
   }
 
@@ -210,6 +210,7 @@ comp Playground() {
       stop()
       disposed = true
       editor?.dispose()
+      clearProgram(preview)
     }
   }
 

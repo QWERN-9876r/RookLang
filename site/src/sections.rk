@@ -2,6 +2,7 @@
 // section an address names, the old addresses with a hash, docs/#goroutines, and the links between
 // the sections, which change the address without loading the page again.
 
+import { withViewTransition } from './layout/transition.ts'
 import { otherLanguageHref } from './i18n.rk'
 import { rememberIndexHead, syncSectionSearchHead } from './search/section-head.ts'
 
@@ -33,30 +34,6 @@ export func withSections(ids string[]) {
 /** The folder of a section: /docs/ of /docs/goroutines/. */
 func folderOf(path string) string {
   return path.slice(0, path.lastIndexOf('/', path.length - 2) + 1)
-}
-
-/** Changes the page with a view transition where the browser has one and motion is allowed. */
-func withViewTransition(update func()) {
-  if typeof document.startViewTransition != 'function' ||
-  matchMedia('(prefers-reduced-motion: reduce)').matches {
-    update()
-    return
-  }
-
-  try {
-    const transition = document.startViewTransition(() => { update() })
-    transition.ready.catch(error => {
-        console.warn('the page transition could not start:', error)
-      })
-    transition.updateCallbackDone.catch(error => {
-        console.warn('the page transition failed:', error)
-      })
-    transition.finished.catch(error => {
-        console.warn('the page transition was interrupted:', error)
-      })
-  } catch {
-    update()
-  }
 }
 
 /**
@@ -106,7 +83,7 @@ export func sectionLinks(ids string[], update func()) func() {
     }
     const url = new URL(link.href)
     const other = url.origin != location.origin || folderOf(url.pathname) != folder
-    if other || sectionIn(ids, url.pathname) < 0 {
+    if other || sectionIn(ids, url.pathname) < 0 || url.hash != '' {
       return
     }
     event.preventDefault()
@@ -119,7 +96,10 @@ export func sectionLinks(ids string[], update func()) func() {
   }
 
   func back() {
-    show(true)
+    const path = location.pathname.replace(/index\.html$/, '')
+    if path == folder || folderOf(path) == folder {
+      show(true)
+    }
   }
 
   document.addEventListener('click', follow)

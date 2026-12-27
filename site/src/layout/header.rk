@@ -33,12 +33,6 @@ export comp SiteHeader(wide bool = false, tools ?Content = null, menu ?Content =
     defer stopPrefetch()
   }
 
-  // The other language opens at the same place, the section of the guide or the example.
-  func switchLanguage(event Event) {
-    event.preventDefault()
-    location.assign(otherLanguageHrefFrom(page) + location.hash)
-  }
-
   func selectSource(event Event) {
     const value = (event.target as HTMLSelectElement).value
     if value == 'js' {
@@ -79,10 +73,9 @@ export comp SiteHeader(wide bool = false, tools ?Content = null, menu ?Content =
           </label>
           <a
             class={styles.language}
-            href={otherLanguageHrefFrom(page)}
+            href={otherLanguageHrefFrom(page) + location.hash}
             hreflang={t.otherLanguageCode}
             lang={t.otherLanguageCode}
-            onClick={switchLanguage(event)}
           >
             <span class={styles.languageName}>{t.otherLanguage}</span>
             <span class={styles.languageCode}>{t.otherLanguageCode.toUpperCase()}</span>

@@ -1,5 +1,5 @@
 // Sections can change without a navigation. Resolve the worker from the current language root.
-export function enableIsolation(root: string): boolean {
+export function canEnableIsolation(): boolean {
   if (
     globalThis.crossOriginIsolated ||
     !globalThis.isSecureContext ||
@@ -7,7 +7,11 @@ export function enableIsolation(root: string): boolean {
   )
     return false
 
-  if (sessionStorage.getItem('rook.coop.reload:' + location.pathname)) return false
+  return !sessionStorage.getItem('rook.coop.reload:' + location.pathname)
+}
+
+export function enableIsolation(root: string): boolean {
+  if (!canEnableIsolation()) return false
 
   if (!document.getElementById('rook-coi-serviceworker')) {
     const script = document.createElement('script')

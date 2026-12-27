@@ -172,6 +172,11 @@ function inlineFontStyles(): Plugin {
     name: 'rooklang-inline-font-styles',
     enforce: 'post',
     generateBundle(_options, bundle) {
+      // The reference entry also imports the fonts as a URL. Only inline the stylesheet
+      // linked by the interactive HTML entries.
+      const documents = Object.values(bundle).filter(
+        (output) => output.type === 'asset' && output.fileName.endsWith('.html'),
+      )
       const fonts = Object.values(bundle).find((output) => {
         if (output.type !== 'asset' || !output.fileName.endsWith('.css')) return false
 
@@ -180,7 +185,13 @@ function inlineFontStyles(): Plugin {
             ? output.source
             : new TextDecoder().decode(output.source)
 
-        return css.includes('@font-face') && css.includes('Geist Variable')
+        return (
+          css.includes('@font-face') &&
+          css.includes('Geist Variable') &&
+          documents.some(
+            (doc) => doc.type === 'asset' && String(doc.source).includes(output.fileName),
+          )
+        )
       })
 
       if (!fonts || fonts.type !== 'asset')
