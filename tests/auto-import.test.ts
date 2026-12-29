@@ -120,9 +120,7 @@ describe('completion with imports', () => {
     })
     const items = imported(dir, 'form‸')
 
-    expect(items.filter((item) => item === 'formatDate ./index.rk')).toEqual([
-      'formatDate ./index.rk',
-    ])
+    expect(items.filter((item) => item === 'formatDate ./')).toEqual(['formatDate ./'])
     expect(items).toContain('formatDate ./lib.rk')
   })
 
@@ -132,7 +130,7 @@ describe('completion with imports', () => {
       'index.rk': 'export { formatDate as format } from "./lib.rk"\nexport * from "./index.rk"\n',
     })
 
-    expect(imported(barrel, 'func main() {\n    form‸\n}\n')).toContain('format ./index.rk')
+    expect(imported(barrel, 'func main() {\n    form‸\n}\n')).toContain('format ./')
   })
 
   it('writes the path from the directory of the module', () => {
@@ -203,10 +201,10 @@ describe('completion with imports', () => {
     })
     const text = 'func main() {\n    ‸\n}\n'
 
-    expect(imported(changing, text)).toContain('first ./index.rk')
+    expect(imported(changing, text)).toContain('first ./')
     writeFileSync(join(changing, 'extra.rk'), 'export func second() {}\n')
-    expect(imported(changing, text)).toContain('second ./index.rk')
-    expect(imported(changing, text)).not.toContain('first ./index.rk')
+    expect(imported(changing, text)).toContain('second ./')
+    expect(imported(changing, text)).not.toContain('first ./')
   })
 })
 
@@ -240,6 +238,40 @@ describe('quick fixes', () => {
 
     expect(apply(source, fix!.edit)).toBe(
       'import { LIMIT, Account } from "./lib.rk"\nimport "./setup.rk"\n\nlet a Account\n',
+    )
+  })
+})
+
+describe('module completion', () => {
+  const dir = project({
+    'ui/index.rk': 'export { Button } from "./button.rk"\nexport { User, LIMIT } from "../lib.rk"',
+  })
+
+  it('completes names from the selected module, excluding names already listed', () => {
+    const list = completeAt(dir, 'export { LIMIT, Bu‸tton } from "./ui"')
+
+    expect(list.items.map((item) => item.name)).toEqual(['Button', 'User'])
+    expect(list.replaceEnd).toBe('export { LIMIT, Button'.length)
+    expect(completeAt(dir, 'import { ‸ } from "/ui"').items.map((item) => item.name)).toContain(
+      'Button',
+    )
+
+    const unfinished = completeAt(dir, 'export { Bu‸').items.find((item) => item.name === 'Button')
+
+    expect(unfinished?.insertText).toBe('Button } from "./ui/button.rk"')
+  })
+
+  it('offers directory entries for re-exports and automatic imports', () => {
+    const paths = completeAt(dir, 'export * from "/u‸"').items.map((item) => item.name)
+
+    expect(paths).toContain('/ui')
+    expect(paths).not.toContain('/ui/index.rk')
+    expect(
+      completeAt(dir, 'export { Button } from "./u‸').items.map((item) => item.name),
+    ).toContain('./ui')
+    expect(imported(dir, 'func main() {\n    Bu‸\n}')).toContain('Button ./ui')
+    expect(choose(dir, 'import { LIMIT } from "./ui"\nlet a Us‸', 'User')).toBe(
+      'import { LIMIT, User } from "./ui"\nlet a Us',
     )
   })
 })

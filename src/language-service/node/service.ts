@@ -4,6 +4,7 @@ import { filesOf } from '../../project/compile.ts'
 import { markupFor } from '../../project/config.ts'
 import { editorModuleLoader, type ModuleLoader } from '../../project/modules.ts'
 import { completeModule, type CompletionList } from '../completion.ts'
+import { moduleCompletion } from './module-completion.ts'
 import { importCompletions } from './auto-import.ts'
 import { navigateModule, type EditorLocation, type NavigationResult } from './navigation.ts'
 import { referenceSearch, type ReferenceLocation, type ReferenceOptions } from './references.ts'
@@ -20,6 +21,10 @@ export function complete(
   options: { filename?: string; markup?: Markup } = {},
 ): CompletionList {
   const { filename } = options
+  const module = filename && moduleCompletion(source, offset, filename)
+
+  if (module) return module
+
   const list = completeModule(source, offset, {
     ...filesOf(filename, true, options.markup),
     markup: options.markup ?? markupFor(filename),

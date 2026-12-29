@@ -10,7 +10,12 @@ func guide(id string) string {
 
 export comp RoadmapText() {
   return <>
-    <h1>Rook 1.1.0</h1>
+    <h1>Rook 1.1.1</h1>
+    <p>
+      Rook 1.1.1 resolves public <code>.rk</code> sources through npm package <code>exports</code>
+      and looks up <code>index.rk</code> when an import names a directory. VS Code completes names
+      and paths in re-exports. The compiler reports the cause of a failed import on the import itself.
+    </p>
     <p>
       Rook 1.1.0 is a minor release under the 1.x compatibility contract. It needs no new
       syntax or flags, but changes checked integer arithmetic, how the pool schedules

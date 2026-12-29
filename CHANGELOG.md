@@ -9,6 +9,13 @@ that led to it.
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
 
+## 1.1.1
+
+- Rook reads public `.rk` sources from npm package `exports`. Re-exports preserve component types and `bind` properties. Importing `liquid-glass-rook/index.rk` no longer needs a `tsconfig.json` path mapping.
+- Imports and re-exports can name directories with an `index.rk`. Resolve `./ui` from the current file and `/some/folder` from the nearest package root. `rook build` writes explicit paths to `index.js` in JS and declarations.
+- Import diagnostics identify a missing package, a private subpath, a missing file or missing component information. `rook build --explain` shows the resolved source path and where the types came from.
+- VS Code completes names and paths inside `import` and `export … from`. Auto-import shortens `./ui/index.rk` to `./ui`.
+
 ## 1.1.0
 
 - Arithmetic on `int` and `int32` keeps integer types, including compatible literals, compound assignments, `++` and `--`. Overflow and fractional quotients now raise `RangeError`. Widen an operand to `number` first for fractional results.

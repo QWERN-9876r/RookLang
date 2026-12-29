@@ -25,7 +25,7 @@ export interface ModuleExports {
 }
 
 /** What `importModule` found: the module's exports, an error for the import, or nothing (untyped). */
-export type ImportResult = { exports: ModuleExports } | { error: string } | undefined
+export type ImportResult = { exports: ModuleExports; path?: string } | { error: string } | undefined
 
 /**
  * Types of the JS standard library and the DOM from TypeScript's lib files and global `@types`.
@@ -148,6 +148,8 @@ export interface Binding {
   type: Type | null
   /** For components, which exist only at compile time and are used as tags. */
   component?: ComponentInfo
+  failedImport?: boolean
+  importSource?: ast.StringLiteral
   /** State of another module, `state items` there, which is read-only here: its module's path. */
   shared?: string
   /**

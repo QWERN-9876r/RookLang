@@ -1,4 +1,5 @@
-import { dirname, relative, resolve, sep } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { modulePath } from './module-completion.ts'
 import { resolveRookModule } from '../../project/aliases.ts'
 import type * as ast from '../../compiler/ast.ts'
 import type { Completion, TextEdit } from '../../compiler/checker/checker.ts'
@@ -42,6 +43,10 @@ export function importCompletions(
   )
 
   if (candidates.length === 0) return []
+
+  const imported = new Set(scope.nodes.map(([, path]) => path))
+
+  candidates.sort((a, b) => Number(imported.has(b.path)) - Number(imported.has(a.path)))
 
   return candidates.map((each) => {
     const specifier = specifierOf(filename, each.path, scope)
@@ -102,7 +107,7 @@ function importsOf(source: string, filename: string): Imports {
 
     const { value } = statement.source
 
-    return [[statement, value.endsWith('.rk') ? resolveRookModule(filename, value) : null]]
+    return [[statement, resolveRookModule(filename, value)]]
   })
   const names = nodes.flatMap(([node]) =>
     [
@@ -137,11 +142,7 @@ function specifierOf(filename: string, path: string, imports: Imports): string {
 
   if (existing) return existing
 
-  const specifier = relative(dirname(resolve(filename)), path)
-    .split(sep)
-    .join('/')
-
-  return specifier.startsWith('../') ? specifier : `./${specifier}`
+  return modulePath(dirname(resolve(filename)), path)
 }
 
 function importEdit(

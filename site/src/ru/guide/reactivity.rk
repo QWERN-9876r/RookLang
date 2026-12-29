@@ -37,6 +37,13 @@ export comp Reactivity() {
       {' '}после элементов находит блоки по ключу, строке или числу: отметьте фрукт в обоих
       списках и загрузите их заново.
     </p>
+    <p>
+      Для повтора CSS-анимации увеличивайте <code>attempt</code> даже при повторе сообщения.
+      При смене ключа единственная строка получает новый элемент.
+    </p>
+    <pre><code>{`{for id in [attempt] with key id {
+    <span class="pulse">{message}</span>
+}}`}</code></pre>
     <Example name="keys" />
     <p>
       <code>derived</code> объявляет значение, вычисленное из состояния, только для чтения.
@@ -45,6 +52,11 @@ export comp Reactivity() {
       его возвращает: <code>{'derived note { ...; return text }'}</code>. <code>effect</code> выполняет свой код, когда разметка создана, и
       снова, когда меняется то, что он читает; убирает за собой через <code>defer</code>,
       который выполняется перед следующим запуском эффекта и при удалении компонента.
+    </p>
+    <p>
+      Чтение <code>element.textContent</code> даёт текущее значение. Чтобы следить за изменениями
+      вложенных узлов DOM, запустите <code>MutationObserver</code> в <code>mount</code> и
+      отключите его через <code>defer</code>.
     </p>
     <Example name="derived" />
     <p>

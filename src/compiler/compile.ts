@@ -27,6 +27,8 @@ export interface CoreCompileOptions {
   emit?: boolean | 'declarations'
   /** Markup and components; read unless false (the entries decide it, see src/project/config.ts). */
   markup?: Markup
+  /** The explicit relative source path of a directory import, if it has an index.rk. */
+  indexImport?: ((specifier: string) => string | undefined) | undefined
   /** The exports of an imported `.rk` module; without it, imports are untyped (`any`). */
   importModule?: ((specifier: string) => ImportResult) | undefined
   /** The exports of other imports, from TypeScript declarations; without it, they are untyped. */
@@ -89,16 +91,37 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
 
   if (diagnostics.length > 0) return { code: '', diagnostics, warnings, dependencies: [] }
 
-  const dependencies = localImports(
-    program,
-    options.emit === false || options.emit === 'declarations',
-  )
   const { styleModules, problems, checkOptions } = prepareCheck(program, options)
 
-  if (problems.length > 0) return { code: '', diagnostics: problems, warnings, dependencies }
+  if (problems.length > 0)
+    return {
+      code: '',
+      diagnostics: problems,
+      warnings,
+      dependencies: prepareImports(program, options),
+    }
 
   let declarations: string | undefined
   const checked = (options.typeCheck ?? true) ? check(program, checkOptions) : undefined
+
+  if (checked && options.explain) {
+    for (const statement of program.body) {
+      if (statement.kind !== 'ImportDeclaration' && statement.kind !== 'ExportFromDeclaration')
+        continue
+
+      const { source } = statement
+      const result = options.importModule?.(source.value)
+
+      if (result && 'exports' in result && result.path) {
+        options.explain({
+          start: source.start,
+          message: `"${source.value}" → ${result.path} (types from Rook source)`,
+        })
+      }
+    }
+  }
+
+  const dependencies = prepareImports(program, options)
 
   if (checked) {
     warnings.push(...checked.warnings, ...unusedStyleClasses(program, styleModules))
@@ -138,12 +161,19 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
   }
 }
 
-function localImports(program: ast.Program, checkOnly: boolean): string[] {
+/** Keep the written specifier for diagnostics, then use explicit paths for JS and declarations. */
+function prepareImports(program: ast.Program, options: CoreCompileOptions): string[] {
+  const checkOnly = options.emit === false || options.emit === 'declarations'
   const specifiers = new Set<string>()
 
   for (const statement of program.body) {
     if (statement.kind !== 'ImportDeclaration' && statement.kind !== 'ExportFromDeclaration')
       continue
+
+    const expanded = options.indexImport?.(statement.source.value)
+
+    if (expanded)
+      statement.source = { ...statement.source, value: expanded, raw: JSON.stringify(expanded) }
 
     const path = statement.source.value
 

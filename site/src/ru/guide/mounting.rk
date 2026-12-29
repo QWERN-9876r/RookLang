@@ -27,6 +27,25 @@ export comp Mounting() {
       то, что запустил <code>mount</code>. Нажмите «Запустить», а потом спрячьте часы: таймер
       остановится.
     </p>
+    <p>
+      Первый эффект может сработать до вставки в документ. Передайте начальные настройки рендереру
+      в <code>mount</code>. Последующие изменения передаёт эффект. <code>defer handle.dispose()</code>
+      запоминает исходный объект. Блок ниже читает текущий рендерер при очистке.
+    </p>
+    <pre><code>{`let renderer ?Renderer = null
+mount {
+    renderer = createRenderer(canvas, options())
+    defer { renderer?.dispose() }
+}
+effect {
+    renderer?.update(options())
+}`}</code></pre>
+    <p>
+      Для запроса с сигналом создавайте <code>AbortController</code> на каждый запуск эффекта
+      и регистрируйте <code>defer controller.abort()</code>. После <code>await</code> проверяйте
+      {' '}<code>signal.aborted</code>. Переданный извне промис может завершиться после удаления.
+      При очистке сбросьте флаг <code>active</code> и проверьте его перед обновлением состояния.
+    </p>
     <Example name="mount-cleanup" />
     <p>
       Создавайте обработчики, таймеры и подписки в <code>mount</code>. Регистрируйте очистку через <code>defer</code>, чтобы остановить работу при удалении компонента.

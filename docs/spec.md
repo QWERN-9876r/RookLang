@@ -2455,10 +2455,20 @@ compile time.
   are not declared in the module itself. Types, components, decorators and state go with what they
   need; a component or a decorator keeps its name. A component is exported by its name, so
   `export const Rows = Inner` of a component without a type is an error that shows this form.
+- Imports and re-exports can name a directory with an `index.rk`. For example, `import { Button } from "./ui"`
+  reads `./ui/index.rk`, and `export * from "/some/folder"` reads `some/folder/index.rk` from the
+  nearest package root. Without a `package.json`, the root is the importing file's directory.
+  Aliases can name directories too. `rook build` writes the explicit path to `index.js` in JS and declarations.
 - Besides relative paths, `.rk` modules are found by the aliases that Vite and TypeScript know:
   subpath imports of `package.json`, `"imports": { "#ui/*": "./src/ui/*" }`, and the `paths` of
   `tsconfig.json`, `"@/*": ["./src/*"]`. Their imports are typed, and `rook build` writes them with
   `.js`: `"#ui/button.rk"` → `"#ui/button.js"`.
+- For `@demo/ui/index.rk`, after aliases, Rook looks up the package from the importing file
+  and selects the public subpath from `exports`. It supports exact keys and `*` patterns,
+  with `import`, `node`, `node-addons` and `default` conditions in declaration order. The target
+  must be a `.rk` file inside the package. Types and components come from the sources, including
+  re-exports. `rook build` preserves the package specifier in JS. Use Vite with the Rook plugin
+  to bundle CSS. `--explain` shows the resolved path and type source.
 
 ### The runtime
 

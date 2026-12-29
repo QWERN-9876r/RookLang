@@ -12,8 +12,8 @@ export const HOME HomeStrings = {
   benchmarkShared: 'Shared struct',
   benchmarkNote: 'A run supplied by the maintainer. Delta messages send only the numeric shard and are about 1.9× faster than the shared struct. Results depend on the device and workload.',
 
-  releaseVersion: 'Rook 1.1.0',
-  releaseStatus: 'Concurrency',
+  releaseVersion: 'Rook 1.1.1',
+  releaseStatus: 'Modules',
   lead: 'Rook combines JavaScript semantics, Go-style syntax and static types. Goroutines run on worker threads, channels connect them, and shared structures let them update the same typed data. Rook compiles to readable JavaScript.',
   openPlayground: 'Open playground',
   watchGame: 'Watch this program move by move',

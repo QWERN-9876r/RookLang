@@ -43,6 +43,25 @@ describe('aliases', () => {
   const dir = project()
   const main = (source: string) => compile(source, { filename: join(dir, 'src', 'main.rk') })
 
+  it('resolves index.rk through aliases and keeps ordinary JS imports', () => {
+    writeFileSync(
+      join(dir, 'src/ui/index.rk'),
+      'export { Button } from "./button.rk"\nexport const version = 2',
+    )
+
+    const { code, diagnostics } = main(`import { Button, version } from "@/ui"
+import { readFileSync } from "node:fs"
+const button = <Button label="OK" />
+console.log(readFileSync, version)`)
+
+    expect(diagnostics).toEqual([])
+    expect(main('export { Missing } from "./ui"').diagnostics[0]?.message).toBe(
+      '"Missing" is not exported by "./ui"',
+    )
+    expect(code).toContain('"./ui/index.js"')
+    expect(code).toContain('"node:fs"')
+  })
+
   it('type the modules they name', () => {
     const { diagnostics } = main(`import { Button } from "#ui/button.rk"
 import { format } from "@/lib/format.rk"
@@ -59,6 +78,16 @@ const c = <Button label={1} />`)
   })
 
   it('are built as .js, and other packages stay as they are', () => {
+    mkdirSync(join(dir, 'node_modules/pkg'), { recursive: true })
+    writeFileSync(
+      join(dir, 'node_modules/pkg/package.json'),
+      JSON.stringify({ exports: { './file.rk': './file.rk' } }),
+    )
+    writeFileSync(
+      join(dir, 'node_modules/pkg/file.rk'),
+      'export func parse(n number) number { return n }',
+    )
+
     const { code } = main(`import { format } from "#lib/format.rk"
 import { twice } from "@/lib/util.ts"
 import { parse } from "pkg/file.rk"

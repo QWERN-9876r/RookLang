@@ -90,7 +90,7 @@ export function rookFiles(
   return files
 }
 
-function exportsOf(path: string): ExportedName[] {
+export function exportsOf(path: string): ExportedName[] {
   if (reading.has(path)) return []
   reading.add(path)
   try {
@@ -178,8 +178,6 @@ function exported(statement: ast.Statement, path: string): ExportedName[] {
 
 /** `export { Rows } from "./rows.rk"`: the names of that module, as this one exports them. */
 function reexported(statement: ast.ExportFromDeclaration, path: string): ExportedName[] {
-  if (!statement.source.value.endsWith('.rk')) return []
-
   const target = resolveRookModule(path, statement.source.value)
   const names = target ? exportsOf(target) : []
 

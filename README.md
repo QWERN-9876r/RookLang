@@ -2,6 +2,8 @@
 
 **English** · [Русский](README.ru.md)
 
+[rooklang 1.1.1 — imports, re-exports and completion](CHANGELOG.md#111)
+
 [rooklang 1.1.0 — goroutines, channels, select and measurements](docs/concurrency-1.1.md)
 
 A language with the semantics of JavaScript, Go-style syntax, goroutines on real threads and static

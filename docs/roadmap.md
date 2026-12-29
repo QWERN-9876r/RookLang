@@ -1,6 +1,10 @@
-# Rook 1.1.0
+# Rook 1.1.1
 
 **English** · [Русский](roadmap.ru.md)
+
+Rook 1.1.1 resolves public `.rk` sources through npm package `exports` and looks up `index.rk`
+when an import names a directory. VS Code completes names and paths in re-exports. The compiler
+reports the cause of a failed import on the import itself.
 
 Rook 1.1.0 is a minor release under the 1.x compatibility contract. It needs no new syntax or flags,
 but changes checked integer arithmetic, how the pool schedules goroutines and when a ready `select`

@@ -245,7 +245,7 @@ export class ImportLocations {
   }
 
   private resolve(filename: string, specifier: string): string | null {
-    return specifier.endsWith('.rk') ? resolveRookModule(filename, specifier) : null
+    return resolveRookModule(filename, specifier)
   }
 
   private module(path: string): { file: SourceFile; body: ast.Statement[] } | null {

@@ -184,6 +184,39 @@ document.body.append(<Status />)
     expect(String(body)).toBe('<body><p>готово</p></body>')
   })
 
+  it('ignores a promise that settles after removal', async () => {
+    const { output, body } = mountWithDom(`comp Task() {
+    let active = true
+    mount {
+        defer { active = false }
+    }
+    async func run() {
+        await Promise.resolve(1)
+        if active {
+            console.log("finished")
+        }
+    }
+    return <button onClick={run()}>run</button>
+}
+comp App() {
+    state shown = true
+    return <div>
+        <button onClick={shown = false}>remove</button>
+        {if shown { <Task /> }}
+    </div>
+}
+document.body.append(<App />)`)
+
+    await flush()
+    body.findAll('button')[1]!.click()
+    await flush()
+    expect(output).toEqual(['finished'])
+    body.findAll('button')[1]!.click()
+    body.find('button').click()
+    await flush()
+    expect(output).toEqual(['finished'])
+  })
+
   it('cleans up when {if} removes the component', async () => {
     const { output, body } = mountWithDom(`${timer}comp App() {
     state shown = true
@@ -204,6 +237,24 @@ document.body.append(<App />)
     body.find('button').click()
     await flush()
     expect(output).toEqual(['start a', 'stop a', 'start a'])
+  })
+
+  it('recreates a single keyed row when a message repeats on the next attempt', () => {
+    const { body } = mountWithDom(`comp App() {
+    state attempt = 0
+    return <div>
+        <button onClick={attempt++}>retry</button>
+        {for id in [attempt] with key id {
+            <span>Try again</span>
+        }}
+    </div>
+}
+document.body.append(<App />)`)
+    const first = body.find('span')
+
+    body.find('button').click()
+    expect(body.find('span')).not.toBe(first)
+    expect(String(body.find('span'))).toBe('<span>Try again</span>')
   })
 
   it('cleans up removed blocks of a list, with the blocks nested in them', async () => {

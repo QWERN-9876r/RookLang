@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { build, createServer } from 'vite'
@@ -15,14 +15,13 @@ describe('Vite plugin', { timeout: 30_000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'rook-vite-'))
 
     writeFileSync(join(dir, 'index.html'), '<script type="module" src="./main.rk"></script>')
+    mkdirSync(join(dir, 'lib'))
+    writeFileSync(join(dir, 'lib/index.rk'), 'export { double } from "../geom.rk"')
     writeFileSync(
       join(dir, 'geom.rk'),
       'export func double(x number) number {\n    return x * 2\n}\n',
     )
-    writeFileSync(
-      join(dir, 'main.rk'),
-      'import { double } from "./geom.rk"\nconsole.log(double(21))\n',
-    )
+    writeFileSync(join(dir, 'main.rk'), 'import { double } from "./lib"\nconsole.log(double(21))\n')
     await build({
       configFile: false,
       root: dir,

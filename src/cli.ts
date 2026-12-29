@@ -39,7 +39,7 @@ Options:
       --check           fmt: report files that need formatting
       --out-dir <dir>   build: write the .js files to <dir>, keeping the folder structure
                         (by default they go next to the .rk files)
-      --explain         build: print decisions about component inlining to stderr
+      --explain         build: print module paths and component inlining decisions to stderr
       --css             build: write styles to a stylesheet beside each JS module
       --stdout          build: print the JS of a single file instead of writing files
       --no-source-map   build: do not write the source maps, app.js.map

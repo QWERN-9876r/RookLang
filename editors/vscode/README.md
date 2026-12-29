@@ -25,6 +25,10 @@ the errors and warnings that `rook build` would print, and it completes:
   into `import { ... }` of that file if the module has one, else on a new line after the last
   import.
 
+In `import { ... } from` and `export { ... } from`, completion offers names from the selected
+module. In the path string it offers files and directories with `index.rk`. Auto-import writes
+`./ui` for `ui/index.rk`.
+
 A name that is not defined (`"formatDate" is not defined`, `unknown type "User"`, `unknown component
 <Card>`, `unknown decorator @visible`) gets a quick fix (`Cmd+.`) that imports it from each file of
 the package that exports it.

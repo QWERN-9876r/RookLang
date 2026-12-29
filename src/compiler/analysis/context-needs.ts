@@ -53,7 +53,7 @@ export function inferContext(
   const decorators = new Map<string, ast.DecoratorDeclaration>()
 
   for (const node of program.body) {
-    if (node.kind !== 'ImportDeclaration' || !node.source.value.endsWith('.rk')) continue
+    if (node.kind !== 'ImportDeclaration') continue
 
     const found = importModule?.(node.source.value)
 

@@ -11,7 +11,7 @@ npx rook build app.rk            # app.js рядом с исходником
 npx rook build src --out-dir dist   # все модули папки
 npx rook run app.rk              # скомпилировать и запустить
 npx rook run --trace app.rk      # состояние горутин при выходе (Node)
-npx rook build --explain app.rk  # причины отказа от встраивания
+npx rook build --explain app.rk  # пути модулей и причины отказа от встраивания
 npx rook build --css app.rk      # стили в отдельном файле
 npx rook run --watch app.rk      # и заново при каждом изменении
 npx rook build app.rk --markup   # с разметкой и компонентами`

@@ -6,6 +6,7 @@ import {
   type CoreCompileOptions,
   type Markup,
 } from '../compiler/compile.ts'
+import { indexImport } from './aliases.ts'
 import { packageSettingsFor } from './config.ts'
 import type { WatchDependencies } from './file-version.ts'
 import { diskModuleLoader, type ModuleLoader } from './modules.ts'
@@ -85,6 +86,7 @@ function compileForHost(
   const markup = options.markup ?? settings.markup
 
   return compileModule(source, {
+    indexImport: filename ? (specifier) => indexImport(filename, specifier) : undefined,
     ...filesOf(filename, options.typeCheck ?? true, options.markup, undefined, types),
     markup,
     rewriteImports,

@@ -44,6 +44,20 @@ console.log(dist(p))
 `
 
 describe('rook run', () => {
+  it('resolves directory imports and re-exports in run and build', () => {
+    const dir = project({
+      'src/main.rk': main('/lib'),
+      'lib/index.rk': 'export { Point, dist } from "./math"',
+      'lib/math/index.rk': geom,
+    })
+
+    expect(rook(dir, 'run', 'src/main.rk').stdout).toBe('5\n')
+    expect(rook(dir, 'build', 'src/main.rk', '--out-dir', 'build').status).toBe(0)
+    expect(readFileSync(join(dir, 'build/src/main.js'), 'utf8')).toContain('"../lib/index.js"')
+    expect(readFileSync(join(dir, 'build/lib/index.d.ts'), 'utf8')).toContain('"./math/index.js"')
+    expect(node(dir, 'build/src/main.js').stdout).toBe('5\n')
+  })
+
   it('runs a program that imports another .rk module', () => {
     const dir = project({ 'geom.rk': geom, 'main.rk': main('./geom.rk') })
     const result = rook(dir, 'run', 'main.rk')

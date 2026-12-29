@@ -11,7 +11,7 @@ npx rook build app.rk            # app.js next to the source
 npx rook build src --out-dir dist   # every module of a folder
 npx rook run app.rk              # compile and run
 npx rook run --trace app.rk      # goroutines at exit (Node)
-npx rook build --explain app.rk  # component inlining decisions
+npx rook build --explain app.rk  # module paths and component inlining
 npx rook build --css app.rk      # emit a separate stylesheet
 npx rook run --watch app.rk      # and again on every change
 npx rook build app.rk --markup   # with markup and components`

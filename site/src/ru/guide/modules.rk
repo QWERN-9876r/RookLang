@@ -40,6 +40,55 @@ export comp Modules() {
       могут использовать алиасы из <code>package.json</code>, <code>#ui/button.rk</code>, и
       из <code>tsconfig.json</code>, <code>@/ui/button.rk</code>: они тоже типизированы.
     </p>
+    <p>
+      Если в папке есть <code>index.rk</code>, укажите папку в импорте или реэкспорте.
+      {' '}<code>{'import { Button } from "./ui"'}</code> читает <code>./ui/index.rk</code>.
+      {' '}<code>{'export * from "/some/folder"'}</code> ищет <code>some/folder/index.rk</code>
+      от корня ближайшего пакета.
+    </p>
+    <p>
+      Для публикации переключателя добавьте в библиотеку два файла. Выполните
+      {' '}<code>rook build src --out-dir dist</code> и включите в пакет исходники, CSS и результат сборки.
+    </p>
+    <pre><code>{`// src/switch.rk
+export comp Switch(bind checked bool) {
+    return <input type="checkbox" bind:checked={checked} />
+}
+// src/index.rk
+export { Switch } from "./switch.rk"`}</code></pre>
+    <pre><code>{`{
+  "name": "@demo/ui",
+  "version": "1.0.0",
+  "type": "module",
+  "rook": { "markup": true },
+  "peerDependencies": { "rooklang": "^1.1.1" },
+  "files": ["src", "dist", "styles.css"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./index.rk": "./src/index.rk",
+    "./styles.css": "./styles.css"
+  }
+}`}</code></pre>
+    <p>
+      Выполните <code>npm pack</code> и установите архив в новый проект Vite с <code>rooklang</code>,
+      включённой разметкой и плагином <code>rook()</code> из <code>rooklang/vite</code>. Корень
+      пакета отдаёт обычные экспорты JS и их объявления. Для компонентов и привязок импортируйте
+      публичный исходник. Настраивать пути не нужно.
+    </p>
+    <pre><code>{`import "@demo/ui/styles.css"
+import { Switch } from "@demo/ui/index.rk"
+
+comp App() {
+    state enabled = false
+    return <Switch bind:checked={enabled} />
+}
+document.body.append(<App />)`}</code></pre>
+    <p>
+      Подключите <code>app.rk</code> как модуль в <code>index.html</code>. Выполните
+      {' '}<code>npx rook check app.rk</code> и <code>npx vite build</code>.
+      {' '}<code>rook build --explain app.rk</code> показывает путь к исходнику и сохраняет импорт
+      пакета в JS. Vite собирает исходники и CSS для браузера.
+    </p>
     <Callout kind="note">
       Песочница на этой странице модулей не загружает, поэтому пример ниже не запускается.
     </Callout>

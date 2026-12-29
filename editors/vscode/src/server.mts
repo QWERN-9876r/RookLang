@@ -40,7 +40,7 @@ connection.onInitialize(({ initializationOptions, workspaceFolders, rootUri }) =
   return {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Incremental,
-      completionProvider: { triggerCharacters: ['.', '<', '@', '"', "'"] },
+      completionProvider: { triggerCharacters: ['.', '<', '@', '"', "'", '/', '{', ','] },
       codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
       hoverProvider: true,
       definitionProvider: true,

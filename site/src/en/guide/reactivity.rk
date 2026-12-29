@@ -37,6 +37,13 @@ export comp Reactivity() {
       by the key instead, a string or a number: star a fruit in both lists, then load them
       again.
     </p>
+    <p>
+      To replay a CSS animation, increment <code>attempt</code> even when the message repeats.
+      The single row gets a new element whenever its key changes.
+    </p>
+    <pre><code>{`{for id in [attempt] with key id {
+    <span class="pulse">{message}</span>
+}}`}</code></pre>
     <Example name="keys" />
     <p>
       <code>derived</code> declares a value computed from state, read-only. When the state
@@ -46,6 +53,10 @@ export comp Reactivity() {
       {' '}<code>effect</code> runs its code once the markup is created, and again when what
       it reads changes; it cleans up with <code>defer</code>, which runs before the effect
       runs again and when the component is removed.
+    </p>
+    <p>
+      Reading <code>element.textContent</code> gives a snapshot. To follow changes in nested DOM content,
+      start a <code>MutationObserver</code> in <code>mount</code> and disconnect it with <code>defer</code>.
     </p>
     <Example name="derived" />
     <p>

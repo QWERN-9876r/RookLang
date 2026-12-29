@@ -19,6 +19,9 @@ export abstract class ImportChecker extends CheckerBase {
     shared: new Set(),
   }
 
+  private readonly rookImports = new Set<ast.StringLiteral>()
+  private readonly failedImports = new Set<ast.StringLiteral>()
+
   /** The exports of the module that an import or an `export ... from` names. */
   private exportsOf(source: ast.StringLiteral): ModuleExports | null {
     const specifier = source.value
@@ -36,11 +39,16 @@ export abstract class ImportChecker extends CheckerBase {
       })
     }
 
-    const result = specifier.endsWith('.rk')
-      ? this.options.importModule?.(specifier)
-      : this.options.importDeclarations?.(specifier)
+    const rook = this.options.importModule?.(specifier)
+    const result =
+      rook ?? (specifier.endsWith('.rk') ? undefined : this.options.importDeclarations?.(specifier))
 
-    if (result && 'error' in result) this.error(result.error, source)
+    if (rook) this.rookImports.add(source)
+
+    if (result && 'error' in result) {
+      this.failedImports.add(source)
+      this.error(result.error, source)
+    }
 
     return result && 'exports' in result ? result.exports : null
   }
@@ -112,8 +120,8 @@ export abstract class ImportChecker extends CheckerBase {
 
   protected declareImport(node: ast.ImportDeclaration): void {
     const specifier = node.source.value
-    const isRook = specifier.endsWith('.rk')
     const exports = this.exportsOf(node.source)
+    const isRook = this.rookImports.has(node.source)
 
     if (node.defaultImport && exports && !isRook) {
       // `import fs from "node:fs"`: the default export of a module with types.
@@ -154,7 +162,10 @@ export abstract class ImportChecker extends CheckerBase {
       const name = specifierNode.imported.name
 
       if (!exports) {
-        this.declareValue(specifierNode.local, 'import', ANY)
+        const binding = this.declareValue(specifierNode.local, 'import', ANY)
+
+        binding.failedImport = this.failedImports.has(node.source)
+        binding.importSource = node.source
         this.scope.types.set(specifierNode.local.name, ANY)
         continue
       }
@@ -167,11 +178,13 @@ export abstract class ImportChecker extends CheckerBase {
 
       if (!found) {
         this.error(`"${name}" is not exported by "${specifier}"`, specifierNode.imported)
+        this.declareValue(specifierNode.local, 'import', ANY).failedImport = true
       }
 
       if (value !== undefined) {
         const binding = this.declareValue(specifierNode.local, 'import', value)
 
+        binding.importSource = node.source
         if (exports.shared?.has(name)) binding.shared = specifier
       }
 

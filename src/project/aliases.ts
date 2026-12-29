@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { packageSource } from './package-exports.ts'
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 // Where a `.rk` module that an import names is: a relative path, a subpath import of package.json,
 // `#ui/button.rk` with "imports": { "#ui/*": "./src/ui/*" }, or a path of tsconfig.json,
@@ -7,7 +8,62 @@ import { dirname, join, resolve } from 'node:path'
 
 /** The absolute path of the `.rk` module `specifier` imported from `fromFile`, or null. */
 export function resolveRookModule(fromFile: string, specifier: string): string | null {
-  if (specifier.startsWith('./') || specifier.startsWith('../')) {
+  const result = resolveSource(fromFile, specifier)
+
+  return typeof result === 'string' ? result : null
+}
+
+export function resolveSource(
+  fromFile: string,
+  specifier: string,
+): string | { error: string } | null {
+  const path = mappedPath(fromFile, specifier)
+
+  if (specifier.endsWith('.rk')) {
+    if (path || specifier.startsWith('#')) return path
+
+    return packageSource(fromFile, specifier)
+  }
+
+  if (!path) return null
+
+  const index = path.endsWith('.rk') ? path : join(path, 'index.rk')
+
+  try {
+    return statSync(index).isFile() ? index : null
+  } catch {
+    return null
+  }
+}
+
+/** Expand a directory to a file for Node, bundlers and the dependencies of rook build. */
+export function indexImport(fromFile: string, specifier: string): string | undefined {
+  if (specifier.endsWith('.rk') && !specifier.startsWith('/')) return undefined
+
+  const path = resolveRookModule(fromFile, specifier)
+
+  if (!path) return undefined
+
+  const local = relative(dirname(resolve(fromFile)), path)
+    .split(sep)
+    .join('/')
+
+  return local.startsWith('../') ? local : './' + local
+}
+
+function mappedPath(fromFile: string, specifier: string): string | null {
+  if (specifier.startsWith('/')) {
+    const root = nearest(fromFile, 'package.json')?.dir ?? dirname(resolve(fromFile))
+
+    return resolve(root, '.' + specifier)
+  }
+
+  if (
+    specifier === '.' ||
+    specifier === '..' ||
+    specifier.startsWith('./') ||
+    specifier.startsWith('../')
+  ) {
     return resolve(dirname(fromFile), specifier)
   }
 

@@ -19,6 +19,8 @@ import {
 // the properties by their positions in the type, so the component is a function in its module.
 
 export abstract class ComponentValueChecker extends ServerComponentChecker {
+  private readonly untypedImports = new Set<ast.StringLiteral>()
+
   /** `Card` as a value: `comp(title string, kind ?Kind)`, without `...attrs`. */
   protected override componentValue(info: ComponentInfo): ComponentType {
     const params: ComponentParam[] = info.node.params.flatMap((param) => {
@@ -41,6 +43,23 @@ export abstract class ComponentValueChecker extends ServerComponentChecker {
   ): Type {
     const type = this.checkValue(value)
     const name = tag.name
+
+    const binding = value === tag ? this.lookupValue(name) : undefined
+
+    if (binding?.failedImport) return this.server ? ANY : this.dom.node
+    if (binding?.importSource && type.kind === 'any') {
+      const source = binding.importSource
+
+      if (!this.untypedImports.has(source)) {
+        this.untypedImports.add(source)
+        this.error(
+          `missing component information for "${source.value}": import the public .rk source or provide a component type`,
+          source,
+        )
+      }
+
+      return this.server ? ANY : this.dom.node
+    }
 
     if (isUntyped(type) || type.kind !== 'component') {
       if (isNullable(type)) {

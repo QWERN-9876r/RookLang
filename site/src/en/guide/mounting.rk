@@ -27,6 +27,25 @@ export comp Mounting() {
       what <code>mount</code> started.
       Press "Run", then hide the clock: the timer stops.
     </p>
+    <p>
+      The first effect can run before attachment. Pass initial options to the renderer in
+      {' '}<code>mount</code>. Later changes update it through the effect. <code>defer handle.dispose()</code>
+      captures the original handle. The block below reads the current renderer at cleanup.
+    </p>
+    <pre><code>{`let renderer ?Renderer = null
+mount {
+    renderer = createRenderer(canvas, options())
+    defer { renderer?.dispose() }
+}
+effect {
+    renderer?.update(options())
+}`}</code></pre>
+    <p>
+      For a request that accepts a signal, create an <code>AbortController</code> per effect
+      and register <code>defer controller.abort()</code>. Check <code>signal.aborted</code>
+      after <code>await</code>. A promise supplied by a caller can finish after removal.
+      Set an <code>active</code> flag to false during cleanup and check it before updating state.
+    </p>
     <Example name="mount-cleanup" />
     <p>
       Set up listeners, timers, or subscriptions in <code>mount</code>. Register their cleanup with <code>defer</code> so work stops when the component is removed.

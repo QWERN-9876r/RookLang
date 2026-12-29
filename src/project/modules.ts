@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { resolveRookModule } from './aliases.ts'
+import { resolveSource } from './aliases.ts'
 import { check, type ImportResult, type ModuleExports } from '../compiler/checker/checker.ts'
 import type { Markup } from '../compiler/compile.ts'
 import { markupFor } from './config.ts'
@@ -8,6 +8,7 @@ import { parse } from '../compiler/parser/parser.ts'
 import { declarationRequest, type DeclarationRequest } from './typescript/importer.ts'
 
 interface CheckedModule {
+  path: string
   version: string
   typesRevision?: object | undefined
   exports: ModuleExports | undefined
@@ -15,7 +16,7 @@ interface CheckedModule {
   reusable: boolean
 }
 
-type Lookup = CheckedModule | 'unresolved' | 'missing' | 'cycle'
+type Lookup = CheckedModule | { error: string } | 'unresolved' | 'missing' | 'cycle'
 
 export type ModuleLoader = (
   fromFile: string,
@@ -44,9 +45,10 @@ function moduleLoader(
   const loading = new Set<string>()
 
   function lookup(fromFile: string, specifier: string, markup: Markup | undefined): Lookup {
-    const path = specifier.endsWith('.rk') ? resolveRookModule(fromFile, specifier) : null
+    const path = resolveSource(fromFile, specifier)
 
     if (path === null) return 'unresolved'
+    if (typeof path !== 'string') return path
 
     // An override applies throughout the import graph. Without one, each module has its own mode.
     const key = `${path}\0${markup}`
@@ -93,7 +95,7 @@ function moduleLoader(
 
       loaded.set(key, entry)
       // Cycle cutoffs depend on which file the operation reached first.
-      if (typeof entry === 'object' && entry.reusable) cache.set(key, entry)
+      if (typeof entry === 'object' && 'reusable' in entry && entry.reusable) cache.set(key, entry)
 
       return entry
     } finally {
@@ -128,7 +130,7 @@ function readModule(
   const { revision: typesRevision } = declarations
 
   if (diagnostics.length > 0)
-    return { version, typesRevision, exports: undefined, imports, reusable: true }
+    return { path, version, typesRevision, exports: undefined, imports, reusable: true }
 
   const { exports } = check(program, {
     importModule: (specifier) => {
@@ -144,14 +146,27 @@ function readModule(
   })
   const reusable = [...imports.values()].every(
     (dependency) =>
-      dependency !== 'cycle' && (typeof dependency !== 'object' || dependency.reusable),
+      dependency !== 'cycle' &&
+      (typeof dependency !== 'object' || ('reusable' in dependency && dependency.reusable)),
   )
 
-  return { version, typesRevision, exports, imports, reusable }
+  return { path, version, typesRevision, exports, imports, reusable }
 }
 
 function resultOf(module: Lookup, specifier: string): ImportResult {
+  if (module === 'unresolved' && !specifier.endsWith('.rk')) return undefined
+  if (module === 'unresolved' && specifier.startsWith('#'))
+    return { error: `cannot resolve "${specifier}": check imports in package.json` }
+  if (module === 'unresolved')
+    return {
+      error: `cannot resolve "${specifier}": check the package name and its exports or configure a path alias`,
+    }
+  if (typeof module === 'object' && 'error' in module) return module
+  if (typeof module === 'object' && !module.exports)
+    return { error: `cannot read exports of "${specifier}": fix the syntax errors in the module` }
   if (module === 'missing') return { error: `cannot find module "${specifier}"` }
 
-  return typeof module === 'object' && module.exports ? { exports: module.exports } : undefined
+  return typeof module === 'object' && module.exports
+    ? { exports: module.exports, path: module.path }
+    : undefined
 }
