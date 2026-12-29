@@ -49,8 +49,7 @@ Tokens and Scopes».
 [.github/workflows/vscode.yml](../../.github/workflows/vscode.yml) проверяет репозиторий,
 упаковывает `rooklang.vsix` и публикует его в каждый магазин, где этой версии ещё нет, а потом
 ставит на коммит тег `vscode-v0.1.1`. Если один магазин не принял пакет, повторный запуск workflow
-(Actions → VS Code extension → Run workflow) опубликует только в него. Marketplace пропускается,
-пока не задана `AZURE_CLIENT_ID`.
+(Actions → VS Code extension → Run workflow) опубликует только в него.
 
 Open VSX доверяет самому workflow (trusted publishing): на [open-vsx.org](https://open-vsx.org), в
 Settings → Trusted Publishers, пространство имён `Qwern9876r` регистрирует GitHub Actions с
@@ -60,22 +59,15 @@ Settings → Trusted Publishers, пространство имён `Qwern9876r` 
 репозитория (Settings → Secrets and variables → Actions); когда workflow зарегистрирован, секрет
 удаляют, потому что токен важнее trusted publishing.
 
-Marketplace больше не принимает токены Azure DevOps. Он доверяет управляемой идентичности Azure, и
-workflow входит под ней с OIDC-токеном GitHub, так что секрета для него в репозитории нет.
-Настраивается один раз:
+В [кабинете издателя Marketplace](https://marketplace.visualstudio.com/manage/publishers/qwern9876r)
+откройте Trusted Publishing → Create. Для GitHub Actions укажите владельца `QWERN-9876r`,
+репозиторий `RookLang` и файл `vscode.yml`. Поле Environment оставьте пустым. Workflow публикует
+только из `main` через `vsce publish --oidc`. Microsoft выдаёт краткосрочный токен на время
+публикации.
 
-1. В [портале Azure](https://portal.azure.com) под аккаунтом Microsoft издателя создайте
-   user-assigned managed identity (Managed Identities → Create) в любой группе ресурсов.
-2. В идентичности, в Settings → Federated credentials → Add credential, выберите «GitHub Actions
-   deploying Azure resources»: организация `QWERN-9876r`, репозиторий `RookLang`, entity Branch,
-   ветка `main`.
-3. Client ID и Tenant ID идентичности (на её странице Overview) положите в переменные
-   `AZURE_CLIENT_ID` и `AZURE_TENANT_ID` репозитория (Settings → Secrets and variables → Actions →
-   Variables).
-4. Запустите workflow вручную с галочкой «Only print the Azure DevOps id». Он выведет профиль
-   идентичности в Azure DevOps; скопируйте его `id`.
-5. На [странице издателя](https://marketplace.visualstudio.com/manage/publishers/qwern9876r) в
-   Marketplace, в Members, добавьте этот id с ролью Contributor.
+Чтобы проверить привязку, запустите VS Code extension вручную из `main` с флагом
+«Check Marketplace OIDC authentication without publishing». Задание проверит обмен токенами
+без загрузки пакета.
 
 Вручную `.vsix` из `npm run vscode:package` можно загрузить на той же странице Marketplace, а
 `npx ovsx publish rooklang.vsix -p <токен>` опубликует его в Open VSX.

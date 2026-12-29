@@ -50,8 +50,7 @@ A new `version` in `package.json` on `main` publishes the extension:
 [.github/workflows/vscode.yml](../../.github/workflows/vscode.yml) checks the repository, packs
 `rooklang.vsix` and publishes it to each store that does not have this version yet, then tags the
 commit `vscode-v0.1.1`. If one store fails, running the workflow again (Actions → VS Code extension
-→ Run workflow) publishes to that store only. The Marketplace is skipped until `AZURE_CLIENT_ID`
-is set.
+→ Run workflow) publishes to that store only.
 
 Open VSX trusts the workflow itself (trusted publishing): on [open-vsx.org](https://open-vsx.org),
 under Settings → Trusted Publishers, the namespace `Qwern9876r` registers GitHub Actions with the
@@ -61,22 +60,15 @@ namespace. Until then the workflow publishes with a token from Settings → Acce
 secret `OVSX_PAT` of the repository (Settings → Secrets and variables → Actions); once the workflow
 is registered, the secret is deleted, since a token takes precedence over trusted publishing.
 
-The Marketplace no longer takes Azure DevOps tokens. It trusts a managed identity of Azure, and the
-workflow signs in as it with GitHub's OIDC token, so the repository keeps no secret for it. Set up
-once:
+In the [Marketplace publisher dashboard](https://marketplace.visualstudio.com/manage/publishers/qwern9876r),
+open Trusted Publishing → Create. Select GitHub Actions and set the owner to `QWERN-9876r`, the
+repository to `RookLang` and the workflow to `vscode.yml`. Leave Environment blank. The workflow
+publishes only from `main` with `vsce publish --oidc`. Microsoft issues a short-lived credential
+for the publication.
 
-1. In the [Azure portal](https://portal.azure.com), with the Microsoft account of the publisher,
-   create a user-assigned managed identity (Managed Identities → Create) in any resource group.
-2. In the identity, under Settings → Federated credentials → Add credential, choose "GitHub Actions
-   deploying Azure resources": organization `QWERN-9876r`, repository `RookLang`, entity Branch,
-   branch `main`.
-3. Put the Client ID and the Tenant ID of the identity (its Overview) into the variables
-   `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` of the repository (Settings → Secrets and variables →
-   Actions → Variables).
-4. Run the workflow by hand with "Only print the Azure DevOps id" checked. It prints the profile of
-   the identity in Azure DevOps; copy its `id`.
-5. On the [publisher's page](https://marketplace.visualstudio.com/manage/publishers/qwern9876r)
-   of the Marketplace, under Members, add that id with the role Contributor.
+To test the policy, run VS Code extension manually from `main` with “Check Marketplace OIDC
+authentication without publishing” selected. The job checks the token exchange without uploading
+a package.
 
 By hand, a `.vsix` from `npm run vscode:package` can be uploaded on the same page of the
 Marketplace, and `npx ovsx publish rooklang.vsix -p <token>` publishes it to Open VSX.
