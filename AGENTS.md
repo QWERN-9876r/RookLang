@@ -1,6 +1,6 @@
 # Rook — rules for Codex
 
-Rook is a language with JavaScript semantics, Go-style syntax and static types. It compiles
+Rook is a language with JavaScript semantics, its own syntax and static types. It compiles
 to readable JavaScript that imports a small runtime library, `rooklang/runtime`. The compiler is written in TypeScript and runs on
 Node 24. The specification with the reasons for its decisions is in `docs/spec.md`, the design of
 markup and components in `docs/components.md`.

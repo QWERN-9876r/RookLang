@@ -166,7 +166,7 @@ export abstract class CallEmitter extends OperatorEmitter {
     return this.yielded(node) ?? super.expressionStatement(node)
   }
 
-  /** `if !yield(v) { return }`, the way an iterator of Go stops: in a generator, `yield v`. */
+  /** `if !yield(v) { return }`, the way an iterator stops: in a generator, `yield v`. */
   protected yieldStatement(node: ast.IfStatement): string | null {
     const [only] = node.consequent.body
     const { condition } = node

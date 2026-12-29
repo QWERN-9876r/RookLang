@@ -241,7 +241,7 @@ export function mergeFlows(a: Flow, b: Flow): Flow {
   return result
 }
 
-/** Go's terminating statements: execution never continues after them. */
+/** Rook's terminating statements: execution never continues after them. */
 /**
  * Statements that call a function whose result is `never`, `process.exit(1)`: the checker marks
  * them, and they end a block as `throw` does.

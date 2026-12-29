@@ -281,7 +281,7 @@ export abstract class ControlStatementEmitter extends ChannelStatementEmitter {
 
   /**
    * `select`: $$select gives the index of the case that went on and what it received, and a
-   * switch runs the case; a `break` inside it leaves the select, as in Go. `default` is -1.
+   * switch runs the case; a `break` inside it leaves the select. `default` is -1.
    */
   protected override selectStatement(node: ast.SelectStatement): void {
     let plan = ''

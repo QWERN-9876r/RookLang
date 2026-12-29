@@ -157,7 +157,7 @@ describe('for', () => {
     })
   })
 
-  it('reports one error for a Go-style header', () => {
+  it('reports one error for a header with a short variable declaration', () => {
     expect(errors('for i := 0; i < 3; i++ {\n  f(i)\n}\ng()')).toEqual([
       '":=" is not supported: declare variables with "let" or "const"',
     ])

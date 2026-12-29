@@ -10,7 +10,7 @@ export comp Goroutines() {
     <p>
       JavaScript runs a program in one thread: a long computation stops everything else, and a
       worker takes a file of its own and messages written by hand. In Rook it is one
-      word, as in Go, and the compiler checks what goes to the other thread.
+      word, and the compiler checks what goes to the other thread.
     </p>
     <p>
       <code>go f(x)</code> calls a function as a goroutine, in another thread, and gives a

@@ -5,7 +5,7 @@ for i, fruit in fruits {
   console.log(i + 1, fruit)
 }
 
-// A Map gives keys and values, as a map in Go; one variable gets the values
+// A Map gives keys and values; one variable gets the values
 const prices = new Map()
 prices.set('guava', 3).set('lychee', 7)
 for name, price in prices {

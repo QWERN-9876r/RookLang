@@ -1,4 +1,4 @@
-// Ошибка — второе возвращаемое значение, как в Go
+// Ошибка — второе возвращаемое значение
 func parseAge(text string)(number, error) {
   const age = Number(text)
   if isNaN(age) || age < 0 {

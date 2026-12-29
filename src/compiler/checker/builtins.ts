@@ -308,7 +308,7 @@ export const ROOK_VALUES: ReadonlyMap<string, Type> = new Map<string, Type>([
   ['close', func([union([chanOf(ANY), topicOf(ANY)])], [])],
   // `transfer(buffer)`: the buffer moves to the thread it goes to (what it takes: channels.ts).
   ['transfer', func([MOVED], [MOVED], { typeParams: [MOVED] })],
-  // Channels of time, as in Go: the time once after `ms`, or every `ms` until `close(ticks)`.
+  // Channels of time: the time once after `ms`, or every `ms` until `close(ticks)`.
   ['after', func([NUMBER], [chanOf(NUMBER, 'receive')])],
   ['tick', func([NUMBER], [chanOf(NUMBER)])],
   // Signals of the process, until `close(stop)`; an AbortSignal as a channel, and a channel as one

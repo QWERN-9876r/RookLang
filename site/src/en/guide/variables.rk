@@ -6,11 +6,11 @@ export comp Variables() {
   return <>
     <p>
       Variables are declared as in JavaScript, with <code>let</code> and <code>const</code>,
-      and the type goes after the name, as in Go. With a value, the type can be left out: the
+      and the type goes after the name. With a value, the type can be left out: the
       compiler infers it.
     </p>
     <p>
-      A <code>let</code> without a value gets the zero value of its type, as in Go:
+      A <code>let</code> without a value gets the zero value of its type:
       {' '}<code>0</code>, <code>""</code>, <code>false</code>, an empty array or
       {' '}<code>null</code>.
     </p>

@@ -1,4 +1,4 @@
-// Functions are declared with func, and the type goes after the name, as in Go
+// Functions are declared with func, and the type goes after the name
 func greet(name string) string {
   return `Hello, ${name}!`
 }

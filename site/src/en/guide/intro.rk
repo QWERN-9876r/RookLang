@@ -9,9 +9,9 @@ import { Goroutines } from './goroutines.rk'
 export comp Intro() {
   return <>
     <p>
-      Rook is a language with the semantics of JavaScript, Go-style syntax and static
+      Rook is a language with the semantics of JavaScript, its own syntax and static
       types. Its main feature is goroutines: <code>go f(x)</code> runs a function in a thread
-      of its own, on another processor, and channels pass values between them, as in Go. It
+      of its own, on another processor, and channels pass values between them. It
       compiles to readable JavaScript: what you write is what runs, and what JS cannot do
       alone, such as channels, a small runtime does.
       Each section explains a language feature with an independent example.
@@ -24,7 +24,7 @@ export comp Intro() {
       <Card title="Like JavaScript" icon="layers">
         The same values, objects, arrays, classes and modules. Any JS library can be used.
       </Card>
-      <Card title="Like Go" icon="code">
+      <Card title="Rook syntax" icon="code">
         <code>func</code>, the type after the name, several results, errors as a second
         value, <code>defer</code> and a single <code>for</code> loop.
       </Card>

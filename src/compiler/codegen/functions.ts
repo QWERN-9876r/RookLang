@@ -182,7 +182,7 @@ export abstract class FunctionEmitter extends WebComponentEmitter {
   }
 
   /**
-   * Go evaluates the function and arguments of a deferred call at the `defer` statement. Values
+   * Rook evaluates the function and arguments of a deferred call at the `defer` statement. Values
    * that cannot change in between are used as they are; others are saved to temporaries here.
    * Returns a function that writes the deferred code.
    */

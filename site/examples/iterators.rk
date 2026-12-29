@@ -1,4 +1,4 @@
-// An iterator is a function with a yield parameter, as in Go 1.23; for goes over it
+// An iterator is a function with a yield parameter; for goes over it
 func fibonacci() func(yield func(number) bool) {
   return func(yield func(number) bool) {
     let a, b = 0, 1

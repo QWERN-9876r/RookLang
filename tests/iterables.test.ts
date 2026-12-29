@@ -4,7 +4,7 @@ import { compile } from '../src/index.ts'
 
 // Types of the lib files that are indexed by position, as typed arrays are (`[index: number]: T`),
 // and iterables, whose values `for ... in` takes from `[Symbol.iterator]()`. A Map gives its keys
-// and values, as a map in Go; one variable gets the values, as with an array.
+// and values; one variable gets the values, as with an array.
 
 function errors(source: string): string[] {
   return compile(source).diagnostics.map((d) => d.message)

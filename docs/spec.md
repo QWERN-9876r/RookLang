@@ -2,9 +2,9 @@
 
 **English** · [Русский](spec.ru.md)
 
-Rook is a language with the semantics of JavaScript, Go-style syntax and static types. Its
+Rook is a language with the semantics of JavaScript, its own syntax and static types. Its
 main feature is goroutines: `go f(x)` runs a function as a goroutine, on another processor, and
-channels and `select` connect goroutines, as in Go (section 5). It compiles to readable JavaScript
+channels and `select` connect goroutines (section 5). It compiles to readable JavaScript
 (ES modules), and the types are erased at compile time.
 
 ## Compatibility in 1.x
@@ -37,10 +37,10 @@ from 0.8.0.
 
 1. **JS semantics.** The same values, objects, classes, closures, modules and standard library
    (`console`, `Math`, `JSON`, methods of arrays and strings).
-2. **Go syntax where it is more convenient:** `func`, the type after the name, multiple results,
+2. **Rook syntax:** `func`, the type after the name, multiple results,
    `defer`, zero values, conditions without parentheses, a single `for` loop, `switch` without
    `break`, no semicolons.
-3. **Concurrency as in Go.** `go f(x)` runs a function as a goroutine, on another processor, and
+3. **Concurrency.** `go f(x)` runs a function as a goroutine, on another processor, and
    channels and `select` pass values between goroutines. The compiler checks that what goes
    between threads can be copied.
 4. **Static types with null safety.** The compiler finds type errors; `null` can only be assigned
@@ -61,19 +61,19 @@ File headers also appear in worker modules, along with comments on the declarati
 ### Semicolons
 
 They are written only to separate several statements on one line. Otherwise the lexer inserts them
-by Go's rule: at the end of a line if its last token is
+automatically: at the end of a line if its last token is
 
 - an identifier or a literal (a number, a string, `true`, `false`, `null`);
 - `this`, `return`, `break` or `continue`;
 - `++`, `--`, `)`, `]`, `}`.
 
-Hence, as in Go:
+Hence:
 
 - the opening `{` is on the same line as `if`, `for`, `func`, `class`;
 - when a long expression is split, the binary operator stays at the end of the line;
 - no semicolon is needed before `}`: `if ok { return x }`.
 
-**Unlike Go**, no semicolon is inserted if the next line starts
+No semicolon is inserted if the next line starts
 
 - with `.` or `?.`, so the familiar chains of calls work;
 - with `?` or `:`, so a conditional expression can be split before its operators;
@@ -168,7 +168,7 @@ let a = 1,
 
 A `const` cannot be reassigned; the compiler checks that.
 
-Multiple assignment, as in Go:
+Multiple assignment:
 
 ```go
 a, b = b, a                // → [a, b] = [b, a];
@@ -187,7 +187,7 @@ values instead, `const first, second = pair()`.
 
 ### Zero values
 
-A variable or a class field without an initial value gets the zero value of its type, as in Go:
+A variable or a class field without an initial value gets the zero value of its type:
 
 | Type                        | Zero value                             |
 | --------------------------- | -------------------------------------- |
@@ -236,8 +236,8 @@ const fib func(number) number = n => n < 2 ? n : fib(n - 1) + fib(n - 2)
 ```
 
 A use outside of functions reads the variable before it has a value: in JS that is a
-`ReferenceError`, here a compile error. In Go, `x := x + 1` in a nested scope uses the outer `x`;
-in Rook, as in JS, it is the new variable, so the compiler asks for another name:
+`ReferenceError`, here a compile error. In Rook, as in JS, the initializer refers
+to the new variable, so the compiler asks for another name:
 
 ```go
 const x = 1
@@ -293,7 +293,7 @@ methods of the needed types.
 - **A function type as an arrow,** `(paths string[]) => Shape`, is the same as
   `func(string[]) Shape`; the names of the parameters only document them, and `=> void` means no
   result. Parentheses with one type and no arrow still group: `(string | number)[]`.
-- **The parameters of a function type** may have names, which only document them; as in Go, if one
+- **The parameters of a function type** may have names, which only document them; if one
   has a name, all have, so `func(a, b number) number` takes two numbers. The rest of the arguments
   is last, `func(string, ...any[])`.
 - **`void`** is the value of a Promise without one, `Promise<void>`, and of a callback whose result
@@ -308,7 +308,7 @@ methods of the needed types.
   `scores["ann"]` and `scores[name]` are a `number`, and `delete scores[name]` removes a key.
 - **A finite-key map,** `{ [FigureKind]: Move }`, takes a union of string literals as its key type.
   Only those keys are allowed, but none is required; reading `moves[kind]` gives `?Move`.
-- **There is no `map[K]V` of Go:** an object with string keys is the map that JS code and JSON
+- **Dictionaries:** an object with string keys is the map that JS code and JSON
   use, written as a literal, and a `Map<K, V>` of JS, typed from its lib, takes keys of any type.
   A third map with its own syntax would only have to be converted to them.
 
@@ -348,13 +348,13 @@ const bytes = new TextEncoder().encode('rook')
 const text = new TextDecoder().decode(bytes)
 ```
 
-`byte[]` is a `Uint8Array`, as a byte slice in Go, and `byte` is a `number` from 0 to 255 (the
+`byte[]` is a `Uint8Array`, and `byte` is a `number` from 0 to 255 (the
 range is not checked, as for other numbers). `data[i]` reads and writes a `byte`, and the methods
 are those of `Uint8Array`: `subarray`, `slice`, `set`, and no `push`, since its length is fixed.
 
 - **A list of numbers** where a `byte[]` is expected becomes one; the zero value is an empty
   `Uint8Array`.
-- **Text and bytes** convert as in Go, in UTF-8: `byte[]("text")` and `string(bytes)`. They are
+- **Text and bytes** convert in UTF-8: `byte[]("text")` and `string(bytes)`. They are
   the only conversions written with a type: `string(65)` is an error (in Go it would be `"A"`), and
   other values use `String(x)` or a template string. A program that declares a type `byte` or a
   value `string` uses its own.
@@ -378,7 +378,7 @@ const counts = new BigInt64Array(8)
 const field = new Float64Array($$shared(8 * 1_000_000))
 ```
 
-The typed arrays of JS are written as arrays of the number types of Go, as `byte[]` is: their lengths are fixed, and
+The typed arrays of JS are written as arrays of numeric types, as `byte[]` is: their lengths are fixed, and
 their elements are numbers of a fixed size, stored in a buffer without boxes.
 
 | Rook        | JS               | Elements                     |
@@ -398,9 +398,9 @@ their elements are numbers of a fixed size, stored in a buffer without boxes.
   `byte` is: `const x float64 = data[0]`. The ranges are not checked, as for other numbers; a
   value is converted to the element when it is stored, as in JS. `uint8[]` is `byte[]`.
 - **The JS names are the same types:** a `Float64Array` of a library goes where a `float64[]` is
-  expected. `Uint8ClampedArray`, whose values stop at 0 and 255 (the pixels of a canvas), has no
-  name in Go and keeps its own.
-- **`make(float64[], n)`** makes a typed array of `n` zeros, as `make` does in Go. A length is
+  expected. `Uint8ClampedArray`, whose values stop at 0 and 255 (the pixels of a canvas), keeps its own
+  name.
+- **`make(float64[], n)`** makes a typed array of `n` zeros. A length is
   only for typed arrays: a list, `number[]`, starts empty and grows. `make(float64[])` is an empty
   one, as `make` of any type is its value ("make" below).
 - **`make(float64[], n, shared)`** puts it on a `SharedArrayBuffer`, which the workers of
@@ -554,7 +554,7 @@ where({ id: 1, delivery: { kind: "pickup", shop: "Main st." } })
 ### Generics
 
 Type parameters go in angle brackets after the name, as in TypeScript, and a constraint follows
-its parameter, as in Go:
+its parameter:
 
 ```go
 func first<T any>(xs T[]) ?T {
@@ -636,7 +636,7 @@ const d = 0
   (`next Node`; `next ?Node` is fine), a class whose constructor takes arguments and a class of a
   library (`new Date()` would be the time) are errors that say why.
 - Each `make` is a new value: two `make(File)` are two objects.
-- `make` is a word here, as in Go: a program that declares a value `make` gets an error at
+- `make` is a word here: a program that declares a value `make` gets an error at
   `make(...)` that asks to rename it. `make(x, 1)`, which is no type, is a call.
 
 **In a generic function**, `make(T)` is the value of the type that each call gives T, and so is the
@@ -791,7 +791,7 @@ const [q, r] = divmod(17, 5)
 const [, rest] = divmod(17, 5)
 ```
 
-The rules are those of Go:
+The rules are as follows:
 
 - several values can only be returned with `return` and unpacked at once into variables in
   `let`/`const` or in an assignment;
@@ -806,7 +806,7 @@ const sum = (a, b number) => a + b
 const doubled = nums.map(x => x * 2)      // the type of x comes from the context
 ```
 
-Arrow functions are as in JS, with Go-style types. If the type of a parameter cannot be inferred
+Arrow functions are as in JS, with Rook types. If the type of a parameter cannot be inferred
 from the context, it must be written.
 
 A `func` literal compiles to an arrow function too, so `this` inside it is the `this` of the
@@ -845,7 +845,7 @@ function readConfig(path) {
 }
 ```
 
-The rules are those of Go:
+The rules are as follows:
 
 - the function and its arguments are evaluated at the `defer`, and the call happens on exit;
 - several deferred calls run in reverse order;
@@ -881,7 +881,7 @@ are collected in a stack and run in `finally`.
 ## 5. Concurrency
 
 JavaScript runs a program in one thread. Rook keeps that thread for waiting and gives the
-work that keeps a processor busy to other threads, with the means of Go: an async function waits for
+work that keeps a processor busy to other threads, using channels: an async function waits for
 a timer or the network in the same thread, `go f(x)` runs a function as a goroutine, on another
 processor, and channels and `select` pass values between goroutines in any thread. The compiler
 checks that what goes to another thread can be copied there.
@@ -1132,7 +1132,7 @@ await $$channels.send(jobs, n)
 console.log(await $$channels.receive(results, false, 0))
 ```
 
-Channels pass values between goroutines, as in Go. `chan T` is the type of a channel of `T`, and
+Channels pass values between goroutines. `chan T` is the type of a channel of `T`, and
 `chan<T>(size)` makes one with room for `size` values; `chan<T>()` has none. `chan(stream, size)`
 makes one that receives a stream (see "Streams" below).
 
@@ -1142,8 +1142,8 @@ makes one that receives a stream (see "Streams" below).
   level of a module, and compile to `await`.
 - **`for v in ch`** receives values until the channel is closed and empty.
 - **`close(ch)`** closes the channel: nothing more goes in, and a send to a closed channel or a
-  second `close` throws. A closed, empty channel gives the zero value of its type at once, as in
-  Go, and `const v, ok = <-ch` tells it: `ok` is `false`. A type without a zero value (an
+  second `close` throws. A closed, empty channel gives the zero value of its type at once,
+  and `const v, ok = <-ch` tells it: `ok` is `false`. A type without a zero value (an
   interface, a class) gives `null`, so `<-ch` of a `chan Point` is a `?Point`.
 - **The zero value** of a channel type is `Channel.EMPTY`, one channel for all types, which is
   closed: receiving from it gives the zero value of the type at once, which the code that
@@ -1167,11 +1167,11 @@ number` is a channel that is safe to use before it is given one; a `?chan T` is 
   is passed itself. The queue lives in the thread that made the channel, and the
   other threads ask that thread directly, each through a port of its own: workers pass values to
   each other also while the main thread is busy. A channel that goes on with a case of a `select`
-  over channels of several threads locks the `select` first, so only one case goes on, as in Go.
+  over channels of several threads locks the `select` first, so only one case goes on.
   A channel that no value holds any more, in any thread, is forgotten.
 - `chan number` is not a `chan ?number`: a channel both takes and gives values, so the types must
   be the same.
-- **One direction:** `chan<- T` only sends and `<-chan T` only receives, as in Go: a function that
+- **One direction:** `chan<- T` only sends and `<-chan T` only receives: a function that
   takes `out chan<- string` can only send to it, and `close` it. A `chan T` goes where either is
   expected, but not the other way round. `<-` goes with the leftmost `chan`, so `chan<- chan T` is
   a channel that sends channels, and a channel of `<-chan T` is written `chan (<-chan T)`.
@@ -1219,8 +1219,7 @@ default:
 }
 ```
 
-`select` waits until one of several operations on channels can go on, does it and runs its case,
-as in Go. A case receives, `case v = <-ch:` or `case <-ch:`, or sends, `case ch <- v:`.
+`select` waits until one of several operations on channels can go on, does it and runs its case. A case receives, `case v = <-ch:` or `case <-ch:`, or sends, `case ch <- v:`.
 
 - **The variables of a case:** `case job = <-jobs:` declares `job` for that case only, and
   `case msg, ok = <-control:` gets `ok` as `v, ok = <-ch` does. They are always new variables: to
@@ -1229,10 +1228,10 @@ as in Go. A case receives, `case v = <-ch:` or `case <-ch:`, or sends, `case ch 
   there is one; otherwise `select` waits for the first one that can.
 - When a local operation is ready, `select` commits it synchronously. The chosen case starts in a
   microtask after one `await`, as does an immediate `default`.
-- **A null channel** turns its case off, as a nil channel does in Go: the channel of a case may be
+- **A null channel** turns its case off: the channel of a case may be
   a `?chan T`, and a case whose channel is `null` never goes on. So a loop can stop waiting on a
   channel by setting a variable to `null`.
-- `break` inside a case leaves the `select`, as in Go.
+- `break` inside a case leaves the `select`.
 - `select` waits, so it is allowed where `await` is. It is a keyword only before `{`: elsewhere
   `select` is an ordinary name.
 
@@ -1524,11 +1523,11 @@ JS, there is no truthy/falsy. `if count {` is an error, write `if count > 0 {`, 
 `if user {` write `if user != null {`.
 
 An object literal in the header of `if`, `for` or `switch` goes in parentheses, or its `{` would be
-taken for the start of the block (the same rule as in Go).
+taken for the start of the block.
 
 > **Experimental:** the initializer of `if` and `switch`; the rest of `if` is stable.
 
-**An initializer** goes before the condition, as in Go: a `const` or `let` declaration and `;`. Its
+**An initializer** goes before the condition: a `const` or `let` declaration and `;`. Its
 variables are seen in the condition and in every branch, `else` included, and not after the `if`,
 so a value that only the `if` needs does not stay in the function:
 
@@ -1580,14 +1579,13 @@ variable of the array goes on over the old one. Without the index, `for _, x in 
 
 **A range,** `for i in 0..n`, goes over the numbers from the first up to the second, without it:
 `0..3` gives 0, 1 and 2, and `5..2` nothing. Both ends are numbers and are computed once, before the
-loop, as in Go: a loop that changes `n` goes on to the old end. The variable is a number that the
+loop: a loop that changes `n` goes on to the old end. The variable is a number that the
 body cannot assign, as any variable of `for ... in`. A range is written only after `in`, with one
 variable (`for i, x in 0..n` is an error), and not with `go for`, which goes over an array. In
 `{for}` of markup it is the array of the numbers, `$$numbers(0, n)`.
 
 `for x in items` goes over the **values**, like `for...of` in JS or `for x in` in Python and Rust,
-not over the keys like `for...in` in JS. In Go, `for i := range xs` with one variable gives the
-index; here one variable gets the value, and two get the index and the value.
+not over the keys like `for...in` in JS. One variable gets the value, and two get the index and the value.
 
 - **Besides arrays and strings,** `for` goes over what the lib files make iterable (with
   `[Symbol.iterator]()`): a `Set`, a typed array, a `NodeList`, an iterator. Two variables need
@@ -1596,7 +1594,7 @@ index; here one variable gets the value, and two get the index and the value.
 - **A string** gives its characters, as `for...of` does: a character is a code point, so `😀` is
   one. With two variables, `for i, c in s`, `i` is the number of the character, not its index in
   the UTF-16 string: the loop compiles to `Array.from(s).entries()`.
-- **A Map** gives its keys and values, as a map in Go: `for name, score in scores`. One variable
+- **A Map** gives its keys and values: `for name, score in scores`. One variable
   gets the values, as with an array, and compiles to `scores.values()`. A value whose type is not
   known (`any`) is tested at runtime, so that a Map gives its values there too; code built with
   `--no-check` loops with `for...of` as it is.
@@ -1655,23 +1653,23 @@ for (const i of count(10)()) {
 const firstThree = count(1_000_000)().take(3).toArray()
 ```
 
-An iterator is a function whose one parameter is named `yield`, as in Go 1.23:
+An iterator is a function whose one parameter is named `yield`:
 `func(yield func(T) bool)` gives values of `T`, and `func(yield func(K, V) bool)` gives pairs. It
 calls `yield(v)` for each value; `for v in seq` goes over them and `for k, v in seq` over the pairs,
 where one variable gets the second of a pair, as with a Map.
 
 - **The name makes the type:** `func(yield func(T) bool)` is an iterator, and `func(func(T) bool)`
   a function that takes a callback; neither goes where the other is expected. A function type may
-  name its parameters, as in Go.
+  name its parameters.
 - **It compiles to a JS generator** (`function*`): `yield(v)` becomes `yield v`, and
-  `yield(k, v)` becomes `yield [k, v]`. `if !yield(v) { return }`, the way an iterator of Go stops,
+  `yield(k, v)` becomes `yield [k, v]`. `if !yield(v) { return }`, the way an iterator stops,
   becomes `yield v`: when the loop stops, with `break`, `return` or an exception, JS closes the
   generator where it yields, so the iterator returns there and its `defer`s run. For the same
   reason a `yield(v)` used as a value is always `true`.
 - **A lazy JS iterator:** `seq()`, a call without arguments, gives the generator, with the helpers
   of iterators: `seq().filter(f).take(5).toArray()`. JS code goes over it with
   `for (const v of seq())`, and declarations for TypeScript give it as `() => Generator<T>`.
-  Calling an iterator with a function, as Go allows, is an error.
+  Calling an iterator with a function is an error.
 - **What a generator cannot do:** `yield` is called only in the body of the iterator itself, not
   in a function inside it (`items.forEach(x => yield(x))` is an error: loop with `for` there), and
   it is not passed on or kept. An iterator is written with `func`: a declaration, a literal or a
@@ -1738,7 +1736,7 @@ without an expression: `switch const n = items.length; { case n > 10: ... }`.
 > **Experimental:** may change between releases; see the status at the top.
 
 A label before `for`, `switch` or `select` names the statement for `break` and `continue` inside
-nested loops, as in Go and JS:
+nested loops:
 
 ```go
 outer: for row in grid {
@@ -1773,10 +1771,10 @@ outer: for (const row of grid) {
   has no iterations to go to.
 - **Where labels are seen:** in the statement they label, not in the functions inside it, and not in
   the body of `go for`, whose parts run in workers; `go for` itself has no label for that reason.
-- **The rules of Go:** a label that no `break` or `continue` uses is an error, and so is a label
+- **Label rules:** a label that no `break` or `continue` uses is an error, and so is a label
   that an enclosing statement already has. Other statements, such as `if` or a block, have no
   labels.
-- `outer:` can stand on its own line before the loop, as in Go.
+- `outer:` can stand on its own line before the loop.
 
 ## 7. Errors
 
@@ -2002,7 +2000,7 @@ by the compiler.
 
 ## 8. Classes
 
-Classes as in JS and TypeScript, with Go-style types. Methods are declared without `func`, like
+Classes as in JS and TypeScript, with Rook types. Methods are declared without `func`, like
 methods of JS classes.
 
 ```go
@@ -2068,7 +2066,7 @@ class User {
 
 - `private`, `protected` and `public` (the default) are checked only by the compiler, as in
   TypeScript. They do not get into JS, so JS code can reach the fields.
-- Visibility is set by modifiers, not by the case of the first letter as in Go.
+- Visibility is set by modifiers, not by the case of the first letter.
 - Fields are reached through `this` inside methods, as in JS.
 - Methods can return several values.
 - A field without a value gets the zero value of its type. If the type has none (a class, an
@@ -2718,7 +2716,7 @@ document.body.append(<Card title="Profile"><p>Text</p></Card>)
   once, when the component is created, so the choice between the `return`s is made once: if what
   the condition reads changes later, the component stays the same. For markup that changes with
   state, use `{if ...}` in the markup.
-- **Properties.** These are parameters in Go syntax, with default values at the end. A property
+- **Properties.** These are parameters in Rook syntax, with default values at the end. A property
   of type `?T` or with a default value may be left out. Attributes are checked like the arguments
   of a call: an extra attribute or a missing required property is an error.
 - **`children Content`** gets the markup between the tags.
@@ -3266,7 +3264,7 @@ operator.
   also in handlers, and in a component it updates what reads the object. `delete` is a keyword only
   at the start of a statement.
 
-Only a function call or `new` can be a statement on its own, as in Go: a line `a + b` or
+Only a function call or `new` can be a statement on its own: a line `a + b` or
 `user.name` by itself is an error. This catches typos and a line break before a binary operator:
 
 ```go

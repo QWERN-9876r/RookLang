@@ -8,7 +8,7 @@ import { Stage } from '../../stage/stage.rk'
 export comp Channels() {
   return <>
     <p>
-      Channels pass values between goroutines, as in Go: <code>{'chan<number>(10)'}</code> makes a
+      Channels pass values between goroutines: <code>{'chan<number>(10)'}</code> makes a
       channel with room for ten numbers, <code>{'ch <- v'}</code> sends a value and waits
       until the channel takes it, <code>{'<-ch'}</code> receives one, and
       {' '}<code>for v in ch</code> receives them until <code>close(ch)</code>. Both ends

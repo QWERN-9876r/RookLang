@@ -7,7 +7,7 @@ import { errors as syntaxErrors, expr, first, sx, ty } from './parser-helpers.ts
 import { moduleProject } from './project.ts'
 
 // Channels: `chan T`, `chan<T>(size)`, `ch <- v`, `<-ch`, `for v in ch` and `close(ch)`. After
-// close a channel gives the zero value of its type, as in Go.
+// close a channel gives the zero value of its type.
 
 function errors(source: string): string[] {
   return compile(source).diagnostics.map((d) => d.message)

@@ -106,7 +106,7 @@ export abstract class StatementParser extends SimpleStatementParser {
         break
     }
 
-    // `outer: for`; `x := 1` is reported as Go's declaration.
+    // `outer: for`; `x := 1` is reported as a short variable declaration.
     if (token.kind === 'Identifier' && this.peek(1).kind === ':' && this.peek(2).kind !== '=') {
       return this.parseLabeled()
     }

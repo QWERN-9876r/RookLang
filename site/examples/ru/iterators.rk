@@ -1,4 +1,4 @@
-// Итератор — это функция с параметром yield, как в Go 1.23; for проходит по нему
+// Итератор — это функция с параметром yield; for проходит по нему
 func fibonacci() func(yield func(number) bool) {
   return func(yield func(number) bool) {
     let a, b = 0, 1

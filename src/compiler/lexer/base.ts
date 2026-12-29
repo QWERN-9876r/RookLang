@@ -88,7 +88,7 @@ export abstract class LexerBase {
   }
 
   /**
-   * Unlike Go, a line starting with `.` / `?.` continues a method chain, a line starting with `?`
+   * A line starting with `.` / `?.` continues a method chain, a line starting with `?`
    * or `:` continues a conditional expression, and a line starting with a closing bracket ends a
    * list, so no semicolon is needed before it.
    */

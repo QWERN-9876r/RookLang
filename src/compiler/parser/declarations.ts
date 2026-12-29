@@ -156,7 +156,7 @@ export abstract class DeclarationParser extends ParamParser {
   }
 
   /**
-   * `<T any, U Shape>` after a name; `<K, V any>` gives both the constraint, as in Go.
+   * `<T any, U Shape>` after a name; `<K, V any>` gives both the constraint.
    */
   protected parseTypeParams(): ast.TypeParameter[] {
     if (!this.check('<') || this.peek(1).kind !== 'Identifier') return []

@@ -14,10 +14,10 @@ import {
   type Type,
 } from './types.ts'
 
-// Iterators, `func(yield func(T) bool)`, as in Go 1.23 (src/iterators.ts). They compile to JS
+// Iterators, `func(yield func(T) bool)` (src/iterators.ts). They compile to JS
 // generators, so they keep to what a generator can do: `yield` is only called, in the body of the
 // iterator itself and not in a function inside it; the iterator is not async and returns nothing;
-// and it is not called with a function, as Go allows, but gone over with `for ... in`. Called
+// and it is not called with a function, but gone over with `for ... in`. Called
 // without arguments, it gives what a generator function gives: a lazy JS iterator, with `take`,
 // `map`, `filter` and the like.
 

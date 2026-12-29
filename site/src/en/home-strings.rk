@@ -14,7 +14,7 @@ export const HOME HomeStrings = {
 
   releaseVersion: 'Rook 1.1.1',
   releaseStatus: 'Modules',
-  lead: 'Rook combines JavaScript semantics, Go-style syntax and static types. Goroutines run on worker threads, channels connect them, and shared structures let them update the same typed data. Rook compiles to readable JavaScript.',
+  lead: 'Rook combines JavaScript semantics, its own syntax and static types. Goroutines run on worker threads, channels connect them, and shared structures let them update the same typed data. Rook compiles to readable JavaScript.',
   openPlayground: 'Open playground',
   watchGame: 'Watch this program move by move',
   lanesTitle: 'One thread, or every core.',
@@ -40,7 +40,7 @@ export const HOME HomeStrings = {
   goroutinesTitle: 'Goroutines on real threads',
   goroutinesText: 'go f(x) runs a function in a pool of Web Workers or worker threads, normally one per logical processor, and gives a Promise of its result. No worker files, no messages written by hand.',
   channelsTitle: 'Channels and select',
-  channelsText: 'Goroutines in any thread pass values through channels, wait on several at once and stop waiting with after(ms), as in Go.',
+  channelsText: 'Goroutines in any thread pass values through channels, wait on several at once and stop waiting with after(ms).',
   channelsMore: 'Watch it move by move',
   structuresTitle: 'One structure across goroutines',
   structuresText: 'Goroutines can update the same typed data without copying it.',

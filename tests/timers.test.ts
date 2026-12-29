@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
 import { moduleProject } from './project.ts'
 
-// `after(ms)` and `tick(ms)`, channels of time as in Go, and `cancel(task)`, which stops a
+// `after(ms)` and `tick(ms)`, channels of time, and `cancel(task)`, which stops a
 // goroutine of `go`.
 
 function errors(source: string): string[] {

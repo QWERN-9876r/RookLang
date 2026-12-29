@@ -1,4 +1,4 @@
-// typed arrays are arrays of the number types of Go: float64[] is a Float64Array,
+// typed arrays are arrays of numeric types: float64[] is a Float64Array,
 // and make(float64[], n) makes one of n zeros
 const samples = make(float64[], 8)
 for i, _ in samples {

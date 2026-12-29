@@ -1,6 +1,6 @@
 // iterators.js
 
-// An iterator is a function with a yield parameter, as in Go 1.23; for goes over it
+// An iterator is a function with a yield parameter; for goes over it
 function fibonacci() {
   return function* () {
     let a = 0, b = 1;

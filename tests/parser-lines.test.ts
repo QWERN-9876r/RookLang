@@ -65,7 +65,7 @@ describe('results and parameters of functions', () => {
     expect(js('const f func() { [string]: number } = () => ({ a: 1 })')).toContain('const f')
   })
 
-  it('groups the parameters of a function type by the rule of Go', () => {
+  it('groups the parameters of a function type by the shared type rule', () => {
     expect(js('func apply(f func(a, b number) number) number {\n    return f(1, 2)\n}')).toContain(
       'function apply(f)',
     )

@@ -101,7 +101,7 @@ export type AssignmentOperator =
   | '??='
 
 /**
- * `x = 1`, `a, b = b, a`, `total += v`. Assignment is a statement, as in Go, so `f(a = 1)` and
+ * `x = 1`, `a, b = b, a`, `total += v`. Assignment is a statement, so `f(a = 1)` and
  * `a = b = c` are not valid. Compound operators take exactly one target.
  */
 export interface AssignmentStatement extends NodeBase {
@@ -113,7 +113,7 @@ export interface AssignmentStatement extends NodeBase {
   values: Expression[]
 }
 
-/** `i++` and `i--`, statements only (as in Go). */
+/** `i++` and `i--`, statements only. */
 export interface IncDecStatement extends NodeBase {
   kind: 'IncDecStatement'
   operator: '++' | '--'
@@ -128,7 +128,7 @@ export interface ReturnStatement extends NodeBase {
 
 export interface IfStatement extends NodeBase {
   kind: 'IfStatement'
-  /** `if const v, err = f(); err != null { }`: its variables are seen in every branch, as in Go. */
+  /** `if const v, err = f(); err != null { }`: its variables are seen in every branch. */
   init: VariableDeclaration | null
   condition: Expression
   consequent: BlockStatement

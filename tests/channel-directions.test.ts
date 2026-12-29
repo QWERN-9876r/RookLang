@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
 import { errors as syntaxErrors, first, ty } from './parser-helpers.ts'
 
-// Channels of one direction, as in Go: `chan<- T` only sends and `<-chan T` only receives; a
+// Channels of one direction: `chan<- T` only sends and `<-chan T` only receives; a
 // `chan T` is both. And a null channel in `select`: its case never goes on.
 
 function errors(source: string): string[] {
@@ -31,7 +31,7 @@ describe('channels of one direction', () => {
 
     expect(declared('let out chan<- number = ch')).toBe('chan<- number')
     expect(declared('let input <-chan string[] = ch')).toBe('<-chan string[]')
-    // As in Go, `<-` goes with the leftmost `chan`: parentheses make a channel of `<-chan T`.
+    // `<-` goes with the leftmost `chan`: parentheses make a channel of `<-chan T`.
     expect(declared('let both chan <-chan number = ch')).toBe('chan<- chan number')
     expect(declared('let both chan (<-chan number) = ch')).toBe('chan <-chan number')
     expect(syntaxErrors('func f(out chan<- number, input <-chan number) <-chan bool {}')).toEqual(

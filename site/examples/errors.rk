@@ -1,4 +1,4 @@
-// An error is the second result, as in Go
+// An error is the second result
 func parseAge(text string)(number, error) {
   const age = Number(text)
   if isNaN(age) || age < 0 {

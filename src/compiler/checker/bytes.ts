@@ -15,7 +15,7 @@ import {
 } from './types.ts'
 
 // `byte[]`, a Uint8Array, and the other typed arrays, `float64[]`: an array literal where one is
-// expected, `let data byte[] = [1, 2]`; and the conversions of Go between text and its UTF-8
+// expected, `let data byte[] = [1, 2]`; and the conversions between text and its UTF-8
 // bytes, `byte[]("rook")` and `string(data)`.
 
 export abstract class BytesChecker extends TryChecker {

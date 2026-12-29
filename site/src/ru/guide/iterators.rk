@@ -5,8 +5,8 @@ import { Example } from '../../example.rk'
 export comp Iterators() {
   return <>
     <p>
-      Итератор — это функция, единственный параметр которой называется <code>yield</code>,
-      как в Go 1.23: <code>{'func(yield func(number) bool)'}</code>. Она вызывает
+      Итератор — это функция, единственный параметр которой называется <code>yield</code>:
+      <code>{'func(yield func(number) bool)'}</code>. Она вызывает
       {' '}<code>yield(v)</code> для каждого значения, а <code>for v in seq</code> проходит по
       ним. Когда цикл останавливается, итератор тоже останавливается на своём
       {' '}<code>yield</code>, как если бы тот вернул <code>false</code>, и его

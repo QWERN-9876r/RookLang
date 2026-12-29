@@ -3,7 +3,7 @@ import { compile } from '../src/index.ts'
 import { errors as parseErrors, inFunction } from './parser-helpers.ts'
 
 // `if const v, err = f(); err != null { }` and `switch const k = f(); k { }`: the variables of the
-// initializer are seen in every branch, else included, and not after the statement, as in Go.
+// initializer are seen in every branch, else included, and not after the statement.
 
 function errors(source: string): string[] {
   return compile(source).diagnostics.map((d) => d.message)

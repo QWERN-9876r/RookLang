@@ -1,4 +1,4 @@
-// типизированные массивы — это массивы числовых типов Go: float64[] — это Float64Array,
+// типизированные массивы — это массивы числовых типов: float64[] — это Float64Array,
 // а make(float64[], n) создаёт такой из n нулей
 const samples = make(float64[], 8)
 for i, _ in samples {

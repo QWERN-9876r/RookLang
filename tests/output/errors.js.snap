@@ -1,6 +1,6 @@
 // errors.js
 
-// An error is the second result, as in Go
+// An error is the second result
 import { $$wrap } from "rooklang/runtime";
 
 function parseAge(text) {

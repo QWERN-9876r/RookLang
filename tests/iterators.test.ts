@@ -3,7 +3,7 @@ import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
 import { first, ty } from './parser-helpers.ts'
 
-// Iterators as in Go 1.23: a function whose one parameter is `yield`, `func(yield func(T) bool)`.
+// Iterators: a function whose one parameter is `yield`, `func(yield func(T) bool)`.
 // They compile to JS generators: `for v in seq` goes over `seq()`, a lazy JS iterator, and when
 // the loop stops, the generator is closed where it yields, so the iterator returns there.
 
@@ -73,7 +73,7 @@ count(3)(func(n number) bool { return true })`),
 })
 
 describe('iterators', () => {
-  it('compile to generators, and the way Go stops to a plain yield', () => {
+  it('compile to generators, and the iterator’s early return to a plain yield', () => {
     expect(js(COUNT)).toBe(`function count(n) {
   return function* () {
     try {

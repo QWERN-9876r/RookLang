@@ -7,8 +7,8 @@ import { VISIBILITIES } from './syntax.ts'
 
 export abstract class ParamParser extends JumpParser {
   /**
-   * `(a, b number, c string)`. Names without a type take the type of the next typed name, as in
-   * Go; only arrow functions may leave types out entirely. The parameters of a constructor can be
+   * `(a, b number, c string)`. Names without a type take the type of the next typed name;
+   * only arrow functions may leave types out entirely. The parameters of a constructor can be
    * properties: `(private name string)`. Functions take `...parts any[]` last, and components
    * `...attrs`, the attributes of an element; both may have default values, `times = 1`.
    */
@@ -289,7 +289,7 @@ export abstract class ParamParser extends JumpParser {
   }
 
   /**
-   * `func(a, b number)`: as in Go, if a parameter has a name, all have, so `a` alone is a name that
+   * `func(a, b number)`: if a parameter has a name, all have, so `a` alone is a name that
    * shares the type of the next one. Without names, `func(A, B)` is a list of types.
    */
   protected groupParams(params: ast.TypeNode[], names: string[]): ast.TypeNode[] {

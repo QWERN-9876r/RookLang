@@ -1,7 +1,7 @@
 import { hasZeroValue, instantiate, nullable, type ObjectType, type Type } from './types.ts'
 
 // Channels: `chan T`, made by `chan<T>(size)`, and the channels of one direction, `chan<- T` that
-// only sends and `<-chan T` that only receives, as in Go. A channel type is an instance of a
+// only sends and `<-chan T` that only receives. A channel type is an instance of a
 // generic object without members, so that the relations of types handle it; it is written and
 // printed by its own syntax, and only a channel of the same values is assignable to it
 // (relations.ts).
@@ -51,7 +51,7 @@ export function elementOf(chan: ObjectType): Type {
 }
 
 /**
- * What `<-ch` gives: the value, or after `close` the zero value of its type, as in Go. A type
+ * What `<-ch` gives: the value, or after `close` the zero value of its type. A type
  * without a zero value (an interface, a class) gives null then.
  */
 export function received(element: Type): Type {

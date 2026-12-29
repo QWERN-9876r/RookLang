@@ -295,7 +295,7 @@ export abstract class SimpleStatementEmitter extends AssignmentEmitter {
     return `${keyword} ${arrayPattern(pattern)} = ${value}`
   }
 
-  /** Go-style zero value of a type, or `null` for types without one. */
+  /** Zero value of a type, or `null` for types without one. */
   protected override zeroValue(type: ast.TypeNode, seen = new Set<string>()): string | null {
     switch (type.kind) {
       case 'NullableType':

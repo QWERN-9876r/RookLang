@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { compile } from '../src/index.ts'
 import { errors as parseErrors, inFunction } from './parser-helpers.ts'
 
-// Labels of loops, switches and selects, which `break` and `continue` name, as in Go and JS:
+// Labels of loops, switches and selects, which `break` and `continue` name:
 // `outer: for ... { for ... { continue outer } }`.
 
 function errors(source: string): string[] {

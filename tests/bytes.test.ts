@@ -3,8 +3,8 @@ import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
 import { errors as syntaxErrors, expr, sx } from './parser-helpers.ts'
 
-// `byte[]` is a Uint8Array, as a byte slice in Go, and `byte` a number from 0 to 255. Text and its
-// UTF-8 bytes convert as in Go: `byte[]("guava")` and `string(data)`.
+// `byte[]` is a Uint8Array, and `byte` a number from 0 to 255. Text and its
+// UTF-8 bytes convert as follows: `byte[]("guava")` and `string(data)`.
 
 function errors(source: string): string[] {
   return compile(source).diagnostics.map((d) => d.message)

@@ -1,7 +1,7 @@
 import { bindParams, substitute, type ObjectType, type Type } from './types.ts'
 
 // What `for ... in` goes over besides arrays, strings and channels: the iterables of the lib files,
-// whose values come from `[Symbol.iterator]()`. A Map gives its keys and values, as a map in Go.
+// whose values come from `[Symbol.iterator]()`. A Map gives its keys and values.
 // An async iterable, such as a stream of Node, gives the values that the Promises of
 // `[Symbol.asyncIterator]()` give, and the loop waits for them, as `for await` of JS.
 

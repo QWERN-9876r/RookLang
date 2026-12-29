@@ -13,7 +13,7 @@ export abstract class SimpleStatementParser extends ParserBase {
     this.error(cannotWait(what, this.context.inDefer), start, end)
   }
 
-  /** `x := 1` is a common habit from Go. */
+  /** `x := 1` is a short variable declaration. */
   protected rejectColonEquals(): void {
     const colon = this.peek()
     const equals = this.peek(1)

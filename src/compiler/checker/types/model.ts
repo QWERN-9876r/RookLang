@@ -85,7 +85,7 @@ export interface FunctionType {
   /** Type parameters whose resolved values appear in the results, as in Promise.all. */
   awaitedParams?: TypeParam[]
   /**
-   * `func(yield func(T) bool)`, a function with a `yield` parameter: an iterator, as in Go 1.23. It
+   * `func(yield func(T) bool)`, a function with a `yield` parameter: an iterator. It
    * compiles to a JS generator, and `for v in f` goes over what it yields.
    */
   iterator?: boolean

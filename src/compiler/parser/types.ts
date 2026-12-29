@@ -90,7 +90,7 @@ export abstract class TypeParser extends ClassParser {
       case '[':
         return this.fail('write array brackets after the element type, e.g. string[]')
 
-      // The parameters may have names, as in Go; `func(yield func(T) bool)` is an iterator.
+      // The parameters may have names; `func(yield func(T) bool)` is an iterator.
       case 'func': {
         this.next()
         this.expect('(')

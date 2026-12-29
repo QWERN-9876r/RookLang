@@ -5,7 +5,7 @@ import { Example } from '../../example.rk'
 export comp Generics() {
   return <>
     <p>
-      Параметры типа пишутся в угловых скобках, ограничение — после каждого, как в Go:
+      Параметры типа пишутся в угловых скобках, ограничение — после каждого:
       {' '}<code>{'func last<T any>(xs T[]) ?T'}</code>, <code>{'interface Box<T>'}</code>,
       {' '}<code>{'class Stack<T>'}</code>. В типах аргументы тоже в угловых скобках:
       {' '}<code>{'Box<number>'}</code>, <code>{'Stack<string>'}</code>.

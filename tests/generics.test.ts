@@ -4,7 +4,7 @@ import { check } from '../src/compiler/checker/checker.ts'
 import { compile } from '../src/index.ts'
 import { parse } from '../src/compiler/parser/parser.ts'
 
-// Generics in the style of Go: `func first<T any>(xs T[]) T`, `interface Box<T>`,
+// Generics: `func first<T any>(xs T[]) T`, `interface Box<T>`,
 // `class Stack<T>`, and type arguments in types: `Box<number>`.
 
 function errors(source: string): string[] {

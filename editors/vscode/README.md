@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Support for Rook, a language with the semantics of JavaScript, Go-style syntax and static
+Support for Rook, a language with the semantics of JavaScript, its own syntax and static
 types, in `.rk` files: highlighting, errors as you type, completion and imports.
 
 ## Errors, completion and imports
@@ -61,7 +61,7 @@ Markup and components are errors unless the nearest `package.json` turns them on
 It highlights:
 
 - keywords, the declarations `func`, `comp`, `class`, `interface`, `type`, `state` and `mount`;
-- Go-style types: `number`, `Todo[]`, `?User`, names of classes and interfaces;
+- Rook types: `number`, `Todo[]`, `?User`, names of classes and interfaces;
 - strings, template strings with `${...}`, numbers, comments;
 - markup: tags, components, attributes, `on*`, `bind:value`, expressions in `{...}`, and `if`,
   `for` and `switch` inside it.

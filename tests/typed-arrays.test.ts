@@ -3,7 +3,7 @@ import { compile as compileInBrowser } from '../src/browser.ts'
 import { compile } from '../src/index.ts'
 import { errors as syntaxErrors, expr, sx } from './parser-helpers.ts'
 
-// Typed arrays as slices of Go: `float64[]` is a Float64Array, `int64[]` a BigInt64Array, and
+// Typed arrays as arrays of numeric types: `float64[]` is a Float64Array, `int64[]` a BigInt64Array, and
 // `make(float64[], n)` makes one of `n` zeros, on a SharedArrayBuffer with `shared`.
 
 function errors(source: string): string[] {
@@ -48,7 +48,7 @@ let f = 0;
 `)
   })
 
-  it('take numbers, or bigints for the integers of 64 bits, and are written as in Go', () => {
+  it('take numbers, or bigints for the integers of 64 bits, and use array syntax', () => {
     expect(
       errors(`let a float64[] = [1, 2]
 const x float64 = a[0]

@@ -28,13 +28,13 @@ const TEXTS: Texts[] = [
     lang: 'en',
     title: 'JavaScript on',
     accent: 'every core.',
-    lead: 'The semantics of JavaScript, the syntax of Go, static types.',
+    lead: 'The semantics of JavaScript, Rook syntax, static types.',
   },
   {
     lang: 'ru',
     title: 'JavaScript на',
     accent: 'всех ядрах.',
-    lead: 'Семантика JavaScript, синтаксис Go, статические типы.',
+    lead: 'Семантика JavaScript, собственный синтаксис, статические типы.',
   },
 ]
 

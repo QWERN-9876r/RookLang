@@ -4,7 +4,7 @@ import type { TokenKind } from './token.ts'
 
 /**
  * A line break after one of these tokens ends the statement, so the lexer inserts a semicolon
- * there (the same rule as in Go).
+ * there.
  */
 export const ENDS_STATEMENT: ReadonlySet<TokenKind> = new Set<TokenKind>([
   'Identifier',

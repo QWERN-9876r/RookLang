@@ -187,7 +187,7 @@ export abstract class ChannelChecker extends GoroutineChecker {
     for (const { names, operation, body } of node.cases) {
       this.flow = new Map(entry)
       this.withScope(() => {
-        // A null channel turns its case off, as a nil channel does in Go.
+        // A null channel turns its case off.
         this.inSelectCase = operation !== null
         if (operation?.kind === 'SendStatement') {
           this.checkSend(operation)

@@ -1,7 +1,7 @@
 import type * as ast from '../ast.ts'
 import { forEachChild } from '../ast/walk.ts'
 
-// Iterators, as in Go 1.23: a function whose one parameter is `yield`, `func(yield func(T) bool)`.
+// Iterators: a function whose one parameter is `yield`, `func(yield func(T) bool)`.
 // It compiles to a JS generator: `yield(v)` yields `v`, and when the loop that goes over it stops,
 // the generator is closed, so the iterator returns there, with its `defer`s run. The checker
 // (src/compiler/checker/iterators.ts) and the code generator both tell iterators by this parameter.

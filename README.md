@@ -6,7 +6,7 @@
 
 [rooklang 1.1.0 — goroutines, channels, select and measurements](docs/concurrency-1.1.md)
 
-A language with the semantics of JavaScript, Go-style syntax, goroutines on real threads and static
+A language with the semantics of JavaScript, its own syntax, goroutines on real threads and static
 types. It compiles to readable JavaScript with a small runtime library for channels, goroutines
 and markup (WebAssembly is planned).
 
@@ -45,7 +45,7 @@ close(results)
   over a `BroadcastChannel`: `cart <- e` sends and waits for nobody, `for e in cart` receives what
   the other tabs send. `Channel` and `Topic` have what channels and topics compile to, by name, and
   their closed zero values, `Channel.EMPTY` and `Topic.EMPTY`.
-- **Go syntax.** `func`, the type after the name, several results, errors as a second value
+- **Rook syntax.** `func`, the type after the name, several results, errors as a second value
   (`try JSON.parse(text)` makes what JS throws one), `defer`, a single `for` loop:
 
   ```go

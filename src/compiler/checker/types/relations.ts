@@ -136,7 +136,7 @@ export function assignable(source: Type, target: Type, assuming: [Type, Type][])
         )
       }
 
-      // A channel both takes and gives values, so `chan number` is not a `chan ?number`, as in Go;
+      // A channel both takes and gives values, so `chan number` is not a `chan ?number`;
       // `chan any` is any channel, for `close(ch)`. A `chan T` is also a channel of one
       // direction, `chan<- T` or `<-chan T`, but not the other way round.
       const direction = target.instanceOf

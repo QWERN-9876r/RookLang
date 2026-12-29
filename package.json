@@ -1,14 +1,13 @@
 {
   "name": "rooklang",
   "version": "1.1.1",
-  "description": "A language with JavaScript semantics, Go-style syntax, goroutines on real threads and static types that compiles to readable JavaScript",
+  "description": "A language with JavaScript semantics, its own syntax, goroutines on real threads and static types that compiles to readable JavaScript",
   "keywords": [
     "rooklang",
     "programming-language",
     "compiler",
     "javascript",
     "static-typing",
-    "go",
     "goroutines",
     "channels",
     "concurrency",

@@ -5,7 +5,7 @@ import { Example } from '../../example.rk'
 export comp Generics() {
   return <>
     <p>
-      Type parameters go in angle brackets, with a constraint after each, as in Go:
+      Type parameters go in angle brackets, with a constraint after each:
       {' '}<code>{'func last<T any>(xs T[]) ?T'}</code>, <code>{'interface Box<T>'}</code>,
       {' '}<code>{'class Stack<T>'}</code>. Type arguments are in angle brackets too:
       {' '}<code>{'Box<number>'}</code>, <code>{'Stack<string>'}</code>.

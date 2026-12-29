@@ -309,7 +309,7 @@ What a team that builds a browser game in Rook, with Bun and Vite, found missing
 - Imports of `.rk` and `.ts` modules by the aliases of `package.json` (`"imports"`, `#ui/button.rk`)
   and of `tsconfig.json` (`"paths"`, `@/ui/button.rk`) are typed, and built with `.js`.
 - A conditional expression can be split with `?` and `:` at the start of the lines.
-- `func(a, b number) number` groups the parameters of a function type, as in Go.
+- `func(a, b number) number` groups the parameters of a function type.
 - An object type is the result of a function when its body follows, `func names() { [string]: string } { ... }`.
 - `type` is a keyword only before the name of a type at the start of a statement: variables,
   parameters and fields can be named `type`.
