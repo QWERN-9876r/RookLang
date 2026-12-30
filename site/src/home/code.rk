@@ -1,6 +1,8 @@
 // The code that the home page shows. The JavaScript is what the compiler gives for the Rook next
 // to it (the runtime it imports aside), and the error is its message for TYPE_ERROR_CODE.
 
+export const RELEASE = '1.2.0'
+
 export const INSTALL = 'npm install rooklang'
 
 export const GO_FOR = `func isPrime(n number) bool {
