@@ -256,6 +256,17 @@ describe('documentation site', { timeout: 90_000 }, () => {
       expect(readFileSync(join(outDir, html), 'utf8')).toMatch(/src="(\.\.\/)+assets\/[^"]+\.js"/)
     }
 
+    const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+      version: string
+    }
+    const assets = join(outDir, 'assets')
+    const home = readdirSync(assets)
+      .filter((file) => file.endsWith('.js'))
+      .map((file) => readFileSync(join(assets, file), 'utf8'))
+      .find((code) => code.includes('/releases/tag/v'))
+
+    expect(home).toContain(version)
+
     const guides = [
       {
         html: 'docs/index.html',
