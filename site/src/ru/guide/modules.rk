@@ -61,7 +61,7 @@ export { Switch } from "./switch.rk"`}</code></pre>
   "version": "1.0.0",
   "type": "module",
   "rook": { "markup": true },
-  "peerDependencies": { "rooklang": "^1.1.1" },
+  "peerDependencies": { "rooklang": "^1.2.0" },
   "files": ["src", "dist", "styles.css"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },

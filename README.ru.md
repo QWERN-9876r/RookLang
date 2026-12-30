@@ -2,6 +2,8 @@
 
 [English](README.md) · **Русский**
 
+[rooklang 1.2.0 — Вычисления при компиляции и собственные декораторы](CHANGELOG.ru.md#120)
+
 [rooklang 1.1.1 — импорты, реэкспорты и автодополнение](CHANGELOG.ru.md#111)
 
 [rooklang 1.1.0 — горутины, каналы, select и замеры](docs/concurrency-1.1.ru.md)

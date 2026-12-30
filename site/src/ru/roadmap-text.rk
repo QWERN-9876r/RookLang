@@ -10,7 +10,14 @@ func guide(id string) string {
 
 export comp RoadmapText() {
   return <>
-    <h1>Rook 1.1.1</h1>
+    <h1>Rook 1.2.0</h1>
+    <p>
+      В Rook 1.2.0 функции и блоки <code>comptime</code> вычисляют значения во время сборки.
+      Через <code>quote</code> можно создавать типизированный код, а через <code>comptime dec</code>
+      расширять функции, состояния и разметку компонентов. В браузере по умолчанию работает
+      <code>@dom</code>. Откройте <a href={guide('comptime')}>руководство по comptime</a>
+      {' '}или <a href={sectionHref('examples', 'three')}>пример с Three.js</a>.
+    </p>
     <p>
       Rook 1.1.1 читает публичные исходники <code>.rk</code> из <code>exports</code> npm-пакетов
       и ищет <code>index.rk</code> при импорте папки. В VS Code появились подсказки имён и путей

@@ -73,7 +73,7 @@ export interface Strings {
   exampleRookSource string
   exampleJavaScriptSource string
   enableSharedMemory string
-  /** The current state of Rook and the work included in its 1.1 release. */
+  /** The current state of Rook and the work included in its 1.2 release. */
   roadmap string
   playground string
   getStarted string

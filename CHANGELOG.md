@@ -9,6 +9,29 @@ that led to it.
 **Versions before 1.0.** A minor version (0.4.0) may break code that compiled before, and says how
 to change it under **Breaking**. A patch version (0.3.5) never does: it adds and fixes only.
 
+## 1.2.0
+
+Rook 1.2.0 lets you run Rook code during compilation. For example, the compiler
+evaluates `square(12)` below and emits `const size = 144;` in JavaScript.
+
+```rook
+comptime func square(n number) number {
+  return n * n
+}
+
+const size = square(12)
+console.log(size)
+```
+
+- Use `comptime func` for reusable calculations and `comptime { ... }` for a local computation, such as building a lookup table. Both can call ordinary functions from the same module.
+- Use `quote` to generate typed `Code<T>` fragments. Insert a name with `$name` or a computed value with `${expression}`. The compiler checks the expanded code where it is used.
+- Write `comptime dec` decorators with the public `rooklang/compiler` API. They can insert code into functions, register `onInit`, `onWrite` and `onChange` hooks and define typed tags, attributes and events. The generated JavaScript contains the resulting operations without the decorator itself.
+- Browser components use `@dom` by default. The repository includes a [PixiJS adapter](packages/rook-pixi/index.rk) and an [interactive Three.js example](https://rooklang.tech/examples/three/) with a custom `<Canvas>`.
+- The compiler recognizes the same TypeScript class across different `tsconfig.json` projects, including PixiJS `Texture`.
+- VS Code completes compiler API methods, decorators, custom tags and attributes. Hover for type information or use `F12` to open the decorator declaration.
+
+[Comptime guide](docs/comptime.md) · [Language specification](docs/spec.md)
+
 ## 1.1.1
 
 - Rook reads public `.rk` sources from npm package `exports`. Re-exports preserve component types and `bind` properties. Importing `liquid-glass-rook/index.rk` no longer needs a `tsconfig.json` path mapping.

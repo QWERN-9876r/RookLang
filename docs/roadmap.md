@@ -1,6 +1,11 @@
-# Rook 1.1.1
+# Rook 1.2.0
 
 **English** · [Русский](roadmap.ru.md)
+
+Rook 1.2.0 evaluates `comptime` functions and blocks during the build. Use `quote`
+to generate typed code and `comptime dec` to extend functions, state updates and
+component markup. Browser components use `@dom` by default. See the
+[comptime guide](comptime.md) and the [changelog](../CHANGELOG.md#120).
 
 Rook 1.1.1 resolves public `.rk` sources through npm package `exports` and looks up `index.rk`
 when an import names a directory. VS Code completes names and paths in re-exports. The compiler

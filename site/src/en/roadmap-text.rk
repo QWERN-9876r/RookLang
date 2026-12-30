@@ -10,7 +10,14 @@ func guide(id string) string {
 
 export comp RoadmapText() {
   return <>
-    <h1>Rook 1.1.1</h1>
+    <h1>Rook 1.2.0</h1>
+    <p>
+      Rook 1.2.0 evaluates <code>comptime</code> functions and blocks during the build.
+      Use <code>quote</code> to generate typed code and <code>comptime dec</code> to extend
+      functions, state updates and component markup. Browser components use <code>@dom</code>
+      by default. Open the <a href={guide('comptime')}>comptime guide</a>
+      {' '}or try the <a href={sectionHref('examples', 'three')}>Three.js example</a>.
+    </p>
     <p>
       Rook 1.1.1 resolves public <code>.rk</code> sources through npm package <code>exports</code>
       and looks up <code>index.rk</code> when an import names a directory. VS Code completes names
