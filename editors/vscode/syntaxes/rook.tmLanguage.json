@@ -22,6 +22,7 @@
         { "include": "#regexp" },
         { "include": "#label" },
         { "include": "source.rook.declarations#declarations" },
+        { "include": "#quote" },
         { "include": "#keywords" },
         { "include": "#types" },
         { "include": "#numbers" },
@@ -30,6 +31,16 @@
         { "include": "#block" },
         { "include": "#operators" },
         { "include": "#identifiers" }
+      ]
+    },
+
+    "quote": {
+      "begin": "(?<![\\w$.])(quote)\\s*\\{",
+      "beginCaptures": { "1": { "name": "keyword.control.rook" } },
+      "end": "\\}",
+      "patterns": [
+        { "match": "\\$(?=\\{|[A-Za-z_])", "name": "punctuation.definition.splice.rook" },
+        { "include": "#statements" }
       ]
     },
 
@@ -149,7 +160,7 @@
         },
         {
           "name": "storage.type.function.rook",
-          "match": "(?<![\\w$])(?<![^.]\\.)func(?![\\w$])"
+          "match": "(?<![\\w$])(?<![^.]\\.)(?:comptime|func)(?![\\w$])"
         },
         {
           "name": "storage.modifier.async.rook",
@@ -233,7 +244,7 @@
         },
         {
           "name": "support.type.primitive.rook",
-          "match": "(?<![\\w$])(?<![^.]\\.)(?:number|bigint|byte|int|u?int(?:8|16|32|64)|float(?:32|64)|string|bool|any|unknown|void|never|error|Content|rMutex|wMutex|rwMutex)(?![\\w$])"
+          "match": "(?<![\\w$])(?<![^.]\\.)(?:Code(?=<)|number|bigint|byte|int|u?int(?:8|16|32|64)|float(?:32|64)|string|bool|any|unknown|void|never|error|Content|rMutex|wMutex|rwMutex)(?![\\w$])"
         },
         {
           "name": "variable.other.constant.rook",

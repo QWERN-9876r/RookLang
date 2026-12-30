@@ -1,0 +1,16 @@
+import { pixijs, Canvas } from 'rook-pixi'
+
+@pixijs
+comp View() {
+  state count = 0
+  return <container>
+    <text x={20} y={20} fontSize={32} fill="#ffffff" onPointerTap={count++}>{count}</text>
+  </container>
+}
+
+export comp Board() {
+  return <>
+    <h1>Board</h1>
+    <Canvas><View /></Canvas>
+  </>
+}

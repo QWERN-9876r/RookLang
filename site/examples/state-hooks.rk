@@ -1,0 +1,17 @@
+import { Component } from 'rooklang/compiler'
+
+comptime dec trace(target Component) {
+  for field in target.states {
+    field.onWrite((value) => quote {
+        console.log(${field.name}, $value)
+      })
+  }
+}
+
+@trace
+comp Counter() {
+  state count = 0
+  return <button onClick={count++}>{count}</button>
+}
+
+document.body.append(<Counter />)

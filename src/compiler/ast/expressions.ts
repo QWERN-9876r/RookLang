@@ -17,6 +17,9 @@ export type Expression =
   | SuperExpression
   | ArrayLiteral
   | ObjectLiteral
+  | QuoteExpression
+  | SpliceExpression
+  | ComptimeExpression
   | FuncExpression
   | ArrowFunction
   | UnaryExpression
@@ -253,6 +256,22 @@ export interface Property extends NodeBase {
 export interface SpreadElement extends NodeBase {
   kind: 'SpreadElement'
   argument: Expression
+}
+
+export interface QuoteExpression extends NodeBase {
+  kind: 'QuoteExpression'
+  expression: Expression | BlockStatement
+}
+
+export interface SpliceExpression extends NodeBase {
+  kind: 'SpliceExpression'
+  expression: Expression
+}
+
+/** A value calculated during compilation. */
+export interface ComptimeExpression extends NodeBase {
+  kind: 'ComptimeExpression'
+  body: BlockStatement
 }
 
 /** `func(x number) number { return x * x }` */

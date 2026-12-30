@@ -1,0 +1,10 @@
+import { Texture } from 'pixi.js'
+import { pixijs } from 'rook-pixi'
+
+@pixijs
+export comp Sprites(texture Texture) {
+  return <container>
+    <sprite texture={texture} />
+    <sprite texture={texture} x={24} />
+  </container>
+}

@@ -36,8 +36,8 @@ import {
 } from './types.ts'
 
 // The type checker is a chain of layers, one per area, like the code generator: base → imports →
-// shared state → declarations → finite indexes → class members → classes → structs → resolution → initializers → assignments → integer assignments → statements → control flow →
-// tagged unions → functions → expressions → array literals → operators → markup → server markup → forwarding → component bindings → components → web components →
+// shared state → comptime → declarations → finite indexes → class members → classes → structs → resolution → initializers → assignments → integer assignments → statements → control flow →
+// tagged unions → functions → expressions → array literals → operators → custom markup → markup → server markup → forwarding → component bindings → components → web components →
 // component generics → server components → component values → refs → styles → decorator wrappers → decorator exports → decorators → decorator includes → decorator members →
 // server decorators → members → callback calls → calls → routes → tags → goroutines → channels → signals → queues → topics → make → decode → try → bytes → loops → go for →
 // iterators → closing → completion → literal completion → navigation → Checker (checker.ts). Statements, expressions and markup
@@ -120,6 +120,7 @@ export abstract class CheckerBase {
   protected abstract checkUnary(node: ast.UnaryExpression): Type
 
   protected abstract checkElement(node: ast.ElementExpression): Type
+  protected abstract checkChildType(type: Type, at: ast.Node): void
 
   protected abstract checkComponentBody(info: ComponentInfo): void
 
@@ -256,6 +257,7 @@ export abstract class CheckerBase {
     this.error(message, node)
   }
 
+  protected compiling = false
   protected withScope<T>(check: () => T): T {
     const saved = this.scope
 

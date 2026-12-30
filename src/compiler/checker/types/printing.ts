@@ -45,6 +45,9 @@ export function typeToString(type: Type): string {
     case 'opaque':
       return 'unknown'
 
+    case 'code':
+      return `Code<${typeToString(type.type)}>`
+
     case 'array':
       return `${elementToString(type.element)}[]`
 

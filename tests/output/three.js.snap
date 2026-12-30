@@ -1,0 +1,148 @@
+// three.js
+
+import { Mesh, BoxGeometry, MeshNormalMaterial } from 'three';
+import { Scene, PerspectiveCamera, WebGLRenderer } from 'three';
+import { $$mount } from "rooklang/runtime";
+
+class Cube extends Mesh {
+  redraw = () => {};
+
+  constructor() {
+    super(new BoxGeometry(), new MeshNormalMaterial());
+  }
+
+  set yaw(degrees) {
+    this.rotation.y = degrees * Math.PI / 180;
+    this.redraw();
+  }
+
+  set pitch(degrees) {
+    this.rotation.x = degrees * Math.PI / 180;
+    this.redraw();
+  }
+}
+
+// <Demo>
+let $$demo1;
+{
+  let yaw = 35;
+  let pitch = 25;
+  const horizontal = document.createElement("input");
+  horizontal.type = "range";
+  horizontal.min = "-180";
+  horizontal.max = "180";
+  horizontal.style.cssText = "width: 100%";
+  const vertical = document.createElement("input");
+  vertical.type = "range";
+  vertical.min = "-180";
+  vertical.max = "180";
+  vertical.style.cssText = "width: 100%";
+
+  const $$div4 = document.createElement("div");
+  $$div4.style.cssText = "display: grid; gap: 16px; max-width: 480px; margin: auto";
+  // <Canvas>
+  const $$children5 = [];
+  // <Model>
+  const $$0 = yaw;
+  const $$1 = pitch;
+  let $$model6;
+  let $$setYaw7;
+  let $$setPitch8;
+  {
+    let yaw = $$0;
+    let pitch = $$1;
+    const $$cube11 = new Cube();
+    $$cube11.yaw = yaw;
+    $$cube11.pitch = pitch;
+
+    $$setYaw7 = ($$yaw) => {
+      yaw = $$yaw;
+      $$cube11.yaw = yaw;
+    };
+
+    $$setPitch8 = ($$pitch) => {
+      pitch = $$pitch;
+      $$cube11.pitch = pitch;
+    };
+
+    $$model6 = $$cube11;
+  }
+  $$children5.push($$model6);
+  let $$canvas12, $$mountNode13;
+  {
+    const children = $$children5;
+    const canvas = document.createElement("canvas");
+    canvas.width = 480;
+    canvas.height = 320;
+    canvas.style.cssText = "width: 100%; height: auto";
+    const $$cleanups14 = [];
+    $$mount(() => $$mountNode13, () => {
+      const scene = new Scene();
+      const camera = new PerspectiveCamera(40, 480 / 320, 0.1, 100);
+      camera.position.z = 4;
+      const renderer = new WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      function draw() {
+        renderer.render(scene, camera);
+      }
+      for (const child of children) {
+        scene.add(child);
+        child.redraw = draw;
+      }
+      draw();
+      $$cleanups14.push(() => {
+        for (const child of children) {
+          child.redraw = () => {};
+          child.geometry.dispose();
+          child.material.dispose();
+        }
+        renderer.dispose();
+      });
+    }, $$cleanups14);
+    $$canvas12 = canvas;
+    $$mountNode13 = $$canvas12?.nodeType === 11 ? $$canvas12.firstChild : $$canvas12;
+  }
+  const $$label15 = document.createElement("label");
+  const $$text16 = document.createTextNode(yaw);
+  horizontal.value = String(yaw);
+  horizontal.addEventListener("input", () => {
+    yaw = horizontal.valueAsNumber;
+    $$updateYaw2();
+  });
+  $$label15.append("Yaw · ", $$text16, "°", horizontal);
+  const $$label17 = document.createElement("label");
+  const $$text18 = document.createTextNode(pitch);
+  vertical.value = String(pitch);
+  vertical.addEventListener("input", () => {
+    pitch = vertical.valueAsNumber;
+    $$updatePitch3();
+  });
+  $$label17.append("Pitch · ", $$text18, "°", vertical);
+  $$div4.append($$canvas12, $$label15, $$label17);
+
+  function $$updateYaw2() {
+    $$setYaw7(yaw);
+    $$text16.data = yaw;
+    horizontal.value = String(yaw);
+  }
+
+  function $$updatePitch3() {
+    $$setPitch8(pitch);
+    $$text18.data = pitch;
+    vertical.value = String(pitch);
+  }
+
+  $$demo1 = $$div4;
+}
+document.body.append($$demo1);
+
+// three.d.ts
+
+import { Mesh, BoxGeometry, MeshNormalMaterial } from "three";
+import { Scene, PerspectiveCamera, WebGLRenderer } from "three";
+declare class Cube extends Mesh {
+    redraw: () => void;
+    constructor();
+    set yaw(degrees: number);
+    set pitch(degrees: number);
+}
+export {};

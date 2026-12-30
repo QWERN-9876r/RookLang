@@ -1,0 +1,83 @@
+import { Component } from 'rooklang/compiler'
+import { Mesh, BoxGeometry, MeshNormalMaterial } from 'three'
+import { Scene, PerspectiveCamera, WebGLRenderer } from 'three'
+
+class Cube extends Mesh {
+  redraw = func() {}
+
+  constructor() {
+    super(new BoxGeometry(), new MeshNormalMaterial())
+  }
+
+  set yaw(degrees number) {
+    this.rotation.y = degrees * Math.PI / 180
+    this.redraw()
+  }
+
+  set pitch(degrees number) {
+    this.rotation.x = degrees * Math.PI / 180
+    this.redraw()
+  }
+}
+
+comptime dec threejs(target Component) {
+  target.markup.element('cube', Cube)
+}
+
+@threejs
+comp Model(yaw number, pitch number) {
+  return <cube yaw={yaw} pitch={pitch} />
+}
+
+comptime dec scene(target Component) {
+  target.markup.children(Cube)
+}
+
+@scene
+comp Canvas(children Content) {
+  const canvas = <canvas width={480} height={320} style="width: 100%; height: auto" />
+  mount {
+    const scene = new Scene()
+    const camera = new PerspectiveCamera(40, 480 / 320, 0.1, 100)
+    camera.position.z = 4
+    const renderer = new WebGLRenderer({ canvas: canvas, antialias: true, alpha: true })
+    func draw() {
+      renderer.render(scene, camera)
+    }
+    for child in children {
+      scene.add(child)
+      child.redraw = draw
+    }
+    draw()
+    defer {
+      for child in children {
+        child.redraw = func() {}
+        child.geometry.dispose()
+        child.material.dispose()
+      }
+      renderer.dispose()
+    }
+  }
+  return canvas
+}
+
+comp Demo() {
+  state yaw = 35
+  state pitch = 25
+  ref horizontal
+  ref vertical
+
+  return <div style="display: grid; gap: 16px; max-width: 480px; margin: auto">
+    <Canvas><Model yaw={yaw} pitch={pitch} /></Canvas>
+    <label>Yaw · {yaw}°
+      <input ref={horizontal} type="range" min="-180" max="180" value={String(yaw)}
+        onInput={yaw = horizontal.valueAsNumber} style="width: 100%" />
+    </label>
+    <label>Pitch · {pitch}°
+      <input ref={vertical} type="range" min="-180" max="180" value={String(pitch)}
+        onInput={pitch = vertical.valueAsNumber} style="width: 100%" />
+    </label>
+  </div>
+}
+
+document.body.append(<Demo />)

@@ -141,3 +141,31 @@ const selected Token = token`
     expect(diagnostics(source, join(root, 'main.rk'))).toEqual([])
   })
 })
+
+it('recognizes one external class across different tsconfigs but checks its origin and arguments', () => {
+  project((write, root) => {
+    write('tsconfig.json', '{}')
+    write('nested/tsconfig.json', '{"compilerOptions":{"typeRoots":["./types"]}}')
+    for (const name of ['widget', 'other']) {
+      write('node_modules/' + name + '/package.json', JSON.stringify({ name, types: 'index.d.ts' }))
+      write(
+        'node_modules/' + name + '/index.d.ts',
+        'export declare class Token<T> { private tag: T }; export declare const token: Token<number>',
+      )
+    }
+
+    write('nested/bridge.rk', 'export { token } from "widget"')
+
+    const check = (pkg: string, arg: string) =>
+      diagnostics(
+        `import { Token } from "${pkg}"
+import { token } from "./nested/bridge.rk"
+const selected Token<${arg}> = token`,
+        join(root, 'main.rk'),
+      )
+
+    expect(check('widget', 'number')).toEqual([])
+    expect(check('widget', 'string')).toHaveLength(1)
+    expect(check('other', 'number')).toHaveLength(1)
+  })
+})

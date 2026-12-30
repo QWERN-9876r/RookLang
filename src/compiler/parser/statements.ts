@@ -175,7 +175,7 @@ export abstract class StatementParser extends SimpleStatementParser {
           expression.start,
           expression.end,
         )
-      } else if (!call && !awaited) {
+      } else if (!call && !awaited && !this.context.quote) {
         this.error(
           'this expression does nothing: only function calls can be used as statements',
           expression.start,
@@ -192,6 +192,15 @@ export abstract class StatementParser extends SimpleStatementParser {
   /** Parses a declaration if the current token starts one, otherwise returns `undefined`. */
   protected parseDeclaration(start: number, exported: boolean): ast.Statement | undefined {
     switch (this.peek().kind) {
+      case 'comptime': {
+        if (this.peek(1).kind === '{') return undefined
+        this.expect('comptime')
+        if (this.checkWord('dec')) return this.parseComptimeDecorator(start, exported)
+        if (!this.check('func')) this.fail('expected func or dec after comptime')
+
+        return { ...this.parseFuncDeclaration(start, exported), comptime: true }
+      }
+
       case 'func':
         // `func(...)` without a name is a function literal, e.g. one that is called right away.
         if (this.peek(1).kind !== 'Identifier') return undefined

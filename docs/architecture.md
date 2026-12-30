@@ -202,6 +202,8 @@ per module and used by both emitters. In `--no-check` mode, captures still come 
 analysis. [Goroutine facts](../src/compiler/checker/context.ts#L74) ·
 [Worker targets](../src/compiler/analysis/goroutines.ts#L43)
 
+**Compile-time extensions.** The checker resolves `comptime dec` imports and checks the decorator bodies. The evaluator registers markup schemas before the final type check. The compiler checks expanded quotes in their destination scope. The generator uses the selected operations and the same dependency analysis as ordinary components. For implicit DOM, it evaluates the embedded `rook-dom` source once per compiler instance. [Extension checking](../src/compiler/checker/extensions.ts) · [Default DOM](../src/compiler/markup/default-dom.ts) · [Guide](comptime.md)
+
 **Example with components.** The parser builds the markup AST. The checker resolves the tag,
 props and result type for DOM or server HTML. The emitter produces the output for that mode.
 It also owns inlining decisions, which depend on the actual size of the generated JS.

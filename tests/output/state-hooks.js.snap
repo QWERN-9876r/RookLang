@@ -1,0 +1,26 @@
+// state-hooks.js
+
+// <Counter>
+let $$counter1;
+{
+  let count = 0;
+  const $$button3 = document.createElement("button");
+  $$button3.addEventListener("click", () => {
+    count++;
+    $$updateCount2();
+  });
+  const $$text4 = document.createTextNode(count);
+  $$button3.append($$text4);
+
+  function $$updateCount2() {
+    console.log("count", count);
+    $$text4.data = count;
+  }
+
+  $$counter1 = $$button3;
+}
+document.body.append($$counter1);
+
+// state-hooks.d.ts
+
+export {};

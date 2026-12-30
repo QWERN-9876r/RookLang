@@ -1,8 +1,10 @@
 declare module 'virtual:examples-handwritten/en' {
+  export const GENERATED: Record<string, string>
   export const HANDWRITTEN: Record<string, { name: string; code: string }[]>
 }
 
 declare module 'virtual:examples-handwritten/ru' {
+  export const GENERATED: Record<string, string>
   export const HANDWRITTEN: Record<string, { name: string; code: string }[]>
 }
 

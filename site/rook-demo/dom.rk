@@ -1,0 +1,14 @@
+export comp Piece(start number, move func(number), image string) {
+  state step = start
+  derived x = 64 * (4 - Math.abs(step % 8 - 4))
+
+  func advance() {
+    step++
+    move(step)
+  }
+
+  return <button type="button" onClick={advance()}
+    style={`left: ${x}px`}>
+    <img src={image} alt="Rook" />
+  </button>
+}

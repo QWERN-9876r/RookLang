@@ -95,10 +95,15 @@ export function $$append(parent, value) {
   }
 }
 
+// The default operation for a child that leaves a live block.
+export function $$detach(node) {
+  node.remove()
+}
+
 // Nodes of markup that change, `{list}` or `{ok ? <b /> : null}`: they are kept before an end
 // marker. Nodes that stay are moved rather than created again. Returns the markers with the first
 // nodes, to be inserted, and the update.
-export function $$content(value) {
+export function $$content(value, detach = $$detach) {
   const end = document.createTextNode('')
   const fragment = document.createDocumentFragment()
 
@@ -126,7 +131,7 @@ export function $$content(value) {
 
     const kept = new Set(next)
 
-    for (const node of nodes) if (!kept.has(node)) node.remove()
+    for (const node of nodes) if (!kept.has(node)) detach(node)
     end.before(...next)
     nodes = next
   }
@@ -139,7 +144,7 @@ export function $$content(value) {
 
 // `{if ...}` and `{switch ...}` in markup: shows the block that `choose` picks (-1 for none) between
 // two markers. The block is created again only when the choice changes; otherwise it is updated.
-export function $$branches(choose, blocks) {
+export function $$branches(choose, blocks, detach = $$detach) {
   const start = document.createTextNode('')
   const end = document.createTextNode('')
   const fragment = document.createDocumentFragment()
@@ -160,7 +165,7 @@ export function $$branches(choose, blocks) {
 
     current = next
     remove?.()
-    while (start.nextSibling !== end) start.nextSibling.remove()
+    while (start.nextSibling !== end) detach(start.nextSibling)
     update = undefined
     remove = undefined
     if (next >= 0) {
@@ -180,7 +185,7 @@ export function $$branches(choose, blocks) {
 
 // `<Page />` whose component is a value that changes: when it does, the block that `create` makes
 // with it is created again between two markers; otherwise the block is updated.
-export function $$dynamic(component, create) {
+export function $$dynamic(component, create, detach = $$detach) {
   const start = document.createTextNode('')
   const end = document.createTextNode('')
   const fragment = document.createDocumentFragment()
@@ -201,7 +206,7 @@ export function $$dynamic(component, create) {
 
     current = next
     remove?.()
-    while (start.nextSibling !== end) start.nextSibling.remove()
+    while (start.nextSibling !== end) detach(start.nextSibling)
 
     const [[content, blockUpdate], removeBlock] = $$owned(() => create(next))
 
@@ -221,7 +226,7 @@ export function $$dynamic(component, create) {
 // moved into place, others are created or removed. With `key`, of `with key item.id`, they are
 // found by the key instead, so an item replaced by another with the same key keeps its block,
 // which gets the new item.
-export function $$list(items, create, key = (item) => item) {
+export function $$list(items, create, key = (item) => item, detach = $$detach) {
   const end = document.createTextNode('')
   const fragment = document.createDocumentFragment()
 
@@ -272,7 +277,7 @@ export function $$list(items, create, key = (item) => item) {
     for (const same of old.values()) {
       for (const block of same) {
         block.remove()
-        for (const node of nodesOf(block)) node.remove()
+        for (const node of nodesOf(block)) detach(node)
       }
     }
 

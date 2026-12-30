@@ -19,9 +19,14 @@ export const ERROR: Type = nullable(ERROR_CLASS.instance)
 
 // ─── Classes ─────────────────────────────────────────────────────────────────────────────────────
 
+// Different tsconfigs need separate lazy member maps, even for the same declaration.
+export function sameClass(a: ClassInfo, b: ClassInfo): boolean {
+  return a === b || (a.declarationKey !== undefined && a.declarationKey === b.declarationKey)
+}
+
 export function isSubclass(info: ClassInfo, base: ClassInfo): boolean {
   for (let current: ClassInfo | null = info; current; current = current.superClass) {
-    if (current === base) return true
+    if (sameClass(current, base)) return true
   }
 
   return false

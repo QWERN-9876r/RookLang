@@ -63,6 +63,8 @@ close(results)
 - **JavaScript inside.** The same values, classes and modules, any JS library; markup creates real
   DOM elements, and components are compiled away.
 
+[Compile-time programming](docs/comptime.md) covers `comptime func`, blocks, typed `quote` and `comptime dec`. Browser components use `@dom` automatically. The [PixiJS example](examples/pixi.rk) uses `@pixijs` and `Canvas`. Run it with `npm run pixi:dev`.
+
 The guide with examples and a playground: <https://rooklang.tech/>.
 [Language reference](https://rooklang.tech/reference/).
 Specification: [docs/spec.md](docs/spec.md), [browser component design](docs/spec.md#components),

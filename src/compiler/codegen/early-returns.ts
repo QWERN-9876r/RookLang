@@ -6,6 +6,7 @@ import { effectReads } from './mutations.ts'
 import { Block, updatesOf } from './reactive.ts'
 import { ARROW, indentMore } from './syntax.ts'
 import { inlinesUpdate, needed } from './updates.ts'
+import { writeHooks } from './state-hooks.ts'
 import { type EarlyReturns, type Ending, LISTEN, SETTERS } from './component-helpers.ts'
 
 /** The markup a component returns, with early returns, update functions and setters of properties. */
@@ -167,6 +168,7 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
   }
 
   private browserReturn(value: ast.Expression): string {
+    if (this.schema?.elements.size || this.schema?.result) return this.expression(value, ARROW)
     if (value.kind === 'NullLiteral') return 'document.createDocumentFragment()'
 
     const type = this.typeOf(value)
@@ -283,6 +285,7 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
       const body = this.block(() => {
         // Derived values are computed again even before the markup exists, which a function of
         // the body may change the state before.
+        if (source.hooks) for (const hook of writeHooks(source, this.indent())) this.line(hook)
         for (const computation of source.computations) this.line(indentMore(computation))
         // The parent gets the value of a bound property even before the markup exists.
         if (source.bound) this.line(source.bound)
@@ -303,6 +306,8 @@ export abstract class EarlyReturnEmitter extends BrowserContextEmitter {
 
           this.line(indentMore(dependent))
         }
+
+        for (const hook of source.hooks?.after ?? []) this.line(indentMore(hook))
       })
 
       this.blankLine()

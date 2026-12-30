@@ -158,6 +158,7 @@ class JsGenerator extends ServerComponentEmitter {
 
   generate(): string {
     this.withScope(declarationsOf(this.program.body), () => {
+      this.markupDependencies()
       this.statements(this.program.body)
       this.webComponentClasses()
       this.hiddenExports()

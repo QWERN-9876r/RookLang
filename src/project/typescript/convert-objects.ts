@@ -345,6 +345,21 @@ export abstract class ObjectConverter extends ListenerConverter {
     this.classes.set(symbol, info)
     if (key !== null) this.shared.set(key, info)
 
+    // A package entry can be a program root in one project and a transitive dependency
+    // in another. Identity follows the class declaration, independent of cache eligibility.
+    const declaration = symbol.declarations?.find(this.ts.isClassDeclaration)
+
+    if (declaration?.getSourceFile().isDeclarationFile) {
+      const identity = JSON.stringify([
+        declaration.getSourceFile().fileName,
+        declaration.pos,
+        checker.getFullyQualifiedName(symbol),
+      ])
+
+      // Keep local paths out of the serialized browser library.
+      Object.defineProperty(info, 'declarationKey', { value: identity })
+    }
+
     const instance = checker.getDeclaredTypeOfSymbol(symbol) as TS.InterfaceType
 
     info.typeParams = (instance.typeParameters ?? []).map((param) => this.typeParam(param))

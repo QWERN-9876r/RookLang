@@ -13,6 +13,7 @@ import {
   isNullable,
   nonNull,
   UNKNOWN,
+  VOID,
   type FunctionType,
   type Type,
 } from './types.ts'
@@ -40,7 +41,10 @@ export abstract class FunctionChecker extends TaggedUnionChecker {
       inspect?: (scope: Scope) => void
     } = {},
   ): Type[] {
-    const saved = { scope: this.scope, flow: this.flow, fn: this.fn }
+    const saved = { scope: this.scope, flow: this.flow, fn: this.fn, compiling: this.compiling }
+
+    this.compiling = type.comptime === true
+
     const { async = false } = options
     // An async function returns a Promise: its body returns what the Promise gives.
     const declared = async && results ? awaitedResults(results) : results
@@ -104,6 +108,7 @@ export abstract class FunctionChecker extends TaggedUnionChecker {
       this.scope = saved.scope
       this.flow = saved.flow
       this.fn = saved.fn
+      this.compiling = saved.compiling
     }
   }
 
@@ -168,6 +173,61 @@ export abstract class FunctionChecker extends TaggedUnionChecker {
     return flow
   }
 
+  protected checkStage(
+    node: ast.ComptimeExpression | ast.QuoteExpression | ast.SpliceExpression,
+    expected: Type | null,
+  ): Type {
+    if (node.kind !== 'ComptimeExpression') return this.checkQuote(node, expected)
+
+    const results = this.checkFunction(
+      [],
+      { ...func([], []), comptime: true },
+      expected && this.compiling ? [expected] : null,
+      node.body,
+      {
+        closure: true,
+      },
+    )
+
+    if (results.length !== 1 || results[0]?.kind === 'void') {
+      this.error('return one value from the comptime block', node)
+
+      return UNKNOWN
+    }
+
+    const result = results[0]!
+
+    return result.kind === 'code' && !this.compiling ? result.type : result
+  }
+
+  protected checkQuote(
+    node: ast.QuoteExpression | ast.SpliceExpression,
+    expected: Type | null,
+  ): Type {
+    if (node.kind === 'SpliceExpression') {
+      const value = this.checkValue(node.expression)
+
+      return value.kind === 'code' ? value.type : value
+    }
+
+    if (!this.compiling) this.error('use quote inside comptime or a comptime func', node)
+    if (node.expression.kind === 'BlockStatement') {
+      this.checkFunction([], func([], []), [], node.expression, { closure: true })
+
+      return { kind: 'code', type: VOID }
+    }
+
+    const value = this.checkExpression(
+      node.expression,
+      expected?.kind === 'code' ? expected.type : null,
+    )
+
+    if (value.kind === 'code')
+      this.error('insert a code value with a splice inside quote', node.expression)
+
+    return { kind: 'code', type: value }
+  }
+
   protected checkArrowFunction(node: ast.ArrowFunction, expected: Type | null): Type {
     const context = expected ? contextSignature(nonNull(expected)) : null
     // Callbacks passed to untyped JS functions get untyped parameters.
@@ -208,6 +268,9 @@ export abstract class FunctionChecker extends TaggedUnionChecker {
       required: firstDefault === -1 ? params.length : firstDefault,
       ...(rest ? { rest } : {}),
     })
+
+    if (this.compiling) type.comptime = true
+
     const checkBody = () => {
       const inferring = this.inferring
 

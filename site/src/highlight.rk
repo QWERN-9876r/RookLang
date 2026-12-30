@@ -114,6 +114,22 @@ func appendGap(fragment DocumentFragment, text string) {
   }
 }
 
+// The animated editor splits tokens into smaller words. Each word inherits the
+// colour of the token at its offset, including words inside quoted strings.
+export func tokenColors(code string, language string) Map<number, string> {
+  const colors Map<number, string> = new Map()
+  const tokens = tokenize(code).tokens
+  for i, token in tokens {
+    if token.text != '' {
+      const kind = tokenClass(tokens, i, language)
+      for let offset = token.start; offset < token.end; offset++ {
+        colors.set(offset, kind)
+      }
+    }
+  }
+  return colors
+}
+
 func tokenClass(tokens any, i number, language string) string {
   const token = tokens[i]
   const kind string = token.kind
@@ -175,7 +191,10 @@ func identifierClass(text string, next string, language string) string {
       return 'lit'
     }
   } else {
-    if ROOK_TYPES.includes(text) {
+    if text == 'quote' && next == '{' {
+      return 'kw'
+    }
+    if ROOK_TYPES.includes(text) || text == 'Code' && next == '<' {
       return 'type'
     }
     // state, derived, ref, mount, effect, style and dec are keywords only at the start of a

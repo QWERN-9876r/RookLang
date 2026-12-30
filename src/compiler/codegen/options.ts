@@ -21,6 +21,7 @@ export interface JsOptions {
   rings?: WeakMap<ast.Node, RingPlan>
   /** The Rook source, used to keep the blank lines between statements. */
   source: string
+  markupExports?: Map<string, string>
   /** Records the generated lines next to which source comments can go. */
   commentAnchors?: CommentAnchors
   /** Replace `.rk` with `.js` in relative import paths, for output written next to the sources. */

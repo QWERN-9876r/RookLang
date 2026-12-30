@@ -90,6 +90,7 @@ export const FOREIGN_KEYWORDS: ReadonlyMap<string, string> = new Map([
 export const STATEMENT_KEYWORDS: ReadonlySet<TokenKind> = new Set<TokenKind>([
   'import',
   'export',
+  'comptime',
   'func',
   'comp',
   'let',
@@ -118,6 +119,7 @@ export const BRACKETS: Readonly<Partial<Record<TokenKind, TokenKind>>> = {
 export interface Context {
   /** At the top level of the module, where imports and exports are allowed. */
   topLevel: boolean
+  quote?: boolean
   inFunction: boolean
   inLoop: boolean
   /** Inside a loop or switch, where `break` is allowed. */

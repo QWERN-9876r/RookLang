@@ -114,6 +114,13 @@ export function sx(node: ast.Expression | ast.SpreadElement | ast.Property): str
     case 'SpreadElement':
       return `(... ${sx(node.argument)})`
 
+    case 'QuoteExpression':
+    case 'SpliceExpression':
+      return `(${node.kind} ${node.expression.kind === 'BlockStatement' ? '{...}' : sx(node.expression)})`
+
+    case 'ComptimeExpression':
+      return '(comptime {...})'
+
     case 'FuncExpression':
       return `(func (${node.params.map(param).join(' ')})${results(node.results)} {...})`
 

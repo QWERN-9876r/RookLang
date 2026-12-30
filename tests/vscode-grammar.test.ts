@@ -12,6 +12,11 @@ describe('VS Code grammar', () => {
   it('colours declarations, keywords and types', () => {
     const source = 'func divide(a, b number) (number, error) {\n    return 0, error("x")\n}'
 
+    expect(scopeOf('comptime func size() number { return 1 }', 'comptime')).toBe(
+      'storage.type.function',
+    )
+    expect(scopeOf('const n = comptime { return 1 }', 'comptime')).toBe('storage.type.function')
+
     expect(scopeOf(source, 'func')).toBe('storage.type.function')
     expect(scopeOf(source, 'divide')).toBe('entity.name.function')
     expect(scopesOf(source, 'number')).toEqual(['support.type.primitive', 'support.type.primitive'])

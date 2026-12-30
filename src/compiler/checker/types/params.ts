@@ -1,4 +1,4 @@
-import { instanceMembers } from './classes.ts'
+import { instanceMembers, sameClass } from './classes.ts'
 import { arrayOf, func, nonNull, nullable, union } from './constructors.ts'
 import { instantiate } from './generics.ts'
 import { iteratedBy } from './iterables.ts'
@@ -37,6 +37,7 @@ export function containsTypeParam(
     case 'array':
       return contains(type.element)
 
+    case 'code':
     case 'nullable':
       return contains(type.type)
 
@@ -65,6 +66,9 @@ export function substitute(type: Type, bindings: Map<TypeParam, Type>, fallback?
         substitute(type.element, bindings, fallback),
         type.positions?.map((each) => substitute(each, bindings, fallback)),
       )
+
+    case 'code':
+      return { kind: 'code', type: substitute(type.type, bindings, fallback) }
 
     case 'nullable':
       return nullable(substitute(type.type, bindings, fallback))
@@ -244,6 +248,10 @@ export function inferTypeParams(
 
       break
 
+    case 'code':
+      if (arg.kind === 'code') infer(param.type, arg.type)
+      break
+
     case 'array':
       // `[K, V]` from `["a", 1]`: each by its position; else the union of K and V would take all.
       if (
@@ -287,7 +295,7 @@ export function inferTypeParams(
     }
 
     case 'class':
-      if (arg.kind === 'class' && arg.info === param.info && param.args && arg.args) {
+      if (arg.kind === 'class' && sameClass(arg.info, param.info) && param.args && arg.args) {
         param.args.forEach((each, i) => infer(each, arg.args![i]!))
       }
 

@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts'
+import { schemaOf } from '../markup/schema.ts'
 import { decorate, type DecoratorSource, moduleNamesOf } from './decorators.ts'
 import { assignedNames, componentValues, freeNames, topLevelNames } from './names.ts'
 import { recursiveComponents } from './recursion.ts'
@@ -115,6 +116,8 @@ export function inlinePackages(program: ast.Program): ModulePackages {
 
       const component = components.get(current)!
 
+      // A compiled operation can refer to the decorator's module, including private names.
+      if (schemaOf(component)) return false
       found.components.set(current, component)
       if (usesComponentValues(expanded.get(current)!)) return false
       if (needsItsModule(expanded.get(current)!)) return false

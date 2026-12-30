@@ -52,6 +52,10 @@ export interface ExportFromDeclaration extends NodeBase {
 /** `func divide(a, b number) (number, error) { ... }` */
 export interface FuncDeclaration extends NodeBase {
   kind: 'FuncDeclaration'
+  decorators?: DecoratorUse[]
+  /** Checked as a function body, then emitted at the state's update sites. */
+  stateHook?: { name: string; phase: 'onInit' | 'onWrite' | 'onChange' | 'afterUpdate' }
+  comptime?: true
   exported: boolean
   /** `public func` in a decorator: the component calls it as `@name.f()`. */
   isPublic: boolean
@@ -129,6 +133,7 @@ export interface HtmlTag extends NodeBase {
  */
 export interface DecoratorDeclaration extends NodeBase {
   kind: 'DecoratorDeclaration'
+  comptime?: true
   exported: boolean
   name: Identifier
   params: Parameter[]

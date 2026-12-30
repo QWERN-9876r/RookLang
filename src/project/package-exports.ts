@@ -11,7 +11,7 @@ export function packageSource(
 ): string | { error: string } | null {
   const parts = specifier.split('/')
   const name = parts.splice(0, specifier.startsWith('@') ? 2 : 1).join('/')
-  const subpath = './' + parts.join('/')
+  const subpath = parts.length ? './' + parts.join('/') : '.'
 
   if (!name || name.includes('\\') || name.startsWith('.') || name.startsWith('#')) return null
   if (parts.some((part) => ['.', '..', 'node_modules'].includes(part))) return null
@@ -19,6 +19,7 @@ export function packageSource(
   try {
     const manifest = packageManifest(name, fromFile)
 
+    if (!manifest && !specifier.endsWith('.rk')) return null
     if (!manifest)
       return {
         error: `cannot find package "${name}" for "${specifier}": install it or check the package name`,
@@ -30,6 +31,7 @@ export function packageSource(
 
     const target = exports && typeof exports === 'object' ? select(exports, subpath) : null
 
+    if (!specifier.endsWith('.rk') && !target?.endsWith('.rk')) return null
     if (!target)
       return {
         error: `"${specifier}" is not exported by "${name}": use a public .rk path from exports in package.json`,
@@ -49,6 +51,7 @@ export function packageSource(
 
     return resolve(dirname(manifest), decodeURIComponent(target))
   } catch (error) {
+    if (!specifier.endsWith('.rk')) return null
     if (error instanceof Error && 'code' in error && error.code === 'ERR_MODULE_NOT_FOUND')
       return {
         error: `cannot find package "${name}" for "${specifier}": install it or check the package name`,

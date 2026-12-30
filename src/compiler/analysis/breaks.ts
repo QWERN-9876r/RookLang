@@ -27,6 +27,7 @@ export function containsBreak(
         return
 
       case 'FuncDeclaration':
+      case 'ComptimeExpression':
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'ClassDeclaration':

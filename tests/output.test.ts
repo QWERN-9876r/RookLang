@@ -31,7 +31,9 @@ function output(name: string, source: URL): string {
   )
   const input = inlineExampleUi(readFileSync(source, 'utf8'), loadingDots)
   const { code, worker, declarations, diagnostics } = compile(input, {
-    ...(name === 'map-editor' ? { filename: source.pathname } : {}),
+    ...(name === 'map-editor' || name.startsWith('examples-pixi')
+      ? { filename: source.pathname }
+      : {}),
     markup: markupOf(input),
     declarations: true,
     workerUrl: `./${name}.worker.js`,

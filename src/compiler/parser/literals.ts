@@ -6,6 +6,37 @@ import { FUNCTION_BODY, ParseError, describe, templateElement } from './syntax.t
 // Functions, `new`, literals of arrays, objects and templates, names.
 
 export abstract class LiteralParser extends ObjectParser {
+  protected override parseQuote(): ast.QuoteExpression {
+    const start = this.next().start
+    const block = this.withContext({ quote: true }, () => this.parseFunctionBody())
+    const first = block.body[0]
+    const expression =
+      block.body.length === 1 && first?.kind === 'ExpressionStatement' ? first.expression : block
+
+    return { kind: 'QuoteExpression', expression, ...this.span(start) }
+  }
+
+  protected override parseSplice(): ast.SpliceExpression {
+    const token = this.next()
+    const start = token.start
+    let expression: ast.Expression
+
+    if (token.text === '$') {
+      this.expect('{')
+      expression = this.withContext({ quote: false }, () => this.parseExpression())
+      this.expect('}')
+    } else {
+      expression = {
+        kind: 'Identifier',
+        name: token.text.slice(1),
+        start: start + 1,
+        end: token.end,
+      }
+    }
+
+    return { kind: 'SpliceExpression', expression, ...this.span(start) }
+  }
+
   /** Whether the `(` at the current position opens arrow function parameters: `(...) =>`. */
   protected override isArrowFunctionAhead(): boolean {
     let depth = 0

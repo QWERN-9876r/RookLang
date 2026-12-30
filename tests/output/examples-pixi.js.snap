@@ -1,0 +1,51 @@
+// examples-pixi.js
+
+import { $$pixijs$Container } from 'rook-pixi';
+import { $$pixijs$Text } from 'rook-pixi';
+import { $$Canvas } from 'rook-pixi';
+import { $$onRemove } from "rooklang/runtime";
+
+export function $$Board() {
+  let $$board1;
+  $$board1 = document.createDocumentFragment();
+  const $$h12 = document.createElement("h1");
+  $$h12.append("Board");
+  const $$children3 = [];
+  // <View>
+  let $$view4;
+  {
+    let count = 0;
+    const $$container6 = new $$pixijs$Container();
+    $$onRemove(() => { $$container6.destroy(); });
+    const $$text7 = new $$pixijs$Text();
+    $$onRemove(() => { $$text7.destroy(); });
+    $$text7.x = 20;
+    $$text7.y = 20;
+    $$text7.style.fontSize = 32;
+    $$text7.style.fill = "#ffffff";
+    $$text7.eventMode = 'static';
+    $$text7.on("pointertap", () => {
+      count++;
+      $$updateCount5();
+    });
+    $$text7.text = String(count);
+    $$container6.addChild($$text7);
+    $$onRemove(() => { $$container6.removeChild($$text7); });
+
+    function $$updateCount5() {
+      if (!$$view4) return;
+      $$text7.text = String(count);
+    }
+
+    $$view4 = $$container6;
+  }
+  $$children3.push($$view4);
+  const [$$canvas8] = $$Canvas($$children3);
+  $$board1.append($$h12, $$canvas8);
+  return [$$board1];
+}
+
+// examples-pixi.d.ts
+
+import { Canvas } from "rook-pixi";
+export {};

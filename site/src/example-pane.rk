@@ -59,7 +59,7 @@ hook useExampleTabs(code string, preview ?HTMLElement, allowMorph bool, name str
 export comp ExamplePane(name string, code string, scrollClass string = '', preview ?HTMLElement = null) {
   const page = @sitePage.data
   const t = page.strings
-  const canRun = canRunExample(code)
+  const canRun = canRunExample(code, true)
   const language = t.otherLanguageCode == 'en' ? 'ru' : 'en'
   const tabs TabItem[] = [
     { id: 'code', label: 'Rook' },
@@ -67,10 +67,20 @@ export comp ExamplePane(name string, code string, scrollClass string = '', previ
     ...(page.handwrittenNames.includes(name) ? [{ id: 'hand', label: t.withoutRook }] : []),
     ...(canRun && preview != null ? [{ id: 'result', label: t.run }] : []),
   ]
+  const sources = page.sources
+  state selected = 'code'
   const viewer = useExampleTabs(code, preview, code.length <= MORPH_LIMIT, name, language, page.programs[name])
 
+  func choose(id string) {
+    if sources != null {
+      selected = id
+    } else {
+      viewer.select(id)
+    }
+  }
+
   return <>
-    <Tabs items={tabs} active={viewer.tab} onSelect={viewer.select(event)}>
+    <Tabs items={tabs} active={sources == null ? viewer.tab : selected} onSelect={choose(event)}>
       <CopyButton text={code} label={t.copy} doneLabel={t.copied} />
       <LinkButton
         kind="ghost"
@@ -80,7 +90,7 @@ export comp ExamplePane(name string, code string, scrollClass string = '', previ
       >
         {t.openInPlayground}
       </LinkButton>
-      {if canRun {
+      {if canRunExample(code) {
           <LinkButton
             kind="ghost"
             size="sm"
@@ -92,16 +102,22 @@ export comp ExamplePane(name string, code string, scrollClass string = '', previ
         }}
     </Tabs>
     <div class={scrollClass == '' ? null : scrollClass}>
-      {switch viewer.tab {
-        case 'code':
-          <CodeView code={code} morph={viewer.morph} morphScope={name} />
-        case 'js':
-          <CodeView code={viewer.compiled} language="js" morph={viewer.morph} morphScope={name} />
-        case 'hand':
-          <HandwrittenView files={viewer.handwritten} />
-        default:
-          if preview != null {
-            <ResultView preview={preview} lines={viewer.lines} />
+      {if sources != null {
+          <div hidden={selected != 'code'}><CodeView code={code} /></div>
+          <div hidden={selected != 'js'}><CodeView code={sources.generated[name]} language="js" /></div>
+          <div hidden={selected != 'hand'}><HandwrittenView files={sources.handwritten[name]} /></div>
+        } else {
+          switch viewer.tab {
+          case 'code':
+            <CodeView code={code} morph={viewer.morph} morphScope={name} />
+          case 'js':
+            <CodeView code={viewer.compiled} language="js" morph={viewer.morph} morphScope={name} />
+          case 'hand':
+            <HandwrittenView files={viewer.handwritten} />
+          default:
+            if preview != null {
+              <ResultView preview={preview} lines={viewer.lines} />
+            }
           }
         }}
     </div>

@@ -1,8 +1,9 @@
+import three from '../../rook-demo/three.rk?raw'
 // What Rook has, as a grid of cards of different sizes, each with a glimpse of it: small boards
 // that play `go`, select and the border between threads (small-board.rk), a counter that is a
 // real component, a component of a server, and the tools.
 
-import { Icon, IconName } from '#rook-ui/icon.rk'
+import { Icon } from '#rook-ui/icon.rk'
 import { highlight } from '../highlight.rk'
 import { sectionHref, text } from '../i18n.rk'
 import { Reveal } from '../layout/reveal.rk'
@@ -17,18 +18,18 @@ import { Counter } from './counter.rk'
 import { SharedProgress } from './shared-progress.rk'
 import { SmallBoard } from './small-board.rk'
 
-interface Tool {
-  icon IconName
-  label string
-}
+const viteConfig = `import { defineConfig } from 'vite'
+import { rook } from 'rooklang/vite'
 
-const TOOLS Tool[] = [
-  { icon: 'terminal', label: 'rook build' },
-  { icon: 'terminal', label: 'rook run' },
-  { icon: 'package', label: 'rooklang/vite' },
-  { icon: 'code', label: 'VS Code' },
-  { icon: 'layers', label: '.d.ts' },
-]
+export default defineConfig({
+  plugins: [
+    rook({ markup: true }),
+  ],
+})`
+
+// Keep the card short while showing the actual decorator and its use.
+const model = three.slice(three.indexOf('comptime dec threejs'), three.indexOf('comptime dec scene'))
+const example = model + three.slice(three.indexOf('document.body.append')).trim()
 
 export comp Features() {
   const h = text().home
@@ -72,16 +73,22 @@ export comp Features() {
           <Feature title={h.serverTitle} body={h.serverText} icon="terminal">
             <pre class={styles.snippet}>{highlight(SERVER, 'rook')}</pre>
           </Feature>
-          <Feature title={h.toolsTitle} body={h.toolsText} icon="package" span="row">
-            <div class={styles.tools}>
-              {for tool in TOOLS {
-                  <span class={styles.tool}>
-                    <Icon name={tool.icon} size={14} />
-                    {tool.label}
-                  </span>
-                }}
-            </div>
-          </Feature>
+          <div class={styles.pair}>
+            <Feature title={h.metaTitle} body={h.metaBody} icon="code">
+              <pre class={styles.snippet}>{highlight(example, 'rook')}</pre>
+              <a class={styles.more} href={sectionHref('docs', 'comptime')}>
+                {h.metaLink}
+                <Icon name="arrow-right" size={14} />
+              </a>
+            </Feature>
+            <Feature title={h.toolsTitle} body={h.toolsText} icon="package">
+              <pre class={styles.snippet}>{highlight(viteConfig, 'js')}</pre>
+              <a class={styles.more} href={sectionHref('docs', 'tools')}>
+                {h.toolsLink}
+                <Icon name="arrow-right" size={14} />
+              </a>
+            </Feature>
+          </div>
         </div>
       </Reveal>
     </div>

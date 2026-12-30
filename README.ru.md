@@ -63,6 +63,8 @@ close(results)
 - **Внутри — JavaScript.** Те же значения, классы и модули, любые JS-библиотеки; разметка создаёт
   настоящие DOM-элементы, а компоненты исчезают при компиляции.
 
+[Программирование при компиляции](docs/comptime.ru.md) охватывает `comptime func`, блоки, типизированный `quote` и `comptime dec`. Браузерные компоненты автоматически используют `@dom`. В [примере с PixiJS](examples/pixi.rk) работают `@pixijs` и `Canvas`. Запустите его командой `npm run pixi:dev`.
+
 Руководство с примерами и песочницей: <https://rooklang.tech/ru/>.
 [Справочник языка](https://rooklang.tech/ru/reference/).
 Спецификация: [docs/spec.ru.md](docs/spec.ru.md), [браузерные компоненты](docs/spec.ru.md#компоненты),

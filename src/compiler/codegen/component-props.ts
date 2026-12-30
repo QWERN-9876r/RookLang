@@ -242,11 +242,12 @@ export abstract class ComponentPropsEmitter extends ControlFlowEmitter {
     )
   }
 
-  /**
-   * `title, kind = "info"`: parameters with their default values, each name with a prefix. A tag
-   * that takes the component from a value may leave out `children`: they are empty then.
-   */
-  protected parameters(params: readonly ast.Parameter[], prefix: string): string {
+  /** A component called as a value may omit its children. */
+  protected parameters(
+    params: readonly ast.Parameter[],
+    prefix: string,
+    sceneChildren = false,
+  ): string {
     return params
       .map((param) => {
         const name = `${prefix}${prefix ? param.name.name : this.name(param.name.name)}`
@@ -254,13 +255,12 @@ export abstract class ComponentPropsEmitter extends ControlFlowEmitter {
         if (param.defaultValue) return `${name} = ${this.expression(param.defaultValue, ARROW)}`
 
         return param.name.name === 'children' && !param.rest
-          ? `${name} = document.createDocumentFragment()`
+          ? `${name} = ${sceneChildren ? '[]' : 'document.createDocumentFragment()'}`
           : name
       })
       .join(', ')
   }
 
-  /** `{ title = $$title; ...updates of what reads it... }` */
   protected setterBody(props: readonly string[], reactive: Reactive): string {
     const dependents = new Set<string>()
 

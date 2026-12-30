@@ -21,6 +21,13 @@ export interface Source {
   readonly dependents: string[]
   /** Places that change it. */
   readonly writes: Write[]
+  hooks?: {
+    writes: string[]
+    changes: string[]
+    after: string[]
+    previous?: string
+    value?: string
+  }
   /**
    * A bound property, `bind active string`: the call that gives the parent its new value,
    * `$$bindActive?.(active);`. Places that change it make the call; the parent setting it does not.

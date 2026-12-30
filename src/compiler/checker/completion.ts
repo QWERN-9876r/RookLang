@@ -179,11 +179,10 @@ export abstract class CompletionChecker extends ClosingChecker {
     return super.checkElement(node)
   }
 
-  // ─── Lists ─────────────────────────────────────────────────────────────────────────────────────
-
   private valueNames(): Completion[] {
     const found = new Map<string, Completion>()
 
+    if (this.compiling) found.set('quote', { name: 'quote', kind: 'keyword' })
     // An inner declaration hides an outer one with the same name.
     for (const scope of this.scopes()) {
       for (const binding of scope.values.values()) {
@@ -226,6 +225,7 @@ export abstract class CompletionChecker extends ClosingChecker {
       }
     }
 
+    if (this.compiling && !found.has('Code')) found.set('Code', { name: 'Code', kind: 'type' })
     for (const name of this.options.library?.names?.('type') ?? []) {
       if (!found.has(name)) found.set(name, { name, kind: 'type' })
     }
@@ -236,10 +236,13 @@ export abstract class CompletionChecker extends ClosingChecker {
   private tagNames(): Completion[] {
     const components = [...this.scopes()].flatMap((scope) =>
       [...scope.values.values()].flatMap((binding) =>
-        binding.component ? [this.bindingCompletion(binding)] : [],
+        binding.component && this.allowsComponent(binding.component)
+          ? [this.bindingCompletion(binding)]
+          : [],
       ),
     )
-    const tags = this.options.library?.names?.('tag') ?? HTML_TAGS
+    const tags =
+      this.customMarkup()?.elements.keys() ?? this.options.library?.names?.('tag') ?? HTML_TAGS
 
     return [...components, ...[...tags].map((name): Completion => ({ name, kind: 'tag' }))]
   }
@@ -251,6 +254,16 @@ export abstract class CompletionChecker extends ClosingChecker {
         attribute.kind === 'JsxAttribute' ? [attribute.name.name] : [],
       ),
     )
+    const schema = this.customMarkup()
+
+    if (schema && !/^[A-Z]/.test(tag)) {
+      const element = schema.elements.get(tag)
+
+      if (!element) return []
+
+      return this.customAttributeNames(element, given)
+    }
+
     const items: Completion[] = [{ name: 'ref', kind: 'attribute' }]
 
     if (/^[A-Z]/.test(tag)) {

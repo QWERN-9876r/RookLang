@@ -40,7 +40,7 @@ export abstract class StatementChecker extends IntegerAssignmentChecker {
         break
 
       case 'JsxElementStatement':
-        this.checkExpression(node.element, null)
+        this.checkChildType(this.checkExpression(node.element, null), node.element)
         break
 
       case 'AssignmentStatement':

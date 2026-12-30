@@ -141,6 +141,7 @@ export function markupBindings<A extends ast.JsxAttribute | ast.JsxSpreadAttribu
       }
 
       case 'FuncDeclaration':
+      case 'ComptimeExpression':
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'EventHandler':

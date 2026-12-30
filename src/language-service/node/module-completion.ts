@@ -1,6 +1,7 @@
 import { dirname, relative, resolve, sep } from 'node:path'
 import { resolveRookModule } from '../../project/aliases.ts'
 import { exportsOf, packageRoot, projectExports, rookFiles } from '../../project/project-modules.ts'
+import { compilerExports } from '../../compiler/checker/compiler-api.ts'
 import { tokenize } from '../../compiler/lexer/lexer.ts'
 import type { Token } from '../../compiler/lexer/token.ts'
 import type { CompletionList } from '../completion.ts'
@@ -83,6 +84,20 @@ function exportedNames(
       )
       .map((t) => t.text),
   )
+
+  if (from?.kind === 'String' && from.value === 'rooklang/compiler') {
+    const items = [...compilerExports().types.keys()]
+      .filter((name) => !used.has(name))
+      .map((name) => ({ name, kind: 'type' as const }))
+
+    return {
+      start: current?.start ?? offset,
+      end: offset,
+      replaceEnd: current?.end ?? offset,
+      items,
+    }
+  }
+
   const added = new Set<string>()
   const items: CompletionList['items'] = []
   const base = dirname(resolve(filename))

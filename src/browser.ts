@@ -23,7 +23,7 @@ export interface BrowserDiagnostic {
 }
 
 export interface BrowserCompileResult {
-  /** The generated ES module; empty when there are diagnostics. */
+  /** The generated ES module; empty when there are diagnostics or emission is disabled. */
   code: string
   diagnostics: BrowserDiagnostic[]
   /** Problems that do not stop compilation. */
@@ -33,6 +33,8 @@ export interface BrowserCompileResult {
 }
 
 export interface BrowserOptions {
+  /** Check types without generating JavaScript. */
+  emit?: boolean
   /** Markup and components; off by default, as in a package without them. */
   markup?: Markup
   /**
@@ -52,6 +54,7 @@ export function compile(
 ): BrowserCompileResult {
   const result = compileModule(source, {
     rewriteImports: false,
+    emit: options.emit ?? true,
     workerUrl: workerUrl ?? undefined,
     markup: options.markup ?? false,
     runtime: options.runtime,

@@ -4,7 +4,7 @@ import { isIterator } from '../analysis/iterators.ts'
 import { collectValueNames } from '../analysis/names.ts'
 import { recursiveComponents } from '../analysis/recursion.ts'
 import { type Binding, type ComponentInfo, type DecoratorInfo, Scope } from './context.ts'
-import { StoreChecker } from './stores.ts'
+import { ComptimeChecker } from './comptime.ts'
 import { awaited, isPromise, promiseOf } from './promise.ts'
 import {
   ANY,
@@ -20,7 +20,7 @@ import {
   type TypeParam,
 } from './types.ts'
 
-export abstract class DeclarationChecker extends StoreChecker {
+export abstract class DeclarationChecker extends ComptimeChecker {
   /**
    * Declares the names of a statement list first (so functions, classes and types can be used
    * before their declaration), then checks the statements in order. Function and method bodies are
@@ -182,7 +182,8 @@ export abstract class DeclarationChecker extends StoreChecker {
       const typeParams = this.createTypeParams(node.typeParams)
 
       binding.type = this.withTypeParams(typeParams, node.typeParams, () => ({
-        ...this.signature(node.params, node.results, node.async),
+        ...this.withComptime(node, () => this.signature(node.params, node.results, node.async)),
+        comptime: node.comptime,
         typeParams,
       }))
     }
@@ -223,7 +224,6 @@ export abstract class DeclarationChecker extends StoreChecker {
 
     collectValueNames(this.program, values, (name) => names.has(name))
     for (const info of components) {
-      // Other modules call an exported component, so it is a function in its own module too.
       info.isFunction =
         recursive.has(info.expanded) ||
         info.node.htmlTag !== null ||

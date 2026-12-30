@@ -350,6 +350,8 @@ export abstract class ClassChecker extends ClassMemberChecker {
       }
     }
 
+    if (this.reexported.comptimeDecorators)
+      exports.comptimeDecorators = this.reexported.comptimeDecorators
     for (const name of this.reexported.shared ?? []) exports.shared!.add(name)
 
     return { exports, declarations }

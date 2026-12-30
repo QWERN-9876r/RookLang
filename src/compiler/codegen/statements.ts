@@ -1,4 +1,6 @@
 import type * as ast from '../ast.ts'
+import { schemaOf } from '../markup/schema.ts'
+import { markupNames } from '../markup/dependencies.ts'
 import { isSuperCall } from '../checker/helpers.ts'
 import { isIterator } from '../analysis/iterators.ts'
 import { decoratedName, moduleNamesOf } from '../analysis/decorators.ts'
@@ -134,12 +136,33 @@ export abstract class StatementEmitter extends StructEmitter {
     )
   }
 
+  protected markupDependencies(): void {
+    const imports = new Map<string, { source: ast.StringLiteral; exported: string }>()
+
+    for (const node of this.program.body) {
+      if (node.kind !== 'ComponentDeclaration' || !schemaOf(node)) continue
+      markupNames(node, this.valueNames)
+      for (const [name, entry] of schemaOf(node)?.imports ?? []) imports.set(name, entry)
+    }
+
+    for (const name of this.options.markupExports?.values() ?? []) this.valueNames.add(name)
+    for (const [name, entry] of imports) {
+      if (!this.valueNames.has(name)) continue
+
+      const binding = entry.exported === name ? name : entry.exported + ' as ' + name
+
+      this.line(`import { ${binding} } from ${this.importPath(entry.source)};`)
+    }
+  }
+
   /**
    * `export { log as $$visible$log }`: the names of the module that the code of exported
    * decorators uses, and that of exported components when other modules inline them.
    */
   protected hiddenExports(): void {
     const exports = new Map<string, string>()
+
+    for (const [key, name] of this.options.markupExports ?? []) exports.set(key, this.name(name))
 
     for (const statement of this.program.body) {
       if (statement.kind !== 'DecoratorDeclaration' || !statement.exported) continue

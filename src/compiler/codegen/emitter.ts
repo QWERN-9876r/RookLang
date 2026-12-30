@@ -40,7 +40,7 @@ interface FunctionContext {
  *     Emitter → CommentEmitter → ExpressionEmitter → OperatorEmitter → CallEmitter → TypeValueEmitter → DecodeEmitter → TryEmitter
  *       → AssignmentEmitter → SimpleStatementEmitter → ScalarStatementEmitter → ChannelStatementEmitter → ControlStatementEmitter → RangeLoopEmitter → BalanceEmitter
  *       → ParallelLoopEmitter → BatchEmitter
- *       → StructEmitter → StatementEmitter → UpdateEmitter → AttributeEmitter → CreationEmitter → ElementEmitter
+ *       → StructEmitter → StatementEmitter → StateHookEmitter → UpdateEmitter → MarkupOperationsEmitter → AttributeEmitter → CreationEmitter → CustomMarkupEmitter → ElementEmitter
  *       → ControlFlowEmitter → ComponentPropsEmitter → ComponentValueEmitter → BrowserContextEmitter
  *       → EarlyReturnEmitter → RefEmitter
  *       → StyleEmitter → ComponentEmitter → StoreEmitter → WebComponentEmitter → FunctionEmitter

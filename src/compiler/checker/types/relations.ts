@@ -1,6 +1,6 @@
 import { inIntegerRange } from '../integers.ts'
 import { mutexShape } from '../mutex.ts'
-import { instanceMembers, isSubclass, publicMembers } from './classes.ts'
+import { instanceMembers, isSubclass, publicMembers, sameClass } from './classes.ts'
 import { isNullable, literalBase, nonNull } from './constructors.ts'
 import {
   UNKNOWN,
@@ -63,6 +63,9 @@ export function assignable(source: Type, target: Type, assuming: [Type, Type][])
   }
 
   switch (target.kind) {
+    case 'code':
+      return source.kind === 'code' && assignable(source.type, target.type, nested)
+
     case 'number':
       return (
         source.kind === 'number' &&
@@ -100,7 +103,7 @@ export function assignable(source: Type, target: Type, assuming: [Type, Type][])
       return source.kind === 'classValue' && isSubclass(source.info, target.info)
 
     case 'class': {
-      if (source.kind === 'class' && source.info === target.info && target.args) {
+      if (source.kind === 'class' && sameClass(source.info, target.info) && target.args) {
         return (source.args ?? []).every((arg, i) => assignable(arg, target.args![i]!, nested))
       }
 
@@ -287,7 +290,7 @@ function missingMember(
 export function explainMismatch(source: Type, target: Type): string | null {
   // `Stack<number>` and `Stack<string>`: the type arguments already say what differs; only a queue
   // is a queue.
-  if (source.kind === 'class' && target.kind === 'class' && source.info === target.info) {
+  if (source.kind === 'class' && target.kind === 'class' && sameClass(source.info, target.info)) {
     return null
   }
 
@@ -313,11 +316,13 @@ export function explainMismatch(source: Type, target: Type): string | null {
 export function typesEqual(a: Type, b: Type): boolean {
   if (a === b) return true
   if (a.kind === 'array' && b.kind === 'array') return typesEqual(a.element, b.element)
+  if (a.kind === 'code' && b.kind === 'code') return typesEqual(a.type, b.type)
   if (a.kind === 'nullable' && b.kind === 'nullable') return typesEqual(a.type, b.type)
   if (a.kind === 'literal' && b.kind === 'literal') return a.value === b.value
   if (a.kind === 'class' && b.kind === 'class') {
     return (
-      a.info === b.info && (a.args ?? []).every((arg, i) => typesEqual(arg, b.args?.[i] ?? arg))
+      sameClass(a.info, b.info) &&
+      (a.args ?? []).every((arg, i) => typesEqual(arg, b.args?.[i] ?? arg))
     )
   }
 

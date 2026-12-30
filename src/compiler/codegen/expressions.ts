@@ -200,6 +200,11 @@ export abstract class ExpressionEmitter extends CommentEmitter {
       case 'ObjectLiteral':
         return [this.objectLiteral(node), PRIMARY]
 
+      case 'QuoteExpression':
+      case 'SpliceExpression':
+      case 'ComptimeExpression':
+        throw new Error('unexpanded comptime block')
+
       case 'FuncExpression': {
         const [params, body] = this.func(node.params, node.body)
 

@@ -59,6 +59,7 @@ export function componentUses(component: ast.ComponentDeclaration): ComponentUse
       case 'SwitchStatement':
       case 'CatchClause':
       case 'FuncDeclaration':
+      case 'ComptimeExpression':
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'EventHandler':
@@ -100,6 +101,7 @@ export function containsReturn(statement: ast.Statement): boolean {
         return
 
       case 'FuncDeclaration':
+      case 'ComptimeExpression':
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'EventHandler':
@@ -218,6 +220,7 @@ export function returnedMarkup(component: ast.ComponentDeclaration): ast.Express
         return
 
       case 'FuncDeclaration':
+      case 'ComptimeExpression':
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'EventHandler':

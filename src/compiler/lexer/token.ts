@@ -1,4 +1,5 @@
 export const KEYWORDS = [
+  'comptime',
   'func',
   'comp',
   'go',

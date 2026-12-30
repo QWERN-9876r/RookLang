@@ -52,7 +52,10 @@ export abstract class ParserBase {
     decorators?: ast.DecoratorUse[],
   ): ast.ComponentDeclaration
 
-  protected abstract parseDecorated(start: number, exported: boolean): ast.ComponentDeclaration
+  protected abstract parseDecorated(
+    start: number,
+    exported: boolean,
+  ): ast.ComponentDeclaration | ast.FuncDeclaration
 
   protected abstract parseStore(start: number, exported: boolean): ast.StoreDeclaration
 
@@ -60,6 +63,10 @@ export abstract class ParserBase {
 
   protected abstract isDecoratorDeclaration(): boolean
 
+  protected abstract parseComptimeDecorator(
+    start: number,
+    exported: boolean,
+  ): ast.DecoratorDeclaration
   protected abstract parseDecoratorDeclaration(
     start: number,
     exported: boolean,
@@ -121,6 +128,8 @@ export abstract class ParserBase {
 
   protected abstract parseFuncExpression(async?: boolean): ast.FuncExpression
 
+  protected abstract parseQuote(): ast.QuoteExpression
+  protected abstract parseSplice(): ast.SpliceExpression
   protected abstract parseIdentifier(what?: string): ast.Identifier
 
   protected abstract parseList<T>(close: TokenKind, parseItem: () => T): T[]

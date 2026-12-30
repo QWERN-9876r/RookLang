@@ -35,6 +35,7 @@ export function forEachChild(node: ast.Node, visit: (child: ast.Node) => void): 
 
     case 'FuncDeclaration':
     case 'MethodDeclaration':
+      if (node.kind === 'FuncDeclaration' && node.decorators) each(node.decorators)
       visit(node.name)
       each(node.params)
       each(node.results)
@@ -103,6 +104,8 @@ export function forEachChild(node: ast.Node, visit: (child: ast.Node) => void): 
       visit(node.type)
       break
 
+    case 'QuoteExpression':
+    case 'SpliceExpression':
     case 'ExpressionStatement':
       visit(node.expression)
       break
@@ -215,6 +218,7 @@ export function forEachChild(node: ast.Node, visit: (child: ast.Node) => void): 
       visit(node.body)
       break
 
+    case 'ComptimeExpression':
     case 'DeferStatement':
     case 'MountStatement':
     case 'EffectStatement':

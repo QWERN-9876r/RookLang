@@ -369,6 +369,7 @@ function bodyNames(body: ast.BlockStatement): Set<string> {
 
         return
 
+      case 'ComptimeExpression':
       case 'FuncExpression':
       case 'ArrowFunction':
       case 'EventHandler':

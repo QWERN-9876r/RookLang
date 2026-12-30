@@ -1,10 +1,11 @@
 import type * as ast from '../ast.ts'
 import { widenLiterals, type Type } from '../checker/types.ts'
 import { type Reactive, type Source, type Write, updatesOf } from './reactive.ts'
-import { StatementEmitter } from './statements.ts'
+import { StateHookEmitter, writeHooks } from './state-hooks.ts'
 import { functionValues, startsWithObjectLiteral } from './analysis.ts'
 import { sharedWrites } from './shared.ts'
 import { ARROW } from './syntax.ts'
+import { withFirst } from './update-branches.ts'
 
 /**
  * Updates after changes of component state. Each state variable gets an update function; every
@@ -12,7 +13,7 @@ import { ARROW } from './syntax.ts'
  * update needs, so they get a marker that is replaced at the end of the component (see
  * resolveMarkers): by the call, by the only update statement, or by nothing.
  */
-export abstract class UpdateEmitter extends StatementEmitter {
+export abstract class UpdateEmitter extends StateHookEmitter {
   /** The component whose code is being written, if it has state or reactive properties. */
   protected reactive: Reactive | null = null
   /** Inside event handlers, which cannot run before the markup exists. */
@@ -39,6 +40,14 @@ export abstract class UpdateEmitter extends StatementEmitter {
    * it; code that renders markup changes none, as with the state of a component.
    */
   protected override writeStatement(node: ast.Statement): void {
+    if (node.kind === 'FuncDeclaration' && node.stateHook) {
+      const source = this.reactive?.sources.get(node.stateHook.name)
+
+      if (source) this.withRendering(1, () => this.registerStateHook(node, source))
+
+      return
+    }
+
     const shared =
       this.rendering > 0 ? [] : sharedWrites(node, this.shared, (each) => this.typeOf(each))
 
@@ -94,12 +103,45 @@ export abstract class UpdateEmitter extends StatementEmitter {
       return
     }
 
+    // A write in a condition must be observed once, before either branch can run or return.
+    if (
+      reactive &&
+      this.rendering === 0 &&
+      node.kind === 'IfStatement' &&
+      !node.init &&
+      this.writtenSources(reactive, node.condition).some((source) => source.hooks)
+    ) {
+      const condition: ast.Identifier = {
+        kind: 'Identifier',
+        name: this.temp(),
+        start: node.condition.start,
+        end: node.condition.end,
+      }
+
+      this.statement({
+        kind: 'VariableDeclaration',
+        keyword: 'const',
+        names: [condition],
+        values: [node.condition],
+        type: null,
+        body: null,
+        isPublic: false,
+        exported: false,
+        start: node.start,
+        end: node.condition.end,
+      })
+      super.writeStatement({ ...node, condition })
+
+      return
+    }
+
     // The body itself runs before the markup exists, but the derived values it changes stay right.
     if (reactive && this.fn === reactive.setup && this.rendering === 0) {
-      const changed = reactive.writtenBy(node, (expression) => this.typeOf(expression))
+      const changed = this.writtenSources(reactive, node)
 
       super.writeStatement(node)
       for (const source of changed) {
+        if (source.hooks) for (const hook of writeHooks(source, this.indent())) this.line(hook)
         for (const computation of source.computations) this.line(computation)
         // The parent of a bound property gets the value the body gave it.
         if (source.bound) this.line(source.bound)
@@ -187,7 +229,13 @@ export abstract class UpdateEmitter extends StatementEmitter {
 
     if (!reactive || this.fn === reactive.setup || this.rendering > 0) return []
 
-    return [...reactive.writtenBy(node, (expression) => this.typeOf(expression))]
+    return this.writtenSources(reactive, node)
+  }
+
+  private writtenSources(reactive: Reactive, node: ast.Node): Source[] {
+    const sources = reactive.writtenBy(node, (expression) => this.typeOf(expression))
+
+    return [...sources].filter((source) => !source.hooks || this.lookup(source.name) === 'state')
   }
 
   private updates(sources: readonly Source[]): void {
@@ -285,15 +333,18 @@ export function resolveMarkers(block: string, reactive: Reactive, trace = false)
  */
 export function needed(source: Source, write: Write): string[] {
   return [
+    ...(source.hooks?.writes ?? []),
+    ...(source.hooks?.changes ?? []),
     ...source.computations,
     ...(source.bound ? [source.bound] : []),
     ...source.dependents.filter((_, i) => i !== write.skip),
+    ...(source.hooks?.after ?? []),
   ]
 }
 
 /** One place changes the source, after the markup exists, and needs one update statement. */
 export function inlinesUpdate(source: Source, trace = false): boolean {
-  if (trace) return false
+  if (trace || source.hooks?.previous) return false
 
   const [write] = source.writes
 
@@ -302,52 +353,4 @@ export function inlinesUpdate(source: Source, trace = false): boolean {
   const dependents = needed(source, write!)
 
   return dependents.length === 1 && !dependents[0]!.includes('\n')
-}
-
-/**
- * A copy of an if/for/switch statement with statements added at the start of every branch or
- * loop body; `first` gets the position where they go.
- */
-function withFirst(
-  node: ast.IfStatement | ast.ForStatement | ast.ForInStatement | ast.SwitchStatement,
-  first: (position: number) => ast.Statement[],
-): ast.Statement {
-  const prepend = (body: readonly ast.Statement[], end: number) => [
-    ...first(body[0]?.start ?? end),
-    ...body,
-  ]
-  const block = (node: ast.BlockStatement): ast.BlockStatement => ({
-    ...node,
-    body: prepend(node.body, node.end - 1),
-  })
-
-  switch (node.kind) {
-    case 'IfStatement': {
-      const { alternate } = node
-
-      return {
-        ...node,
-        consequent: block(node.consequent),
-        alternate:
-          alternate === null
-            ? null
-            : alternate.kind === 'IfStatement'
-              ? (withFirst(alternate, first) as ast.IfStatement)
-              : block(alternate),
-      }
-    }
-
-    case 'ForStatement':
-    case 'ForInStatement':
-      return { ...node, body: block(node.body) }
-
-    case 'SwitchStatement':
-      return {
-        ...node,
-        cases: node.cases.map((switchCase) => ({
-          ...switchCase,
-          body: prepend(switchCase.body, switchCase.end),
-        })),
-      }
-  }
 }

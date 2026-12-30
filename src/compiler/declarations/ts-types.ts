@@ -52,6 +52,9 @@ export function resultType(results: readonly Type[]): string {
  */
 export function tsType(type: Type, expand = false): string {
   switch (type.kind) {
+    case 'code':
+      return tsType(type.type)
+
     case 'number':
     case 'bigint':
     case 'string':

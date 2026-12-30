@@ -12,6 +12,30 @@ export abstract class DecoratorParser extends DeclarationParser {
     return this.checkWord('dec') && this.peek(1).kind === 'Identifier'
   }
 
+  protected override parseComptimeDecorator(
+    start: number,
+    exported: boolean,
+  ): ast.DecoratorDeclaration {
+    if (!this.context.topLevel) this.fail('declare comptime decorators at module scope')
+    this.next()
+
+    const name = this.parseIdentifier('decorator name')
+    const params = this.parseParams(false)
+    const body = this.parseFunctionBody()
+
+    return {
+      kind: 'DecoratorDeclaration',
+      comptime: true,
+      exported,
+      name,
+      params,
+      body,
+      needs: [],
+      includes: [],
+      ...this.span(start),
+    }
+  }
+
   protected override parseDecoratorDeclaration(
     start: number,
     exported: boolean,
@@ -208,8 +232,11 @@ export abstract class DecoratorParser extends DeclarationParser {
    * The decorators before `comp`: `@html-tag` first, then the others in the order they apply.
    * Each is on its own line or followed by the next one.
    */
-  protected override parseDecorated(start: number, exported: boolean): ast.ComponentDeclaration {
-    this.requireMarkup('decorators are')
+  protected override parseDecorated(
+    start: number,
+    exported: boolean,
+  ): ast.ComponentDeclaration | ast.FuncDeclaration {
+    if (this.isHtmlTag()) this.requireMarkup('decorators are')
 
     let htmlTag: ast.HtmlTag | null = null
     const decorators: ast.DecoratorUse[] = []
@@ -239,6 +266,16 @@ export abstract class DecoratorParser extends DeclarationParser {
 
     const isExported = this.accept('export') || exported
 
+    if (this.check('func') || this.check('async')) {
+      if (htmlTag)
+        this.fail(
+          'decorators are written before a component, as in @html-tag comp MainPage() { ... }',
+        )
+
+      return { ...this.parseFuncDeclaration(start, isExported), decorators }
+    }
+
+    this.requireMarkup('decorators are')
     if (!this.check('comp')) {
       this.fail(
         `decorators are written before a component, as in @${decorators[0]?.name.name ?? 'html-tag'} comp MainPage() { ... }`,

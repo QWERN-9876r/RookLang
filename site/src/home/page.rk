@@ -5,6 +5,7 @@ import '#rook-ui/theme.rk'
 import { SitePageData, sitePage } from '../i18n.rk'
 import { SiteFooter } from '../layout/footer.rk'
 import { renderPage } from '../layout/header.rk'
+import { Workshop } from './workshop.rk'
 import { Compare } from './compare.rk'
 import { Features } from './features.rk'
 import { GoFor } from './go-for.rk'
@@ -18,6 +19,7 @@ comp HomePage(page SitePageData) {
     <main>
       <Hero />
       <GoFor />
+      <Workshop />
       <Features />
       <Compare />
       <Start />

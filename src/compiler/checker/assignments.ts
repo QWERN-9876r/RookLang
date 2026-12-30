@@ -1,10 +1,11 @@
+import { schemaOf, resultError } from '../markup/schema.ts'
 import { arithmetic } from '../analysis/arithmetic.ts'
 import { integerResult } from './integers.ts'
 import type * as ast from '../ast.ts'
 import { implicitReceivers } from '../analysis/implicit-receivers.ts'
 import { placeOf } from './context.ts'
 import { guardedByError, unpackedResults } from './error-results.ts'
-import { isUntyped, countValues, callName, isCall } from './helpers.ts'
+import { isUntyped, countValues, callName, isCall, lookupIn } from './helpers.ts'
 import { InitializerChecker } from './initializers.ts'
 import {
   BOOL,
@@ -274,7 +275,6 @@ export abstract class AssignmentChecker extends InitializerChecker {
     const { values } = node
 
     if (fn.isComponent && this.options.server !== true) {
-      // A component may return early; whatever it returns is its markup.
       const [value] = values
 
       if (value === undefined || values.length > 1) {
@@ -284,6 +284,20 @@ export abstract class AssignmentChecker extends InitializerChecker {
       }
 
       const type = this.checkValue(value)
+
+      const schema = schemaOf(this.component?.node)
+
+      if (schema?.elements.size || schema?.result) {
+        const message = resultError(
+          schema,
+          type,
+          (name) => lookupIn(this.moduleScope, name)?.type ?? undefined,
+        )
+
+        if (message) this.error(message, value)
+
+        return
+      }
 
       if (!isUntyped(type) && !isAssignable(nonNull(type), this.dom.node)) {
         this.error(`a component returns markup or null, not ${typeToString(type)}`, value)

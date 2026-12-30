@@ -1,0 +1,134 @@
+import { Tabs, TabPanel } from '#rook-ui/tabs.rk'
+import { drawBoardAt } from '../stage/board.rk'
+import { smallView } from '../stage/small.rk'
+import { standing } from '../stage/poses.rk'
+import { drawPoses } from '../stage/rook-shape.rk'
+import { text, sectionHref } from '../i18n.rk'
+import { board, sample } from '../layout/rook-demo.ts'
+import { highlight } from '../highlight.rk'
+import { Language, placeOf, kindOf, roomOf, animatedPieces } from './compare.rk'
+import common from './section.module.css'
+import ui from './compare.module.css'
+import styles from './workshop.module.css'
+
+export comp Workshop() {
+  const h = text().home
+  const modes = [
+    { id: '0', label: 'DOM' },
+    { id: '1', label: 'PixiJS' },
+    { id: '2', label: h.customMode },
+  ]
+  state expanded = false
+  const notes = [h.workDom, h.workPixi, h.workCustom]
+  state active = 0
+  state steps = 0
+  state language Language = 'rook'
+  derived demo = sample(active)
+  derived pieces = animatedPieces(demo.rook, demo.js)
+  const lane = <div class={styles.lane} />
+  const game = board(lane, h.workMove, h.workFail,(n number) => { steps = n })
+  ref scroll
+  ref surface
+  ref info
+
+  effect {
+    info.inert = !expanded
+  }
+
+  func paint() {
+    const ctx = surface.getContext('2d')
+    const tile = document.createElement('canvas')
+    tile.width = 128
+    tile.height = 192
+    const brush = tile.getContext('2d')
+    if ctx == null || brush == null {
+      return
+    }
+    const view = smallView(384, 192, 5, true)
+    view.unit = 57.6
+    view.focal = view.unit * view.depth
+    ctx.scale(2, 2)
+    drawBoardAt(ctx, view, 0, false, 0,[], 2.4)
+    const pose = standing(view, 0, 0)
+    brush.scale(2, 2)
+    pose.x = 32
+    pose.y = 56
+    pose.glow = 0.25
+    drawPoses(brush,[pose], false, 0)
+    game.image = tile.toDataURL()
+  }
+
+  func select(index number) {
+    if active == index { return }
+    active = index
+    language = 'rook'
+    scroll.scrollTop = 0
+    scroll.scrollLeft = 0
+    game.show(index, steps)
+  }
+
+  func toggle() {
+    scroll.scrollTop = 0
+    scroll.scrollLeft = 0
+    language = language == 'rook' ? 'js' : 'rook'
+  }
+
+  mount {
+    paint()
+    game.show(active, steps)
+    defer game.clear()
+  }
+
+  return <section class={common.section} id="comptime">
+    <div class={common.container}>
+      <div class={common.heading}>
+        <h2>{h.workTitle}</h2>
+        <p>{h.workLead}</p>
+      </div>
+      <Tabs items={modes} active={String(active)} onSelect={select(Number(event))} pills={true} />
+      <div class={[ui.card, styles.panel]}>
+        <div class={styles.editor}>
+          <div class={ui.bar}>
+            <span class={ui.file}>piece.<b>{language == 'rook' ? 'rk' : 'js'}</b></span>
+            <div class={ui.languages}>
+              <button type="button" class={[ui.language, ui.chosen]} onClick={toggle()}>
+                {language == 'rook' ? h.workCompile : h.workBack}
+              </button>
+            </div>
+          </div>
+          <TabPanel active={String(active)}>
+            <div class={[ui.scroll, styles.viewport]} ref={scroll} tabindex={0}>
+              <div class={ui.code} style={roomOf(demo, language)}>
+                {for piece in pieces {
+                    <span class={[ui.word, kindOf(piece, language), language == 'js' && piece.text.startsWith('@') ? styles.flash : null]} style={placeOf(piece, language)}>
+                      {piece.text}
+                    </span>
+                  }}
+              </div>
+            </div>
+          </TabPanel>
+        </div>
+        <div class={styles.scene}>
+          <div class={styles.score} aria-live="polite">{h.workSteps} <b>{steps}</b></div>
+          <div class={styles.board}><canvas ref={surface} width={768} height={384} aria-hidden="true" />{lane}</div>
+          <p>{h.workHint}</p>
+        </div>
+        <div class={styles.details}>
+          <button type="button" aria-expanded={expanded} aria-controls="decorator-info" onClick={expanded = !expanded}>
+            {h.workHow}
+          </button>
+          <div id="decorator-info" ref={info} class={[styles.fold, expanded ? styles.open : null]}>
+            <div>
+              <TabPanel active={String(active)}>
+                <p>{notes[active]}</p>
+                <pre>{highlight(demo.decorator, 'rook')}</pre>
+                <a href={sectionHref('docs', 'comptime')}>{h.metaLink} →</a>
+              </TabPanel>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class={styles.zero}>{h.workZero}</p>
+    </div>
+  </section>
+}

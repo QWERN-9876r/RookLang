@@ -37,6 +37,22 @@ export abstract class TypeResolver extends StructChecker {
   protected override resolveType(node: ast.TypeNode): Type {
     switch (node.kind) {
       case 'TypeReference':
+        if (node.name.name === 'Code' && !this.lookupType('Code')) {
+          if (!this.compiling) {
+            this.error('use Code only in comptime declarations and blocks', node)
+
+            return UNKNOWN
+          }
+
+          if (node.typeArgs.length !== 1) {
+            this.error('give Code one type argument, e.g. Code<number>', node)
+
+            return UNKNOWN
+          }
+
+          return { kind: 'code', type: this.resolveType(node.typeArgs[0]!) }
+        }
+
         // On the server the children are a function of what they give: `Content<User[]>`.
         if (
           this.options.server === true &&

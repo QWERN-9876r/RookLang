@@ -6,6 +6,32 @@ import { loadGrammar, scopeOf, scopesOf } from './textmate.ts'
 beforeAll(loadGrammar)
 
 describe('VS Code grammar: contextual keywords', () => {
+  it('colours comptime decorators, code types and splices inside quote', () => {
+    const source = `export comptime dec scene(target Component) {
+  target.markup.append((parent, child) => quote { $parent.addChild($child) })
+}
+@scene
+comp View() { return <text /> }`
+
+    expect(scopeOf(source, 'comptime')).toBe('storage.type.function')
+    expect(scopesOf(source, 'scene')).toEqual([
+      'entity.name.function.decorator',
+      'entity.name.function.decorator',
+    ])
+    expect(scopeOf(source, 'quote')).toBe('keyword.control')
+    expect(scopesOf(source, '$')).toEqual([
+      'punctuation.definition.splice',
+      'punctuation.definition.splice',
+    ])
+    expect(
+      scopeOf(
+        'comptime func twice(x Code<number>) Code<number> { return quote { $x + $x } }',
+        'Code',
+      ),
+    ).toBe('support.type.primitive')
+    expect(scopeOf('const $parent = 1', '$parent')).not.toBe('punctuation.definition.splice')
+  })
+
   it('colours named and anonymous structs and keeps struct an ordinary name elsewhere', () => {
     expect(scopeOf('export struct Product {', 'struct')).toBe('storage.type.struct')
     expect(scopeOf('const cart = struct{', 'struct')).toBe('storage.type.struct')

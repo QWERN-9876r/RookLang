@@ -1,0 +1,60 @@
+import { Component } from 'rooklang/compiler'
+import { Application, Container, FederatedPointerEvent, Sprite, Text } from 'pixi.js'
+
+export comptime dec pixijs(target Component) {
+  const markup = target.markup
+  const container = markup.element('container', Container)
+  container.children(Container)
+  container.event('onPointerTap', FederatedPointerEvent)
+  const sprite = markup.element('sprite', Sprite)
+  sprite.event('onPointerTap', FederatedPointerEvent)
+  const text = markup.element('text', Text)
+  text.property('fontSize', 'style.fontSize')
+  text.property('fill', 'style.fill')
+  text.event('onPointerTap', FederatedPointerEvent)
+  text.content((node, value) => quote { $node.text = String($value) })
+  markup.result(Container)
+  markup.append((parent, child) => quote { $parent.addChild($child) })
+  markup.remove((parent, child) => quote { $parent.removeChild($child) })
+  markup.event((node, name, handler) => quote {
+      $node.eventMode = 'static'
+      $node.on($name, $handler)
+    })
+  markup.destroy((node) => quote { $node.destroy() })
+}
+
+comptime dec scene(target Component) {
+  target.markup.children(Container)
+}
+
+@scene
+export comp Canvas(children Content, width number = 320, height number = 180) {
+  const canvas = <canvas width={width} height={height} />
+  mount {
+    const app = new Application()
+    // Pixi uses its own ICanvas overloads for getContext.
+    const surface any = canvas
+    let removed = false
+    let ready = false
+    func release() {
+      removed = true
+      if ready {
+        app.destroy()
+      }
+    }
+    defer release()
+    async func start() {
+      await app.init({ canvas: surface, width: width, height: height, preference: 'webgl' })
+      if removed {
+        app.destroy()
+        return
+      }
+      ready = true
+      for child in children {
+        app.stage.addChild(child)
+      }
+    }
+    start()
+  }
+  return canvas
+}

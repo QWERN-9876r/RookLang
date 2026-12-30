@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts'
+import { schemaOf } from '../markup/schema.ts'
 import { markupResult } from './markup-result.ts'
 import { freeNames } from '../analysis/names.ts'
 import { endlessRecursion } from '../analysis/recursion.ts'
@@ -8,7 +9,9 @@ import { lookupIn, ownStatements, isUntyped, callSignature } from './helpers.ts'
 import { ComponentBindingChecker } from './component-bindings.ts'
 import { ATTRIBUTES } from './forwarding.ts'
 import {
+  ANY,
   BOOL,
+  arrayOf,
   func,
   isNullable,
   nonNull,
@@ -28,9 +31,15 @@ export abstract class ComponentChecker extends ComponentBindingChecker {
       if (param.rest) continue
 
       const name = param.name.name
-      const type = param.type ? this.resolveType(param.type) : UNKNOWN
+      const children = name === 'children' && schemaOf(info.node)?.children
+      const declared = param.type ? this.resolveType(param.type) : UNKNOWN
 
-      if (name === 'children' && !isContent(type)) {
+      if (children && !isContent(declared))
+        this.error('declare children Content for markup.children', param.type ?? param)
+
+      const type = children ? arrayOf(this.nodeType(children)) : declared
+
+      if (name === 'children' && !children && !isContent(type)) {
         this.error('the "children" property has the type Content', param.type ?? param)
       }
 
@@ -46,6 +55,7 @@ export abstract class ComponentChecker extends ComponentBindingChecker {
   protected override checkComponentBody(info: ComponentInfo): void {
     const { node } = info
 
+    this.validateSchema(node)
     this.checkDecoratorUses(info)
 
     const last = node.body.body.at(-1)
@@ -70,7 +80,7 @@ export abstract class ComponentChecker extends ComponentBindingChecker {
       const prop = info.props.get(param.name.name)
       const type = param.rest ? ATTRIBUTES : (prop?.type ?? UNKNOWN)
 
-      types.push(type)
+      types.push(this.options.registeringMarkup && param.name.name === 'children' ? ANY : type)
       if (param.defaultValue) {
         const value = this.checkValue(param.defaultValue, type)
 
@@ -168,7 +178,10 @@ export abstract class ComponentChecker extends ComponentBindingChecker {
       this.error(`<${tag.name}> takes no children`, node.children[0]!)
     }
 
-    this.checkChildren(node.children)
+    const children = schemaOf(info.node)?.children
+
+    if (children) this.checkTypedChildren(node.children, this.nodeType(children))
+    else this.checkChildren(node.children)
 
     return this.componentResult(info, new Set())
   }
@@ -265,6 +278,10 @@ export abstract class ComponentChecker extends ComponentBindingChecker {
   protected componentResult(info: ComponentInfo, seen: Set<ComponentInfo>): Type {
     if (info.result) return info.result
 
+    const schema = schemaOf(info.node)
+
+    if (schema?.result) return this.nodeType(schema.result)
+
     const result = this.wrappedType(info, this.ownResult(info, seen), seen)
 
     // An empty component supplies an empty fragment to its caller.
@@ -275,10 +292,32 @@ export abstract class ComponentChecker extends ComponentBindingChecker {
   protected ownResult(info: ComponentInfo, seen: Set<ComponentInfo>): Type {
     seen.add(info)
 
+    const schema = schemaOf(info.node)
     // With early returns, the result is what all the returned elements have in common.
     const types = ownStatements(info.node.body)
       .filter((statement) => statement.kind === 'ReturnStatement')
-      .map((statement) => this.markupType(statement.values[0], seen))
+      .map((statement) => {
+        const value = statement.values[0]
+
+        if (value?.kind === 'ElementExpression' && value.tag && schema?.elements.size) {
+          const element = schema.elements.get(value.tag.name)
+
+          if (element) return this.nodeType(element.node)
+        }
+
+        return this.markupType(value, seen)
+      })
+
+    if (schema?.elements.size) {
+      const distinct = types.filter((type) => type.kind !== 'null')
+
+      if (distinct.length === 1) return distinct[0]!
+
+      const first = distinct[0]
+
+      if (first && distinct.every((type) => type === first)) return first
+      if (distinct.length > 1) return { kind: 'union', types: distinct }
+    }
 
     return markupResult(types, this.dom)
   }

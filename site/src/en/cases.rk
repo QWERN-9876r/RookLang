@@ -12,6 +12,12 @@ export const CASES Case[] = [
     example: 'map-editor',
   },
   {
+    id: 'three',
+    title: 'A cube in Three.js',
+    description: 'Rotate a cube around two axes. The @threejs decorator turns <cube> into a Three.js mesh and <Canvas> renders the scene.',
+    example: 'three',
+  },
+  {
     id: 'catalog-relay',
     title: 'Catalog relay',
     description: 'Compare copied objects, delta messages and shared structures with verified worker measurements.',

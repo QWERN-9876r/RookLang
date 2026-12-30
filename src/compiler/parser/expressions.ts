@@ -225,6 +225,8 @@ export abstract class ExpressionParser extends TypeParser {
 
     switch (token.kind) {
       case 'Identifier':
+        if (this.checkWord('quote') && this.peek(1).kind === '{') return this.parseQuote()
+        if (this.context.quote && token.text.startsWith('$')) return this.parseSplice()
         if (
           this.checkWord('struct') &&
           this.peek(1).kind === '{' &&
@@ -329,6 +331,14 @@ export abstract class ExpressionParser extends TypeParser {
         }
 
         return this.parseObjectLiteral()
+
+      case 'comptime': {
+        this.next()
+
+        const body = this.parseFunctionBody()
+
+        return { kind: 'ComptimeExpression', body, ...this.span(start) }
+      }
 
       case 'func':
         return this.parseFuncExpression()

@@ -25,7 +25,7 @@ export function resolveSource(
     return packageSource(fromFile, specifier)
   }
 
-  if (!path) return null
+  if (!path) return specifier.startsWith('#') ? null : packageSource(fromFile, specifier)
 
   const index = path.endsWith('.rk') ? path : join(path, 'index.rk')
 
@@ -39,6 +39,8 @@ export function resolveSource(
 /** Expand a directory to a file for Node, bundlers and the dependencies of rook build. */
 export function indexImport(fromFile: string, specifier: string): string | undefined {
   if (specifier.endsWith('.rk') && !specifier.startsWith('/')) return undefined
+
+  if (!mappedPath(fromFile, specifier)) return undefined
 
   const path = resolveRookModule(fromFile, specifier)
 

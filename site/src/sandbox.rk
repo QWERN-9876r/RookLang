@@ -145,7 +145,7 @@ export func runProgram(source string, preview HTMLElement, output func(string[])
     return
   }
   const load = programLoader(source)
-  if load != null && canRunExample(source) {
+  if load != null && canRunExample(source, true) {
     load().then(module => onTrace == null ? module : module.loadTrace()).then(module => {
         if runs.get(preview) != run {
           return

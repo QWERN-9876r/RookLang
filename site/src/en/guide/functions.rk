@@ -24,5 +24,9 @@ export comp Functions() {
       gets the strings and the values, which are checked against its parameters.
     </p>
     <Example name="functions" />
+    <p>
+      See <a href="../comptime/">Compile-time programming</a> for functions that Rook
+      evaluates during compilation.
+    </p>
   </>
 }

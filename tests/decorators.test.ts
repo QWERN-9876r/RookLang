@@ -96,10 +96,6 @@ describe('syntax', () => {
       'only state, derived, const, ref and func can be public, not "mount"',
     ],
     ['@a(...xs) comp B() {\n    return <p />\n}', 'arguments of a decorator cannot be spread'],
-    [
-      '@a\nfunc b() {\n}',
-      'decorators are written before a component, as in @a comp MainPage() { ... }',
-    ],
   ])('reports %j', (source, message) => {
     expect(errors(source)).toEqual([message])
   })

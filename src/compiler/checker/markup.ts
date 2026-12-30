@@ -5,15 +5,15 @@ import { attributeProperty } from '../markup/attrs.ts'
 import { elementType } from './dom.ts'
 import { svgElementType } from './dom-svg.ts'
 import { isContent, isAttributeValue, isUntyped } from './helpers.ts'
-import { OperatorChecker } from './operators.ts'
-import { arrayOf, BOOL, func, nullable, STRING, typeToString, type Type } from './types.ts'
+import { CustomMarkupChecker } from './custom-markup.ts'
+import { ANY, arrayOf, BOOL, func, nullable, STRING, typeToString, type Type } from './types.ts'
 
 // Markup: elements, their children and attributes, `bind:` and event handlers.
 
 /** The type of a list of classes, `class={[styles.tab, active ? styles.active : null]}`. */
 const CLASS_LIST = arrayOf(nullable(STRING))
 
-export abstract class MarkupChecker extends OperatorChecker {
+export abstract class MarkupChecker extends CustomMarkupChecker {
   /** A tag that takes its component from a value; implemented by ComponentValueChecker. */
   protected abstract checkValueTagUse(
     node: ast.ElementExpression,
@@ -32,6 +32,7 @@ export abstract class MarkupChecker extends OperatorChecker {
   }
 
   protected override checkElement(node: ast.ElementExpression): Type {
+    if (this.options.registeringMarkup) return ANY
     if (node.tag && node.value) return this.checkValueTagUse(node, node.tag, node.value)
     if (node.tag && /^[A-Z]/.test(node.tag.name)) {
       const binding = this.lookupValue(node.tag.name)
@@ -41,6 +42,8 @@ export abstract class MarkupChecker extends OperatorChecker {
         ? this.checkValueTagUse(node, node.tag, node.tag)
         : this.checkComponentUse(node, node.tag)
     }
+
+    if (this.customMarkup()) return this.checkCustomElement(node)
 
     const tag = node.tag?.name ?? null
     const svg = tag !== null && isSvgElement(tag, this.inSvg)
@@ -95,12 +98,27 @@ export abstract class MarkupChecker extends OperatorChecker {
       if (child.kind === 'JsxText') continue
       if (child.kind === 'JsxStatementContainer') {
         // Checked like any if/for/switch, so conditions narrow types in the blocks.
-        this.checkStatement(child.statement)
+        const previous = this.childType
+
+        this.childType = this.options.server ? null : this.dom.node
+        try {
+          this.checkStatement(child.statement)
+        } finally {
+          this.childType = previous
+        }
+
         continue
       }
 
       if (child.kind === 'ElementExpression') {
-        this.checkExpression(child, null)
+        const content = this.checkExpression(child, null)
+
+        if (
+          !this.options.server &&
+          this.customComponentUse(child) &&
+          !isContent(content, this.dom.node)
+        )
+          this.error('cannot use ' + typeToString(content) + ' as DOM content', child)
         continue
       }
 
@@ -258,7 +276,7 @@ export abstract class MarkupChecker extends OperatorChecker {
   }
 
   /** `onClick={...}`: code to run on the event, or a function that gets the event. */
-  protected checkEventAttribute(attribute: ast.JsxAttribute, event: Type): void {
+  protected override checkEventAttribute(attribute: ast.JsxAttribute, event: Type): void {
     const name = attribute.name.name
     const { value } = attribute
 

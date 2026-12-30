@@ -1,0 +1,18 @@
+{
+  "name": "rook-pixi",
+  "version": "0.1.0",
+  "files": [
+    "index.rk"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "rook": {
+    "markup": true
+  },
+  "exports": {
+    ".": "./index.rk"
+  },
+  "dependencies": {
+    "pixi.js": "8.18.1"
+  }
+}

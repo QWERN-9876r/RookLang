@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vitest'
 import rookPrettier from '../src/prettier.ts'
 
 describe('Prettier plugin', () => {
+  it('keeps the braces of quote splices adjacent to the dollar sign', async () => {
+    const source = 'const n = comptime { return quote { $ { 1+2 } } }'
+    const result = await prettier.format(source, { filepath: 'app.rk', plugins: [rookPrettier] })
+
+    expect(result).toContain('quote { ${1 + 2} }')
+  })
+
   it('recognizes and formats Rook files with JavaScript-style indentation', async () => {
     const source = 'func main(){\nconsole.log(1+2)\n}'
     const info = await prettier.getFileInfo('app.rk', { plugins: [rookPrettier] })

@@ -1,0 +1,20 @@
+// dom-operations.js
+
+// <Counter>
+let $$counter1;
+{
+  let count = 0;
+  const $$button3 = document.createElement("button");
+  $$button3.addEventListener("click", () => {
+    count++;
+    $$text4.data = count;
+  });
+  const $$text4 = document.createTextNode(count);
+  $$button3.append("Clicks ", $$text4);
+  $$counter1 = $$button3;
+}
+document.body.append($$counter1);
+
+// dom-operations.d.ts
+
+export {};

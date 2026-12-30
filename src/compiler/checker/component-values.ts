@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts'
+import { schemaOf } from '../markup/schema.ts'
 import { ServerComponentChecker } from './server-components.ts'
 import type { ComponentInfo } from './context.ts'
 import { isUntyped } from './helpers.ts'
@@ -30,7 +31,7 @@ export abstract class ComponentValueChecker extends ServerComponentChecker {
     })
 
     // On the server the value is a function that gives what the component does.
-    if (!this.server) return { kind: 'component', params }
+    if (!this.server && !schemaOf(info.node)) return { kind: 'component', params }
 
     return { kind: 'component', params, result: this.componentResult(info, new Set()) }
   }
@@ -93,7 +94,7 @@ export abstract class ComponentValueChecker extends ServerComponentChecker {
     this.checkValueTagAttributes(node, type)
 
     // On the server the properties go as an object, and the tag gives what the component does.
-    return this.server ? (type.result ?? HTML) : this.dom.node
+    return type.result ?? (this.server ? HTML : this.dom.node)
   }
 
   private checkValueTagAttributes(node: ast.ElementExpression, type: ComponentType | null): void {
@@ -161,6 +162,10 @@ export abstract class ComponentValueChecker extends ServerComponentChecker {
       this.error(`<${name}> takes no children`, node.children[0]!)
     }
 
-    this.checkChildren(node.children)
+    const children = type?.params.find((param) => param.name === 'children')?.type
+
+    if (children?.kind === 'array' && !this.server)
+      this.checkTypedChildren(node.children, children.element)
+    else this.checkChildren(node.children)
   }
 }

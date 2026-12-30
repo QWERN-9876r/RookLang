@@ -70,7 +70,9 @@ export abstract class ComponentValueEmitter extends ComponentPropsEmitter {
       this.fixedComponents.delete(node)
     }
 
-    this.line(`const [${name}, ${update}] = $$dynamic(${this.liveFunction(value)}, ${create});`)
+    this.line(
+      `const [${name}, ${update}] = $$dynamic(${this.liveFunction(value)}, ${create}${this.removalArgument()});`,
+    )
     live.depend(live.dependencies(node), `${update}();`)
 
     return name

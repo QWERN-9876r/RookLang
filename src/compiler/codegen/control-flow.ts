@@ -40,7 +40,7 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
             ? this.ifBranches(statement, live)
             : this.switchBranches(statement, live)
 
-        call = `$$branches(${choose}, [${blocks.join(', ')}])`
+        call = `$$branches(${choose}, [${blocks.join(', ')}]${this.removalArgument()})`
         break
       }
 
@@ -49,13 +49,13 @@ export abstract class ControlFlowEmitter extends ElementEmitter {
         const create = this.blockCreator(statement.body.body, live, statement)
         const key = statement.withKey ? `, ${this.listKey(statement, statement.withKey)}` : ''
 
-        call = `$$list(${items}, ${create}${key})`
+        call = `$$list(${items}, ${create}${key}${this.removalArgument(!key)})`
         break
       }
 
       case 'ForStatement':
         // Without items to find the blocks by, the loop runs again and creates new content.
-        call = `$$content(${this.loopContent(statement)})`
+        call = `$$content(${this.loopContent(statement)}${this.removalArgument()})`
         break
     }
 

@@ -1,6 +1,7 @@
 // The section "Markup" of the English guide; guide.rk lists the sections.
 
 import { Callout } from '#rook-ui/callout.rk'
+import { CodeView } from '../../code-view.rk'
 import { Example } from '../../example.rk'
 
 export comp Markup() {
@@ -37,5 +38,46 @@ export comp Markup() {
       and <code>switch</code>: the elements in their blocks become the content.
     </p>
     <Example name="markup-flow" />
+    <p>
+      A <code>comptime dec</code> registers tags for one component.
+      In <code>Caption</code>, <code>text</code> has type <code>Label</code> and
+      <code>fontSize</code> takes the type of <code>size</code>.
+      The compiler constructs a <code>Label</code> and writes directly to its fields.
+      Press the button to change the state and update the label.
+    </p>
+    <p>
+      The schema belongs to one component. Inside <code>@pixijs</code>,
+      <code>text</code> creates a PixiJS object. Inside <code>svg</code> in an ordinary
+      component, the same tag creates an SVG element. The editor suggests attributes
+      and events from the active schema.
+    </p>
+    <Example name="custom-markup" />
+    <p>
+      The <code>@dom</code> decorator uses <code>quote</code> to define node creation,
+      insertion, text updates, event registration and removal. The compiler expands these
+      operations at build time. Ordinary components use these operations automatically. The example shows the decorator explicitly.
+    </p>
+    <Example name="dom-operations" />
+    <p>
+      The <code>rook-pixi</code> package registers PixiJS tags through <code>@pixijs</code>.
+      The <code>Canvas</code> component accepts scene nodes and returns a
+      <code>canvas</code> element. Run <code>npm run pixi:dev</code> from the repository root.
+    </p>
+    <CodeView code={`import { pixijs, Canvas } from 'rook-pixi'
+
+@pixijs
+comp View() {
+  state count = 0
+  return <container>
+    <text x={20} y={20} fontSize={32} fill="#ffffff" onPointerTap={count++}>{count}</text>
+  </container>
+}
+
+export comp Board() {
+  return <>
+    <h1>Board</h1>
+    <Canvas><View /></Canvas>
+  </>
+}`} />
   </>
 }

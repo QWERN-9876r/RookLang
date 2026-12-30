@@ -1,0 +1,32 @@
+import { Component } from 'rooklang/compiler'
+
+@chess
+export comp Piece(start number, move func(number), image string) {
+  state step = start
+  derived file = 4 - Math.abs(step % 8 - 4)
+
+  func advance() {
+    step++
+    move(step)
+  }
+
+  return <rook file={image} column={file} onMove={advance()} />
+}
+
+class Token {
+  button = document.createElement('button')
+  set file(url string) {
+    this.button.style.backgroundImage = `url(${url})`
+  }
+  set column(value number) {
+    this.button.style.left = `${64 * value}px`
+  }
+}
+
+comptime dec chess(target Component) {
+  const rook = target.markup.element('rook', Token)
+  rook.event('onMove', MouseEvent)
+  target.markup.event((node, name, handler) => quote {
+      $node.button.addEventListener('click', $handler)
+    })
+}

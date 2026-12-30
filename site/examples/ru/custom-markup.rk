@@ -1,0 +1,27 @@
+import { Component } from 'rooklang/compiler'
+
+class Label {
+  element = document.createElement('span')
+  size number = 16
+}
+
+comptime dec scene(target Component) {
+  const text = target.markup.element('text', Label)
+  text.property('fontSize', 'size')
+  text.content((node, value) => quote {
+      $node.element.textContent = String($value)
+    })
+}
+
+@scene
+comp Caption(value number) {
+  return <text fontSize={20}>{value}</text>
+}
+
+comp Board() {
+  state count = 0
+  const label = <Caption value={count} />
+  return <button onClick={count++}>{label.element}</button>
+}
+
+document.body.append(<Board />)

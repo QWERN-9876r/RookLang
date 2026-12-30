@@ -1,3 +1,5 @@
+import { forEachChild } from './ast/walk.ts'
+import { evaluateComptime } from './comptime.ts'
 import type * as ast from './ast.ts'
 import { check, type ImportResult, type Library } from './checker/checker.ts'
 import type { JsOptions } from './codegen/options.ts'
@@ -83,10 +85,15 @@ export interface CompileResult {
 }
 
 export function compileModule(source: string, options: CoreCompileOptions = {}): CompileResult {
-  const { program, comments, diagnostics } = parse(source, {
+  const {
+    program: parsed,
+    comments,
+    diagnostics,
+  } = parse(source, {
     markup: options.markup ?? true,
   })
 
+  let program = parsed
   const warnings: Diagnostic[] = []
 
   if (diagnostics.length > 0) return { code: '', diagnostics, warnings, dependencies: [] }
@@ -102,7 +109,33 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
     }
 
   let declarations: string | undefined
-  const checked = (options.typeCheck ?? true) ? check(program, checkOptions) : undefined
+  let comptime = false
+  let quotes = false
+
+  function detect(node: ast.Node): void {
+    if (node.kind === 'QuoteExpression') quotes = true
+    if (
+      quotes ||
+      node.kind === 'ComptimeExpression' ||
+      (node.kind === 'DecoratorDeclaration' && node.comptime) ||
+      (node.kind === 'FuncDeclaration' && (node.comptime || node.decorators?.length))
+    )
+      comptime = true
+    if (!quotes) forEachChild(node, detect)
+  }
+
+  detect(program)
+
+  let checked = comptime
+    ? check(program, { ...checkOptions, navigationAll: true })
+    : (options.typeCheck ?? true)
+      ? check(program, checkOptions)
+      : undefined
+
+  if (checked?.expandedProgram) {
+    program = checked.expandedProgram
+    comptime = true
+  }
 
   if (checked && options.explain) {
     for (const statement of program.body) {
@@ -121,13 +154,51 @@ export function compileModule(source: string, options: CoreCompileOptions = {}):
     }
   }
 
-  const dependencies = prepareImports(program, options)
+  const dependencies = prepareImports(parsed, options)
 
   if (checked) {
     warnings.push(...checked.warnings, ...unusedStyleClasses(program, styleModules))
     warnings.sort((a, b) => a.start - b.start)
     if (checked.diagnostics.length > 0) {
       return { code: '', diagnostics: checked.diagnostics, warnings, dependencies }
+    }
+
+    if (comptime) {
+      const diagnostics = evaluateComptime(
+        program,
+        checked.references ?? [],
+        checked.extensionHelpers,
+      )
+
+      if (diagnostics.length) return { code: '', diagnostics, warnings, dependencies }
+      if (quotes || checked.expandedProgram) {
+        const expanded = check(program, { ...checkOptions, navigationAll: true })
+        const original = new Map(
+          checked.references?.map((ref) => [ref.name.start, ref.declaration.start]),
+        )
+
+        for (const ref of expanded.references ?? []) {
+          const previous = original.get(ref.name.start)
+
+          if (previous !== undefined && previous !== ref.declaration.start) {
+            diagnostics.push({
+              ...ref.name,
+              message: 'rename the shadowing binding to preserve the quoted reference',
+            })
+          }
+        }
+
+        if (expanded.diagnostics.length || diagnostics.length)
+          return {
+            code: '',
+            diagnostics: [...expanded.diagnostics, ...diagnostics],
+            warnings,
+            dependencies,
+          }
+        if (checked.exports.comptimeDecorators)
+          expanded.exports.comptimeDecorators = checked.exports.comptimeDecorators
+        checked = expanded
+      }
     }
 
     if (options.emit === 'declarations' || (options.emit !== false && options.declarations))

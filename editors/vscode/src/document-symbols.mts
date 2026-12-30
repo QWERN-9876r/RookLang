@@ -33,7 +33,9 @@ export function documentSymbols(document: TextDocument, filename?: string): Docu
   function declaration(node: Declaration): DocumentSymbol[] {
     switch (node.kind) {
       case 'FuncDeclaration':
-        return [symbol(node, node.name, SymbolKind.Function)]
+        return [
+          symbol(node, node.name, SymbolKind.Function, node.comptime ? 'comptime func' : undefined),
+        ]
 
       case 'ClassDeclaration':
         return [
@@ -75,7 +77,7 @@ export function documentSymbols(document: TextDocument, filename?: string): Docu
             node,
             node.name,
             node.kind === 'ComponentDeclaration' ? SymbolKind.Class : SymbolKind.Function,
-            node.kind === 'ComponentDeclaration' ? 'comp' : 'dec',
+            node.kind === 'ComponentDeclaration' ? 'comp' : node.comptime ? 'comptime dec' : 'dec',
             node.body.body.flatMap(declaration),
           ),
         ]

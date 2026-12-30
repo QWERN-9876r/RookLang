@@ -9,6 +9,7 @@ import { Numbers } from './guide/numbers.rk'
 import { Queues } from './guide/queues.rk'
 import { NullSafety } from './guide/null-safety.rk'
 import { Functions } from './guide/functions.rk'
+import { Comptime } from './guide/comptime.rk'
 import { Errors } from './guide/errors.rk'
 import { Control } from './guide/control.rk'
 import { Iterators } from './guide/iterators.rk'
@@ -51,6 +52,7 @@ export const SECTIONS Section[] = [
   { id: 'queues', title: 'Queues', group: 'Language', content: Queues },
   { id: 'null', title: 'null, unions and narrowing', group: 'Language', content: NullSafety },
   { id: 'functions', title: 'Functions', group: 'Language', content: Functions },
+  { id: 'comptime', title: 'Compile-time programming', group: 'Language', content: Comptime },
   { id: 'errors', title: 'Errors and defer', group: 'Language', content: Errors },
   { id: 'control', title: 'Conditions and loops', group: 'Language', content: Control },
   { id: 'iterators', title: 'Iterators', group: 'Language', content: Iterators },

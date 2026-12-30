@@ -6,6 +6,13 @@
   gap: 16px;
 }
 
+.pair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .line,
 .snippet,
 .error {
@@ -27,28 +34,8 @@
   white-space: pre-wrap;
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--rui-line-strong);
-  border-radius: 999px;
-  background: var(--rui-bg);
-  color: var(--rui-text);
-  font-family: var(--rui-mono);
-  font-size: 0.8rem;
-}
-
-.tool svg {
-  color: var(--rui-subtle);
+.pair .snippet {
+  flex: 1;
 }
 
 /* Under a small board (small-board.rk), whose `data-mark` says what it plays now. The first and
@@ -101,7 +88,8 @@
 }
 
 @media (max-width: 640px) {
-  .grid {
+  .grid,
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }

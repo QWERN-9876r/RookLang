@@ -67,7 +67,7 @@ export const SERVER = `comp Page(request Request) {
 
 serve(Page, { port: 3000 })`
 
-export type Topic 'goroutines' | 'components' | 'errors'
+export type Topic 'goroutines' | 'components' | 'comptime' | 'errors'
 
 /** The tabs of "Rook → JavaScript": the code of each and what it compiles to. */
 export interface Comparison {
@@ -109,6 +109,17 @@ $$button.addEventListener("click", () => {
 });
 const $$text = document.createTextNode(count);
 $$button.append("Clicked ", $$text, " times");`,
+  },
+  {
+    id: 'comptime',
+    rook: `comptime func square(n number) number {
+  return n * n
+}
+
+const size = square(12)
+console.log(size)`,
+    js: `const size = 144;
+console.log(size);`,
   },
   {
     id: 'errors',

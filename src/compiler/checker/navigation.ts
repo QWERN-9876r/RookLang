@@ -2,7 +2,7 @@ import { describe, decoratorType, publicMemberName } from './navigation-detail.t
 import { writtenNeeds } from '../analysis/context-needs.ts'
 import type * as ast from '../ast.ts'
 import { LiteralCompletionChecker } from './literal-completion.ts'
-import { NavigationLocations, type SymbolDeclaration } from './navigation-locations.ts'
+import { NavigationLocations } from './navigation-locations.ts'
 import { callSignature } from './helpers.ts'
 import type {
   AliasEntry,
@@ -15,29 +15,13 @@ import type {
 import {
   typeToString,
   type ClassInfo,
-  type FunctionType,
   type Member,
   type ObjectType,
   type Type,
   type TypeParam,
 } from './types.ts'
-export interface SymbolAt {
-  name: ast.Identifier
-  detail?: string
-  declaration?: ast.Identifier
-  declarationNode?: SymbolDeclaration
-  signature?: FunctionType
-  space?: 'value' | 'type' | 'decorator'
-}
-
-export type SymbolReference = Pick<SymbolAt, 'name' | 'space'> & { declaration: ast.Identifier }
-
-interface Selection {
-  name: ast.Identifier
-  detail?: () => Type | string | null | undefined
-  declaration?: ast.Identifier
-  space?: SymbolAt['space']
-}
+import type { Selection, SymbolAt, SymbolReference } from './navigation-detail.ts'
+export type { SymbolAt, SymbolReference } from './navigation-detail.ts'
 
 /** Takes declaration locations from the same bindings and scopes that the checker uses. */
 export abstract class NavigationChecker extends LiteralCompletionChecker {
@@ -241,6 +225,27 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
     return member
   }
 
+  protected override checkCustomElement(node: ast.ElementExpression): Type {
+    const result = super.checkCustomElement(node)
+    const tag = node.tag
+
+    if (!tag || !this.locations || !this.at(node)) return result
+
+    const element = this.customMarkup()?.elements.get(tag.name)
+
+    if (!element) return result
+    this.select(tag, () => result)
+
+    const { attributes, events } = this.customAttributes(element)
+
+    for (const attr of node.attributes) {
+      if (attr.kind !== 'JsxAttribute' || !this.at(attr.name)) continue
+      this.select(attr.name, () => attributes.get(attr.name.name) ?? events.get(attr.name.name))
+    }
+
+    return result
+  }
+
   protected override checkComponentUse(node: ast.ElementExpression, tag: ast.Identifier): Type {
     const result = super.checkComponentUse(node, tag)
     const locations = this.locations
@@ -360,7 +365,12 @@ export abstract class NavigationChecker extends LiteralCompletionChecker {
         }
       }
 
-      return
+      if (
+        this.options.navigationAt === undefined ||
+        name.start > this.options.navigationAt ||
+        name.end < this.options.navigationAt
+      )
+        return
     }
 
     // Keep definitions of declarations themselves the same as before.

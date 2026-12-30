@@ -1,0 +1,10 @@
+// examples-pixi-main.js
+
+import { $$Board } from "./pixi.js";
+
+const [$$board1] = $$Board();
+document.body.append($$board1);
+
+// examples-pixi-main.d.ts
+
+export {};

@@ -8,12 +8,22 @@ import type { SymbolAt, SymbolReference } from './navigation.ts'
 import type { Root } from '../markup/refs.ts'
 import type { TypeValues } from './type-values.ts'
 import { GLOBAL_TYPES, GLOBAL_VALUES, LIBRARY_TYPES, ROOK_VALUES } from './builtins.ts'
-import { type ClassInfo, type Type, type TypeParam } from './types.ts'
+import { type ClassInfo, type FunctionType, type Type, type TypeParam } from './types.ts'
 
 // What the layers of the checker share: the options and results of `check`, scopes and bindings,
 // and the context of the function and the class being checked.
 
+export interface CompilerDecorator {
+  node: ast.DecoratorDeclaration
+  program: ast.Program
+  references: readonly SymbolReference[]
+  signature: FunctionType
+  errors: readonly Diagnostic[]
+  types: WeakMap<ast.Expression, Type>
+}
+
 export interface ModuleExports {
+  comptimeDecorators?: Map<string, CompilerDecorator>
   values: Map<string, Type>
   types: Map<string, Type>
   /** `export dec`: decorators have a namespace of their own. */
@@ -49,6 +59,8 @@ export interface Library {
 }
 
 export interface CheckOptions {
+  registeringMarkup?: boolean
+  extensionArguments?: Map<ast.DecoratorUse, FunctionType>
   strictSharedAccess?: boolean
   /** Called for imports of `.rk` modules; without it, every import is untyped (`any`). */
   importModule?: (specifier: string) => ImportResult
@@ -72,6 +84,8 @@ export interface CheckOptions {
 }
 
 export interface CheckResult {
+  expandedProgram?: ast.Program
+  extensionHelpers?: Set<ast.FuncDeclaration>
   diagnostics: Diagnostic[]
   /** Problems that do not stop compilation, e.g. a CSS selector that matches nothing. */
   warnings: Diagnostic[]

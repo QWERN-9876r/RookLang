@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts'
+import { compilerExports } from './compiler-api.ts'
 import { CheckerBase } from './base.ts'
 import type { DecoratorInfo, ModuleExports } from './context.ts'
 import { GLOBAL_TYPES } from './builtins.ts'
@@ -26,6 +27,7 @@ export abstract class ImportChecker extends CheckerBase {
   private exportsOf(source: ast.StringLiteral): ModuleExports | null {
     const specifier = source.value
 
+    if (specifier === 'rooklang/compiler') return compilerExports()
     if (specifier === SERVER_MODULE) {
       const http = this.options.importDeclarations?.('node:http')
       const types = http && 'exports' in http ? http.exports.types : null
@@ -73,6 +75,7 @@ export abstract class ImportChecker extends CheckerBase {
         ...new Set([
           ...exports.values.keys(),
           ...exports.types.keys(),
+          ...(exports.comptimeDecorators?.keys() ?? []),
           ...(exports.decorators?.keys() ?? []),
           ...(exports.components?.keys() ?? []),
         ]),
@@ -96,7 +99,14 @@ export abstract class ImportChecker extends CheckerBase {
       const decorator = exports.decorators?.get(name)
       const component = exports.components?.get(name)
 
-      if ([value, type, decorator, component].every((each) => each === undefined)) {
+      const extension = exports.comptimeDecorators?.get(name)
+
+      if (extension) {
+        into.comptimeDecorators ??= new Map()
+        into.comptimeDecorators.set(local.name, extension)
+      }
+
+      if ([value, type, decorator, component, extension].every((each) => each === undefined)) {
         this.error(`"${name}" is not exported by "${node.source.value}"`, imported)
         continue
       }

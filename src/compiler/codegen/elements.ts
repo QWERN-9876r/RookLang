@@ -1,10 +1,9 @@
 import type * as ast from '../ast.ts'
-import { widenLiterals } from '../checker/types.ts'
 import { constantAttributes } from '../markup/refs.ts'
 import { hasClass } from '../css/styles.ts'
 import { childrenInSvg, isSvgElement } from '../markup/svg.ts'
 import { isSimple } from './analysis.ts'
-import { CreationEmitter } from './creation.ts'
+import { CustomMarkupEmitter } from './custom-markup.ts'
 import {
   childSources,
   contentKind,
@@ -17,7 +16,7 @@ import { ARROW, arrayPattern } from './syntax.ts'
 export type { ControlStatement } from './element-helpers.ts'
 
 // Markup elements and their content. Live blocks delegate to ControlFlowEmitter.
-export abstract class ElementEmitter extends CreationEmitter {
+export abstract class ElementEmitter extends CustomMarkupEmitter {
   /** A tag that takes its component from a value; implemented by ComponentValueEmitter. */
   protected abstract valueTag(
     node: ast.ElementExpression,
@@ -25,7 +24,6 @@ export abstract class ElementEmitter extends CreationEmitter {
     live: Live | null,
   ): string
 
-  /** Inlines a component; implemented by ComponentEmitter. */
   protected abstract expand(
     node: ast.ElementExpression,
     component: ast.ComponentDeclaration,
@@ -77,7 +75,6 @@ export abstract class ElementEmitter extends CreationEmitter {
     else this.build(node, declaration, live)
   }
 
-  /** Where the updates of `const x = <markup>` go: markup at the top level of a component is live. */
   protected declaredLive(node: ast.ElementExpression): Live | null {
     return this.reactive?.topLevel.has(node) ? this.reactive : null
   }
@@ -87,15 +84,18 @@ export abstract class ElementEmitter extends CreationEmitter {
 
     const element = this.create(node.element, null)
 
-    this.line(`${this.contentTarget}.append(${element});`)
+    this.line(
+      this.contentTarget.startsWith('$$items')
+        ? `${this.contentTarget}.push(${element});`
+        : this.appendMarkup(this.contentTarget, [element]),
+    )
   }
 
-  /** A number for a generated name: `$$li1`, `$$updateCount2`, ... */
   protected override nextId(): number {
     return ++this.elementCount
   }
 
-  protected create(node: ast.ElementExpression, live: Live | null): string {
+  protected override create(node: ast.ElementExpression, live: Live | null): string {
     const component = this.componentOf(node)
     const value = this.tagValue(node)
 
@@ -114,14 +114,12 @@ export abstract class ElementEmitter extends CreationEmitter {
     return node.tag && node.value === null ? this.componentNamed(node.tag.name) : undefined
   }
 
-  /** `section.content` of `<section.content />`, or `Page` of `<Page />` with a variable `Page`. */
   protected tagValue(node: ast.ElementExpression): ast.Expression | null {
     if (node.value || !node.tag || !/^[A-Z]/.test(node.tag.name)) return node.value
 
     return this.componentNamed(node.tag.name) ? null : node.tag
   }
 
-  /** Markup that creates an element or a fragment, not a component. */
   protected isElement(node: ast.ElementExpression): boolean {
     return !this.componentOf(node) && !this.tagValue(node)
   }
@@ -136,6 +134,10 @@ export abstract class ElementEmitter extends CreationEmitter {
     live: Live | null,
   ): string {
     const tag = node.tag?.name ?? null
+    const custom = tag && this.schema?.elements.get(tag)
+
+    if (custom) return this.customBuild(node, declaration, live, custom)
+
     const svg = tag !== null && isSvgElement(tag, this.inSvg)
     const preset = this.presetElement(node)
     // A ref created the element with its constant attributes, so the markup only fills it in.
@@ -176,7 +178,10 @@ export abstract class ElementEmitter extends CreationEmitter {
       }
     }
 
-    // Bindings go last: `valueAsNumber` needs the `type` attribute to be set.
+    const destroy = this.domOperations?.destroy
+
+    if (destroy && tag) this.line(`$$onRemove(() => { ${this.operation(destroy, name)} });`)
+
     const bindings: ast.JsxAttribute[] = []
 
     for (const attribute of node.attributes) {
@@ -224,7 +229,7 @@ export abstract class ElementEmitter extends CreationEmitter {
     let pending: string[] = []
     let pendingCalls = false
     const flush = () => {
-      if (pending.length > 0) this.line(`${element}.append(${pending.join(', ')});`)
+      if (pending.length > 0) this.line(this.appendMarkup(element, pending))
       pending = []
       pendingCalls = false
     }
@@ -297,7 +302,7 @@ export abstract class ElementEmitter extends CreationEmitter {
 
               const text = this.once(expression)
 
-              this.line(`if (${text} != null) ${element}.append(${text});`)
+              this.line(`if (${text} != null) ${this.appendMarkup(element, [text])}`)
               break
             }
 
@@ -320,7 +325,7 @@ export abstract class ElementEmitter extends CreationEmitter {
     flush()
   }
 
-  protected withContentTarget<T>(element: string, emit: () => T): T {
+  protected override withContentTarget<T>(element: string, emit: () => T): T {
     const saved = this.contentTarget
 
     this.contentTarget = element
@@ -329,38 +334,6 @@ export abstract class ElementEmitter extends CreationEmitter {
     } finally {
       this.contentTarget = saved
     }
-  }
-
-  /**
-   * `{value}` that depends on state. Text becomes a text node whose data is replaced; other
-   * content is kept by the $$content helper, which replaces its nodes. Returns what to append.
-   */
-  protected liveChild(
-    expression: ast.Expression,
-    live: Live,
-    sources: ReadonlySet<Source>,
-  ): string {
-    const type = this.typeOf(expression)
-    const kind = type && widenLiterals(type).kind
-    const id = this.nextId()
-
-    if (kind === 'string' || kind === 'number') {
-      const text = this.liveExpression(expression)
-      const node = `$$text${id}`
-
-      this.line(`const ${node} = document.createTextNode(${text});`)
-      live.depend(sources, `${node}.data = ${text};`)
-
-      return node
-    }
-
-    const name = `$$content${id}`
-    const update = `$$updateContent${id}`
-
-    this.line(`const [${name}, ${update}] = $$content(${this.liveFunction(expression)});`)
-    live.depend(sources, `${update}();`)
-
-    return name
   }
 
   /**
@@ -387,7 +360,6 @@ export abstract class ElementEmitter extends CreationEmitter {
     for (const assignment of assignments) live.depend(sources, `${assignment};`)
   }
 
-  /** The expression itself, or a temporary when it cannot be repeated. */
   protected override once(node: ast.Expression): string {
     if (isSimple(node)) return this.expression(node, ARROW)
 

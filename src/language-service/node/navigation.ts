@@ -120,7 +120,8 @@ function hoverDetail(
     symbol?.space === 'type' ||
     detail === name.name ||
     detail === `class ${name.name}` ||
-    detail.startsWith('dec ')
+    detail.startsWith('dec ') ||
+    detail.startsWith('comptime dec ')
   )
     return detail
 
@@ -146,7 +147,7 @@ function functionHover(
   })
   const results = declaration.async ? awaitedResults(signature.results) : signature.results
 
-  return `${declaration.async ? 'async ' : ''}func ${name}${generics}(${params.join(', ')})${resultsToString(results)}`
+  return `${declaration.comptime ? 'comptime ' : ''}${declaration.async ? 'async ' : ''}func ${name}${generics}(${params.join(', ')})${resultsToString(results)}`
 }
 
 export function location(file: SourceFile, span: ast.NodeBase, filename?: string): EditorLocation {

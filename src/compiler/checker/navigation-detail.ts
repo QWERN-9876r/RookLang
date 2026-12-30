@@ -1,6 +1,25 @@
 import type * as ast from '../ast.ts'
 import type { DecoratorInfo } from './context.ts'
-import { typeToString, type Type } from './types.ts'
+import type { SymbolDeclaration } from './navigation-locations.ts'
+import { typeToString, type FunctionType, type Type } from './types.ts'
+
+export interface SymbolAt {
+  name: ast.Identifier
+  detail?: string
+  declaration?: ast.Identifier
+  declarationNode?: SymbolDeclaration
+  signature?: FunctionType
+  space?: 'value' | 'type' | 'decorator'
+}
+
+export type SymbolReference = Pick<SymbolAt, 'name' | 'space'> & { declaration: ast.Identifier }
+
+export interface Selection {
+  name: ast.Identifier
+  detail?: () => Type | string | null | undefined
+  declaration?: ast.Identifier
+  space?: SymbolAt['space']
+}
 
 export function describe(type: Type | null | undefined): string | undefined {
   return type && type.kind !== 'unknown' ? typeToString(type) : undefined

@@ -1,0 +1,15 @@
+{
+  "name": "rook-dom",
+  "version": "0.1.0",
+  "files": [
+    "index.rk"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "rook": {
+    "markup": true
+  },
+  "exports": {
+    ".": "./index.rk"
+  }
+}

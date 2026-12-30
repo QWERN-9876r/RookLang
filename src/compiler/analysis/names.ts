@@ -302,6 +302,7 @@ export function collectValueNames(
     case 'FuncDeclaration':
     case 'MethodDeclaration':
     case 'ConstructorDeclaration':
+    case 'ComptimeExpression':
     case 'FuncExpression':
     case 'ArrowFunction':
       visit(node.body)

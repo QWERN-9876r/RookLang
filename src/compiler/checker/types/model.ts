@@ -4,6 +4,7 @@ import type { Visibility } from '../../ast.ts'
 
 /** Types as the checker sees them, after names and aliases have been resolved. */
 export type Type =
+  | CodeType
   | SimpleType
   | ArrayType
   | NullableType
@@ -16,6 +17,11 @@ export type Type =
   | TypeParam
   | UnionType
   | LiteralType
+
+export interface CodeType {
+  kind: 'code'
+  type: Type
+}
 
 export interface SimpleType {
   integer?: 'int' | 'int32'
@@ -70,6 +76,7 @@ export interface NullableType {
 
 export interface FunctionType {
   kind: 'function'
+  comptime?: true | undefined
   params: Type[]
   /** How many parameters must be passed; the others may be left out (builtins only). */
   required: number
@@ -166,6 +173,8 @@ export interface ObjectType {
 }
 
 export interface ClassInfo {
+  /** Stable identity of an external TypeScript class across separate compiler programs. */
+  declarationKey?: string
   name: string
   superClass: ClassInfo | null
   /** Extends a JS class whose members are unknown. */

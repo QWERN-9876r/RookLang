@@ -93,5 +93,17 @@ export comp Decorators() {
       </li>
       <li>Not yet: an exported decorator that includes others.</li>
     </ul>
+    <p>
+      A <code>comptime dec</code> iterates over the component's state at build time.
+      <code>onWrite</code> inserts a log of the name and new value after each write.
+      Click the button to see the result.
+    </p>
+    <p>
+      The compiler calls the hook callback during compilation and inserts the returned code.
+      <code>onInit</code> runs after initialization. <code>onWrite</code> runs on every write,
+      even for the same value. <code>onChange</code> uses <code>Object.is</code> to compare
+      the old and new values. <code>afterUpdate</code> runs after dependent markup and effects.
+    </p>
+    <Example name="state-hooks" />
   </>
 }

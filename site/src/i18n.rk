@@ -205,8 +205,26 @@ export interface HomeStrings {
   clicks func(number) string
   toolsTitle string
   toolsText string
+  toolsLink string
   compareTitle string
   compareGoroutines string
+  workTitle string
+  workLead string
+  customMode string
+  workCompile string
+  workBack string
+  workHow string
+  workHint string
+  workSteps string
+  workMove string
+  workFail string
+  workZero string
+  workDom string
+  workPixi string
+  workCustom string
+  metaTitle string
+  metaBody string
+  metaLink string
   compareComponents string
   compareErrors string
   startTitle string
@@ -229,6 +247,7 @@ export interface SitePageData {
   examples any
   programs any
   handwrittenNames string[]
+  sources any
 }
 
 export dec sitePage(public data SitePageData) {}
@@ -244,8 +263,8 @@ const PATHS { home string; docs string; examples string; playground string; road
   roadmap: 'roadmap/',
 }
 
-export func setLanguage(text Strings, code any, programs any, current Page, handwrittenNames string[] = []) SitePageData {
-  const data SitePageData = { strings: text, current: current, examples: code, programs: programs, handwrittenNames: handwrittenNames }
+export func setLanguage(text Strings, code any, programs any, current Page, handwrittenNames string[] = [], sources any = null) SitePageData {
+  const data SitePageData = { strings: text, current: current, examples: code, programs: programs, handwrittenNames: handwrittenNames, sources: sources }
   activePage = data
   return data
 }

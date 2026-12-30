@@ -1,0 +1,59 @@
+import { Example } from '../../example.rk'
+
+export comp Comptime() {
+  return <>
+    <p>
+      Rook can evaluate functions, build values and generate typed code during compilation.
+      Use <code>comptime</code> when the inputs are known at build time.
+    </p>
+    <p>
+      Rook evaluates <code>area(12)</code> during compilation. A
+      <code>comptime func</code> can call an ordinary function such as <code>square</code>.
+      The generated JS initializes <code>size</code> to 144.
+    </p>
+    <p>
+      The <code>comptime</code> block computes the squares of 0 through 3.
+      The generated JS contains the array <code>[0, 1, 4, 9]</code>.
+    </p>
+    <p>
+      In <code>quote</code>, <code>$x</code> inserts a runtime expression.
+      Rook evaluates <code>{'${index * 8}'}</code> during compilation.
+      The call <code>move(left, 3)</code> becomes <code>left + 24</code>.
+    </p>
+    <p>
+      A <code>comptime dec</code> receives a description of the function during
+      compilation. <code>@traceCall</code> inserts a log of the function name at
+      the start of <code>cube</code>. Each call runs the generated code.
+    </p>
+    <p>
+      A <code>Code&lt;number&gt;</code> parameter captures the expression itself.
+      Each splice inserts a copy. With <code>$x + $x</code>, passing <code>next()</code>
+      calls it twice. Bind the result to a local inside the quote to evaluate it once.
+    </p>
+    <Example name="comptime" />
+    <h2>Evaluation</h2>
+    <p>
+      A <code>comptime func</code> is local to its module. Call it directly and supply all
+      arguments. Ordinary functions can also run at build time. Rook keeps their JS
+      when runtime code still calls them. A block returns one value, including nested
+      arrays of numbers, strings, booleans or null.
+    </p>
+    <p>
+      The evaluator supports local variables, branches, loops and recursion. It rejects
+      runtime inputs and side effects such as logging. A module has a budget of
+      100,000 evaluation steps and an expression depth limit of 128.
+    </p>
+    <h2>rooklang/compiler</h2>
+    <p>
+      Import <code>Function</code> or <code>Component</code> for the first parameter of
+      <code>comptime dec</code>. Both expose <code>name</code>, <code>before</code> and
+      <code>diagnostics</code>. A function exposes <code>params</code>, <code>result</code>
+      and <code>replace</code>. A component exposes <code>props</code>, <code>states</code>
+      and <code>markup</code>. The decorator and compiler import disappear from the JS.
+    </p>
+    <p>
+      See <a href="../decorators/">Decorators</a> for state hooks and
+      <a href="../markup/">Markup</a> for custom tags, automatic <code>@dom</code> and PixiJS.
+    </p>
+  </>
+}

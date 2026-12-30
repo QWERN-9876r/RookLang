@@ -1,0 +1,23 @@
+// comptime.js
+
+const size = 144;
+console.log(size);
+
+const table = [0, 1, 4, 9];
+
+console.log(table);
+
+let left = 10;
+const position = left + 24;
+console.log(position);
+
+function cube(n) {
+  console.log("cube");
+  return n * n * n;
+}
+
+console.log(cube(3));
+
+// comptime.d.ts
+
+export {};

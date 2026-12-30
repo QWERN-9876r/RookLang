@@ -1,6 +1,7 @@
 // Раздел «Разметка» русского гайда; разделы перечислены в guide.rk.
 
 import { Callout } from '#rook-ui/callout.rk'
+import { CodeView } from '../../code-view.rk'
 import { Example } from '../../example.rk'
 
 export comp Markup() {
@@ -37,5 +38,46 @@ export comp Markup() {
       {' '}<code>switch</code>: элементы в их блоках становятся содержимым.
     </p>
     <Example name="markup-flow" />
+    <p>
+      Декоратор <code>comptime dec</code> задаёт теги для одного компонента.
+      В <code>Caption</code> тег <code>text</code> имеет тип <code>Label</code>,
+      а <code>fontSize</code> получает тип свойства <code>size</code>.
+      Компилятор создаёт экземпляр <code>Label</code> и записывает значения в его поля.
+      Нажмите кнопку, чтобы изменить состояние и обновить текст.
+    </p>
+    <p>
+      Схема действует в одном компоненте. Под <code>@pixijs</code> тег
+      <code>text</code> создаёт объект PixiJS. Внутри <code>svg</code> обычного
+      компонента тот же тег создаёт элемент SVG. Редактор предлагает атрибуты
+      и события из действующей схемы.
+    </p>
+    <Example name="custom-markup" />
+    <p>
+      Декоратор <code>@dom</code> задаёт операции создания узлов, вставки, обновления текста,
+      регистрации событий и удаления через <code>quote</code>. Компилятор раскрывает их
+      при сборке. Обычные компоненты используют их автоматически. В примере декоратор указан явно.
+    </p>
+    <Example name="dom-operations" />
+    <p>
+      Пакет <code>rook-pixi</code> задаёт теги для PixiJS через <code>@pixijs</code>.
+      Компонент <code>Canvas</code> принимает узлы сцены и возвращает элемент
+      <code>canvas</code>. Запустите <code>npm run pixi:dev</code> из корня репозитория.
+    </p>
+    <CodeView code={`import { pixijs, Canvas } from 'rook-pixi'
+
+@pixijs
+comp View() {
+  state count = 0
+  return <container>
+    <text x={20} y={20} fontSize={32} fill="#ffffff" onPointerTap={count++}>{count}</text>
+  </container>
+}
+
+export comp Board() {
+  return <>
+    <h1>Board</h1>
+    <Canvas><View /></Canvas>
+  </>
+}`} />
   </>
 }

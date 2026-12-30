@@ -1,6 +1,7 @@
 import type * as ast from '../ast.ts'
 import { inferContext } from '../analysis/context-needs.ts'
 import { checkUnusedHooks } from '../analysis/hooks.ts'
+import { checkExtensions } from './extensions.ts'
 import { NavigationChecker } from './navigation.ts'
 import type { CheckOptions, CheckResult } from './context.ts'
 
@@ -21,6 +22,10 @@ export type {
 class Checker extends NavigationChecker {
   run(): CheckResult {
     this.checkStatementList(this.program.body, true)
+    for (const [use, signature] of this.options.extensionArguments ?? []) {
+      this.checkArguments(signature, use.arguments, use)
+    }
+
     this.checkEndlessRecursion()
     this.checkIterators()
     this.checkHtmlTags()
@@ -72,6 +77,10 @@ class Checker extends NavigationChecker {
 }
 
 export function check(program: ast.Program, options: CheckOptions = {}): CheckResult {
+  return checkExtensions(program, options, checkRaw)
+}
+
+function checkRaw(program: ast.Program, options: CheckOptions): CheckResult {
   const checkedProgram = checkUnusedHooks(program)
 
   inferContext(checkedProgram, options.importModule)

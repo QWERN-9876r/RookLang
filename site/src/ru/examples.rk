@@ -1,6 +1,7 @@
 // The entry module of the Russian page of examples.
 
 import { EXAMPLES, PROGRAMS, HANDWRITTEN_NAMES } from 'virtual:examples/ru'
+import { GENERATED, HANDWRITTEN } from 'virtual:examples-handwritten/ru'
 import { renderExamples } from '../examples/page.rk'
 import { startPage } from '../layout/router.ts'
 import { setLanguage, siteRoot } from '../i18n.rk'
@@ -8,7 +9,7 @@ import { CASES } from './cases.rk'
 import { STRINGS } from './strings.rk'
 
 export func render() {
-  const page = setLanguage(STRINGS, EXAMPLES, PROGRAMS, 'examples', HANDWRITTEN_NAMES)
+  const page = setLanguage(STRINGS, EXAMPLES, PROGRAMS, 'examples', HANDWRITTEN_NAMES, { generated: GENERATED, handwritten: HANDWRITTEN })
   renderExamples(page, CASES)
 }
 

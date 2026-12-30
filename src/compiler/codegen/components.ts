@@ -1,4 +1,6 @@
 import type * as ast from '../ast.ts'
+import { defaultDom } from '../markup/default-dom.ts'
+import { schemaOf } from '../markup/schema.ts'
 import { isDecoratorArgument } from '../analysis/decorators.ts'
 import { attrsParam } from '../markup/attrs.ts'
 import { ownRoot } from '../markup/refs.ts'
@@ -197,8 +199,14 @@ export abstract class ComponentEmitter extends StyleEmitter {
     if (component.params.some((param) => param.name.name === 'children')) {
       const fragment = `$$children${this.nextId()}`
 
-      this.line(`const ${fragment} = document.createDocumentFragment();`)
-      this.children(fragment, node.children, live)
+      if (schemaOf(component)?.children) {
+        this.line(`const ${fragment} = [];`)
+        this.customChildren(fragment, node.children, live)
+      } else {
+        this.line(`const ${fragment} = document.createDocumentFragment();`)
+        this.children(fragment, node.children, live)
+      }
+
       values.set('children', fragment)
     }
 
@@ -286,7 +294,7 @@ export abstract class ComponentEmitter extends StyleEmitter {
       const own = this.takesRoot(component) ? ownRoot(component) : null
       const preset =
         own && typeof own !== 'string' ? { node: own, name: '$$root', created: false } : null
-      const params = this.parameters(component.params, '')
+      const params = this.parameters(component.params, '', !!schemaOf(component)?.children)
       // The functions that write bound properties into the caller and the element of a ref come
       // as `this`, not after the properties: a value of a type with more properties passes those
       // after its own, which the function does not take, `comp()` as `comp(id string)`.
@@ -320,9 +328,16 @@ export abstract class ComponentEmitter extends StyleEmitter {
     ending: Ending,
     label: string | null,
   ): void {
-    this.withBrowserContext(component, ending, reactive, () =>
-      this.componentBody(component, result, reactive, ending, label),
-    )
+    const saved = this.schema
+
+    this.schema = schemaOf(component) ?? defaultDom()
+    try {
+      this.withBrowserContext(component, ending, reactive, () =>
+        this.componentBody(component, result, reactive, ending, label),
+      )
+    } finally {
+      this.schema = saved
+    }
   }
 
   private componentBody(

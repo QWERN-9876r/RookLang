@@ -1,4 +1,5 @@
 import type * as ast from '../ast.ts'
+import { schemaOf, setSchema } from '../markup/schema.ts'
 import { browserProviders } from '../markup/browser-context.ts'
 import { decoratorReferences } from './context-needs.ts'
 import { type CopyListener, originOf, renamer } from './decorator-copy.ts'
@@ -264,6 +265,9 @@ export function decorate(
 
   if (!server) applied.providers = browserProviders(component, decorators, prefixes)
 
+  const schema = schemaOf(component)
+
+  if (schema) setSchema(applied, schema)
   ownStarts.set(applied, setup.length)
 
   return applied

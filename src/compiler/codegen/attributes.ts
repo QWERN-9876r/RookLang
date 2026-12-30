@@ -6,14 +6,12 @@ import { eventName, mentions } from './element-helpers.ts'
 import type { Live, Source } from './reactive.ts'
 import { ARROW } from './syntax.ts'
 import { rootsOf } from './shared.ts'
-import { UpdateEmitter } from './updates.ts'
+import { MarkupOperationsEmitter } from './markup-operations.ts'
 
 // Attributes of elements: properties, setAttribute, styles, `bind:` and event handlers.
 
-export abstract class AttributeEmitter extends UpdateEmitter {
+export abstract class AttributeEmitter extends MarkupOperationsEmitter {
   // Implemented by later layers: the checking of statements, expressions and markup calls each other.
-
-  protected abstract nextId(): number
 
   protected abstract once(node: ast.Expression): string
 
@@ -32,6 +30,10 @@ export abstract class AttributeEmitter extends UpdateEmitter {
   /** `document.createElement("div")`, or `createElementNS` for an SVG element. */
   protected createElement(tag: string, svg: boolean): string {
     const quoted = JSON.stringify(tag)
+    const create = this.domOperations?.create
+
+    if (!svg && create) return this.operation(create, quoted)
+
     // Markup uses the browser's document even when the program has a local binding named document.
     const dom = this.lookup('document') ? 'globalThis.document' : 'document'
 
@@ -109,9 +111,7 @@ export abstract class AttributeEmitter extends UpdateEmitter {
     if (/^on[A-Z]/.test(name)) {
       this.inHandler++
       try {
-        this.line(
-          `${element}.addEventListener(${JSON.stringify(eventName(name))}, ${this.handler(value)});`,
-        )
+        this.line(this.listen(element, eventName(name), this.handler(value)))
       } finally {
         this.inHandler--
       }
@@ -349,7 +349,7 @@ export abstract class AttributeEmitter extends UpdateEmitter {
         }
       })
 
-      this.line(`${element}.addEventListener(${JSON.stringify(event)}, () => ${body});`)
+      this.line(this.listen(element, event, `() => ${body}`))
     } finally {
       this.inHandler--
     }

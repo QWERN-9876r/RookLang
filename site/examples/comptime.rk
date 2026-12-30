@@ -1,0 +1,41 @@
+func square(x number) number {
+  return x * x
+}
+
+comptime func area(side number) number {
+  return square(side)
+}
+
+const size = area(12)
+console.log(size)
+
+const table = comptime {
+  let values number[] = []
+  for let i = 0; i < 4; i++ {
+    values.push(square(i))
+  }
+  return values
+}
+
+console.log(table)
+
+comptime func move(x Code<number>, index number) Code<number> {
+  return quote { $x + ${index * 8} }
+}
+
+let left = 10
+const position = move(left, 3)
+console.log(position)
+
+import { Function } from 'rooklang/compiler'
+
+comptime dec traceCall(target Function) {
+  target.before(quote { console.log(${target.name}) })
+}
+
+@traceCall
+func cube(n number) number {
+  return n * n * n
+}
+
+console.log(cube(3))

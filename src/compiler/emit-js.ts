@@ -6,6 +6,8 @@ import type * as ast from './ast.ts'
 import type { CheckResult } from './checker/checker.ts'
 import { workerComments } from './codegen/comments.ts'
 import type { ImportedComponent } from './codegen/imported.ts'
+import { schemaOf } from './markup/schema.ts'
+import { markupExports } from './markup/dependencies.ts'
 import { generateJs } from './codegen/js.ts'
 import type { ImportedDecorator } from './codegen/options.ts'
 import type { CompileResult, CoreCompileOptions } from './compile.ts'
@@ -39,6 +41,7 @@ export function emitJs(
   const rewriteImports = options.rewriteImports ?? true
   const jsOptions = {
     source,
+    markupExports: markupExports(program, checked?.exports.comptimeDecorators),
     rewriteImports,
     types: checked?.types,
     typeValues: checked?.typeValues,
@@ -181,7 +184,7 @@ function importedCode(
   const shared = new Map<string, string>()
 
   for (const statement of program.body) {
-    if (statement.kind !== 'ImportDeclaration' || !statement.source.value.endsWith('.rk')) {
+    if (statement.kind !== 'ImportDeclaration') {
       continue
     }
 
@@ -199,7 +202,7 @@ function importedCode(
       if (component) {
         components.set(specifier.local.name, {
           node: component.node,
-          inline: component.inline,
+          inline: schemaOf(component.node) ? null : component.inline,
           types: component.expressionTypes,
           root: component.root ?? 'is not known in advance',
         })

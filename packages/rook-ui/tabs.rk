@@ -8,9 +8,41 @@ export interface TabItem {
   label string
 }
 
-export comp Tabs(items TabItem[], active string, onSelect func(string), idPrefix string = '', label string = '', children Content) {
+export comp Tabs(items TabItem[], active string, onSelect func(string), idPrefix string = '', label string = '', pills bool = false, children Content) {
   const names any = label != '' ? { 'aria-label': label } : {}
-  return <div class={styles.tabs} role="tablist" {...names}>
+  ref bar
+  ref indicator
+
+  func align() {
+    const selected = bar.querySelector('[aria-selected="true"]')
+    if selected == null {
+      indicator.style.width = '0px'
+      return
+    }
+    const box = selected.getBoundingClientRect()
+    const left = box.left - bar.getBoundingClientRect().left + bar.scrollLeft
+    indicator.style.transform = `translateX(${left}px)`
+    indicator.style.width = `${box.width}px`
+  }
+
+  effect {
+    if active != '' {
+      const frame = requestAnimationFrame(align)
+      defer cancelAnimationFrame(frame)
+    }
+  }
+
+  mount {
+    const observer = new ResizeObserver(align)
+    observer.observe(bar)
+    for tab in bar.querySelectorAll('button') {
+      observer.observe(tab)
+    }
+    defer observer.disconnect()
+  }
+
+  return <div ref={bar} class={[styles.tabs, pills ? styles.pills : null]} role="tablist" {...names}>
+    <span ref={indicator} class={styles.indicator} aria-hidden="true" />
     {for item in items {
         const attrs any = idPrefix != '' ? { id: idPrefix + item.id } : {}
         <button
@@ -26,4 +58,17 @@ export comp Tabs(items TabItem[], active string, onSelect func(string), idPrefix
       }}
     <div class={styles.actions}>{children}</div>
   </div>
+}
+
+// Restart the reveal on a selection change while keeping the panel's children mounted.
+export comp TabPanel(active string, children Content) {
+  ref panel
+  effect {
+    if active != '' {
+      panel.classList.remove(styles.reveal)
+      panel.getBoundingClientRect()
+      panel.classList.add(styles.reveal)
+    }
+  }
+  return <div ref={panel} role="tabpanel">{children}</div>
 }

@@ -111,6 +111,13 @@ export function completeModule(
     word?.kind === 'JsxName' ||
     tokens.some((each) => each.kind === 'JsxTagOpen' && each.end === start)
   ) {
+    if (word?.kind === 'JsxName' && source.slice(start - 1, start) === '<') {
+      // Keep the closing name in sync when replacing the opening name with the cursor.
+      const closing = '</' + word.text + '>'
+
+      attempts.splice(1, 0, before + after.replace(closing, () => '</' + CURSOR + '>'))
+    }
+
     attempts.splice(1, 0, `${before} />${after}`)
   }
 

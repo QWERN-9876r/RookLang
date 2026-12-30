@@ -25,6 +25,12 @@ the errors and warnings that `rook build` would print, and it completes:
   into `import { ... }` of that file if the module has one, else on a new line after the last
   import.
 
+For `comptime dec`, the editor suggests types from `rooklang/compiler`, compiler
+API methods and applicable decorators after `@`. In custom markup such as
+`@pixijs`, tag, property and event suggestions come from the component schema.
+Hover over a decorator, tag or attribute to see its type. `F12` opens the
+decorator declaration, including one in a package.
+
 In `import { ... } from` and `export { ... } from`, completion offers names from the selected
 module. In the path string it offers files and directories with `index.rk`. Auto-import writes
 `./ui` for `ui/index.rk`.

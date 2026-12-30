@@ -33,7 +33,6 @@ export abstract class ExpressionChecker extends FunctionChecker {
   /** `go work(x)`: a Promise of the result; implemented by GoroutineChecker. */
   protected abstract checkGo(node: ast.GoExpression): Type
 
-  /** `chan<number>(10)`; implemented by ChannelChecker. */
   protected abstract checkChan(node: ast.ChanExpression): Type
 
   protected abstract checkStreamChan(node: ast.StreamChanExpression): Type
@@ -44,13 +43,11 @@ export abstract class ExpressionChecker extends FunctionChecker {
 
   protected abstract checkDecode(node: ast.DecodeExpression): Type
 
-  /** `[1, 2]`; implemented by ArrayLiteralChecker. */
   protected abstract checkArrayLiteral(node: ast.ArrayLiteral, expected: Type | null): Type
 
   protected abstract checkTryExpression(node: ast.TryExpression): Type
   protected abstract checkTaggedTemplate(node: ast.TaggedTemplateExpression): Type
 
-  /** `byte[]("text")`; implemented by BytesChecker. */
   protected abstract checkConversion(node: ast.ConversionExpression): Type
 
   protected abstract checkMake(node: ast.MakeExpression): Type
@@ -129,6 +126,11 @@ export abstract class ExpressionChecker extends FunctionChecker {
 
       case 'ObjectLiteral':
         return this.checkObjectLiteral(node, expected)
+
+      case 'QuoteExpression':
+      case 'SpliceExpression':
+      case 'ComptimeExpression':
+        return this.checkStage(node, expected)
 
       case 'FuncExpression':
         return this.checkFuncExpression(node)

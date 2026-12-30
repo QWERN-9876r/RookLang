@@ -44,7 +44,7 @@ export function format(
     })),
   ].sort((a, b) => a.start - b.start)
   const infix = infixTokens(syntax.program, written)
-  const jsxBraces = jsxExpressionBraces(syntax.program, written)
+  const braces = expressionBraces(syntax.program, written)
   const first = parts[0]
 
   if (!first) return { code: '', diagnostics: [] }
@@ -85,7 +85,7 @@ export function format(
           eol.repeat(Math.min(lines, 2)) +
           indentation(indent + Number(attribute) - offset, indentUnit)
       } else {
-        text += separator(previous, part, gap, infix, inTag, jsxBraces)
+        text += separator(previous, part, gap, infix, inTag, braces)
       }
     }
 
@@ -166,15 +166,15 @@ function separator(
   gap: string,
   infix: Set<number>,
   tag: boolean,
-  jsxBraces: Set<number>,
+  braces: Set<number>,
 ): string {
   const a = left.kind
   const b = right.kind
 
   if (a === 'comment' || b === 'comment') return ' '
   if (tag && (a === '=' || b === '=')) return ''
-  if ((a === '{' && jsxBraces.has(left.start)) || (b === '}' && jsxBraces.has(right.start)))
-    return ''
+  if (left.text === '$' && b === '{' && braces.has(right.start)) return ''
+  if ((a === '{' && braces.has(left.start)) || (b === '}' && braces.has(right.start))) return ''
   if (b === 'JsxTagEnd' || a === 'JsxTagOpen' || a === 'JsxCloseTagOpen') return ''
   if (b === 'JsxSelfClose') return ' '
   if (infix.has(left.start) || infix.has(right.start) || assignments.test(a) || assignments.test(b))
@@ -237,10 +237,14 @@ function infixTokens(program: ast.Program, tokens: Token[]): Set<number> {
   return offsets
 }
 
-function jsxExpressionBraces(program: ast.Program, tokens: Token[]): Set<number> {
+function expressionBraces(program: ast.Program, tokens: Token[]): Set<number> {
   const offsets = new Set<number>()
   const visit = (node: ast.Node): void => {
-    if (
+    if (node.kind === 'SpliceExpression') {
+      const opening = tokens[lowerBound(tokens, node.start) + 1]
+
+      if (opening?.kind === '{') addPair(opening.start, node.end)
+    } else if (
       node.kind === 'JsxExpressionContainer' ||
       node.kind === 'JsxStatementContainer' ||
       node.kind === 'JsxSpreadAttribute'

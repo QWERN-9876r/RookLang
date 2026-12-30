@@ -1,7 +1,13 @@
 const loadingDotsImport =
   /^import[ \t]+\{\s*LoadingDots\s*\}[ \t]+from[ \t]+(['"])#rook-ui\/loading-dots\.rk\1[ \t]*$/m
 
-export function canRunExample(source: string): boolean {
+// Only the prebuilt catalog modules can supply Three.js. The compiler-only path
+// for edited playground programs has no module loader.
+export function canRunExample(source: string, prebuilt = false): boolean {
+  if (prebuilt) {
+    source = source.replaceAll(/^import \{[^}]+\} from (['"])(?:three|rooklang\/compiler)\1$/gm, '')
+  }
+
   return !source.replace(loadingDotsImport, '').includes('import ')
 }
 

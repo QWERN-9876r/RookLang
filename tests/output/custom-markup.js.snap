@@ -1,0 +1,47 @@
+// custom-markup.js
+
+import { $$append } from "rooklang/runtime";
+
+class Label {
+  element = document.createElement('span');
+  size = 16;
+}
+
+// <Board>
+let $$board1;
+{
+  let count = 0;
+  // <Caption>
+  let $$caption3;
+  let $$setValue4;
+  {
+    let value = count;
+    const $$text6 = new Label();
+    $$text6.size = 20;
+    $$text6.element.textContent = String(value);
+
+    $$setValue4 = ($$value) => {
+      value = $$value;
+      $$text6.element.textContent = String(value);
+    };
+
+    $$caption3 = $$text6;
+  }
+  const label = $$caption3;
+  const $$button7 = document.createElement("button");
+  $$button7.addEventListener("click", () => {
+    count++;
+    $$setValue4(count);
+  });
+  $$append($$button7, label.element);
+  $$board1 = $$button7;
+}
+document.body.append($$board1);
+
+// custom-markup.d.ts
+
+declare class Label {
+    element: any;
+    size: number;
+}
+export {};

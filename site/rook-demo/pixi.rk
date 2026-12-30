@@ -1,0 +1,46 @@
+import { Texture } from 'pixi.js'
+import { pixijs } from 'rook-pixi'
+
+@pixijs
+export comp Piece(start number, move func(number), image Texture) {
+  state step = start
+  state x = position(start)
+  let frame = 0
+
+  func position(n number) number {
+    return 64 * (4 - Math.abs(n % 8 - 4))
+  }
+
+  func slide(to number) {
+    cancelAnimationFrame(frame)
+    if matchMedia('(prefers-reduced-motion: reduce)').matches {
+      x = to
+      return
+    }
+
+    const from = x
+    const began = performance.now()
+    func tick(now number) {
+      if sprite.destroyed {
+        return
+      }
+      const t = Math.min(1, Math.max(0, now - began) / 220)
+      x = from + (to - from) * (1 - Math.pow(1 - t, 3))
+      if t < 1 {
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+  }
+
+  func advance() {
+    step++
+    slide(position(step))
+    move(step)
+  }
+
+  const sprite = <sprite texture={image} x={x}
+    width={64} height={96}
+    onPointerTap={advance()} />
+  return sprite
+}

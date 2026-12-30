@@ -1,3 +1,4 @@
+import { rookDemo } from './site/rook-demo.ts'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
@@ -39,7 +40,8 @@ const EXAMPLES: Record<string, string> = {
  * first drawn. Loaded later, they would grow after the browser had scrolled to a link like
  * `#state`, and the text would jump.
  *
- * Each program has its own lazy module for the JavaScript tab and the sandbox.
+ * The catalog imports display text up front. Executable programs and their dependencies
+ * stay in lazy modules for the sandbox.
  * `HANDWRITTEN` has the same programs written in JavaScript by hand, for the examples that compare
  * the two: the files of js/<name>/, `<name>.js` first.
  */
@@ -48,6 +50,21 @@ function examples(): Plugin {
   const programPrefix = 'virtual:program/'
   const tracePrefix = 'virtual:trace/'
   const handwrittenPrefix = 'virtual:examples-handwritten/'
+  const compiled = new Map<string, ReturnType<typeof buildProgram>>()
+
+  function compileExample(input: string, trace: boolean) {
+    if (trace) return buildProgram(input, { markup: markupOf(input), trace })
+
+    const cached = compiled.get(input)
+
+    if (cached) return cached
+
+    const built = buildProgram(input, { markup: markupOf(input) })
+
+    compiled.set(input, built)
+
+    return built
+  }
 
   return {
     name: 'rooklang-examples',
@@ -87,7 +104,7 @@ function examples(): Plugin {
         const loadingDots = read(join(site, '../packages/rook-ui/loading-dots.rk'))
         const input = inlineExampleUi(source, loadingDots)
         const trace = prefixMatch === tracePrefix
-        const built = buildProgram(input, { markup: markupOf(source), trace })
+        const built = compileExample(input, trace)
         const loader = trace
           ? ''
           : `export const loadTrace = () => import('${tracePrefix}${language}/${program}');`
@@ -101,6 +118,7 @@ ${loader}`
       const programs: string[] = []
       const handwritten: Record<string, { name: string; code: string }[]> = {}
       const handwrittenNames: string[] = []
+      const generated: Record<string, string> = {}
 
       for (const file of readdirSync(dir).sort()) {
         if (!file.endsWith('.rk') || file === 'map-editor.rk') continue
@@ -127,11 +145,17 @@ ${loader}`
           a === `${example}.js` ? -1 : b === `${example}.js` ? 1 : a.localeCompare(b),
         )
 
-        if (prefixMatch === handwrittenPrefix)
+        if (prefixMatch === handwrittenPrefix) {
+          const source = read(join(dir, example + '.rk'))
+          const loadingDots = read(join(site, '../packages/rook-ui/loading-dots.rk'))
+
+          generated[example] = compileExample(inlineExampleUi(source, loadingDots), false).data.code
           handwritten[example] = files.map((name) => ({
             name,
             code: read(join(dir, 'js', example, name)),
           }))
+        }
+
         handwrittenNames.push(example)
       }
 
@@ -144,7 +168,8 @@ ${loader}`
         ].join('\n')
       }
 
-      return `export const HANDWRITTEN = ${JSON.stringify(handwritten)};`
+      return `export const HANDWRITTEN = ${JSON.stringify(handwritten)};
+export const GENERATED = ${JSON.stringify(generated)};`
     },
   }
 }
@@ -287,6 +312,7 @@ export default defineConfig({
   },
   plugins: [
     rook({ declarations: false }),
+    rookDemo(site),
     sandboxProfiler(),
     examples(),
     languageChunks(site),

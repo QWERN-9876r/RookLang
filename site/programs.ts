@@ -13,7 +13,7 @@ export function buildProgram(source: string, options: BrowserOptions) {
     : ''
   const imports = [
     ...result.code.matchAll(
-      /^import \{([\s\w$,]+)\} from "rooklang\/runtime(?:\/flatbuffers)?";/gm,
+      /^import \{([\s\w$,]+)\} from (["'])(?:rooklang\/runtime(?:\/flatbuffers)?|three)\2;/gm,
     ),
   ]
   const bindings = imports.flatMap((match) =>
@@ -27,6 +27,7 @@ export function buildProgram(source: string, options: BrowserOptions) {
   const data = { code: options.trace ? '' : result.code, worker, errors: [], executable }
 
   return {
+    data,
     imports: imports.map((match) => match[0]).join('\n'),
     value: `{ ...${JSON.stringify(data)}, runtime: { ${bindings.join(', ')} } }`,
   }

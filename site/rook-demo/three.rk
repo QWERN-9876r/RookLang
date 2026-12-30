@@ -1,0 +1,51 @@
+import { Component } from 'rooklang/compiler'
+import { Mesh, BoxGeometry, MeshNormalMaterial } from 'three'
+import { Scene, PerspectiveCamera, WebGLRenderer } from 'three'
+
+class Cube extends Mesh {
+  constructor() {
+    super(new BoxGeometry(), new MeshNormalMaterial())
+  }
+
+  set angle(value number) {
+    this.rotation.y = value
+  }
+}
+
+comptime dec threejs(target Component) {
+  target.markup.element('cube', Cube)
+}
+
+@threejs
+comp Model() {
+  return <cube angle={0.6} />
+}
+
+comptime dec scene(target Component) {
+  target.markup.children(Cube)
+}
+
+@scene
+comp Canvas(children Content) {
+  const canvas = <canvas width={320} height={180} />
+  mount {
+    const scene = new Scene()
+    const camera = new PerspectiveCamera(45, 320 / 180, 0.1, 100)
+    camera.position.z = 4
+    for child in children {
+      scene.add(child)
+    }
+    const renderer = new WebGLRenderer({ canvas: canvas })
+    renderer.render(scene, camera)
+    defer {
+      for child in children {
+        child.geometry.dispose()
+        child.material.dispose()
+      }
+      renderer.dispose()
+    }
+  }
+  return canvas
+}
+
+document.body.append(<Canvas><Model /></Canvas>)

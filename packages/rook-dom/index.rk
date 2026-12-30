@@ -1,0 +1,13 @@
+import { Component } from 'rooklang/compiler'
+
+export comptime dec dom(target Component) {
+  const markup = target.markup
+  markup.create((tag) => quote { document.createElement($tag) })
+  markup.text((value) => quote { document.createTextNode($value) })
+  markup.updateText((node, value) => quote { $node.data = $value })
+  markup.append((parent, child) => quote { $parent.append($child) })
+  markup.event((node, name, handler) => quote {
+      $node.addEventListener($name, $handler)
+    })
+  markup.remove((parent, child) => quote { $child.remove() })
+}

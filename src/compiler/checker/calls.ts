@@ -54,8 +54,17 @@ export abstract class CallChecker extends CallbackCallChecker {
       return UNKNOWN
     }
 
+    const unwrap = (type: Type) => (type.kind === 'code' ? type.type : type)
+    const callable =
+      signature.comptime && !this.compiling
+        ? {
+            ...signature,
+            params: signature.params.map(unwrap),
+            results: signature.results.map(unwrap),
+          }
+        : signature
     const { results } = this.checkOverloads(
-      listenerOverloads(signature, node.arguments, (name) => this.checkIdentifier(name)),
+      listenerOverloads(callable, node.arguments, (name) => this.checkIdentifier(name)),
       node.arguments,
       node,
       expected,
