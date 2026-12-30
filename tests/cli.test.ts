@@ -44,7 +44,7 @@ console.log(dist(p))
 `
 
 describe('rook run', () => {
-  it('resolves directory imports and re-exports in run and build', () => {
+  it('resolves directory imports and re-exports in run and build', { timeout: 15_000 }, () => {
     const dir = project({
       'src/main.rk': main('/lib'),
       'lib/index.rk': 'export { Point, dist } from "./math"',

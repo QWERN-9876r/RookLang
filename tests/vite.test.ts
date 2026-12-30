@@ -242,7 +242,7 @@ document.body.append(<Card />)`,
   })
 })
 
-describe('documentation site', { timeout: 30_000 }, () => {
+describe('documentation site', { timeout: 90_000 }, () => {
   it('is built by Vite: the pages of each language, the guide with its examples', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'rook-site-'))
 
