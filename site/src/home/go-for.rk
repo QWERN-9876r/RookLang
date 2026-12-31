@@ -9,7 +9,7 @@ import { encode } from '../code-link.rk'
 import { highlight } from '../highlight.rk'
 import { pageHref, text } from '../i18n.rk'
 import { Reveal } from '../layout/reveal.rk'
-import { filesOf, momentAt, scriptOf, stepAt } from '../stage/array.rk'
+import { filesOf, momentAt, rooksFor, scriptOf, stepAt } from '../stage/array.rk'
 import { arrayView, drawArrayScene } from '../stage/array-scene.rk'
 import { makeDust } from '../stage/board.rk'
 import { View } from '../stage/camera.rk'
@@ -19,11 +19,6 @@ import styles from './go-for.module.css'
 
 /** The positions of the line of time. */
 const NOTCHES = 1000
-
-/** A rook for each of the 14 cores of the measurement where the screen has the room for them. */
-func rooksFor(width number) number {
-  return width < 640 ? 4 : width < 1100 ? 8 : 14
-}
 
 export comp GoFor() {
   const t = text()

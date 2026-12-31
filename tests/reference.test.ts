@@ -103,6 +103,8 @@ describe('static Rook reference', () => {
       expect(links.slice(0, 2)).toEqual([`${SITE}${style}index.md`, `${SITE}${practices}index.md`])
       expect(styleHtml).toContain('UPPER_SNAKE_CASE')
       expect(styleMarkdown).toContain('MAX_RETRIES')
+      expect(styleMarkdown).toContain('const OFFSETS = comptime {')
+      expect(styleHtml).toContain('comptime dec')
       expect(styleMarkdown).toContain(`${practices}index.md`)
       expect(practicesMarkdown).toContain(`${style}index.md`)
       expect(practicesMarkdown).toContain('hook useCartForm')

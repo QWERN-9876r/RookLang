@@ -75,15 +75,22 @@ export func drawBoardAt(
       continue
     }
     const left = fog((near + far) / 2)
+    // All squares in a rank share the same two paints.
+    const darkPaint = rgba(IVORY, 0.034 * left)
+    const lightPaint = rgba(IVORY, 0.082 * left)
     for let file = 0; file < files; file++ {
-      const dark = ((n - first + file) % 2 + 2) % 2 == 1
-      ctx.fillStyle = rgba(IVORY,(dark ? 0.034 : 0.082) * left)
-      quad(ctx, view, fileX(view, file) - 0.5, near, fileX(view, file) + 0.5, far)
+      const dark = (n - first + file) % 2 != 0
+      ctx.fillStyle = dark ? darkPaint : lightPaint
+      const x = fileX(view, file)
+      quad(ctx, view, x - 0.5, near, x + 0.5, far)
     }
     ctx.fillStyle = rgba(amber, 0.5 * left)
     quad(ctx, view, -files / 2 - 0.02, near, -files / 2, far)
     quad(ctx, view, files / 2, near, files / 2 + 0.02, far)
     // The groove of a channel: a dotted line down the middle of its file.
+    if grooves == 0 {
+      continue
+    }
     ctx.fillStyle = rgba(IVORY, 0.2 * left)
     for let channel = 0; channel < grooves; channel++ {
       const x = fileX(view, channel + 1)

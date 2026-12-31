@@ -6,7 +6,7 @@ import '#rook-ui/theme.rk'
 import { Icon } from '#rook-ui/icon.rk'
 import { NavGroup, NavList } from '#rook-ui/nav-list.rk'
 import { Prose } from '#rook-ui/prose.rk'
-import { REPOSITORY, Section, SectionStage, SitePageData, sectionHref, sitePage } from '../i18n.rk'
+import { REPOSITORY, Section, SectionStage, SitePageData, pageHref, sitePage } from '../i18n.rk'
 import { sectionIn, sectionLinks, withSections } from '../sections.rk'
 import { renderPage, setGuideMenu, setGuideTools } from '../layout/header.rk'
 import { isPrerendering, whenActive } from '../layout/activation.ts'
@@ -32,10 +32,10 @@ func navGroups(sections Section[]) NavGroup[] {
 }
 
 @sitePage(page)
-comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
+comp DocsPage(page SitePageData, sections Section[], stages SectionStage[], ids string[]) {
   const t = page.strings
   const groups = navGroups(sections)
-  const ids = sections.map(each => each.id)
+  const guide = pageHref('docs')
   state current = sectionIn(ids, location.pathname)
   const progress = ReadingProgress(ids)
   derived mapPosition = current >= 0 ? sections[current].id : progress.visited.at(-1) ?? sections[0].id
@@ -59,7 +59,7 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
         groups={groups}
         active={currentId()}
         label={t.sections}
-        hrefOf={id => sectionHref('docs', id)}
+        hrefOf={id => guide + id + '/'}
       />)
     if next >= 0 {
       document.title = `${sections[next].title} — ${t.docsTitle}`
@@ -188,6 +188,7 @@ comp DocsPage(page SitePageData, sections Section[], stages SectionStage[]) {
  * there already, drawn when the site was built for search engines: it is drawn again, alive.
  */
 export func renderDocs(page SitePageData, sections Section[], stages SectionStage[]) {
-  withSections(sections.map(each => each.id))
-  renderPage(page, <DocsPage page={page} sections={sections} stages={stages} />)
+  const ids = sections.map(each => each.id)
+  withSections(ids)
+  renderPage(page, <DocsPage page={page} sections={sections} stages={stages} ids={ids} />)
 }

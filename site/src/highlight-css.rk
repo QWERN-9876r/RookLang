@@ -2,14 +2,29 @@
 // here with a few patterns: comments, strings, at-rules, property names, numbers and colors, and
 // the classes, ids and pseudo-classes of selectors.
 
-// A property is a name, a colon and a space or a value after it, as the compiler reads it.
-const CSS_TOKEN = new RegExp(
-  '(/\\*[\\s\\S]*?\\*/)|("[^"]*"|\'[^\']*\')|(@[\\w-]+)|(-{0,2}[a-zA-Z_][\\w-]*)(?=\\s*:(?:\\s|[^\\w\\-:]|$))|(#[0-9a-fA-F]{3,8}\\b|-?\\d*\\.?\\d+(?:[a-zA-Z]+|%)?)|([.#][\\w-]+|::?[\\w-]+)',
-  'g',
-)
+// Keep each capture next to its class. Inner groups must be non-capturing.
+// Slot zero holds the pattern, so class indices match RegExp.exec capture indices.
+const TOKENS = comptime {
+  const rules = [
+    ['com', '(/\\*[\\s\\S]*?\\*/)'],
+    ['str', '("[^"]*"|\'[^\']*\')'],
+    ['kw', '(@[\\w-]+)'],
+    ['attr', '(-{0,2}[a-zA-Z_][\\w-]*)(?=\\s*:(?:\\s|[^\\w\\-:]|$))'],
+    ['num', '(#[0-9a-fA-F]{3,8}\\b|-?\\d*\\.?\\d+(?:[a-zA-Z]+|%)?)'],
+    ['type', '([.#][\\w-]+|::?[\\w-]+)'],
+  ]
+  let pattern = rules[0][1]
+  for let i = 1; i < rules.length; i++ {
+    pattern += '|' + rules[i][1]
+  }
+  const names = [pattern]
+  for let i = 0; i < rules.length; i++ {
+    names.push(rules[i][0])
+  }
+  return names
+}
 
-// The class of each group of CSS_TOKEN.
-const CLASSES = ['com', 'str', 'kw', 'attr', 'num', 'type']
+const CSS_TOKEN = new RegExp(TOKENS[0], 'g')
 
 export func highlightCss(text string) DocumentFragment {
   const fragment = <></>
@@ -24,9 +39,10 @@ export func highlightCss(text string) DocumentFragment {
     const groups any = match
     const whole string = groups[0]
     let kind = ''
-    for i, name in CLASSES {
-      if groups[i + 1] != null {
-        kind = name
+    for let i = 1; i < TOKENS.length; i++ {
+      if groups[i] != null {
+        kind = TOKENS[i]
+        break
       }
     }
     fragment.append(<span class={kind}>{whole}</span>)

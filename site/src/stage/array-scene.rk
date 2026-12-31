@@ -1,7 +1,7 @@
 // One frame of the scene of go for (array.rk): the board, the array as tiles at its front, the
 // rooks and the names under them.
 
-import { Moment, fitted, tilesOf, writerOf } from './array.rk'
+import { Moment, PRIME_TILES, fitted, tilesOf, writerOf } from './array.rk'
 import { Speck, drawBoardAt } from './board.rk'
 import { FRONT, View, project, quad } from './camera.rk'
 import { GLOW, IVORY, WHITE, clamp, colourOf, mix, rgba } from './paint.rk'
@@ -43,15 +43,6 @@ export func arrayView(width number, height number, files number) View {
   }
 }
 
-func isPrime(n number) bool {
-  for let d = 2; d * d <= n; d++ {
-    if n % d == 0 {
-      return false
-    }
-  }
-  return n > 1
-}
-
 /** The tiles, lit in the colour of the rook that wrote them last; a prime index is brighter. */
 func drawTiles(ctx CanvasRenderingContext2D, view View, moment Moment) {
   const count = tilesOf(moment)
@@ -75,7 +66,7 @@ func drawTiles(ctx CanvasRenderingContext2D, view View, moment Moment) {
       continue
     }
     const colour = colourOf(writer)
-    const prime = isPrime(tile)
+    const prime = PRIME_TILES[tile]
     ctx.shadowColor = rgba(colour, 1)
     ctx.shadowBlur = prime ? 18 : 8
     ctx.fillStyle = rgba(prime ? mix(colour, WHITE, 0.55) : colour, prime ? 0.95 : 0.5)

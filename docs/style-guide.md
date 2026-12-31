@@ -81,6 +81,39 @@ wrapping long lines are manual style choices.
 - Avoid `any`, especially in documentation examples and in the documentation site’s code. Use
   `unknown` for external data whose type has yet to be verified, then narrow or validate it before use.
 
+## Compile-time evaluation
+
+Use `comptime` when the inputs are fixed and the result saves repeated work. For example, a
+board with eight files can look up a piece’s horizontal offset on each frame. The compiler
+writes `[0, 64, 128, 192, 256, 320, 384, 448]` into JavaScript. The selected file still depends
+on the player’s move.
+
+```go
+func offset(file number) number {
+    return file * 64
+}
+
+const OFFSETS = comptime {
+    let values number[] = []
+    for let file = 0; file < 8; file++ {
+        values.push(offset(file))
+    }
+    return values
+}
+```
+
+- Use a `comptime` block for a single calculation. Keep temporary arrays inside it and give the
+  result a name that describes its use.
+- Prefer an ordinary function such as `offset` when runtime callers can use it too. Choose
+  `comptime func` when every call must have known inputs. Keep value helpers in the same module.
+- Check the generated JavaScript before expanding a large table. Compare its size with the cost
+  of computing the values once in the browser.
+- Use `quote` for typed code generation. Splice a fragment with `$name` or compute it with
+  `${expression}`. Each insertion repeats the expression. Bind a call to a local variable in the
+  generated code if it must run once.
+- Use `comptime dec` for a rule shared by several declarations, such as registering custom tags.
+  Keep browser events and changing values in the generated code or in the component.
+
 <!-- end of published reference -->
 
 ## Open decisions

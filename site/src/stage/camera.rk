@@ -77,14 +77,12 @@ export func fog(z number) number {
 /** Fills the part of the board between two files' x and two depths. */
 export func quad(ctx CanvasRenderingContext2D, view View, x1 number, z1 number, x2 number, z2 number) {
   const a = project(view, x1, z1)
-  const b = project(view, x2, z1)
   const c = project(view, x2, z2)
-  const d = project(view, x1, z2)
   ctx.beginPath()
   ctx.moveTo(a.x, a.y)
-  ctx.lineTo(b.x, b.y)
+  ctx.lineTo(view.centre + x2 * a.scale, a.y)
   ctx.lineTo(c.x, c.y)
-  ctx.lineTo(d.x, d.y)
+  ctx.lineTo(view.centre + x1 * c.scale, c.y)
   ctx.closePath()
   ctx.fill()
 }

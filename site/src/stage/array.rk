@@ -8,6 +8,7 @@ import { clamp, ease, lerp } from './paint.rk'
 /** How long the loop in one thread walks, in seconds, and how many ranks the board goes back meanwhile. */
 const WALK = 4.2
 const RANKS = 7
+const MAX_ROOKS = 14
 
 /** When each step of the scene starts, in seconds. */
 export interface Script {
@@ -95,6 +96,31 @@ export func squaresOf(rooks number) number {
   return rooks > 8 ? 1 : 2
 }
 
+/** A rook for each of the 14 cores of the measurement where the screen has the room for them. */
+export func rooksFor(width number) number {
+  return width < 640 ? 4 : width < 1100 ? 8 : MAX_ROOKS
+}
+
+func isPrime(n number) bool {
+  for let d = 2; d * d <= n; d++ {
+    if n % d == 0 {
+      return false
+    }
+  }
+  return n > 1
+}
+
+// Eight rooks occupy more tiles than fourteen. Cover every layout with one table.
+export const PRIME_TILES = comptime {
+  let primes bool[] = []
+  for let count = 1; count <= MAX_ROOKS; count++ {
+    for primes.length < count * squaresOf(count) * 2 {
+      primes.push(isPrime(primes.length))
+    }
+  }
+  return primes
+}
+
 /** The files of the board: the array and a square for `main` at each side of it. */
 export func filesOf(rooks number) number {
   return rooks * squaresOf(rooks) + 2
@@ -111,6 +137,7 @@ export func momentAt(script Script, s number, rooks number) Moment {
   const forDone = clamp((s - script.forStart) / WALK)
   const goDone = clamp((s - script.goStart) / (script.goEnd - script.goStart))
   const split = ease(clamp((s - script.split) / 0.5)) * (1 - ease(clamp((s - script.goEnd - 0.5) / 0.5)))
+  const sink = ease(clamp((s - script.goEnd - 0.1) / 0.5))
   const parts Part[] = []
   for let index = 0; index < rooks; index++ {
     // Equal parts end at about the same time, not at once, and not as a staircase.
@@ -128,7 +155,7 @@ export func momentAt(script Script, s number, rooks number) Moment {
         colour: 1 + index % 3,
         // The rooks come down one after another, from the left.
         fall: clamp((s - script.fall - index * 0.55 / (rooks - 1)) / 0.6),
-        sink: ease(clamp((s - script.goEnd - 0.1) / 0.5)),
+        sink: sink,
       })
   }
   const waiting = s < script.goEnd ? clamp((s - script.fall) / 0.4) : 1 - clamp((s - script.goEnd) / 0.3)

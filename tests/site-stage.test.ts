@@ -45,6 +45,8 @@ interface Moment {
 }
 
 interface Stage {
+  PRIME_TILES: boolean[]
+  rooksFor(width: number): number
   scriptOf(oneThread: number, goFor: number): Script
   stepAt(script: Script, s: number): number
   momentAt(script: Script, s: number, rooks: number): Moment
@@ -315,6 +317,25 @@ describe('the scene of the site', () => {
     // At the end each tile was written by the goroutine of its part.
     expect(writers(script.total, 4)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 1])
     expect(stage.momentAt(script, script.total, 4).waits).toBe(0)
+  })
+
+  it('precomputes the prime highlights for every responsive board', () => {
+    const script = stage.scriptOf(1325, 164)
+    const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]
+
+    for (const [width, count] of [
+      [639, 16],
+      [640, 32],
+      [1099, 32],
+      [1100, 28],
+    ] as const) {
+      const moment = stage.momentAt(script, 0, stage.rooksFor(width))
+
+      expect(stage.tilesOf(moment)).toBe(count)
+      expect(stage.PRIME_TILES.slice(0, count)).toEqual(
+        Array.from({ length: count }, (_, i) => primes.includes(i)),
+      )
+    }
   })
 
   it('names the step of the scene of go for at a moment', () => {
