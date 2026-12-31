@@ -31,16 +31,14 @@ export comp Dropdown(label string, id string, group string, accent bool = false,
     }
     const dismissOnBlur = () => { dropdown.open = false }
 
-    document.addEventListener('pointerdown', dismissOutside, true)
-    document.addEventListener('click', dismissOutside, true)
-    document.addEventListener('focusin', dismissOutside, true)
-    document.addEventListener('keydown', dismissOnEscape, true)
-    window.addEventListener('blur', dismissOnBlur)
-    defer document.removeEventListener('pointerdown', dismissOutside, true)
-    defer document.removeEventListener('click', dismissOutside, true)
-    defer document.removeEventListener('focusin', dismissOutside, true)
-    defer document.removeEventListener('keydown', dismissOnEscape, true)
-    defer window.removeEventListener('blur', dismissOnBlur)
+    const controller = new AbortController()
+    const options = { capture: true, signal: controller.signal }
+    document.addEventListener('pointerdown', dismissOutside, options)
+    document.addEventListener('click', dismissOutside, options)
+    document.addEventListener('focusin', dismissOutside, options)
+    document.addEventListener('keydown', dismissOnEscape, options)
+    window.addEventListener('blur', dismissOnBlur, { signal: controller.signal })
+    defer controller.abort()
   }
 
   return dropdown

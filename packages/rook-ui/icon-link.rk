@@ -1,10 +1,12 @@
 // RookUI IconLink: a round link with an icon, like IconButton.
 
+import { iconControl } from './icon-button.rk'
 import styles from './button.module.css'
 import { Icon, IconName } from './icon.rk'
 import { ButtonKind, ButtonSize } from './button.rk'
 
 /** A round link with an icon, like IconButton. */
+@iconControl
 export comp IconLink(
   icon IconName,
   label string,

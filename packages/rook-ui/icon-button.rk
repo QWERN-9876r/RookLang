@@ -1,11 +1,26 @@
 // RookUI IconButton: a round button with an icon; the attributes of the element go on it through
 // ...attrs.
 
+import { Component } from 'rooklang/compiler'
 import styles from './button.module.css'
 import { Icon, IconName } from './icon.rk'
 import { ButtonKind, ButtonSize } from './button.rk'
 
+// Both icon-only controls need an accessible name even when the glyph changes.
+export comptime dec iconControl(target Component) {
+  let icon = false
+  let label = false
+  for prop in target.props {
+    if prop.name == 'icon' && prop.type == 'IconName' { icon = true }
+    if prop.name == 'label' && prop.type == 'string' { label = true }
+  }
+  if !icon || !label {
+    target.diagnostics.error('declare icon IconName and label string on ' + target.name)
+  }
+}
+
 /** A round button with an icon; its label is for screen readers and shown as a tooltip. */
+@iconControl
 export comp IconButton(
   icon IconName,
   label string,

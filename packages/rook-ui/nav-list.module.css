@@ -41,8 +41,7 @@
   color: var(--rui-text);
 }
 
-.active,
-.active:hover {
+.link[aria-current='location'] {
   border-left-color: var(--rui-accent);
   color: var(--rui-text);
   font-weight: 500;

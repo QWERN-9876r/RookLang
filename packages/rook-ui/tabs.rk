@@ -9,7 +9,6 @@ export interface TabItem {
 }
 
 export comp Tabs(items TabItem[], active string, onSelect func(string), idPrefix string = '', label string = '', pills bool = false, children Content) {
-  const names any = label != '' ? { 'aria-label': label } : {}
   ref bar
   ref indicator
 
@@ -41,13 +40,12 @@ export comp Tabs(items TabItem[], active string, onSelect func(string), idPrefix
     defer observer.disconnect()
   }
 
-  return <div ref={bar} class={[styles.tabs, pills ? styles.pills : null]} role="tablist" {...names}>
+  return <div ref={bar} class={[styles.tabs, pills ? styles.pills : null]} role="tablist" aria-label={label != '' ? label : null}>
     <span ref={indicator} class={styles.indicator} aria-hidden="true" />
     {for item in items {
-        const attrs any = idPrefix != '' ? { id: idPrefix + item.id } : {}
         <button
           class={styles.tab}
-          {...attrs}
+          {...(idPrefix != '' ? { id: idPrefix + item.id } : {})}
           type="button"
           role="tab"
           aria-selected={item.id == active}

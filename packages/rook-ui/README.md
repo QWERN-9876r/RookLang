@@ -14,6 +14,14 @@ to the page's root element to follow the browser color scheme.
 Use `LoadingDots` from `#rook-ui/loading-dots.rk` next to a loading status.
 The dots are decorative and stay still when the user requests reduced motion.
 
+[Icon](icon.rk) combines SVG parts into one path at compile time. Start each part with an
+absolute `M` to keep its coordinates independent of the preceding part. A change of icon updates
+the existing path. The GitHub mark uses a filled 16 × 16 grid.
+
+For icon-only buttons and links, pass a translated `label` describing the action. The
+`@iconControl` decorator checks the declarations of `icon IconName` and `label string` at build
+time. Each control forwards the label to `aria-label` and `title`.
+
 [Dropdown](dropdown.rk) wraps native `<details>` and `<summary>`. Its
 [styles](dropdown.module.css) and dismissal behavior belong to Rook UI. Give each
 dropdown a unique `id` and use the same `group` for mutually exclusive menus. Use
